@@ -14,6 +14,7 @@ export const CHART_TOKEN_NAMES = [
 	'--chart-grid',
 	'--surface',
 	'--stone-50',
+	'--stone-100',
 	'--stone-900',
 	'--model-swatch-ink',
 	'--amber-500',
@@ -37,7 +38,7 @@ export type ChartTokens = Readonly<Record<ChartTokenName, string>>;
 /** The subset of Observable Plot that chart renderers may use. */
 export type ChartLibrary = Pick<
 	typeof Plot,
-	'plot' | 'barX' | 'dot' | 'rectY' | 'lineY' | 'ruleX' | 'ruleY' | 'text'
+	'plot' | 'barX' | 'dot' | 'rectX' | 'rectY' | 'lineY' | 'ruleX' | 'ruleY' | 'text'
 >;
 
 /** Builds a detached chart for the measured content width, or null when there is nothing to draw. */

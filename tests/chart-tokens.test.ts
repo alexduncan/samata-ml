@@ -68,6 +68,15 @@ describe('chart tokens', () => {
 		expect(contrast(resolve('--amber-500'), resolve('--stone-900'))).toBeGreaterThanOrEqual(3);
 	});
 
+	test('CFI-UI-1: importance marks, whiskers and axis text read on the surface and the no-effect band', () => {
+		for (const item of Object.values(MODEL_COLOR_ENCODING)) {
+			const mark = resolve(item.outlineRequired ? '--stone-900' : item.token);
+			for (const ground of ['--surface', '--stone-100'])
+				expect(contrast(mark, resolve(ground))).toBeGreaterThanOrEqual(3);
+		}
+		expect(contrast(resolve('--chart-axis'), resolve('--stone-100'))).toBeGreaterThanOrEqual(3);
+	});
+
 	test('CHT-FOUND-2: integer ticks include zero without duplicates', () => {
 		for (let max = 1; max <= 3; max++)
 			expect(integerTicks(0, max)).toEqual(Array.from({ length: max + 1 }, (_, n) => n));
