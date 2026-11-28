@@ -9,6 +9,7 @@ import type {
 	StoredClassLabel,
 	StoredCurves,
 	StoredEvaluation,
+	StoredFeatureImportance,
 	StoredMetric,
 	StoredOutputs,
 	StoredPartition,
@@ -41,6 +42,8 @@ export interface EvaluationMappingInput {
 	readonly sourceRowIndices: readonly number[];
 	readonly evaluation: ClassifierEvaluationResult;
 	readonly partitions: readonly PartitionFacts[];
+	/** Held-out shuffle importance, or null when it could not be measured. */
+	readonly featureImportance: StoredFeatureImportance | null;
 }
 
 const BIN_COUNT = 10;
@@ -277,7 +280,7 @@ export async function mapEvaluation(
 		])
 	});
 	return {
-		schemaVersion: 1,
+		schemaVersion: 2,
 		protocol,
 		classLabels,
 		positiveClassIndex: binary ? 1 : null,
@@ -292,7 +295,7 @@ export async function mapEvaluation(
 		},
 		outputs: stored,
 		curves,
-		featureImportance: null
+		featureImportance: input.featureImportance
 	};
 }
 
@@ -333,6 +336,8 @@ export function evaluationTransferables(evaluation: StoredEvaluation): ArrayBuff
 		outputs.positiveScores
 	])
 		add(array);
+	for (const partition of evaluation.featureImportance?.partitions ?? [])
+		add(partition.importances);
 	if (curves.thresholdSweep) for (const array of Object.values(curves.thresholdSweep)) add(array);
 	add(curves.calibration?.count);
 	for (const entry of curves.ranking ?? []) {

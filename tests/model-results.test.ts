@@ -247,3 +247,19 @@ test('CFI-SCHEMA-3: envelopes return the decoded evaluation with null or valid i
 	expect(decoded).not.toBeNull();
 	expect(decoded!.schemaVersion === 2 && decoded!.evaluation.featureImportance).toBeNull();
 });
+
+test('CFI-WORKER-4: persisted log entries may hold importance notes', () => {
+	const seed = fixtureTrainingResult('one_shot');
+	const entry = (id: number, key: string) => ({
+		id,
+		timestamp: id,
+		level: 'status',
+		message: { key }
+	});
+	const accepted = decodeResultEnvelope({
+		...seed,
+		logEntries: [entry(1, 'importance-start'), entry(2, 'importance-unavailable')]
+	});
+	expect(accepted).not.toBeNull();
+	expect(decodeResultEnvelope({ ...seed, logEntries: [entry(1, 'importance-nope')] })).toBeNull();
+});

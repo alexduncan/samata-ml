@@ -104,6 +104,40 @@ async function succeed(page: Page): Promise<string> {
 	}, json);
 }
 
+test('CFI-WORKER-4: importance notes are logged and announced in Step 5', async ({ page }) => {
+	await controlTraining(page);
+	await start(page);
+	const panel = training(page);
+	const status = panel.getByRole('status');
+	const importance = (
+		key: 'importance-start' | 'importance-unavailable',
+		percent: number | null,
+		stage: 'preparing' | 'fitting'
+	) =>
+		page.evaluate(
+			({ key, percent, stage }) =>
+				window.__trainingFixture!.reply({
+					kind: 'progress',
+					progress: { percent, stage, phase: null, statusMessage: stage },
+					note: { key }
+				}),
+			{ key, percent, stage }
+		);
+	await importance('importance-start', null, 'preparing');
+	await expect(status).toHaveText('Measuring feature importance on held-out rows…');
+	await fitProgress(page, 55, false);
+	await importance('importance-unavailable', 55, 'fitting');
+	await expect(status).toHaveText('Feature importance could not be measured for this run.');
+	await panel.locator('summary').press('Enter');
+	const log = panel.locator('ol li');
+	await expect(
+		log.filter({ hasText: 'Measuring feature importance on held-out rows…' })
+	).toHaveCount(1);
+	await expect(
+		log.filter({ hasText: 'Feature importance could not be measured for this run.' })
+	).toHaveCount(1);
+});
+
 test('MW-PROGRESS-1: starts once, keeps native controls stable and announces milestones across progress updates', async ({
 	page
 }, testInfo) => {

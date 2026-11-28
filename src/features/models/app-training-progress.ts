@@ -42,6 +42,10 @@ const defaultLabels: TrainingProgressLabels = {
 				return 'Training cancelled';
 			case 'failed':
 				return 'Training failed';
+			case 'importance-start':
+				return 'Measuring feature importance on held-out rows…';
+			case 'importance-unavailable':
+				return 'Feature importance could not be measured for this run.';
 		}
 	}
 };

@@ -211,6 +211,30 @@ test.describe('Deployed Chromium classification worker', () => {
 		expect(evaluation.partitionFingerprint).toMatch(/^[0-9a-f]{64}$/);
 		expect(modelJson).toBeTruthy();
 		expect(preprocessorJson.columns).toHaveLength(4);
+
+		// CFI-WORKER-5: the app's own worker persists a valid held-out importance block.
+		expect(evaluation.schemaVersion).toBe(2);
+		expect(evaluation.featureImportance).not.toBeNull();
+		expect(evaluation.featureImportance!.features).toEqual(features);
+		expect(evaluation.featureImportance!.partitions).toHaveLength(5);
+		expect(final.result.evaluation.featureImportance!.scoring).toBe('balanced-accuracy');
+
+		const repeated = (
+			await run(
+				page,
+				datasetId,
+				{ algorithm: 'logistic-regression', options: {} },
+				fiveFold,
+				features,
+				'class'
+			)
+		).at(-1);
+		expect(repeated?.kind).toBe('success');
+		if (repeated?.kind !== 'success' || repeated.result.strategy !== 'cross_validation') return;
+		const again = repeated.result.evaluation.featureImportance!;
+		expect(again.partitions.map((p) => [...p.importances])).toEqual(
+			evaluation.featureImportance!.partitions.map((p) => [...p.importances])
+		);
 	});
 
 	test('WML-P4-EVAL-5: breast-cancer One-Shot persists one partition; only SVC lacks probabilities', async ({
@@ -239,6 +263,10 @@ test.describe('Deployed Chromium classification worker', () => {
 			expect(final.result.evaluation.positiveClassIndex).toBe(1);
 			expect(final.result.holdout).not.toHaveProperty('report');
 			expect(final.result.modelJson).toBeTruthy();
+			// CFI-WORKER-5: holdout runs expose validation features to the collector.
+			expect(final.result.evaluation.schemaVersion).toBe(2);
+			expect(final.result.evaluation.featureImportance?.features).toEqual(features);
+			expect(final.result.evaluation.featureImportance?.partitions).toHaveLength(1);
 		}
 		const [bayes, svc] = outcomes;
 		expect(bayes!.evaluation.outputs.probabilities).not.toBeNull();

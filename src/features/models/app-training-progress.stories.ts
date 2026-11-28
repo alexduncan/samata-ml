@@ -168,6 +168,32 @@ export const CrossValidation: Story = {
 	}
 };
 
+/** Feature importance notes appear in the log and are announced as English sentences. */
+export const FeatureImportanceNotes: Story = {
+	args: {
+		progress: {
+			...determinate,
+			stage: 'evaluating',
+			phase: 'evaluating',
+			statusMessage: 'Evaluating the model'
+		},
+		logEntries: [
+			logEntries[0]!,
+			{ id: 2, timestamp: 2, level: 'status', message: { key: 'importance-start' } },
+			{ id: 3, timestamp: 3, level: 'warning', message: { key: 'importance-unavailable' } }
+		],
+		logOpen: true,
+		announcement: 'Measuring feature importance on held-out rows…'
+	},
+	play: async ({ canvasElement }) => {
+		const component = canvasElement.querySelector('app-training-progress')!;
+		await component.updateComplete;
+		const text = component.shadowRoot!.querySelector('ol')!.textContent!;
+		expect(text).toContain('Measuring feature importance on held-out rows…');
+		expect(text).toContain('Feature importance could not be measured for this run.');
+	}
+};
+
 /** The last known percentage remains readable while cancellation settles. */
 export const Cancelling: Story = {
 	args: { progress: { ...determinate, statusMessage: 'Cancelling training' }, logEntries }

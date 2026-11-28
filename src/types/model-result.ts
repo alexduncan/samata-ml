@@ -37,7 +37,9 @@ export type TrainingLogMessage =
 				| 'saving'
 				| 'completed'
 				| 'cancelled'
-				| 'failed';
+				| 'failed'
+				| 'importance-start'
+				| 'importance-unavailable';
 	  };
 
 /** One ordered, safe entry in the training log for a single attempt. */

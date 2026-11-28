@@ -163,3 +163,18 @@ test('CFI-SCHEMA-3: success replies carry the decoded evaluation', () => {
 		corrupt && corrupt.kind === 'success' && corrupt.result.evaluation.featureImportance
 	).toBeNull();
 });
+
+test('CFI-WORKER-4: progress replies accept importance notes and reject unknown keys', () => {
+	const progress = {
+		kind: 'progress',
+		identity: start.identity,
+		progress: { percent: null, stage: 'preparing', phase: null, statusMessage: 'preparing' }
+	};
+	for (const key of ['importance-start', 'importance-unavailable'])
+		expect(decodeTrainingWorkerReply({ ...progress, note: { key } })).toMatchObject({
+			note: { key }
+		});
+	expect(
+		decodeTrainingWorkerReply({ ...progress, note: { key: 'importance-other' } })
+	).toBeNull();
+});

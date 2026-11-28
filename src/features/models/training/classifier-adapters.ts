@@ -13,7 +13,7 @@ import {
 	type HyperparameterValue,
 	type ValidationMethodology
 } from '../../../types/state';
-import type { StoredEvaluation } from '../../../types/model-evaluation';
+import type { StoredEvaluation, StoredFeatureImportance } from '../../../types/model-evaluation';
 import type { ClassifierId } from '../model-catalogue';
 import { getModelDocument } from '../model-documents';
 import { normaliseModelOptions, type ModelOptionContext } from '../model-options';
@@ -200,6 +200,7 @@ export async function snapshotHoldoutResult(
 		sourceRowIndices: readonly number[];
 		classLabels: readonly ClassificationLabel[];
 		protocol: Extract<StoredEvaluation['protocol'], { kind: 'one_shot' }>;
+		featureImportance: StoredFeatureImportance | null;
 	}
 ) {
 	const fit = result.fit;
@@ -213,6 +214,7 @@ export async function snapshotHoldoutResult(
 			protocol: context.protocol,
 			sourceRowIndices: context.sourceRowIndices,
 			evaluation: result.evaluation,
+			featureImportance: context.featureImportance,
 			partitions: [
 				{
 					trainSampleCount: result.trainIndices.length,
@@ -246,6 +248,7 @@ export async function snapshotCrossValidationResult(
 		sourceRowIndices: readonly number[];
 		classLabels: readonly ClassificationLabel[];
 		protocol: Extract<StoredEvaluation['protocol'], { kind: 'cross_validation' }>;
+		featureImportance: StoredFeatureImportance | null;
 	}
 ) {
 	const refit = result.refit;
@@ -262,6 +265,7 @@ export async function snapshotCrossValidationResult(
 			protocol: context.protocol,
 			sourceRowIndices: context.sourceRowIndices,
 			evaluation: result.evaluation,
+			featureImportance: context.featureImportance,
 			partitions: result.folds.map((fold) => ({
 				trainSampleCount: total - fold.validationSampleCount,
 				testSampleCount: fold.validationSampleCount,

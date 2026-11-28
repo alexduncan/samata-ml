@@ -227,6 +227,8 @@ const messages = i18n('app-model-builder-view', {
 	trainingCancelling: 'Cancelling training',
 	trainingCancelled: 'Training was cancelled. You can start again.',
 	trainingFailed: 'Training could not finish. Check your setup and try again.',
+	trainingImportanceStart: 'Measuring feature importance on held-out rows…',
+	trainingImportanceUnavailable: 'Feature importance could not be measured for this run.',
 	trainingInterrupted: 'Training was interrupted. You can start again.',
 	trainingPartitionRejected:
 		'The training library rejected this setup. Try a different evaluation method or adjust the model settings.',
@@ -2012,6 +2014,10 @@ export class AppModelBuilderView extends LitElement {
 				return t.trainingCancelled;
 			case 'failed':
 				return t.trainingFailed;
+			case 'importance-start':
+				return t.trainingImportanceStart;
+			case 'importance-unavailable':
+				return t.trainingImportanceUnavailable;
 			default:
 				return this.trainingProgressMessage(message.key);
 		}

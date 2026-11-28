@@ -142,6 +142,8 @@ export function isTrainingLogMessage(value: unknown): value is TrainingLogMessag
 		case 'completed':
 		case 'cancelled':
 		case 'failed':
+		case 'importance-start':
+		case 'importance-unavailable':
 			return true;
 		default:
 			return false;
