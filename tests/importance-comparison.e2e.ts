@@ -84,12 +84,35 @@ test('CFI-UI-1: one-shot names its whiskers and share mode drops them', async ({
 test('CFI-UI-1: no positive share renders the empty state and keeps the table', async ({
 	page
 }) => {
+	const root = page.locator('app-importance-comparison');
 	await show(page, 'all-legacy', { share: true });
 	await expect(
 		page.getByText('No selected model has feature importance to compare.')
 	).toBeVisible();
 	await show(page, 'mixed-status', { share: true });
-	await expect(page.locator('app-importance-comparison .chart-legend li')).toHaveCount(4);
+	await expect(root.locator('.chart-legend li')).toHaveCount(4);
+
+	await show(page, 'one-no-positive-share', { share: true });
+	await expect(root.locator('.chart-legend li')).toHaveCount(2);
+	await expect(
+		root.locator('.chart-legend li', {
+			hasText: 'No feature helped this model, so it has no shares'
+		})
+	).toHaveCount(1);
+	await expect(
+		root.locator('.chart-legend li', { hasText: 'Model 1' }).getByText('No feature helped')
+	).toHaveCount(0);
+	await expect(root.locator('svg[role="img"]')).toHaveCount(1);
+	await expect(dots(page)).toHaveCount(4);
+
+	await show(page, 'no-positive-share', { share: true });
+	await expect(
+		root.getByText('No feature helped any compared model, so there are no shares to show.')
+	).toBeVisible();
+	await expect(root.locator('svg[role="img"]')).toHaveCount(0);
+	await expect(root.locator('details')).toHaveCount(1);
+	await root.locator('details summary').click();
+	await expect(root.locator('details tbody tr')).not.toHaveCount(0);
 });
 
 test('CFI-UI-2: truncation, table structure and the no-effect band', async ({ page }) => {

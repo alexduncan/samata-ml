@@ -15,6 +15,8 @@ export type ImportanceScenario =
 	| 'mixed-status'
 	| 'all-below-baseline'
 	| 'all-legacy'
+	| 'one-no-positive-share'
+	| 'no-positive-share'
 	| 'negative-and-disagreement'
 	| 'long-label'
 	| 'all-colours';
@@ -88,6 +90,8 @@ export function importanceScenario(name: ImportanceScenario): ComparisonModel[] 
 	const base = irisCrossValidation();
 	const block = base.featureImportance!;
 	const identity = [0, 1, 2, 3];
+	/** Every column's mean is at most zero, so the model has no positive share. */
+	const nonPositive = [-1, -1, -1, 1];
 	switch (name) {
 		case 'cross-validation':
 			return [
@@ -154,6 +158,16 @@ export function importanceScenario(name: ImportanceScenario): ComparisonModel[] 
 			return [
 				{ ...withBlock(1, 'amber', base, block), evaluation: withSchemaV1(base) },
 				withBlock(2, 'blue', base, null)
+			];
+		case 'one-no-positive-share':
+			return [
+				withBlock(1, 'amber', base, block),
+				withBlock(2, 'blue', base, reshaped(block, identity, nonPositive, block.features))
+			];
+		case 'no-positive-share':
+			return [
+				withBlock(1, 'amber', base, reshaped(block, identity, nonPositive, block.features)),
+				withBlock(2, 'blue', base, reshaped(block, identity, nonPositive, block.features))
 			];
 		case 'negative-and-disagreement':
 			return [

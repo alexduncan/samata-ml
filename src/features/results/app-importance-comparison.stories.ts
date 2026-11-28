@@ -121,6 +121,19 @@ export const MixedStatuses: Story = { args: { scenario: 'mixed-status' } };
 export const AllBelowBaseline: Story = { args: { scenario: 'all-below-baseline' } };
 /** Every model predates feature importance or could not be measured. */
 export const AllLegacyOrUnavailable: Story = { args: { scenario: 'all-legacy' } };
+/** One compared model has no positive mean, so it has no shares and no dots. */
+export const ShareModeOneWithoutShares: Story = {
+	args: { scenario: 'one-no-positive-share', share: true }
+};
+/** No compared model has a positive mean, so only the empty state and data table remain. */
+export const ShareModeNoShares: Story = {
+	args: { scenario: 'no-positive-share', share: true },
+	play: async ({ canvasElement }) => {
+		const element = await settled(canvasElement);
+		expect(element.shadowRoot!.querySelector('svg[role="img"]')).toBeNull();
+		expect(element.shadowRoot!.querySelector('details')).toBeTruthy();
+	}
+};
 /** Negative means sit left of zero in the shaded band and models can disagree. */
 export const NegativeAndDisagreement: Story = {
 	args: { scenario: 'negative-and-disagreement' }
