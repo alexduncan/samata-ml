@@ -1,4 +1,4 @@
-import type { Classifier, FittedModelContext, FittedModelHook } from 'web-ml';
+import type { ClassificationLabel, Classifier, FittedModelContext, FittedModelHook } from 'web-ml';
 import {
 	IMPORTANCE_BUDGET_MS,
 	IMPORTANCE_SEED,
@@ -131,11 +131,12 @@ export function createImportanceCollector(deps: ImportanceCollectorDeps): Import
 			}
 			featureGroups = features.map((feature) => foldGroups.get(feature)!);
 		}
-		const targets = Array.from(
-			context.validationIndices,
-			(row) => prepared.classLabels[prepared.targetCodes[row]!]
-		);
-		if (targets.some((label) => label === undefined)) return fail();
+		const targets: ClassificationLabel[] = [];
+		for (const row of context.validationIndices) {
+			const label = prepared.classLabels[prepared.targetCodes[row]!];
+			if (label === undefined) return fail();
+			targets.push(label);
+		}
 		const randomState = (IMPORTANCE_SEED ^ Math.imul(k + 1, 0x85ebca6b)) >>> 0;
 		const nRepeats = repeats();
 		if (!startNoteSent) {
@@ -145,7 +146,7 @@ export function createImportanceCollector(deps: ImportanceCollectorDeps): Import
 		const started = deps.now();
 		const result = await deps.permutationImportance(
 			model,
-			{ features: validationFeatures, targets: targets as never },
+			{ features: validationFeatures, targets },
 			{
 				scoring: 'balanced-accuracy',
 				nRepeats,
