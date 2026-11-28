@@ -51,6 +51,16 @@ import './app-class-error-bars';
 import './app-confusion-delta';
 import './app-rope-bar';
 import './app-instance-agreement';
+import './app-importance-comparison';
+import type {
+	ImportanceShareChangeDetail,
+	ImportanceShowAllChangeDetail,
+	ImportanceSortChangeDetail
+} from './app-importance-comparison';
+import {
+	buildImportanceComparison,
+	type ImportanceComparisonView
+} from './importance-comparison-view-model';
 import { RESULT_TERM_COPY } from './result-term-copy';
 import { StickyHeaderController } from '../shell/sticky-header-controller';
 
@@ -201,6 +211,72 @@ const messages = i18n('app-results-view', {
 	shareHeading: 'Share (%)',
 	agreementDescription: params<{ values: string }>('Agreement counts: {values}.'),
 	bucket: params<{ n: string }>(count({ one: '{n} model correct', many: '{n} models correct' })),
+	importanceHeading: 'Feature importance',
+	importanceHeldOut: 'Computed on held-out data',
+	importanceIntro:
+		'Each dot shows how much a model’s balanced accuracy dropped when one column’s values were shuffled in rows the model never trained on.',
+	importanceCaveatSummary: 'What this does and does not tell you',
+	importanceCaveatModel:
+		'It describes how each model behaves, not cause and effect in the real world.',
+	importanceCaveatBetter:
+		'A column that matters little to one model could matter more to a better model.',
+	importanceCaveatShared: 'Columns that move together share credit unpredictably.',
+	importanceSort: 'Order features by',
+	importanceSortAverage: 'Average importance',
+	importanceSortDisagreement: 'Disagreement between models',
+	importanceSortAlphabetical: 'Name',
+	importanceShare: 'Show each feature as a share of the model total',
+	importanceLiveStatus: params<{ rows: string; mode: string }>(
+		'Showing {rows} features as {mode}.'
+	),
+	importanceModeDrop: 'drops in balanced accuracy',
+	importanceModeShare: 'shares of the model total',
+	importanceLegend: 'Models in the importance comparison',
+	importanceNotCompared: 'No better than guessing, so not compared.',
+	importanceLegacy:
+		'Trained before feature importance was saved, so not compared. Train it again to compare it.',
+	importanceUnavailable: 'Feature importance could not be measured, so not compared.',
+	importanceFewerShuffles: 'Fewer shuffles were used to save time.',
+	importanceNoPositiveShare: 'No feature helped this model, so it has no shares.',
+	importanceNoneBeatBaseline: 'No selected model beats guessing, so none is compared.',
+	importanceNoneAvailable: 'No selected model has feature importance to compare.',
+	importanceNoPositiveShareEmpty:
+		'No feature helped any compared model, so there are no shares to show.',
+	importanceChartLabel: 'Feature importance by model',
+	importanceDescription: params<{ features: string; models: string; mode: string }>(
+		'{features} features compared across {models} models as {mode}.'
+	),
+	importanceCaption: 'How much shuffling each column hurt the model',
+	importanceAxisDrop: 'Drop in balanced accuracy (points)',
+	importanceAxisShare: 'Share of total importance',
+	importanceNoEffect: 'No reliable effect',
+	importanceDisagreementFeature: params<{ feature: string }>('{feature} ≠'),
+	importanceVariation: 'Whiskers show variation across folds.',
+	importanceShuffleNoise: 'Whiskers show shuffle noise.',
+	importanceSingleHoldout:
+		'Measured on one held-out split, so treat small differences with care.',
+	importanceOrderCaveat: 'Columns that carry similar information can share credit.',
+	importanceShowAll: params<{ n: string }>('Show all {n} features'),
+	importanceShowTop: params<{ n: string }>('Show top {n} features'),
+	importanceTableCaption: 'Feature importance by model',
+	importanceFeature: 'Feature',
+	importanceModel: 'Model',
+	importanceRank: 'Rank',
+	importanceShareColumn: 'Share',
+	importanceDrop: 'Drop',
+	importanceVariationColumn: 'Variation',
+	importanceShuffleNoiseColumn: 'Shuffle noise',
+	importanceHurt: 'Hurt in',
+	importanceNote: 'Note',
+	importanceHurtIn: params<{ positive: string; folds: string }>('{positive} of {folds}'),
+	importanceNoEffectNote: 'No reliable effect',
+	importanceDisagreementNote: 'Models disagree',
+	importanceNoEffectAndDisagreement: 'No reliable effect; models disagree',
+	importanceNotUsed: 'Not used by this model',
+	importanceNoShareCell: 'No share',
+	importanceUnavailableCell: 'Unavailable',
+	importanceNoneNote: 'None',
+	importanceRankValue: params<{ n: string }>('#{n}'),
 	noWinner: 'There is no automatic winner. Compare the measures and their trade-offs.'
 });
 
@@ -213,6 +289,7 @@ interface Views {
 	columns: ComparisonColumnView[];
 	series: FoldSeries[];
 	marks: BaselineMark[];
+	importance: ImportanceComparisonView | null;
 }
 
 /** Connected comparison route. */
@@ -259,7 +336,8 @@ export class AppResultsView extends LitElement {
 		baselines: [],
 		columns: [],
 		series: [],
-		marks: []
+		marks: [],
+		importance: null
 	};
 	private waiters = new Set<() => void>();
 	private analysisKey = '';
@@ -344,7 +422,9 @@ export class AppResultsView extends LitElement {
 		await this.updateComplete;
 		const charts = this.renderRoot.querySelectorAll<
 			HTMLElement & { whenSettled(): Promise<void> }
-		>('app-fold-strip, app-class-error-bars, app-rope-bar, app-instance-agreement');
+		>(
+			'app-fold-strip, app-class-error-bars, app-rope-bar, app-instance-agreement, app-importance-comparison'
+		);
 		let checkAbandoned: () => void = () => {};
 		const abandoned = new Promise<void>((resolve) => {
 			checkAbandoned = () => {
@@ -422,7 +502,8 @@ export class AppResultsView extends LitElement {
 
 	private buildViews(data: ComparisonData): Views {
 		const t = this.text.value,
-			format = createResultsFormatters(this.format.value);
+			format = createResultsFormatters(this.format.value),
+			ui = ownedComparisonResults(this.app.value, this.app.value).ui;
 		const groups = data.groups.map((group) => {
 			const n = group.models.length;
 			const base =
@@ -546,7 +627,19 @@ export class AppResultsView extends LitElement {
 			baselines: data.baselines.rows.map(row),
 			columns,
 			series,
-			marks
+			marks,
+			importance:
+				data.pairA && data.pairB
+					? buildImportanceComparison(
+							selected.map((model) => ({ ...model, label: name(model.num) })),
+							{
+								sort: ui.importanceSort,
+								share: ui.importanceShare,
+								showAll: ui.importanceShowAll,
+								ropeWidth: ui.ropeWidth
+							}
+						)
+					: null
 		};
 	}
 
@@ -577,6 +670,18 @@ export class AppResultsView extends LitElement {
 	private widthChanged(event: CustomEvent<RopeWidthChangeDetail>): void {
 		const owner = comparisonOwner(this.app.value);
 		if (owner) setComparisonUi(owner, event.detail);
+	}
+	private importanceSortChanged(event: CustomEvent<ImportanceSortChangeDetail>): void {
+		const owner = comparisonOwner(this.app.value);
+		if (owner) setComparisonUi(owner, { importanceSort: event.detail.sort });
+	}
+	private importanceShareChanged(event: CustomEvent<ImportanceShareChangeDetail>): void {
+		const owner = comparisonOwner(this.app.value);
+		if (owner) setComparisonUi(owner, { importanceShare: event.detail.share });
+	}
+	private importanceShowAllChanged(event: CustomEvent<ImportanceShowAllChangeDetail>): void {
+		const owner = comparisonOwner(this.app.value);
+		if (owner) setComparisonUi(owner, { importanceShowAll: event.detail.showAll });
 	}
 	private retryAnalysis(): void {
 		retryComparisonAnalysis();
@@ -617,6 +722,80 @@ export class AppResultsView extends LitElement {
 				</dl>
 			</details>
 		`;
+	}
+
+	private importanceLabels(format: ReturnType<typeof createResultsFormatters>) {
+		const t = this.text.value;
+		const mode = (share: boolean) => (share ? t.importanceModeShare : t.importanceModeDrop);
+		return {
+			sort: t.importanceSort,
+			sortAverage: t.importanceSortAverage,
+			sortDisagreement: t.importanceSortDisagreement,
+			sortAlphabetical: t.importanceSortAlphabetical,
+			share: t.importanceShare,
+			liveStatus: (
+				view: ImportanceComparisonView,
+				_sort: unknown,
+				share: boolean,
+				_showAll: boolean
+			) =>
+				t.importanceLiveStatus({
+					rows: format.count(view.shownRowCount),
+					mode: mode(share)
+				}),
+			legend: t.importanceLegend,
+			notCompared: t.importanceNotCompared,
+			legacy: t.importanceLegacy,
+			unavailable: t.importanceUnavailable,
+			fewerShuffles: t.importanceFewerShuffles,
+			noPositiveShare: t.importanceNoPositiveShare,
+			noneBeatBaseline: t.importanceNoneBeatBaseline,
+			noneAvailable: t.importanceNoneAvailable,
+			noPositiveShareEmpty: t.importanceNoPositiveShareEmpty,
+			chartLabel: t.importanceChartLabel,
+			description: (view: ImportanceComparisonView, share: boolean) =>
+				t.importanceDescription({
+					features: format.count(view.rows.length),
+					models: format.count(
+						view.models.filter((model) => model.status === 'eligible').length
+					),
+					mode: mode(share)
+				}),
+			caption: t.importanceCaption,
+			axisDrop: t.importanceAxisDrop,
+			axisShare: t.importanceAxisShare,
+			noEffect: t.importanceNoEffect,
+			disagreementFeature: (feature: string) => t.importanceDisagreementFeature({ feature }),
+			variation: t.importanceVariation,
+			shuffleNoise: t.importanceShuffleNoise,
+			singleHoldoutNote: t.importanceSingleHoldout,
+			orderCaveat: t.importanceOrderCaveat,
+			showAll: (count: number) => t.importanceShowAll({ n: format.count(count) }),
+			showTop: (count: number) => t.importanceShowTop({ n: format.count(count) }),
+			showData: t.showData,
+			tableCaption: t.importanceTableCaption,
+			feature: t.importanceFeature,
+			model: t.importanceModel,
+			rank: t.importanceRank,
+			shareCol: t.importanceShareColumn,
+			drop: t.importanceDrop,
+			variationCol: t.importanceVariationColumn,
+			shuffleNoiseCol: t.importanceShuffleNoiseColumn,
+			hurt: t.importanceHurt,
+			note: t.importanceNote,
+			hurtIn: (positive: number, folds: number) =>
+				t.importanceHurtIn({
+					positive: format.count(positive),
+					folds: format.count(folds)
+				}),
+			noEffectNote: t.importanceNoEffectNote,
+			disagreementNote: t.importanceDisagreementNote,
+			noEffectAndDisagreement: t.importanceNoEffectAndDisagreement,
+			notUsedByModel: t.importanceNotUsed,
+			noPositiveShareCell: t.importanceNoShareCell,
+			unavailableCell: t.importanceUnavailableCell,
+			noneNote: t.importanceNoneNote
+		};
 	}
 
 	override render() {
@@ -983,6 +1162,38 @@ export class AppResultsView extends LitElement {
 																.join(', ')
 														})
 												}}></app-instance-agreement>
+										</section>
+										<section>
+											<h2>${t.importanceHeading}</h2>
+											<p>${t.importanceHeldOut}</p>
+											<p>${t.importanceIntro}</p>
+											<details class="terms-disclosure">
+												<summary>${t.importanceCaveatSummary}</summary>
+												<ul>
+													<li>${t.importanceCaveatModel}</li>
+													<li>${t.importanceCaveatBetter}</li>
+													<li>${t.importanceCaveatShared}</li>
+												</ul>
+											</details>
+											<app-importance-comparison
+												.view=${views.importance}
+												.sort=${ui.importanceSort}
+												.share=${ui.importanceShare}
+												.showAll=${ui.importanceShowAll}
+												.formatDrop=${format.signedPoints}
+												.formatSpread=${format.points}
+												.formatShare=${format.percent}
+												.formatRank=${(rank: number) =>
+													t.importanceRankValue({
+														n: format.count(rank)
+													})}
+												.labels=${this.importanceLabels(format)}
+												@app-importance-sort-change=${this
+													.importanceSortChanged}
+												@app-importance-share-change=${this
+													.importanceShareChanged}
+												@app-importance-show-all-change=${this
+													.importanceShowAllChanged}></app-importance-comparison>
 										</section>
 										<p>${t.noWinner}</p>
 									`

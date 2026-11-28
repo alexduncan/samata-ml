@@ -29,7 +29,7 @@ test('TERM-AC-9: WML-P5-UI-12 populated comparison and open terms have no unexpe
 	await seedComparablePair(page);
 	await page.goto('/results');
 	await expect(page.locator('app-results-view app-comparison-table')).toBeVisible();
-	const terms = page.locator('app-results-view details.terms-disclosure');
+	const terms = page.locator('app-results-view app-comparison-table + details.terms-disclosure');
 	await terms.locator('summary').press('Enter');
 	await expect(terms.locator('dl')).toBeVisible();
 	await assertNoUnexpectedViolations(page);

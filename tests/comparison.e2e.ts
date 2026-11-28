@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { seedComparableGroups, seedComparablePair } from './helpers/seed-results';
+import {
+	downgradeEvaluationToV1,
+	seedComparableFour,
+	seedComparableGroups,
+	seedComparablePair
+} from './helpers/seed-results';
 
 // These journeys train two models before exercising comparison; allow for slower browser workers.
 test.setTimeout(60_000);
@@ -28,7 +33,7 @@ test('CHT-COMP-1: comparison sections and model identities are exposed', async (
 	await seedComparablePair(page);
 	await page.goto('/results');
 	const view = page.locator('app-results-view');
-	await expect(view.getByRole('heading', { level: 2 })).toHaveCount(6);
+	await expect(view.getByRole('heading', { level: 2 })).toHaveCount(7);
 	await expect(view.locator('app-comparison-controls .swatch')).toHaveCount(2);
 	await expect(view.locator('app-comparison-table .swatch')).toHaveCount(2);
 	await expect(view.locator('app-model-pair-picker .swatch')).toHaveCount(2);
@@ -291,7 +296,7 @@ test('WML-P5-UI-12: comparison controls reflow and remain keyboard accessible at
 	await expect(view).toContainText('Select at least two models to compare.');
 	await second.press('Space');
 	await expect(view.locator('app-comparison-table')).toBeVisible();
-	const disclosure = view.locator('details.terms-disclosure');
+	const disclosure = view.locator('app-comparison-table + details.terms-disclosure');
 	await disclosure.locator('summary').press('Enter');
 	await expect(disclosure.locator('dl')).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -311,7 +316,9 @@ test('TERM-AC-9: WML-P5-UI-12 comparison reflows at simulated 200% zoom with ter
 		document.documentElement.style.zoom = '2';
 	});
 	if (browserName !== 'webkit') await page.emulateMedia({ forcedColors: 'active' });
-	const disclosure = page.locator('app-results-view details.terms-disclosure');
+	const disclosure = page.locator(
+		'app-results-view app-comparison-table + details.terms-disclosure'
+	);
 	const summary = disclosure.locator('summary');
 	await summary.press('Enter');
 	if (browserName === 'firefox') {
@@ -687,4 +694,106 @@ test('WML-P5-UI-11: comparison scroll position returns after navigation', async 
 	await expect
 		.poll(() => page.evaluate(() => Math.abs(window.scrollY - 500)), { timeout: 10_000 })
 		.toBeLessThanOrEqual(2);
+});
+
+test('CFI-UI-4: feature importance is the seventh section with its held-out note and chart', async ({
+	page
+}) => {
+	await seedComparablePair(page);
+	await page.goto('/results');
+	const view = page.locator('app-results-view');
+	const headings = view.getByRole('heading', { level: 2 });
+	await expect(headings).toHaveCount(7);
+	await expect(headings.nth(5)).toHaveText('Instance agreement');
+	await expect(headings.nth(6)).toHaveText('Feature importance');
+	const section = view.locator('section:has(app-importance-comparison)');
+	await expect(section.getByText('Computed on held-out data')).toBeVisible();
+	await expect(
+		section.getByText('Each dot shows how much a model’s balanced accuracy dropped', {
+			exact: false
+		})
+	).toBeVisible();
+	const caveats = section.locator('> details.terms-disclosure');
+	await expect(caveats).not.toHaveAttribute('open', '');
+	await caveats.locator('summary').click();
+	await expect(
+		caveats.getByText('not cause and effect in the real world', { exact: false })
+	).toBeVisible();
+	await expect(caveats.getByText('matters little to one model', { exact: false })).toBeVisible();
+	await expect(caveats.getByText('share credit unpredictably', { exact: false })).toBeVisible();
+	const importance = section.locator('app-importance-comparison');
+	await importance.evaluate((element) =>
+		(element as unknown as { whenSettled(): Promise<void> }).whenSettled()
+	);
+	await expect(importance.locator('svg[role="img"]')).toHaveCount(1);
+	await expect(importance.locator('.chart-legend li')).toHaveCount(2);
+	// The noWinner sentence follows the new section.
+	await expect(view.getByText('There is no automatic winner.', { exact: false })).toBeVisible();
+});
+
+test('CFI-UI-4: deselecting a model updates the importance legend', async ({ page }) => {
+	await seedComparableFour(page);
+	await page.goto('/results');
+	const view = page.locator('app-results-view');
+	const legend = view.locator('app-importance-comparison .chart-legend li');
+	await expect(legend).toHaveCount(4);
+	await view
+		.locator('app-comparison-controls')
+		.getByRole('checkbox', { name: 'Logistic Regression' })
+		.nth(3)
+		.uncheck();
+	await expect(legend).toHaveCount(3);
+});
+
+test('CFI-UI-5: importance choices survive reload and legacy models stay in the comparison', async ({
+	page
+}) => {
+	await seedComparablePair(page);
+	await page.goto('/results');
+	const view = page.locator('app-results-view');
+	const importance = view.locator('app-importance-comparison');
+	await importance.getByLabel('Order features by').selectOption('alphabetical');
+	await importance.getByLabel('Show each feature as a share of the model total').check();
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const ui = JSON.parse(localStorage.getItem('samata-ml:state')!).results.ui;
+				return [ui.importanceSort, ui.importanceShare, ui.importanceShowAll];
+			})
+		)
+		.toEqual(['alphabetical', true, false]);
+	await page.reload();
+	await expect(importance.getByLabel('Order features by')).toHaveValue('alphabetical');
+	await expect(
+		importance.getByLabel('Show each feature as a share of the model total')
+	).toBeChecked();
+
+	await downgradeEvaluationToV1(page, 2);
+	await page.reload();
+	await expect(view.locator('app-comparison-table')).toBeVisible();
+	await expect(view.locator('app-comparison-table .swatch')).toHaveCount(2);
+	await expect(importance.locator('.chart-legend li')).toHaveCount(2);
+	await expect(importance.getByText('Trained before feature importance was saved')).toBeVisible();
+	await expect(importance.locator('svg[role="img"]')).toHaveCount(1);
+
+	await downgradeEvaluationToV1(page, 1);
+	await page.reload();
+	await expect(importance.getByText('Trained before feature importance was saved')).toHaveCount(
+		2
+	);
+	await expect(
+		importance.getByText('No selected model has feature importance to compare.')
+	).toBeVisible();
+	await expect(importance.locator('svg[role="img"]')).toHaveCount(0);
+});
+
+test('CFI-UI-5: whenSettled waits for the importance chart', async ({ page }) => {
+	await seedComparablePair(page);
+	await page.goto('/results');
+	await page
+		.locator('app-results-view')
+		.evaluate((element) =>
+			(element as unknown as { whenSettled(): Promise<void> }).whenSettled()
+		);
+	await expect(page.locator('app-importance-comparison svg[role="img"]')).toHaveCount(1);
 });

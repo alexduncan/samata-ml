@@ -180,12 +180,15 @@ export class AppImportanceComparison extends LitElement {
 
 			.controls label {
 				display: inline-flex;
+				flex-wrap: wrap;
 				align-items: center;
 				gap: 0.5rem;
+				max-inline-size: 100%;
 			}
 
 			.controls select {
 				box-sizing: border-box;
+				max-inline-size: 100%;
 				block-size: 1.75rem;
 			}
 
@@ -311,6 +314,18 @@ export class AppImportanceComparison extends LitElement {
 			);
 		};
 		const showBand = !share && domain[0]! < 0;
+		const marginRight = 16;
+		// Text beside the plot is shortened to the space it has, so it never leaves the SVG.
+		const axisLabel = truncateLabel(
+			share ? labels.axisShare : labels.axisDrop,
+			Math.max(0, width - margin - marginRight),
+			measureText
+		);
+		const bandLabel = truncateLabel(
+			labels.noEffect,
+			Math.max(0, width - margin - marginRight - 12),
+			measureText
+		);
 		const points = (index: number) =>
 			rows.flatMap((row) => {
 				const cell = row.cells[index];
@@ -334,7 +349,7 @@ export class AppImportanceComparison extends LitElement {
 							x2: 'x2',
 							fill: tokens['--stone-100']
 						}),
-						chart.text([labels.noEffect], {
+						chart.text([bandLabel], {
 							x: () => domain[0]!,
 							text: (value: string) => value,
 							textAnchor: 'start',
@@ -396,13 +411,13 @@ export class AppImportanceComparison extends LitElement {
 			marginTop: showBand ? 26 : 10,
 			marginBottom: 52,
 			marginLeft: margin,
-			marginRight: 16,
+			marginRight,
 			x: {
 				domain,
 				grid: true,
 				insetLeft: 8,
 				insetRight: 8,
-				label: share ? labels.axisShare : labels.axisDrop,
+				label: axisLabel,
 				labelAnchor: 'center',
 				labelArrow: 'none',
 				tickFormat: share ? this.formatShare : this.formatDrop
@@ -415,6 +430,8 @@ export class AppImportanceComparison extends LitElement {
 			ariaLabel: labels.chartLabel,
 			style: {
 				background: 'transparent',
+				// Fixed so text anchors keep their meaning when the page direction changes.
+				direction: 'ltr',
 				color: tokens['--chart-axis'],
 				fontSize: '0.8125rem'
 			},

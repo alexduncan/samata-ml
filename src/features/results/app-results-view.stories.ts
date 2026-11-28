@@ -151,6 +151,13 @@ export const Populated: Story = {
 		expect(disclosure.querySelector('dl')?.textContent).toContain('Pooled held-out score');
 		await userEvent.click(summary);
 		expect(disclosure.open).toBe(false);
+		const view = canvasElement.querySelector('app-results-view')!;
+		const importance = view.shadowRoot!.querySelector('app-importance-comparison')!;
+		expect(importance.closest('section')?.querySelector('h2')?.textContent).toBe(
+			'Feature importance'
+		);
+		await importance.whenSettled();
+		expect(importance.shadowRoot!.querySelector('svg[role="img"]')).not.toBeNull();
 	}
 };
 /** Fewer than two models have been trained. */

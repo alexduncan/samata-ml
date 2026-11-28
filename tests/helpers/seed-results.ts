@@ -43,16 +43,28 @@ async function selectEvaluationSetup(setup: Locator, evaluation: StoredEvaluatio
  */
 export function payloadFor(evaluation: StoredEvaluation): TrainingResultPayload {
 	const { outputs, partitions, pooled } = evaluation;
+	// The same columns the draft selects, so the payload matches `ModelRecord.features`.
+	const features = evaluation.featureImportance?.features ?? [
+		'sepal length',
+		'sepal width',
+		'petal length',
+		'petal width'
+	];
 	const base = {
 		webMlRevision: 'seeded-fixture',
 		excludedTargetRows: 0,
-		featureNamesOut: ['petal length'],
+		featureNamesOut: [...features],
 		classLabels: evaluation.classLabels,
 		modelJson: { type: 'SeededFixture' },
 		preprocessorJson: {
 			version: 1 as const,
 			standardize: false,
-			columns: [{ name: 'petal length', kind: 'numeric' as const, mean: 0, scale: 1 }]
+			columns: features.map((name) => ({
+				name,
+				kind: 'numeric' as const,
+				mean: 0,
+				scale: 1
+			}))
 		},
 		evaluation
 	};
@@ -339,6 +351,38 @@ export function downgradeEnvelope(page: Page): Promise<void> {
 			db.close();
 		}
 	});
+}
+
+/**
+ * Rewrites one stored envelope's evaluation as `schemaVersion: 1` without `featureImportance`,
+ * keeping it a version 2 envelope so the model still joins the comparison.
+ */
+export function downgradeEvaluationToV1(page: Page, modelNum: number): Promise<void> {
+	return page.evaluate(async (num) => {
+		const state = window.__appState!.get();
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const request = indexedDB.open('samata-db');
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => reject(request.error);
+		});
+		try {
+			await new Promise<void>((resolve, reject) => {
+				const transaction = db.transaction('model_results', 'readwrite');
+				const store = transaction.objectStore('model_results');
+				const get = store.get([state.dataset!.id, num]);
+				get.onsuccess = () => {
+					const envelope = get.result;
+					const evaluation = { ...envelope.evaluation, schemaVersion: 1 };
+					delete evaluation.featureImportance;
+					store.put({ ...envelope, evaluation });
+				};
+				transaction.oncomplete = () => resolve();
+				transaction.onerror = () => reject(transaction.error);
+			});
+		} finally {
+			db.close();
+		}
+	}, modelNum);
 }
 
 /**

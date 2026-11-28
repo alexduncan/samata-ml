@@ -116,6 +116,22 @@ test('CHT-A11Y-1: comparison exposes described charts and open tables without ax
 	expect(encodings[0]).toMatchObject({ stroke: 'var(--stone-900)', width: '1.5' });
 	expect(encodings[2]).toMatchObject({ fill: 'none', stroke: 'var(--olive-700)', width: '2' });
 	expect(encodings[3]).toMatchObject({ fill: 'none', stroke: 'var(--neutral-600)', width: '2' });
+	const importance = view.locator('app-importance-comparison');
+	for (const colour of ['amber', 'sky', 'olive', 'neutral'])
+		await expect(importance.locator(`.chart-legend .swatch-${colour}`)).toHaveCount(1);
+	const importanceSymbols = importance.locator('.chart-legend li svg path');
+	await expect(importanceSymbols).toHaveCount(4);
+	expect(
+		new Set(
+			await importanceSymbols.evaluateAll((paths) =>
+				paths.map((path) => path.getAttribute('d'))
+			)
+		).size
+	).toBe(4);
+	await importance.evaluate((element) =>
+		(element as unknown as { whenSettled(): Promise<void> }).whenSettled()
+	);
+	await expect(importance.locator('svg[role="img"]')).toHaveCount(1);
 	await openTables(page);
 	await checkCharts(page, 'app-results-view');
 	await runAdvisoryAxe(
