@@ -1,6 +1,6 @@
 # Feature importance on Compare Results
 
-**Status:** ready | **Updated:** 2026-11-28T13:24:01Z
+**Status:** ready | **Updated:** 2026-11-28T13:40:22Z
 **Authors:** Claude Code (claude-opus-5-5), Google Antigravity (Gemini 4 Carbon High) | **Created:** 2026-11-26T13:24:47Z
 **Verified by:** Claude Code (claude-opus-5-5) | **Verified:** 2026-11-28T13:24:01Z | **Verification:** approved
 **Verified hash:** sha256:1f09d6db904850e138079541c3651886e92afa5278d30a4a4bc856c320dfef7b
@@ -409,11 +409,11 @@ Immediately after the Instance agreement `</section>` (`#L986`) and before `<p>$
 - **Must not touch:** `node_modules/`, `vendor/web-ml/`, `src/features/results/app-*` — upstream release and UI elements stay untouched.
 - **Implementation:** Add `StoredImportancePartition` and `StoredFeatureImportance` to `src/types/model-evaluation.ts`, widen `StoredEvaluation.schemaVersion` to `1 | 2`, and add `readonly featureImportance: StoredFeatureImportance | null`. Update `decodeStoredEvaluation` (`evaluation-decoder.ts`) to accept versions 1 (`featureImportance: null`) and 2 (validating `featureImportance` in a helper that catches local `Invalid` and returns `null`). Add `featureImportance: null` placeholders in `mapEvaluation` (`evaluation-mapper.ts#L279-L295`, keeping `schemaVersion: 1` until T2) and the non-exported `evaluationFixture(strategy, rows, partitions, pooled)` builder (`tests/fixtures/training/results-v2.ts#L43-L78`, literal at `#L49-L77`, used by the exported `fixtureTrainingResult` at `#L81-L139`) so all scratch `StoredEvaluation` literals compile in T1. Export `decodeTrainingResultPayload` from `result-validation.ts` returning `{ ...value, evaluation }` with the decoded `StoredEvaluation` (keeping `isTrainingResultPayload` delegating to it for `training-worker.ts#L176`), and update `decodeResultEnvelope` (`result-validation.ts#L480-L511`) and `decodeTrainingWorkerReply` (`protocol.ts#L139-L163`) to return the decoded `TrainingResultPayload`. In `tests/fixtures/results/evaluations.ts`, update `irisCrossValidation` (`#L200-L241`: all 4 Iris columns `['sepal length', 'sepal width', 'petal length', 'petal width']`, 5 folds, folds 0–3 at `nRepeats = 5` and fold 4 at `nRepeats = 3`, including a negative column), keep `binaryBase` (`#L313-L360`) and the other scratch fixtures at `schemaVersion: 1, featureImportance: null` so `svcBinaryNoProbabilities` (`#L368-L370`) stays a clean version-1 evaluation, and override `breastCancerOneShot` (`#L363-L365`) to `schemaVersion: 2` with its 1-partition `featureImportance` block. In `tests/fixtures/results/comparison.ts#L21-L49`, override `comparisonFixtures().oneShot`'s spread of `irisCrossValidation()` with a valid 1-partition `featureImportance` block matching its 1 holdout partition, and add `withSchemaV1` in `tests/fixtures/results/variants.ts`.
 - **Acceptance criteria:**
-  - [ ] `CFI-SCHEMA-1` — Version 2 decodes with every drop unchanged (including negatives and `nRepeats = 1`), and `irisCrossValidation()`, `breastCancerOneShot()` and `comparisonFixtures().oneShot.evaluation` decode cleanly as `schemaVersion: 2` while `svcBinaryNoProbabilities()` decodes as `schemaVersion: 1` with `featureImportance: null`. `StoredEvaluation` and `StoredFeatureImportance` have no `ci95` field (v2 test 5).
-  - [ ] `CFI-SCHEMA-2` — Each invalid version 2 `featureImportance` block decodes to `featureImportance: null` while the rest of `StoredEvaluation` succeeds: wrong `importances.length`; non-finite drop; duplicate or empty feature name; partition-count mismatch; `nRepeats < 1` or `nRepeats > nRepeatsRequested`; `baselineScore` outside `[0, 1]`. Version 3 returns `null`.
-  - [ ] `CFI-SCHEMA-3` — `decodeResultEnvelope` and `decodeTrainingWorkerReply` replace raw `evaluation` with the decoded `StoredEvaluation`: a version 1 envelope yields `evaluation.featureImportance === null` (never `undefined`), and a version 2 envelope or worker reply with a malformed `featureImportance` block yields `evaluation.featureImportance === null` rather than leaking the raw invalid object.
+  - [x] `CFI-SCHEMA-1` — Version 2 decodes with every drop unchanged (including negatives and `nRepeats = 1`), and `irisCrossValidation()`, `breastCancerOneShot()` and `comparisonFixtures().oneShot.evaluation` decode cleanly as `schemaVersion: 2` while `svcBinaryNoProbabilities()` decodes as `schemaVersion: 1` with `featureImportance: null`. `StoredEvaluation` and `StoredFeatureImportance` have no `ci95` field (v2 test 5).
+  - [x] `CFI-SCHEMA-2` — Each invalid version 2 `featureImportance` block decodes to `featureImportance: null` while the rest of `StoredEvaluation` succeeds: wrong `importances.length`; non-finite drop; duplicate or empty feature name; partition-count mismatch; `nRepeats < 1` or `nRepeats > nRepeatsRequested`; `baselineScore` outside `[0, 1]`. Version 3 returns `null`.
+  - [x] `CFI-SCHEMA-3` — `decodeResultEnvelope` and `decodeTrainingWorkerReply` replace raw `evaluation` with the decoded `StoredEvaluation`: a version 1 envelope yields `evaluation.featureImportance === null` (never `undefined`), and a version 2 envelope or worker reply with a malformed `featureImportance` block yields `evaluation.featureImportance === null` rather than leaking the raw invalid object.
 - **Verification:** `bun test tests/evaluation-decoder.test.ts`; `bun test tests/model-results.test.ts`; `bun test tests/training-protocol.test.ts`; `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-11-28T13:40:22Z)
 
 ### T2 — Importance collector, worker mapping, transferables and Step 5 log notes
 
@@ -516,9 +516,10 @@ None.
 
 ## Implementation and verification log
 
-| When (UTC) | Task | Agent (model) | Outcome / commands / evidence |
-| ---------- | ---- | ------------- | ----------------------------- |
-| —          | —    | —             | Not started                   |
+| When (UTC)           | Task | Agent (model)                   | Outcome / commands / evidence                                                                                                                                                                                                            |
+| -------------------- | ---- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| —                    | —    | —                               | Not started                                                                                                                                                                                                                              |
+| 2026-11-28T13:40:22Z | T1   | Claude Code (claude-sonnet-5-5) | bun test evaluation-decoder/model-results/training-protocol: 100 pass 0 fail; bun run check: 780 pass 0 fail, typecheck clean; check-scope T1 OK; 12 changed paths (src types/decoder/mapper/result-validation/protocol, tests+fixtures) |
 
 ## Plan review history
 

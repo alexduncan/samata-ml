@@ -291,7 +291,8 @@ export async function mapEvaluation(
 			}
 		},
 		outputs: stored,
-		curves
+		curves,
+		featureImportance: null
 	};
 }
 

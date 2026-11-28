@@ -106,12 +106,34 @@ export interface StoredCurves {
 		| null;
 }
 
+/** One held-out partition's shuffle drops, in hook call order. */
+export interface StoredImportancePartition {
+	/** Integer in `[1, nRepeatsRequested]`. */
+	readonly nRepeats: number;
+	/** Held-out balanced accuracy before shuffling, in `[0, 1]`. */
+	readonly baselineScore: number;
+	/** Baseline minus permuted score per unit and repeat, `[u * nRepeats + r]`; may be negative. */
+	readonly importances: Float64Array;
+}
+
+/** Held-out shuffle importance per raw column (schema version 2). */
+export interface StoredFeatureImportance {
+	/** The `web-ml` scoring literal, for example `balanced-accuracy`. */
+	readonly scoring: string;
+	readonly seed: number;
+	readonly nRepeatsRequested: number;
+	/** Raw column names, one per unit. */
+	readonly features: readonly string[];
+	/** Cross-validation folds in order, or the single holdout. */
+	readonly partitions: readonly StoredImportancePartition[];
+}
+
 /**
  * Versioned evaluation record owned by samata-ml and retained in the result envelope.
  * Every number comes from `web-ml`; Phases 5-7 add optional fields and bump `schemaVersion`.
  */
 export interface StoredEvaluation {
-	readonly schemaVersion: 1;
+	readonly schemaVersion: 1 | 2;
 	readonly protocol:
 		| { readonly kind: 'one_shot'; readonly testRatio: number; readonly randomState: number }
 		| {
@@ -131,4 +153,6 @@ export interface StoredEvaluation {
 	};
 	readonly outputs: StoredOutputs;
 	readonly curves: StoredCurves;
+	/** Held-out shuffle importance; null for version 1 and for dropped corrupt blocks. */
+	readonly featureImportance: StoredFeatureImportance | null;
 }

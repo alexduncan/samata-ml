@@ -459,21 +459,30 @@ function evaluationMatchesPayload(
 /**
  * Checks a worker success or version 2 payload: the shared fields, the stored evaluation and
  * the agreement between that evaluation and the retained rows, class axis and strategy.
+ * Returns the payload with its raw evaluation replaced by the decoded `StoredEvaluation`.
  */
-export function isTrainingResultPayload(value: unknown): value is TrainingResultPayload {
+export function decodeTrainingResultPayload(value: unknown): TrainingResultPayload | null {
 	const sampleCount = payloadSampleCount(value);
-	if (sampleCount === null || !record(value)) return false;
+	if (sampleCount === null || !record(value)) return null;
 	const evaluation = decodeStoredEvaluation(value.evaluation);
-	if (!evaluation) return false;
+	if (!evaluation) return null;
 	const strategyValid =
 		value.strategy === 'one_shot'
 			? hasHoldout(value.holdout, sampleCount, false)
 			: value.strategy === 'cross_validation' &&
 				hasCrossValidation(value.crossValidation, sampleCount);
-	return (
-		strategyValid &&
-		evaluationMatchesPayload(evaluation, value, value.sourceRowIndices as number[])
-	);
+	if (
+		!strategyValid ||
+		!evaluationMatchesPayload(evaluation, value, value.sourceRowIndices as number[])
+	) {
+		return null;
+	}
+	return { ...(value as unknown as TrainingResultPayload), evaluation };
+}
+
+/** Checks a worker success or version 2 payload; see `decodeTrainingResultPayload`. */
+export function isTrainingResultPayload(value: unknown): value is TrainingResultPayload {
+	return decodeTrainingResultPayload(value) !== null;
 }
 
 /** Rejects obsolete, malformed or mismatched durable result rows. */
@@ -495,9 +504,11 @@ export function decodeResultEnvelope(
 	if (schemaVersion === 1 && isLegacyTrainingResultPayload(value)) {
 		return { ...value, schemaVersion, algorithm, durationMs, logEntries };
 	}
-	if (schemaVersion === 2 && isTrainingResultPayload(value)) {
+	const decoded = schemaVersion === 2 ? decodeTrainingResultPayload(value) : null;
+	if (schemaVersion === 2 && decoded) {
 		return {
 			...value,
+			...decoded,
 			schemaVersion,
 			algorithm,
 			durationMs,

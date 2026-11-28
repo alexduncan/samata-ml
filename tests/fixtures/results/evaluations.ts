@@ -1,6 +1,7 @@
 import type {
 	StoredCurves,
 	StoredEvaluation,
+	StoredFeatureImportance,
 	StoredMetric,
 	StoredOutputs,
 	StoredPartition,
@@ -196,8 +197,49 @@ function sweepFor(
 
 const mean = (value: number) => value;
 
+/**
+ * Builds a valid held-out importance block: one partition per entry of `repeats`, each with
+ * `features.length * nRepeats` deterministic drops, including a negative column (the last).
+ */
+export function importanceBlock(
+	features: readonly string[],
+	repeats: readonly number[]
+): StoredFeatureImportance {
+	return {
+		scoring: 'balanced-accuracy',
+		seed: 42,
+		nRepeatsRequested: 5,
+		features,
+		partitions: repeats.map((nRepeats, partitionIndex) => ({
+			nRepeats,
+			baselineScore: 0.9,
+			importances: Float64Array.from(
+				{ length: features.length * nRepeats },
+				(_, position) => {
+					const unit = Math.floor(position / nRepeats);
+					const repeat = position % nRepeats;
+					const base = unit === features.length - 1 ? -0.01 : 0.3 / (unit + 1);
+					return base + (repeat - 2) * 0.005 + partitionIndex * 0.001;
+				}
+			)
+		}))
+	};
+}
+
 /** Iris, five-fold cross-validation, K = 3, probabilities available. */
 export function irisCrossValidation(): StoredEvaluation {
+	const base = irisCrossValidationBase();
+	return {
+		...base,
+		schemaVersion: 2,
+		featureImportance: importanceBlock(
+			['sepal length', 'sepal width', 'petal length', 'petal width'],
+			[5, 5, 5, 5, 3]
+		)
+	};
+}
+
+function irisCrossValidationBase(): StoredEvaluation {
 	const foldCells = [
 		[10, 0, 0, 0, 9, 1, 0, 0, 10],
 		[10, 0, 0, 0, 10, 0, 0, 1, 9],
@@ -236,7 +278,8 @@ export function irisCrossValidation(): StoredEvaluation {
 				expectedCalibrationError: 0.03
 			},
 			ranking: [ranking(0), ranking(1), ranking(2)]
-		}
+		},
+		featureImportance: null
 	};
 }
 
@@ -306,7 +349,8 @@ export function divergentBinaryCrossValidation(): StoredEvaluation {
 			positiveScores: null,
 			rankingScoreSource: null
 		},
-		curves: { thresholdSweep: null, calibration: null, ranking: null }
+		curves: { thresholdSweep: null, calibration: null, ranking: null },
+		featureImportance: null
 	};
 }
 
@@ -355,13 +399,18 @@ function binaryBase(withProbabilities: boolean): StoredEvaluation {
 					}
 				: null,
 			ranking: [ranking(1)]
-		}
+		},
+		featureImportance: null
 	};
 }
 
 /** Breast-cancer Wisconsin One-Shot, binary, probabilities, sweep and calibration. */
 export function breastCancerOneShot(): StoredEvaluation {
-	return binaryBase(true);
+	return {
+		...binaryBase(true),
+		schemaVersion: 2,
+		featureImportance: importanceBlock(['radius', 'texture', 'concavity'], [5])
+	};
 }
 
 /** Binary SVC without probability estimates: probability metrics unavailable, curves null. */
@@ -405,6 +454,7 @@ export function manyClasses(): StoredEvaluation {
 		partitions: [part],
 		pooled: { test: part.test, baselines: part.baselines },
 		outputs: outputsFor(250, classCount, 1, (row) => Math.floor(row / 10), 'none'),
-		curves: { thresholdSweep: null, calibration: null, ranking: null }
+		curves: { thresholdSweep: null, calibration: null, ranking: null },
+		featureImportance: null
 	};
 }

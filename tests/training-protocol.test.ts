@@ -131,3 +131,35 @@ test('WML-P3-EVENT-1: a non-isolated worker settles once before any runtime load
 		{ kind: 'failed', identity: start.identity, code: 'environment-not-supported' }
 	]);
 });
+
+test('CFI-SCHEMA-3: success replies carry the decoded evaluation', () => {
+	const {
+		datasetId,
+		target,
+		modelNum,
+		modelCreatedAt,
+		configurationKey,
+		runId,
+		schemaVersion: _s,
+		algorithm: _a,
+		durationMs: _du,
+		logEntries: _l,
+		...result
+	} = fixtureTrainingResult('one_shot');
+	const identity = { datasetId, target, modelNum, modelCreatedAt, configurationKey, runId };
+	const decode = (evaluation: unknown) =>
+		decodeTrainingWorkerReply({ kind: 'success', identity, result: { ...result, evaluation } });
+	const plain = decode(result.evaluation);
+	expect(plain).toMatchObject({ kind: 'success' });
+	expect(
+		plain && plain.kind === 'success' && plain.result.evaluation.featureImportance
+	).toBeNull();
+	const corrupt = decode({
+		...result.evaluation,
+		schemaVersion: 2,
+		featureImportance: { scoring: '', seed: 1 }
+	});
+	expect(
+		corrupt && corrupt.kind === 'success' && corrupt.result.evaluation.featureImportance
+	).toBeNull();
+});

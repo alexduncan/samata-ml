@@ -3,6 +3,7 @@ import type {
 	StoredClassLabel,
 	StoredCurves,
 	StoredEvaluation,
+	StoredFeatureImportance,
 	StoredMetric,
 	StoredOutputs,
 	StoredPartition,
@@ -447,6 +448,68 @@ function curves(
 	return { thresholdSweep, calibration, ranking };
 }
 
+/** Decodes a version 2 importance block; any defect drops the block, never the evaluation. */
+function importance(value: unknown, partitionCount: number): StoredFeatureImportance | null {
+	if (value === undefined || value === null) return null;
+	try {
+		const source = record(value, 'featureImportance');
+		if (typeof source.scoring !== 'string' || source.scoring === '') fail('scoring is invalid');
+		if (!Number.isSafeInteger(source.seed)) fail('seed must be a safe integer');
+		const nRepeatsRequested = source.nRepeatsRequested;
+		if (
+			typeof nRepeatsRequested !== 'number' ||
+			!Number.isInteger(nRepeatsRequested) ||
+			nRepeatsRequested < 1
+		) {
+			fail('nRepeatsRequested must be a positive integer');
+		}
+		const features = source.features;
+		if (
+			!Array.isArray(features) ||
+			features.length === 0 ||
+			features.some((name) => typeof name !== 'string' || name === '') ||
+			new Set(features).size !== features.length
+		) {
+			fail('features must be unique non-empty strings');
+		}
+		if (!Array.isArray(source.partitions) || source.partitions.length !== partitionCount) {
+			fail('partitions must match the evaluation partitions');
+		}
+		const entries = source.partitions.map((entry: unknown, position) => {
+			const item = record(entry, `featureImportance.partitions[${position}]`);
+			const nRepeats = item.nRepeats;
+			if (
+				typeof nRepeats !== 'number' ||
+				!Number.isInteger(nRepeats) ||
+				nRepeats < 1 ||
+				nRepeats > nRepeatsRequested
+			) {
+				fail('nRepeats is out of range');
+			}
+			const baselineScore = finite(item.baselineScore, 'baselineScore', 0, 1);
+			const drops = typed(
+				item.importances,
+				Float64Array,
+				features.length * nRepeats,
+				'importances'
+			);
+			for (const drop of drops)
+				if (!Number.isFinite(drop)) fail('importances must be finite');
+			return { nRepeats, baselineScore, importances: drops };
+		});
+		return {
+			scoring: source.scoring,
+			seed: source.seed as number,
+			nRepeatsRequested,
+			features: features as string[],
+			partitions: entries
+		};
+	} catch (error) {
+		if (error instanceof Invalid) return null;
+		throw error;
+	}
+}
+
 /**
  * Validates a stored evaluation read from IndexedDB. Returns null for any malformed, unknown
  * or internally inconsistent value so views never receive corrupt data.
@@ -454,7 +517,8 @@ function curves(
 export function decodeStoredEvaluation(value: unknown): StoredEvaluation | null {
 	try {
 		const source = record(value, 'evaluation');
-		if (source.schemaVersion !== 1) return null;
+		const schemaVersion = source.schemaVersion;
+		if (schemaVersion !== 1 && schemaVersion !== 2) return null;
 		const proto = protocol(source.protocol);
 		const classLabels = labels(source.classLabels);
 		const classCount = classLabels.length;
@@ -480,7 +544,7 @@ export function decodeStoredEvaluation(value: unknown): StoredEvaluation | null 
 		);
 		const out = outputs(source.outputs, classCount, rowCount, parts);
 		return {
-			schemaVersion: 1,
+			schemaVersion,
 			protocol: proto,
 			classLabels,
 			positiveClassIndex,
@@ -488,7 +552,9 @@ export function decodeStoredEvaluation(value: unknown): StoredEvaluation | null 
 			partitions: parts,
 			pooled: { test: pooledTest, baselines: pooledBaselines },
 			outputs: out,
-			curves: curves(source.curves, classCount, rowCount, out)
+			curves: curves(source.curves, classCount, rowCount, out),
+			featureImportance:
+				schemaVersion === 2 ? importance(source.featureImportance, parts.length) : null
 		};
 	} catch (error) {
 		if (error instanceof Invalid) return null;

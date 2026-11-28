@@ -7,6 +7,8 @@ import {
 	manyClasses,
 	svcBinaryNoProbabilities
 } from './fixtures/results/evaluations';
+import { comparisonFixtures } from './fixtures/results/comparison';
+import { withSchemaV1 } from './fixtures/results/variants';
 
 type Mutable = Record<string, any>;
 
@@ -41,7 +43,7 @@ function shiftSweep(e: Mutable, rise: 'tp' | 'fp', fall: 'fn' | 'tn'): void {
 }
 
 const corruptions: [string, () => StoredEvaluation | Mutable, (e: Mutable) => void][] = [
-	['unknown schema version', () => copy(breastCancerOneShot), (e) => (e.schemaVersion = 2)],
+	['unknown schema version', () => copy(breastCancerOneShot), (e) => (e.schemaVersion = 3)],
 	['invalid protocol tag', () => copy(breastCancerOneShot), (e) => (e.protocol.kind = 'holdout')],
 	['too few folds', () => copy(irisCrossValidation), (e) => (e.protocol.folds = 1)],
 	['class count below two', () => copy(breastCancerOneShot), (e) => (e.classLabels = ['a'])],
@@ -337,5 +339,61 @@ describe('decodeStoredEvaluation', () => {
 			available: false,
 			reason: 'probabilities-unavailable'
 		});
+	});
+
+	test('CFI-SCHEMA-1: decodes version 2 drops unchanged and keeps version 1 null', () => {
+		for (const build of [irisCrossValidation, breastCancerOneShot]) {
+			const source = build();
+			const decoded = decodeStoredEvaluation(source)!;
+			expect(decoded.schemaVersion).toBe(2);
+			expect(decoded.featureImportance).toEqual(source.featureImportance);
+		}
+		const iris = decodeStoredEvaluation(irisCrossValidation())!.featureImportance!;
+		expect(iris.features).toHaveLength(4);
+		expect(iris.partitions.map((part) => part.nRepeats)).toEqual([5, 5, 5, 5, 3]);
+		expect(iris.partitions[0]!.importances.some((drop) => drop < 0)).toBe(true);
+		expect(
+			decodeStoredEvaluation(comparisonFixtures().oneShot.evaluation)!.featureImportance
+		).not.toBeNull();
+		const svc = decodeStoredEvaluation(svcBinaryNoProbabilities())!;
+		expect(svc.schemaVersion).toBe(1);
+		expect(svc.featureImportance).toBeNull();
+		expect('ci95' in iris).toBe(false);
+		const single = copy(breastCancerOneShot);
+		single.featureImportance.partitions[0] = {
+			nRepeats: 1,
+			baselineScore: 0.9,
+			importances: Float64Array.of(-0.02, 0.1, 0.2)
+		};
+		expect(decodeStoredEvaluation(single)!.featureImportance!.partitions[0]!.nRepeats).toBe(1);
+		const legacy = decodeStoredEvaluation(withSchemaV1(irisCrossValidation()))!;
+		expect(legacy.schemaVersion).toBe(1);
+		expect(legacy.featureImportance).toBeNull();
+	});
+
+	test.each([
+		[
+			'a wrong importances length',
+			(b: Mutable) => (b.partitions[0].importances = new Float64Array(3))
+		],
+		['a non-finite drop', (b: Mutable) => (b.partitions[0].importances[0] = NaN)],
+		['a duplicate feature name', (b: Mutable) => (b.features[1] = b.features[0])],
+		['an empty feature name', (b: Mutable) => (b.features[0] = '')],
+		['a partition-count mismatch', (b: Mutable) => b.partitions.pop()],
+		['nRepeats below 1', (b: Mutable) => (b.partitions[0].nRepeats = 0)],
+		['nRepeats above the request', (b: Mutable) => (b.partitions[0].nRepeats = 6)],
+		['a baseline above 1', (b: Mutable) => (b.partitions[0].baselineScore = 1.5)]
+	])('CFI-SCHEMA-2: drops a block with %s', (_, corrupt) => {
+		const value = copy(irisCrossValidation);
+		corrupt(value.featureImportance);
+		const decoded = decodeStoredEvaluation(value);
+		expect(decoded).not.toBeNull();
+		expect(decoded!.featureImportance).toBeNull();
+	});
+
+	test('CFI-SCHEMA-2: version 3 returns null', () => {
+		const value = copy(irisCrossValidation);
+		value.schemaVersion = 3;
+		expect(decodeStoredEvaluation(value)).toBeNull();
 	});
 });
