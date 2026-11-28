@@ -352,6 +352,9 @@ export interface ComparisonOwner {
 	epoch: number;
 }
 
+/** Order of the feature importance rows on the comparison page. */
+export type ImportanceSort = 'average' | 'disagreement' | 'alphabetical';
+
 /** Persisted comparison display choices. */
 export interface ComparisonUi {
 	fingerprint: string | null;
@@ -361,6 +364,9 @@ export interface ComparisonUi {
 	pairB: number | null;
 	ropeWidth: number;
 	classFilter: number | null;
+	importanceSort: ImportanceSort;
+	importanceShare: boolean;
+	importanceShowAll: boolean;
 }
 
 /** Default comparison choices before a group is selected. */
@@ -371,7 +377,10 @@ export const DEFAULT_COMPARISON_UI: Readonly<ComparisonUi> = {
 	pairA: null,
 	pairB: null,
 	ropeWidth: 0.01,
-	classFilter: null
+	classFilter: null,
+	importanceSort: 'average',
+	importanceShare: false,
+	importanceShowAll: false
 };
 
 /** Persisted application state structure saved to localStorage. */

@@ -168,6 +168,37 @@ describe('comparison preference ownership', () => {
 		stopPersister();
 	});
 
+	it('CFI-STATE-1: repairs invalid importance choices and round trips valid ones', async () => {
+		const storage = new MemoryStorage();
+		initPersister(storage);
+		const owner = comparisonOwner($appState.get())!;
+		setComparisonUi(owner, {
+			importanceSort: 'sideways',
+			importanceShare: 'yes',
+			importanceShowAll: 1
+		} as never);
+		flushNow();
+		let read = await reconcileStartupState(storage);
+		expect(read.results.ui).toMatchObject({
+			importanceSort: 'average',
+			importanceShare: false,
+			importanceShowAll: false
+		});
+		setComparisonUi(owner, {
+			importanceSort: 'disagreement',
+			importanceShare: true,
+			importanceShowAll: true
+		});
+		flushNow();
+		read = await reconcileStartupState(storage);
+		expect(read.results.ui).toMatchObject({
+			importanceSort: 'disagreement',
+			importanceShare: true,
+			importanceShowAll: true
+		});
+		stopPersister();
+	});
+
 	it('WML-P5-STATE-1: legacy preferences and invalid epochs recover without discarding the domain', () => {
 		const storage = new MemoryStorage();
 		const state = $appState.get();

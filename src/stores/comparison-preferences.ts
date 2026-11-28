@@ -124,7 +124,13 @@ export function sanitiseComparisonUi(
 			Number.isSafeInteger(source.classFilter) &&
 			source.classFilter >= 0
 				? source.classFilter
-				: null
+				: null,
+		importanceSort:
+			source.importanceSort === 'disagreement' || source.importanceSort === 'alphabetical'
+				? source.importanceSort
+				: 'average',
+		importanceShare: source.importanceShare === true,
+		importanceShowAll: source.importanceShowAll === true
 	};
 }
 
