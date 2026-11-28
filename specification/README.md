@@ -80,7 +80,7 @@ Read [COMPONENTS.md](COMPONENTS.md) first; a component spec overrides it only wh
 
 - [`mockups/`](mockups/) — flat static HTML/CSS wireframes (`*.html`, `style.css`, human-owned `mockups.css`, and `css/*.css`), normative for appearance when `<meta name="status">` is `ready` or `implemented` (see [visual-design.md](visual-design.md)); not for markup or behaviour. Browse the catalogue with `bun run mockups`; audit mockup accessibility with `bun run audit:mockups`. Ready/implemented files and `mockups.css` are human-owned; agents may create or edit unstyled, non-normative drafts directly in `mockups/` with `<meta name="status" content="draft" />` ([visual-design §1.1](visual-design.md#11-draft-mockups)).
 - [`plans/`](plans/README.md) — implementation plans. Only files that follow the planning template go here.
-- [`notes/`](notes/README.md) — the human's rough notes, inbox for planners. Not normative; a plan that uses a note deletes it in its `Sync specification` task.
+- [`notes/`](notes/README.md) — the human's rough notes, inbox for planners. Not normative; a plan that uses a note deletes it in its `Sync specification` task. [`notes/feature-importance-requirements.md`](notes/feature-importance-requirements.md) is retained until `web-ml-phase-6-model-specific-results.md`, its final consumer, completes its specification sync.
 
 ## Known gaps
 
