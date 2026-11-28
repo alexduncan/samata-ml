@@ -726,6 +726,9 @@ test('CFI-UI-4: feature importance is the seventh section with its held-out note
 		(element as unknown as { whenSettled(): Promise<void> }).whenSettled()
 	);
 	await expect(importance.locator('svg[role="img"]')).toHaveCount(1);
+	await expect(importance.locator('figcaption')).toContainText(
+		'Features with overlapping spread are not reliably ordered.'
+	);
 	await expect(importance.locator('.chart-legend li')).toHaveCount(2);
 	// The noWinner sentence follows the new section.
 	await expect(view.getByText('There is no automatic winner.', { exact: false })).toBeVisible();

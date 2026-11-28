@@ -255,7 +255,7 @@ const messages = i18n('app-results-view', {
 	importanceShuffleNoise: 'Whiskers show shuffle noise.',
 	importanceSingleHoldout:
 		'Measured on one held-out split, so treat small differences with care.',
-	importanceOrderCaveat: 'Columns that carry similar information can share credit.',
+	importanceOrderCaveat: 'Features with overlapping spread are not reliably ordered.',
 	importanceShowAll: params<{ n: string }>('Show all {n} features'),
 	importanceShowTop: params<{ n: string }>('Show top {n} features'),
 	importanceTableCaption: 'Feature importance by model',

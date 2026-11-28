@@ -225,7 +225,7 @@ export const englishImportanceLabels: ImportanceComparisonLabels = {
 	variation: 'Whiskers show variation across folds.',
 	shuffleNoise: 'Whiskers show shuffle noise.',
 	singleHoldoutNote: 'Measured on one held-out split, so treat small differences with care.',
-	orderCaveat: 'Features that carry similar information can share credit.',
+	orderCaveat: 'Features with overlapping spread are not reliably ordered.',
 	showAll: (count) => `Show all ${count} features`,
 	showTop: (count) => `Show top ${count} features`,
 	showData: 'Show data table',
