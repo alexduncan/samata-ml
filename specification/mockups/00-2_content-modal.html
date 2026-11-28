@@ -252,13 +252,111 @@
 		</dialog>
 		<!-- / Content Load Error -->
 
+		<!-- Help Topic Not Found -->
+		<!-- This will display when a well-formed /help/... path has no article in the Help index (open with #not-found). It is not a failure, so it has no alert role. -->
+		<dialog id="not-found" class="modal" closedby="any" aria-labelledby="content-not-found-title">
+			<header class="modal-header">
+				<h1 id="content-not-found-title" tabindex="-1">Help topic not found</h1>
+				<button type="button" class="btn-icon" aria-label="Close">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#close"></use>
+					</svg>
+				</button>
+			</header>
+			<section class="modal-content">
+				<p>We could not find this Help topic. The link may be out of date.</p>
+				<p><a href="/help">Browse all Help topics</a></p>
+			</section>
+		</dialog>
+		<!-- / Help Topic Not Found -->
+
+		<!-- Help Prose -->
+		<!-- This will display when a Help article uses figures, concept callouts, details, child lists, facts tables and interface labels (open with #help-prose). -->
+		<dialog id="help-prose" class="modal" closedby="any" aria-labelledby="content-help-prose-title">
+			<header class="modal-header">
+				<h1 id="content-help-prose-title" tabindex="-1">Activation function</h1>
+				<button type="button" class="btn-icon" aria-label="Close">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#close"></use>
+					</svg>
+				</button>
+			</header>
+			<section class="modal-content">
+				<p>
+					The activation function decides how strongly each neuron responds. Choose it in
+					<strong class="ui-label">Activation function</strong> on the Configure Model
+					step.
+				</p>
+				<figure class="help-figure">
+					<img
+						class="help-figure-image"
+						src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 120' width='240' height='120'%3E%3Crect width='240' height='120' fill='%23fff'/%3E%3Cpath d='M10 100 L120 100 L230 20' fill='none' stroke='%231d4ed8' stroke-width='3'/%3E%3C/svg%3E"
+						alt="A line that stays flat at zero for negative inputs, then rises steadily for positive inputs."
+						width="240"
+						height="120" />
+					<figcaption>The ReLU function is zero for negative inputs and rises for positive ones.</figcaption>
+				</figure>
+				<aside class="concept-callout" aria-label="Concept: Sigmoid">
+					<p><strong>Sigmoid</strong></p>
+					<p>A smooth S-shaped curve that squeezes any number into the range 0 to 1.</p>
+					<p><a href="/help/concepts/sigmoid">Read about Sigmoid</a></p>
+				</aside>
+				<details class="help-details">
+					<summary>Mathematical detail</summary>
+					<p>ReLU(x) = max(0, x). In words: keep positive numbers and replace negative ones with zero.</p>
+				</details>
+				<ul class="help-children">
+					<li>
+						<a href="/help/models/neural-networks/activation">Activation function</a>
+						<p>How each neuron turns its inputs into an output.</p>
+					</li>
+					<li>
+						<a href="/help/models/neural-networks/solver">Solver</a>
+						<p>The method used to adjust the network while it learns.</p>
+					</li>
+				</ul>
+				<table class="option-facts">
+					<caption>Activation function at a glance</caption>
+					<thead>
+						<tr>
+							<th scope="col">Setting</th>
+							<th scope="col">Multi-layer perceptron</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Name in the app</th>
+							<td>Activation function</td>
+						</tr>
+						<tr>
+							<th scope="row">Code name</th>
+							<td><code>activation</code></td>
+						</tr>
+						<tr>
+							<th scope="row">Default</th>
+							<td><code>relu</code></td>
+						</tr>
+						<tr>
+							<th scope="row">Choices</th>
+							<td><code>identity</code>, <code>logistic</code>, <code>tanh</code>, <code>relu</code></td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+		</dialog>
+		<!-- / Help Prose -->
+
 		<script>
 			const id =
 				location.hash === "#error"
 					? "error"
 					: location.hash === "#subtitle"
 						? "content-subtitle"
-						: "content-loaded";
+						: location.hash === "#not-found"
+							? "not-found"
+							: location.hash === "#help-prose"
+								? "help-prose"
+								: "content-loaded";
 			document.getElementById(id).showModal();
 		</script>
 	</body>

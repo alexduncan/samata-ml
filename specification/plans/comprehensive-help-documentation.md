@@ -1,6 +1,6 @@
 # Help documentation platform and maintenance model
 
-**Status:** ready | **Updated:** 2026-11-27T12:32:46Z
+**Status:** ready | **Updated:** 2026-11-28T08:07:58Z
 **Authors:** Google Antigravity (Gemini 4 Neon High), Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T17:46:20Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-11-27T12:32:46Z | **Verification:** approved
 **Verified hash:** sha256:60b4bd7fd4f37b7747882735167df6622baf3e6482537b51f98a40d55bc94295
@@ -477,11 +477,11 @@ Rule registry: `scripts/help/rules.ts` exports `HELP_RULES: Readonly<Record<stri
   - Add the `help-documentation.md` row (status `target`) to `README.md`.
   - Update the HUMAN.md content-modal styling item.
 - **Acceptance criteria:**
-  - [ ] `DOC-STD-1`: Every rule ID in _Interfaces §6_ appears exactly once as a rule line with the matching layer (and level, for `audit` rules). Every HELP-W and HELP-REV rule in _§2_ appears with layer `review`.
-  - [ ] `DOC-STD-2`: Each template's front matter and H2 list match §3 and §2 item 3 of the standard.
-  - [ ] `DOC-STD-3`: The mockup stays a draft and introduces no new axe violations.
+  - [x] `DOC-STD-1`: Every rule ID in _Interfaces §6_ appears exactly once as a rule line with the matching layer (and level, for `audit` rules). Every HELP-W and HELP-REV rule in _§2_ appears with layer `review`.
+  - [x] `DOC-STD-2`: Each template's front matter and H2 list match §3 and §2 item 3 of the standard.
+  - [x] `DOC-STD-3`: The mockup stays a draft and introduces no new axe violations.
 - **Verification:** `bun run audit:mockups specification/mockups/00-2_content-modal.html` / `bun run plans:check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-11-28T08:07:58Z)
 
 ### T2 — `help` domain, directives and links in the content pipeline
 
@@ -670,9 +670,10 @@ None.
 
 ## Implementation and verification log
 
-| When (UTC) | Task | Agent (model) | Outcome / commands / evidence |
-| ---------- | ---- | ------------- | ----------------------------- |
-| —          | —    | —             | Not started                   |
+| When (UTC)           | Task | Agent (model)                   | Outcome / commands / evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------- | ---- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| —                    | —    | —                               | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2026-11-28T08:07:58Z | T1   | Claude Code (Claude Sonnet 5.5) | DOC-STD-1: 53 rule lines, IDs match plan set, no duplicates (grep). DOC-STD-2: 8 templates mirror section 3. DOC-STD-3: bun run audit:mockups 00-2_content-modal.html 1 passed 0 violations; axe on #not-found and #help-prose states 0 violations. bun run plans:check passes. Paths: specification/help-documentation.md, specification/templates/help/*, specification/decision-checklist.md, specification/mockups/00-2_content-modal.html, specification/README.md, specification/HUMAN.md |
 
 ## Plan review history
 

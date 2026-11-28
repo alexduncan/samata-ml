@@ -44,6 +44,7 @@ These rules apply whenever a spec changes, whether in a plan's `Sync specificati
 | [preview-dataset.md](preview-dataset.md)                             | implemented | Dataset preview, in-page loading and column inspector                                                                    |
 | [machine-learning-orchestrator.md](machine-learning-orchestrator.md) | implemented | Browser worker, evaluation and durable classification training                                                           |
 | [content-and-i18n.md](content-and-i18n.md)                           | partial     | Markdown content pipeline, localisation and contextual Help definitions                                                  |
+| [help-documentation.md](help-documentation.md)                       | target      | Writing, reviewing or checking Help articles: archetypes, rules, figures, sources of truth, maintenance                  |
 | [testing.md](testing.md)                                             | partial     | Writing or running tests                                                                                                 |
 | [mockup-review.md](mockup-review.md)                                 | implemented | Reviewing and promoting mockups, requesting markup changes and commissioning an app port                                 |
 | [standards-and-documentation.md](standards-and-documentation.md)     | implemented | Any exported TypeScript (TSDoc rules)                                                                                    |
@@ -80,6 +81,8 @@ Read [COMPONENTS.md](COMPONENTS.md) first; a component spec overrides it only wh
 
 - [`mockups/`](mockups/) — flat static HTML/CSS wireframes (`*.html`, `style.css`, human-owned `mockups.css`, and `css/*.css`), normative for appearance when `<meta name="status">` is `ready` or `implemented` (see [visual-design.md](visual-design.md)); not for markup or behaviour. Browse the catalogue with `bun run mockups`; audit mockup accessibility with `bun run audit:mockups`. Ready/implemented files and `mockups.css` are human-owned; agents may create or edit unstyled, non-normative drafts directly in `mockups/` with `<meta name="status" content="draft" />` ([visual-design §1.1](visual-design.md#11-draft-mockups)).
 - [`plans/`](plans/README.md) — implementation plans. Only files that follow the planning template go here.
+- [`decision-checklist.md`](decision-checklist.md) — questions every plan and review answers, including Help impact.
+- [`templates/`](templates/help/) — archetype templates for Help articles (`templates/help/{docType}.md`).
 - [`notes/`](notes/README.md) — the human's rough notes, inbox for planners. Not normative; a plan that uses a note deletes it in its `Sync specification` task.
 
 ## Known gaps
