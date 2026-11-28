@@ -8,7 +8,7 @@
 
 ## Goal
 
-**Current behaviour:** This plan starts from `main` after [compare-feature-importance](compare-feature-importance.md) (CFI) lands. CFI is implemented on `plan/compare-feature-importance` (tip `4b17248`, closure audit in progress). With CFI on `main`:
+**Current behaviour:** This plan starts from `main` after [compare-feature-importance](archive/compare-feature-importance.md) (CFI) lands. CFI is implemented on `plan/compare-feature-importance` (tip `4b17248`, closure audit in progress). With CFI on `main`:
 
 - Section 6 (`src/features/results/app-model-results.ts`) shows the shared results only: training details, summary, fold strip, errors, threshold explorer (binary) and calibration.
 - `StoredEvaluation` (`src/types/model-evaluation.ts#L136`) is `schemaVersion: 1 | 2`. Version 2 adds `featureImportance: StoredFeatureImportance | null` (L157): held-out shuffle importance per raw column, scored by balanced accuracy, for each partition. `decodeStoredEvaluation` (`src/features/results/evaluation-decoder.ts#L517-L557`) accepts versions 1 and 2 and drops an invalid importance block without rejecting the evaluation.

@@ -27,7 +27,7 @@ Items the specifications mark as _future_, _later_ or _deferred_. They are **not
   - **Prediction latency** alongside fit time.
   - **Hand-built SVG charts** that replace Observable Plot where a bespoke chart is clearer, such as a Sankey-style confusion flow.
 - **Richer model comparison:** Superimposed ROC and precision–recall curves, multi-model reliability plots, a Pareto scatter, a decision-boundary gallery and normalised expected cost with a cost-ratio slider remain future work.
-- **Richer feature importance** (deferred from [compare-feature-importance](plans/compare-feature-importance.md) and Phase 6; source [requirements](notes/feature-importance-requirements.md)):
+- **Richer feature importance** (deferred from [compare-feature-importance](plans/archive/compare-feature-importance.md) and Phase 6; source [requirements](notes/feature-importance-requirements.md)):
   - Correlation warnings (I8): Spearman, bias-corrected Cramér's V and η between raw columns; requested from `web-ml` as `2026-11-26-pairwise-feature-association`.
   - A log-loss alternative to balanced accuracy (I4), which needs a `web-ml` log-loss scorer for shuffle importance.
   - Lazy computation and a "More precise" (20 shuffles) option (I11), which need stored fold models and fold preprocessors.
