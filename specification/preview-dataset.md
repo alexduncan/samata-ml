@@ -9,7 +9,7 @@ When the user clicks Load Dataset on a sample, or an uploaded file has passed it
 ## High-Level Flow
 
 1. The user selects a sample dataset, or uploads a local CSV file. An upload is checked first, inside the Upload modal: pass 1 parses and profiles the whole file with no IndexedDB writes ("Checking file", determinate bytes), so every parse, shape, size and quota error appears in the modal. A sample has one pass.
-2. The page switches to the preview branch (the modal closes for an upload). The ingestion worker parses and profiles the dataset in-page, writing metadata to IndexedDB store `dataset_metadata` and typed rows to `dataset_rows`, while the preview header and a progress bar (phase text, "Step n of total", `<progress>`) show the phase. There is no Cancel in the page. A failure returns to selection with a `role="alert"` notification above the cards and focus on the selection heading; storage, quota or publication failures of an upload's second pass are shown the same way.
+2. The page switches to the preview branch (the modal closes for an upload). The ingestion worker parses and profiles the dataset in-page, writing metadata to IndexedDB store `metadata` and typed rows to `raw_records`, while the preview header and a progress bar (phase text, "Step n of total", `<progress>`) show the phase. There is no Cancel in the page. A failure returns to selection with a `role="alert"` notification above the cards and focus on the selection heading; storage, quota or publication failures of an upload's second pass are shown the same way.
 3. Application state records `dataset: { id, name, rowCount, columnCount, ... }` and sets `data: { mode: 'preview', selectedColumn: null }`.
 4. `AppDataView` shows one `app-dataset-preview` instance from the start of loading, through publication, into the ready preview (`selectDataViewMode`), together with `app-column-details` and the Datasheet dialog. Its heading is focused once when loading starts; the persistent `role="status"` announces phase changes and "{name} loaded: {rows} rows, {columns} columns", and focus stays on the same h1 (WCAG 2.4.3, 4.1.3).
 5. The virtual table requests row chunks on demand for the visible viewport through `loadPreviewRows(offset, limit)` and `$previewRows`.
@@ -17,7 +17,7 @@ When the user clicks Load Dataset on a sample, or an uploaded file has passed it
 ## Storage & Metadata Model
 
 - Rows are keyed in IndexedDB by compound key `[datasetId, rowIndex]`.
-- Metadata is stored per dataset in `dataset_metadata` with typed columns:
+- Metadata is stored per dataset in `metadata` with typed columns:
   - `numeric`
   - `categorical`
   - `boolean`
@@ -26,6 +26,7 @@ When the user clicks Load Dataset on a sample, or an uploaded file has passed it
   - `datetime`
   - `text`
 - Statistics for each column include missing/invalid counts, tokens, and type-specific summaries (min/mean/max/histogram for numeric, value frequencies for categorical, earliest and latest values for date, time and datetime, shown at the column's precision, with UTC stated only for datetime).
+- The connected preview supplies any authored sample role to the inspector. The inspector resolves the effective role from stored statistics, authored metadata and legacy hints. It shows an explanatory note for an identifier of any type and retains the normal type statistics.
 
 ## View-Switch & State Rules
 
@@ -37,6 +38,7 @@ $appState.get().dataset !== null && $appState.get().data.mode === 'preview';
 
 - When neither holds, the sample dataset catalogue and upload header are shown. A reload during validation or ingestion lands on selection with no progress bar (the load state is not persisted).
 - The preview header reads "{name} Preview" with "{rows} rows | {columns} columns". Actions: **Datasheet** (samples only, opens the datasheet dialog; focus returns to the button) and a red **Change Dataset** (`.btn-red`). Hidden while loading.
+- Both Datasheet entry points share the same request owner and informational notice. A ready browser-direct datasheet shows the validated HTTPS source link before the article, using its hostname as the label. Bundled datasheets, loading and error states omit the notice. See [workflow-steps §1](workflow-steps.md#1-load-data) for ownership, retry and focus.
 - Columns show the sample's display name and the raw column name on one truncating line (name at weight 400); uploaded columns show only the name. Columns the modelling workflow cannot use (text, date, time, datetime) carry a red treatment, an alert icon and a hidden ", not used for training". Tracks are sized from the column's statistics.
 - "Change Dataset" requires explicit user confirmation via a modal dialog before clearing the active dataset, target, and models.
 

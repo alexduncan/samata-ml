@@ -4,7 +4,7 @@
 
 ## 1. Summary
 
-The workflow navigation, project placeholder, read-only dataset/target/model summaries and reserved-route footer. It presents state without mutating it.
+The workflow navigation, read-only dataset/target/model summaries, Project reset confirmation and reserved-route footer. The sidebar requests reset through the protected service.
 
 ## 2. Decision and rationale
 
@@ -12,7 +12,7 @@ A connected element reads the sidebar summaries, transient cue, and messages thr
 
 ## 3. Public API (closed)
 
-Tag `app-sidebar`, class `AppSidebar`, source `src/features/shell/app-sidebar.ts`. Tag only: no custom properties/attributes, reactive properties, slots, events, methods or parts.
+Tag `app-sidebar`, class `AppSidebar`, source `src/features/shell/app-sidebar.ts`. The shell supplies `projectRecoveryPending: boolean`, a property-only live-recovery flag, default `false`. There are no custom attributes, slots, events, methods or parts.
 
 The internal `src/stores/sidebar.store.ts` module provides read-only `$sidebarState` for dataset, target, trained-model and current-link summaries. `createSidebarCueTracker()` returns a read-only transient cue and start/stop methods for the connected element. The tracker releases both subscriptions when the sidebar disconnects. It adds no persisted data or domain action.
 
@@ -26,17 +26,21 @@ Mount once beside document main. Current links retain their href and keyboard fo
 
 Follow the [next-step guidance rules](../workflow-steps.md#next-step-guidance) for cue destinations and consumption. Apply the cue to the existing destination link and leave focus and navigation with the learner.
 
+Resolve the target display label with a descriptor resource keyed by the current dataset ID and sample ID. The connected sidebar owns the read across workflow routes, including a cold Results visit. Use the actual column name when the display name is absent, blank or unavailable. Ignore a late response after the owner changes or disconnects.
+
+The Project control opens the shared native Delete Project confirmation. See the [dialog states](dialog.md#confirmations) for focus, cancellation and acknowledgement. A live reset recovery gate disables the delete trigger and hides stale dataset, target and model summaries and the cue until guarded refresh succeeds.
+
 ## 5. Visual specification
 
 Reference pages are `01-1_select-data.html` (empty), `02-2_target-set.html` (model-row cue) and `03-2_train-models-1-choose-model.html` (summaries/models). Sidebar and steps CSS map to component-local rules. Chiclets, numbered swatches and the workflow cue use their shared styles.
 
-The host is fixed at inline-start, 25rem wide via sidebar-width, stone-150 with shadow-sidebar, z-index 100 and viewport-height scrolling. Brand is a paragraph styled 1.75rem/600; tagline is 0.875rem/300 with 1rem line-height. Project retains its two-column `minmax(0, 1fr) 2.5rem` grid and reserved settings track. Workflow rows keep joined 1px borders, negative adjacent margin, original grid areas, plain numbers and first/last radii. Current labels use weight 600. Footer separators/text use stone-700, links stone-800.
+The host is fixed at inline-start, 25rem wide via sidebar-width, stone-150 with shadow-sidebar, z-index 100 and viewport-height scrolling. Brand is a paragraph styled 1.75rem/600; tagline is 0.875rem/300 with 1rem line-height. Project keeps its two-column `minmax(0, 1fr) 2.5rem` grid. A native `.btn-icon` uses the existing action track and a decorative in-shadow trash glyph. Workflow rows keep joined 1px borders, negative adjacent margin, original grid areas, plain numbers and first/last radii. Current labels use weight 600. Footer separators/text use stone-700, links stone-800.
 
-Step 3 starts as a full-size **Train Models** link to `/models`. Once the dataset and target are set, the numbered row contains the compact **All Trained Models** anchor and a keyed sibling list of acknowledged trained models. Each `a.step-trained-model` shows the number swatch, saved label or catalogue name, localised feature-count chiclet and trained check with accessible text. The model name stays on one line, with an ellipsis when it exceeds its available space and the full name available to assistive technology. Within the list, `a.step-train-new` (zero trained models) or `a.step-model-link` (one or more) links to `/models/new`. That route shows **Training New Model…** through completion, then the next real workflow destination takes over. Each row remains legible in RTL and forced colours.
+Step 3 starts as a full-size **Train Models** link to `/models`. Once the dataset and target are set, the numbered row contains the compact **All Trained Models** anchor and a keyed list of sibling model links. Each acknowledged `a.step-trained-model` shows the number swatch, saved label or catalogue name and localised feature-count chiclet at inline-end. A visually hidden label conveys trained status without a glyph. The model name stays on one line and retains its full accessible name when ellipsised. The full-row `a.step-train-new` (zero trained models) shares the normal model link's computed padding, border, fill, focus and hover. With one or more models, `a.step-model-link` provides the action. Both link to `/models/new`. That route shows **Training New Model…** through completion. Each row remains legible in RTL and forced colours.
 
-`workflow-dot.styles.ts` places the round 0.625rem cue in the reserved inline-end space of the suggested link. A new core schedules one animation frame to measure its centre and place a fixed burst in `body`, above the sidebar and below native dialogs. The burst fades and scales once over two seconds, then is removed. It also leaves on cancellation, cue replacement or disconnection. Reduced motion retains the static core. Forced-colours mode uses the system link foreground.
+`workflow-dot.styles.ts` places the round 0.625rem cue in the reserved inline-end space of the suggested link. A new core schedules one animation frame to measure its centre and place a fixed burst in `body`, above the sidebar and below native dialogs. The native animation scales around that centre and fades once over 1,500ms. The fixed wrapper keeps the effect clear of the scrolling sidebar edge. The burst is removed on finish, cancellation, replacement or disconnection. Reduced motion retains the static core. Forced-colours mode uses the system link foreground.
 
-Visual translations and deviations are registered under SEM-01/02/03/09, A11Y-02/09/10/15 and SHELL-UI-01 through SHELL-UI-04. Focus is an inset 2px outline so joined rows do not clip it. Long dataset and target values and narrow chiclets wrap. The Project section has the translated accessible name and a visible h2.
+Visual translations and deviations are registered under SEM-01/02/03/09, A11Y-02/09/10/15 and SHELL-UI-01 through SHELL-UI-04. Workflow focus uses an inset 2px outline. Dataset and target values ellipsise on one line in both directions, with full text in the link. Chiclets can wrap. Project has a translated accessible name, visible h2 and named icon button with its shared visible focus and 40px pointer target.
 
 ## 6. Accessibility
 
@@ -48,26 +52,28 @@ The suggested link retains its accessible name, and `aria-describedby` points to
 
 Owns brand/tagline, Project/New Project/Workflow, four workflow names, Dataset/Target/Models, row/column plurals, Model {num}, training/trained, Numeric/Categorical/Boolean/Date/Time/Date/time/Text and about/privacy/help. Messages and formatter are StoreControllers. `params(count(...))` receives formatted parameters then raw numeric count; no formatted string chooses a plural. Names are consumer data. Layout tolerates long labels and RTL.
 
-The sidebar also owns **Suggested next step** as a separate translated description.
+The sidebar also owns **Suggested next step** as a separate translated description and the Project confirmation title, action labels and recovery messages.
 
 ## 8. Acceptance criteria
 
-| ID         | Criterion                                                                                         |
-| ---------- | ------------------------------------------------------------------------------------------------- |
-| SIDE-AC-1  | Only the exact workflow link or visible provisional row is current page.                          |
-| SIDE-AC-2  | Model detail has current page/current parent; reserved routes have neither.                       |
-| SIDE-AC-3  | Every link is keyboard reachable with 2px outline.                                                |
-| SIDE-AC-4  | Training/trained indicators have accessible status text.                                          |
-| SIDE-AC-5  | Valid four-item list and sibling model links without interactive nesting.                         |
-| SIDE-AC-6  | Project h2 and route-owned page h1.                                                               |
-| SIDE-AC-7  | 320px long values in both directions, static sidebar above main.                                  |
-| SIDE-AC-8  | Reduced motion retains readable status text and removes transitions.                              |
-| SIDE-AC-9  | Forced colours retain inset focus.                                                                |
-| SIDE-AC-10 | Grouped numeric plurals, strict axe, reference hover/geometry and reviewed screenshots.           |
-| SIDE-AC-11 | Temporary 4px workflow gap fails blocking geometry; restoration passes.                           |
-| SIDE-AC-12 | Keyed insertion/reordering retains identity/focus; duplicate activation preserves history/scroll. |
+| ID         | Criterion                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------- |
+| SIDE-AC-1  | Only the exact workflow link or visible provisional row is current page.                                 |
+| SIDE-AC-2  | Model detail has current page/current parent; reserved routes have neither.                              |
+| SIDE-AC-3  | Every link is keyboard reachable with 2px outline.                                                       |
+| SIDE-AC-4  | Training/trained indicators have accessible status text.                                                 |
+| SIDE-AC-5  | Valid four-item list and sibling model links without interactive nesting.                                |
+| SIDE-AC-6  | Project h2 and route-owned page h1.                                                                      |
+| SIDE-AC-7  | At 320px in both directions, long values ellipsise within their links and the sidebar stacks above main. |
+| SIDE-AC-8  | Reduced motion retains readable status text and removes transitions.                                     |
+| SIDE-AC-9  | Forced colours retain inset focus.                                                                       |
+| SIDE-AC-10 | Grouped numeric plurals, strict axe, reference hover/geometry and reviewed screenshots.                  |
+| SIDE-AC-11 | Temporary 4px workflow gap fails blocking geometry; restoration passes.                                  |
+| SIDE-AC-12 | Keyed insertion/reordering retains identity/focus; duplicate activation preserves history/scroll.        |
 
 DOT-AC-1 through DOT-AC-4 cover the acknowledged destinations, reserved underlays, consumption, result loss and preservation of link names and focus. DOT-AC-5 through DOT-AC-7 cover geometry and cleanup, reduced motion, keyboard, forced colours, narrow RTL reflow and production CSP. DOT-AC-8 synchronises these specifications.
+
+`SIDE-FIX-1–4` cover computed truncation, a cold Results display name, the shared first-model anchor geometry and trained text/chiclet alignment. `PROJ-DEL-1–4` cover the Project trigger, confirmation, recovery and the reviewed draft. The unchanged `SIDE-AC-11` probe tracks inherited parity evidence in [visual-design §6](../visual-design.md#6-verification).
 
 `tests/sidebar-acceptance.e2e.ts` runs behaviour across three engines. SIDE-AC-10/11 visual cases run in `tests/visual-parity.e2e.ts` at Chromium 1440×900. Reference normalisation changes text/counts/current fixtures only, never CSS/wrappers/dimensions. Empty/Models screenshot baselines require paired-reference review, zero allowed changed pixels at the default colour threshold, animations disabled and caret hidden; platform baselines stay separate.
 
@@ -77,13 +83,15 @@ DOT-AC-1 through DOT-AC-4 cover the acknowledged destinations, reserved underlay
 
 Suggestion stories exercise every destination, consumption, hydration without replay and a long RTL layout. The manual story replays each cue for native browser checks. `src/styles/workflow-dot.stories.ts` covers the standalone style primitive and its link description.
 
+Delete Project stories cover initial Cancel focus, pending/recovery actions and long labels in RTL.
+
 ## 10. Files
 
 `src/features/shell/app-sidebar.ts`, its co-located story, `src/stores/sidebar.store.ts`, the shared workflow-dot styles and story, `tests/sidebar-state.test.ts`, `tests/sidebar-acceptance.e2e.ts`, `tests/workflow-dot-csp.e2e.ts`, `tests/visual-parity/fixtures.ts`, parity mappings and screenshot baselines.
 
 ## 11. Non-goals
 
-No settings control, drawer/hamburger, domain mutations, persistence or model lifecycle implementation.
+The sidebar scope excludes project settings, a drawer and ownership of persistence or model lifecycle. The protected service owns reset mutations.
 
 ## 12. Open questions
 

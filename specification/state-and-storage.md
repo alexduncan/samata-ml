@@ -1,6 +1,6 @@
 # Application State Persistence
 
-**Status:** draft — schema, ordinary persistence, acknowledged protected commits, startup reconciliation and cross-tab training coordination are implemented. General multi-tab preferences and future migrations remain target. See [Known gap 14](README.md#known-gaps).
+**Status:** draft — schema, ordinary persistence, acknowledged protected commits, startup reconciliation, cross-tab training coordination and project reset recovery are implemented. General multi-tab preferences and future migrations remain target. See [Known gap 14](README.md#known-gaps).
 
 > **Source of truth:** [workflow-steps.md](workflow-steps.md). Navigation, routing, step behaviour and scroll memory are specified in [app-state-and-navigation.md](app-state-and-navigation.md) (now the hybrid router + store design). This document specifies **how state is stored**: keys, schema, write scheduling, IndexedDB reconciliation, multi-tab behaviour, versioning.
 >
@@ -47,6 +47,8 @@ export interface ColumnSummary {
 	type: ColumnType;
 	missingCount: number;
 }
+
+export type ColumnRole = 'feature' | 'identifier';
 
 /** Lightweight dataset identity. Rows and statistics live in IndexedDB. */
 export interface DatasetSummary {
@@ -253,6 +255,7 @@ export interface PersistedAppState {
 	/** Next swatch palette position in the active dataset and target context. */
 	nextModelColorIndex: number;
 	trainingDomainGeneration: number; // Zero for legacy v1 state.
+	lastProjectResetGeneration: number; // Absent or invalid on the wire reads as zero.
 	comparisonContextEpoch: number; // Zero for legacy v1 state.
 
 	/** UI selections owned by the active dataset and target context. */
@@ -280,6 +283,8 @@ export interface PersistedScroll {
 Defaults on first load: `welcomeDismissed: false`, `resumePath: '/data'`, `dataset: null`, `data: { mode: 'select', selectedColumn: null }`, `target: null`, `models: []`, `nextModelNum: 1`, `newModelNum: null`, `nextModelColorIndex: 0`, `trainingDomainGeneration: 0`, `comparisonContextEpoch: 0`, unowned comparison defaults and no scroll snapshots. Comparison defaults are null fingerprint, empty selection, null sort and pair, width 0.01 and null class filter.
 
 The v1 wire and protected domain accept older snapshots with no provisional pointer, swatch cursor, run pin or presentation fields. Invalid pointers, blank or invalid pins and labels read as absent. An absent or invalid cursor starts at zero. An invalid colour is treated as missing. The optional `ResultEnvelopeV2.modelLabel` owns the saved label and the model record mirrors it. The catalogue name is the display fallback. These fields do not enter worker requests, training fingerprints or partition hashes.
+
+Full IndexedDB column statistics have an optional `role: ColumnRole`; the lightweight summary omits it. New ingestion writes the role. On read, the effective role is the first valid value from stored statistics and the authored sample descriptor. If neither supplies a valid role, a legacy numeric or text identifier hint resolves to `identifier` and all other columns resolve to `feature`. Legacy data needs no rewrite to use this rule.
 
 ### Training Setup on the v1 wire
 
@@ -312,7 +317,7 @@ The persister requests a flush on `pagehide` and when the document becomes hidde
 
 The protected writer uses `samata-ml:training-state` to validate the current generation, publish already committed recovery work and serialise each new operation. It stages the next protected domain and increments the generation in IndexedDB. Result insertion and resource deletion join the same transaction as the pending journal row. After the transaction commits, the persister writes the candidate v1 snapshot with that generation and clears the exact pending entry. The checkpoint row retains the generation even after publication. The state write and journal clear acknowledge the operation before normal workflow progression.
 
-The reserved result-store row has a distinct checkpoint tag and a v1 schema. Its pending entry carries the operation ID, kind and protected domain snapshot. Rows under the reservation are excluded from result lookup, dataset deletion and orphan cleanup.
+The reserved result-store checkpoint carries the operation ID, kind and protected domain snapshot when pending. Result lookup, dataset deletion and orphan cleanup exclude the reservation. Readers accept v1 and v2. The first project reset atomically promotes the checkpoint to v2. A v2 header's positive safe-integer `lastProjectResetGeneration` cannot exceed its generation. Its non-negative safe-integer `comparisonContextEpoch` also matches the pending domain's epoch, when present. Subsequent protected mutations retain v2 and the reset watermark, update the epoch monotonically, and keep both fields after acknowledgement.
 
 Provisional allocation and abandonment validate the captured dataset, target, epoch, model creation identity and current pointer as applicable. Abandonment removes the one matching unfinished draft and clears its pointer before acknowledging, without reusing its number. A concurrent successful finish retains the trained result. Ordinary state merges protect the pointer, cursor, result pin and saved presentation fields.
 
@@ -320,11 +325,19 @@ Steps 1–3 publish eligible edited values and completion in one guarded checkpo
 
 The first successful provisional finish clears `newModelNum` and records `provisionalCompletedRunId` with the matching result in the same transaction. Reconciliation and later historical numeric reruns preserve the pin. First acknowledged finishes assign colours in the listed palette order and advance the independent cursor modulo ten. Historical trained models lacking a colour get deterministic positions in ascending number order from the decoded cursor. The next finish persists those positions before assigning its own. Replay retains an existing assignment. Dataset and target resets start a fresh palette sequence.
 
+#### Delete Project
+
+The confirmation captures the dataset, target and comparison epoch. A guarded preflight validates that capture and reads the scroll wire before cancelling matching local loads and training. Local attempts settle before the reset requests the non-waiting exclusive resource lock. The reset intent gates new local loads and training starts. Remote work holding the lock returns busy. Under the resource and state locks, the reset rechecks the capture and scroll wire and settles pending publication before committing.
+
+The reset advances the protected generation and comparison epoch, empties the domain including the model numbering and comparison preferences, clears datasets and row data, and deletes result rows on both sides of the reserved checkpoint key. All resource deletion and the pending `reset-project` candidate join one IndexedDB transaction. Publication writes the v1 app snapshot at that generation with `resumePath: '/data'`, preserves the initiating welcome-dismissal and beta-consent flags with monotonic beta acceptance, writes the empty v1 scroll snapshot, and clears the exact pending entry last. A replay finishes both writes even if the state write already succeeded. It neither repeats deletion nor advances counters again.
+
 ### 4.3 Failure handling
 
 Ordinary edits continue in memory when `localStorage` throws. The persister shows a save-failure notice and can reclaim scroll snapshots before retrying a quota failure. Protected operations surface an explicit response for an unavailable read, a conflicting generation, a read-only version or a failed write. A failure before the IndexedDB commit leaves the prior published resources and domain intact. An unavailable read provides no evidence of missing data.
 
 After the IndexedDB commit, failures retain the pending candidate in the durable checkpoint. Further protected mutations wait on successful publication. Retry saving and startup replay the same operation and generation. A saving session retains its last measured percentage until publication acknowledges 100%. A committed discard keeps the confirmation in recovery. The app shell withholds unreconciled workflow views until saved work can be restored.
+
+An unavailable scroll read or transient write failure can be retried. A confirmed newer scroll version leaves its bytes intact and latches the scroll writer read-only for the document, including quota recovery and later reads of supported bytes. Reset preflight and replay then report `reload-required`. **Reload** starts a new document, which can recover if the wire is absent or supported. If it is still newer, the shell explains that saved work requires a compatible app version. A committed owner may use **Check save status** to adopt an exact acknowledgement in memory. It verifies the operation's generation against the cleared v2 checkpoint, reset watermark and app snapshot, without publishing through the read-only writer. Later protected work supersedes the token.
 
 ## 5. UI State Persistence Rule
 
@@ -348,7 +361,7 @@ This is what makes "exact same UI" enforceable as the app grows. Each new featur
 | Compare Results view                                                         | `results.ui`                                         | Group fingerprint, up to eight selected models, sort, ordered pair, ROPE width, class filter and the feature importance sort, share and show-all choices; owned by dataset, target and epoch |
 | Location                                                                     | URL, plus `resumePath` for `/`                       |                                                                                                                                                                                              |
 
-**Transient (never persisted):** reserved-route modals (including `/help/training-setup`; these are restored only because the URL says so), Datasheet, Upload and Model Description dialogs, focus, hover, uncommitted field text (including empty, out-of-range and native invalid fold drafts), fold errors and their live announcements, in-flight ingestion state, upload validation errors, live training progress between throttled writes.
+**Transient (never persisted):** reserved-route modals (including `/help/training-setup`; these are restored only because the URL says so), Datasheet, Upload, Model Description and Delete Project dialogs, the initiating reset token, focus, hover, uncommitted field text (including empty, out-of-range and native invalid fold drafts), fold errors and their live announcements, in-flight ingestion state, upload validation errors, live training progress between throttled writes. The committed reset candidate is durable independently of its dialog.
 
 Presentational components MUST NOT import stores (COMPONENTS.md §2). They receive the value as a property and emit an event; a connected component calls the action.
 
@@ -367,9 +380,13 @@ Startup reads v1 storage and the IndexedDB checkpoint under the state lock. It r
 
 Ingestion stages rows and metadata under a fresh dataset ID. After ingestion, the replacement queues its exclusive hand-off, checks that the staged metadata still exists and publishes the new pointer before cleaning the previous dataset. If startup removes a staged upload before it has a replacement checkpoint, the hand-off rejects that upload with the current dataset preserved. A pending or acknowledged replacement is protected from orphan cleanup.
 
+Guarded reads take the reset watermark from the v2 checkpoint. An acknowledged v2 checkpoint with a missing app snapshot starts from the empty project at that watermark, using one greater than the header's comparison epoch. A pending candidate replays its recorded epoch. Startup must finish replay before cleanup. Cleanup accepts an acknowledged v1 or v2 checkpoint and defers on a pending or unknown one.
+
 ## 7. Multi-Tab Behaviour
 
 IndexedDB and the v1 state key are shared. Tabs keep their own URL, active view, focus and local workers. On a state storage event, a tab validates the generation under the state lock and applies newer acknowledged protected state in place, and also adopts `onboarding.betaTelemetryAccepted: true` into memory without writing back to storage. Ordinary writes merge `onboarding` monotonically so a second tab's `welcomeDismissed` stays local while `betaTelemetryAccepted: true` propagates (`local.betaTelemetryAccepted || stored.betaTelemetryAccepted`). The receiving tab keeps its local resume route and workflow focus. Scroll-key changes and general ordinary preference sync are outside this contract.
+
+A reset adoption retains a receiving tab's URL, in-memory resume route and surviving focus. It drops retired project resources and stale scroll state. Ordinary app and scroll writes compare their captured reset watermark to the guarded current value under the state lock, including debounced, navigation, visibility and pagehide writes. Stale writes cannot restore removed data or an earlier durable resume path. A newer beta acceptance may still merge. A pending reset bars ordinary publication. The shell checks the checkpoint on focus, visibility and every five seconds while visible. This coalesced probe schedules guarded refresh only, covering an owner exit or an acknowledgement without a second app-state storage event. Failed live replay gates the affected view until recovery succeeds.
 
 An unsaved training log disclosure edit stays visible during refresh and can still be saved after a generation advance when the dataset, target, model number and model creation time match. A saved edit stops participating in later merges. A replaced identity drops its pending edit. Checkpoint replay keeps an existing saved disclosure unless a matching local edit is pending.
 
@@ -389,6 +406,7 @@ For a committed worker failure or cancellation, **Retry saving** restores the gu
 - Phase 3 keeps localStorage at v1 and IndexedDB at v2. Missing generation, revision and disclosure fields use their historical defaults. A versioned result envelope is validated before reuse. An old key-only result is treated as unavailable for that model. The checkpoint is validated separately. Advanced version migrations remain target.
 - Phase 5 retains the v1 wire version. Missing comparison epochs default to zero; an invalid epoch resets comparison preferences. Fingerprints are null or 64 lowercase hexadecimal characters, selected numbers are unique positive existing models sorted and capped at eight, and invalid sort, pair, width or class-filter values are normalised. Invalid `importanceSort`, `importanceShare` and `importanceShowAll` values repair to `'average'`, `false` and `false`. Invalid explicit pending checkpoint epochs use invalid-checkpoint handling.
 - Historical v1 blobs lacking `onboarding.betaTelemetryAccepted` normalise to `false`; if present and non-boolean, validation rejects the blob.
+- Project reset keeps app and scroll storage at v1 and the database at its current schema. The dedicated checkpoint advances to v2 as described in §4. Older bundles reject the v2 checkpoint's guarded writes even after acknowledgement and require reload before persisting project, resume or scroll changes. Rows staged by an earlier worker cannot become the active dataset and are eligible for guarded orphan cleanup.
 
 ## 9. Design Rationale
 

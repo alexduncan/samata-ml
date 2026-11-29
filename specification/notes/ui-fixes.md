@@ -5,50 +5,10 @@
 
 ## Regressions
 
-### Train Models Step
-
-In the sidebar Step 3 "Train Models" should display like this before a target variable has been set:
-
-```
-<li class="step">
-	<a href="/models" class="step-link">
-		<span class="step-num">3</span>
-		<span class="step-label">Train Models</span>
-	</a>
-</li>
-```
-
-After a target variable has been set the step should be updated to use `.step-link-small` and the UI updated to:
-
-```
-<li class="step">
-	<div class="step-link step-model-navigation">
-		<span class="step-num">3</span>
-		<a href="/models" class="step-link-small">
-			All Trained Models
-		</a>
-		<ul class="step-models">
-			<li class="step-model">
-				<a href="/models/new"
-					class="step-train-new"
-					aria-describedby="workflow-suggestion">Train New Model</span>
-					<span class="dot" aria-hidden="true"></span>
-				</a>
-			</li>
-		</ul>
-	</div>
-</li>
-```
-
 ### Fix Dot Emphasis Animation
-
-On Safari running webkit the animation for
 
 - Training progress bar not animated.
 - Make the "View Results" in `.btn-primary`
-
-- "All Trained Models" in `.step-link-small`
-- CSS missing for `<a class="step-train-new" href="/models/new" aria-describedby="workflow-suggestion">Train New Model<span class="dot" aria-hidden="true"></span></a>`
 
 ## Improve Virtualized Table
 
@@ -302,7 +262,6 @@ Add 'filter' step during "Design Features" which will only permit features throu
 ### Sidebar
 
 - Resolve models nested link problem.
-- Temporarily change the `<button class="btn-icon project-settings"` into a "delete" link that displays an "Are you sure?" modal with options for "cancel" and "delete." If the user clicks "delete" on the modal, the state should be reset, except for the parameter which records if the welcome modal was dismissed.
 
 ### Hover Menu
 
@@ -339,27 +298,6 @@ Warn a user when trainibg a later model that it isn't good to compare a model tr
 
 - Prefer logical CSS properties instead of physical properties to better support i18n.
 
-### Move Remote Dataset Notices
-
-Move all `<p class="remote-notice">Downloaded from the source when loaded. Internet connection required.</p>` to a `<div class="notification notification-info">When loaded, this dataset will be downloaded from {link}.</div>` inside the modal displaying dataset card.
-
 ### Sidebar Improvements
 
-- Update `.step-value` to `text-overflow: ellipsis;overflow: hidden;white-space: nowrap;` to prevent it from wrapping.
-- For pre-configured datasets in `/content/datasets/` the `displayName`.
-
 - Why does "Cancel Training" take so long?
-
-### Add Delete Button to Project
-
-```
-<section class="project">
-	<h4>Project</h4>
-	<span class="project-name">New Project</span>
-	<button class="btn-icon project-settings" aria-label="Project settings">
-		<svg class="icon" aria-hidden="true" focusable="false">
-			<use href="#delete"></use>
-		</svg>
-	</button>
-</section>
-```

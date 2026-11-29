@@ -4,7 +4,9 @@
 
 This web application has four sections.
 
-Startup reconciles saved browser state with IndexedDB before opening a workflow view. If a committed change cannot be published, Restore saved work offers Retry saving and withholds workflow actions. The [welcome modal](mockups/00_first-load.html) opens for a fresh workspace once saved-state recovery is clear.
+Startup reconciles saved browser state with IndexedDB before opening a workflow view. If a committed change cannot be published, **Restore saved work** withholds workflow actions and offers **Retry saving**, or **Reload** when the saved scroll format requires a compatible app version. The [welcome modal](mockups/00_first-load.html) opens for a fresh workspace once saved-state recovery is clear.
+
+The Project card offers **Delete Project** with a native confirmation. Cancel is the initial action, and either Cancel or idle Escape returns focus to the Project control without deleting data. Deletion clears the project, training results and scroll positions while preserving onboarding choices. Once the exact save is acknowledged, the initiating tab opens Load Data and focuses its heading. A receiving tab keeps its URL and surviving focus. The [navigation specification](app-state-and-navigation.md#66-deleting-the-project) describes the recovery actions.
 
 ### Next-step guidance
 
@@ -22,7 +24,7 @@ Learners navigate between steps by choosing a link. The Dot marks one suggested 
 
 Entering the destination consumes its suggestion, including through browser history. Help above the same workflow page preserves its suggestion. Failed and cancelled actions leave acknowledged guidance unchanged. Reloading a saved project seeds the current trained count. Recovery of a result lost during the same sidebar session never replays its milestone. Leaving comparison or a later training attempt does not restore an already consumed suggestion.
 
-A newly visible cue produces one two-second expanding fade. The small dot stays visible until the suggestion is consumed. Reduced motion shows the static dot throughout.
+A newly visible cue produces one expanding fade over 1,500ms. The small dot stays visible until the suggestion is consumed. Reduced motion shows the static dot throughout.
 
 ## 1. Load Data
 
@@ -34,9 +36,9 @@ This is the first page the user sees when the app loads. It supports two modes: 
 
 The page shows a card for each sample dataset in the generated catalogue at `/datasets/index.json` ([sample-datasets.md](sample-datasets.md)). Each card shows `name`, `tagline`, `stats.rowCount` and `stats.columnCount`, with buttons for "Datasheet" and "Load Dataset". This is shown in [01-1_select-data.html](mockups/01-1_select-data.html).
 
-For each dataset where `csvOrigin === 'remote'`, the card’s enclosing item displays: _“Downloaded from the source when loaded. Internet connection required.”_ Bundled cards have no notice. Pima Diabetes and the former Seaborn Titanic ID are absent from new selection; Titanic Survival (1912 British Inquiry) is a separate sample. Existing saved projects retain their original guidance.
+Pima Diabetes and the former Seaborn Titanic ID are absent from new selection. Titanic Survival (1912 British Inquiry) is a separate sample. Existing saved projects retain their original guidance.
 
-Clicking the "Datasheet" button on a dataset card displays a modal containing sanitized markdown/HTML information about the sample dataset as shown in [01-2_dataset-card.html](mockups/01-2_dataset-card.html). Hostile markup (`<script>`, inline handlers, iframes) is stripped. Network failures display an alert with a "Retry" button, and closing the modal returns focus to the invoker button.
+**Datasheet** opens a modal containing sanitised sample information, as shown in [01-2_dataset-card.html](mockups/01-2_dataset-card.html). Hostile markup is stripped. The ready datasheet for a browser-direct sample shows a source notice above the article with a link labelled by its validated HTTPS hostname. Bundled samples and unavailable sources omit it. Card and preview invokers share the request lifecycle. The view concurrently loads the shared cached descriptor and article, and only the active request for the current sample and view can show either result. A failure offers a translated **Retry** for that same owner. Closing returns focus to the surviving invoker. If the view or dataset is replaced, the old request and dialog are retired, and a focus loss moves to the replacement heading. An unrelated focus target that survives keeps focus.
 
 ### Custom Dataset Upload
 
@@ -68,7 +70,7 @@ The dataset preview view displays:
   - If categorical: distinct value count, frequencies sorted descending, and percentages over non-missing values (with Show all / Show fewer toggle).
   - If boolean: true/false frequencies.
   - If date, time or datetime: earliest and latest values at the column's precision. UTC is stated only for datetime.
-  - Identifier candidate hint when distinct count equals row count.
+  - An advisory **Identifier column** note when the effective role is `identifier`, using the same stored role, authored fallback and legacy hint as target and feature selection.
   - Pressing Escape or the Close button dismisses the overlay and returns focus to the column header.
 
 #### Future Development
@@ -90,7 +92,7 @@ The user chooses the target variable to predict from their loaded dataset. Help 
 - **Loading view:** When column resources are being fetched, a loading status message displays: _"Loading column information…"_.
 - **Failure view:** If column information fails to load, an alert message displays: _"Column information could not be loaded."_ along with a "Retry" button.
 - **Ready view:** Displays a scrollable table (`table.table`) with a caption (`{Dataset Name} target candidates`) and four columns:
-  - **Column Name:** The column name as a row header (`<th scope="row">`).
+  - **Column Name:** A native row header (`<th scope="row">`). A distinct non-empty authored display name is strong, followed by the regular raw name. Otherwise a single strong raw name is shown.
   - **Type:** The data type formatted as code (`<code>Numeric</code>`, `<code>Categorical</code>`, `<code>Boolean</code>`, `<code>Text</code>`, `<code>Date</code>`, `<code>Time</code>`, `<code>Datetime</code>`).
   - **Notes:** Explanatory reasons or advisory notices:
     - `INELIGIBLE_TEXT`: "Text columns cannot be targets."
@@ -102,8 +104,8 @@ The user chooses the target variable to predict from their loaded dataset. Help 
     - `ADVISORY_HIGH_CARDINALITY`: "{count} categories; check that this is a meaningful target."
     - `ADVISORY_TARGET_CANDIDATE`: "Suggested target"
     - `METADATA_UNAVAILABLE`: "Column information is unavailable."
-      Disqualifying reasons disable the column; advisory notices provide informational guidance while keeping the column eligible.
-  - **Action:**
+      Disqualifying reasons disable the column. The effective identifier role is advisory and can appear alongside a disqualifying reason. Notes use small text and group the missing and invalid count using the current locale.
+  - **Action:** The header, cell and compact buttons are centred.
     - For the currently selected target: A disabled button reading "Current Target".
     - For eligible columns: A button with `.btn-primary` reading "Set as Target" (accessible name: `Set as Target: {column}`).
     - For ineligible columns: A disabled button reading "Set as Target".
@@ -138,11 +140,11 @@ Once a dataset and target are configured:
   - **Features:** A comma-separated list of selected features in dataset column order, or "Not selected".
   - **Configuration:** Hyperparameter settings or "Not configured".
   - **Training Setup:** The formatted strategy and split or fold count, or "Not configured".
-  - **Duration:** Training duration formatted via i18n (e.g. "1.2s") or "Not trained".
+  - **Duration:** A saved finite non-negative duration is translated as minutes and seconds, for example **1min 0sec**. Round the stored milliseconds once to whole seconds, then split into total minutes and remaining seconds. Both units are shown at zero and minutes continue above 59. Each integer uses the locale's digits without grouping. **Not trained** is the fallback when no valid duration is available.
   - **Action:** **View Results** opens the numbered result. **Continue** opens the current provisional draft at `/models/new` or a historical draft at its numbered URL.
 - The header includes a "Compare Results" button (`<a href="/results">`). It is disabled with a visible hint until at least two models have completed training (`$canCompare`).
 
-The sidebar shows **Train Models** until the target is set. It then groups the training action and acknowledged trained models under **All Trained Models**. Each result link has a numbered swatch, the saved label or catalogue name, a feature count and a trained check. The current wizard has a static **Training New Model…** row through Step 5 completion. A well-formed but missing model number stays on its URL and links back to Models.
+The sidebar shows **Train Models** until the target is set. It then groups the training action and acknowledged trained models under **All Trained Models**. Each result link has a numbered swatch, the saved label or catalogue name, a feature count at inline-end and a visually hidden trained label. The current wizard has a static **Training New Model…** row through Step 5 completion. A well-formed but missing model number stays on its URL and links back to Models.
 
 Leaving an unfinished wizard through an app link or a reversible same-document Back/Forward action requires **Stay** or **Leave**. Leave removes only the matching unfinished provisional draft after any local attempt settles. If a save finishes first, the trained result stays available. Opening or closing Help over the wizard retains its identity, form edits and scroll. Reload and browser departures outside the app-owned history stack preserve the saved draft. See [Navigation Behaviour](app-state-and-navigation.md#5-navigation-behaviour).
 
@@ -170,7 +172,7 @@ Displays a tabular selection of all dataset columns in canonical dataset order:
 
 - **Target column:** Rendered with a "Target" chiclet badge and no checkbox cell. The target variable is never selectable as a feature.
 - **Ineligible columns:** Columns of type `text`, `date`, `time`, `datetime`, all-missing, or constant are disabled with visible note badges explaining why they cannot be included.
-- **Advisory columns:** Identifier columns and target candidate leaky columns default unticked with an advisory note, but the user may deliberately override and check them.
+- **Advisory columns:** Eligible identifier columns and columns marked as leakage for the selected target default unticked with advisory notes. The learner may deliberately select them. An identifier that is ineligible by type or statistics remains disabled and lists the disqualifying reason before the identifier note.
 - **Selection rules:** At least one feature must be selected to proceed. Initial features default to all eligible columns once on completing Section 1; intentional empty or subset selections persist across page reload.
 - **Continue** saves the eligible feature selection and Step 2 completion together before opening Step 3. The completed heading gives the localised feature count.
 - **What are features?** links from the heading to `/help/select-features`, which explains features, target columns and leakage using Iris.
@@ -206,7 +208,7 @@ The [training panel](components/training-progress.md) displays a labelled native
 
 After a matching local cancellation or fitting failure, **Training Stopped** shows the acknowledged reason and the run's last measured percentage in red, when available. **Train Model** starts a new attempt with the saved setup. **Edit Training Setup** returns to the editable form. Help preserves the stopped state. A fresh reload without that in-memory attempt returns to the saved setup with any recovery reason.
 
-Acknowledged completion shows 100%, elapsed time and a primary **View Results** button at the same `/models/new` visit. The saved log remains inspectable. **View Results** revalidates that visit's pinned first run, acknowledges the result and replaces the visit with `/models/{num}` without adding a Back stop. A trained numbered deep link opens the result directly.
+Acknowledged completion shows 100%, **Elapsed time {duration}** and a primary **View Results** button at the same `/models/new` visit. The duration uses the saved minutes and seconds format above, separate from the live milestone and the saved log. **View Results** revalidates that visit's pinned first run, acknowledges the result and replaces the visit with `/models/{num}` without adding a Back stop. A trained numbered deep link opens the result directly.
 
 While the fitted models are available, the worker also measures feature importance on each held-out partition and the log gains two notes: **Measuring feature importance on held-out rows…** when the first measurement starts and **Feature importance could not be measured for this run.** once if it cannot be saved. Training still completes in the second case. Detailed timing tables for nested evaluation and tuning belong to the later results and tuning phases. The [03-6 draft](mockups/03-6_train-models-5-train.html) awaits human styling.
 
@@ -236,6 +238,8 @@ The threshold, class filter and More metrics preferences are saved per model. Mo
 **url:** `/results`
 
 The classification comparison groups trained models by the fingerprint of their held-out rows and partitions. Models in different groups cannot be mixed; singleton or inconsistent groups explain why they are unavailable. Once results have loaded, the largest eligible group is selected (ties use the earliest model), with at most eight models selected. Fewer than two trained models shows a notification and link to Models; loading, missing, legacy and read-error results are explained individually. A learner may choose a group and any two to eight models. A deliberate selection of fewer than two shows guidance instead of comparison charts.
+
+On a direct or reloaded Results visit, the sidebar still resolves the sample target's authored display name using its own dataset-keyed descriptor read. It initially displays the actual column name while the descriptor loads.
 
 The sections appear in order: a sortable table of held-out metrics and fixed baseline rows, followed by **What do these results terms mean?**; balanced-accuracy dots for matching partitions without connecting unordered models; per-class error rates; an ordered A/B pair and signed confusion differences; practical-equivalence probabilities; instance agreement; and feature importance. The table includes pooled held-out balanced accuracy, macro-F1, MCC, accuracy, available ROC-AUC, average precision, log loss, Brier and calibration error, train–test gap, spread, error counts and protocol-appropriate time. Binary groups also show false positives and negatives. Missing measures have an explanation; inconsistent baseline reports suppress the affected baseline. Higher and lower being better are labelled where applicable. ROC-AUC, average precision and ECE use 0–100% formatting. The comparison table has no truncated bar strips, and counts are paired with percentages where available. Sorting does not imply a winner. The comparison disclosure defines pooling, the paired train–test gap and practical equivalence. It is available when a group has a populated comparison.
 
