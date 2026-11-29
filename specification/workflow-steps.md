@@ -6,7 +6,7 @@ This web application has four sections.
 
 Startup reconciles saved browser state with IndexedDB before opening a workflow view. If a committed change cannot be published, **Restore saved work** withholds workflow actions and offers **Retry saving**, or **Reload** when the saved scroll format requires a compatible app version. The [welcome modal](mockups/00_first-load.html) opens for a fresh workspace once saved-state recovery is clear.
 
-The Project card offers **Delete Project** with a native confirmation. Cancel is the initial action, and either Cancel or idle Escape returns focus to the Project control without deleting data. Deletion clears the project, training results and scroll positions while preserving onboarding choices. Once the exact save is acknowledged, the initiating tab opens Load Data and focuses its heading. A receiving tab keeps its URL and surviving focus. The [navigation specification](app-state-and-navigation.md#66-deleting-the-project) describes the recovery actions.
+The Project card offers **Delete Project** with a native confirmation. Cancel is the initial action, and either Cancel or idle Escape returns focus to the Project control without deleting data. Deletion clears the project, training results and scroll positions while preserving onboarding choices. Once the exact save is acknowledged, an initiating tab on another route opens Load Data and focuses its heading. If already on Load Data, it keeps the URL, shows selection and returns focus to the Delete Project trigger. A receiving tab keeps its URL and surviving focus. The [navigation specification](app-state-and-navigation.md#66-deleting-the-project) describes the recovery actions.
 
 ### Next-step guidance
 
