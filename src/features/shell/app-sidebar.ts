@@ -276,7 +276,7 @@ export class AppSidebar extends LitElement {
 			.step-label,
 			.step-label-small,
 			.step-chiclets,
-			.step-model-link {
+			:is(.step-model-link, .step-train-new) {
 				min-inline-size: 0;
 				overflow-wrap: anywhere;
 			}
@@ -303,7 +303,7 @@ export class AppSidebar extends LitElement {
 				padding-block: 0.25rem 0.5rem;
 				list-style: none;
 			}
-			.step-model-link {
+			:is(.step-model-link, .step-train-new) {
 				display: flex;
 				position: relative;
 				flex-wrap: wrap;
@@ -330,14 +330,14 @@ export class AppSidebar extends LitElement {
 			.step-trained-model .chiclet {
 				margin-inline-start: auto;
 			}
-			.step-model-link[aria-current] {
+			:is(.step-model-link, .step-train-new)[aria-current] {
 				border-color: var(--blue-700);
 				background-color: var(--surface);
 				color: var(--blue-700);
 				font-weight: 600;
 			}
 			a.step-link:hover,
-			a.step-model-link:hover {
+			a:is(.step-model-link, .step-train-new):hover {
 				border-color: var(--stone-900);
 				background-color: var(--surface);
 				color: var(--stone-900);
@@ -375,7 +375,7 @@ export class AppSidebar extends LitElement {
 			}
 			@media (prefers-reduced-motion: no-preference) {
 				.step-link,
-				.step-model-link {
+				:is(.step-model-link, .step-train-new) {
 					transition:
 						background-color 500ms ease,
 						border-color 500ms ease,
@@ -805,7 +805,7 @@ export class AppSidebar extends LitElement {
 													</li>`
 												: html`<li class="step-model">
 														<a
-															class="step-model-link step-train-new"
+															class="step-train-new"
 															href="/models/new"
 															aria-describedby=${cue === 'train-new'
 																? suggestionId
