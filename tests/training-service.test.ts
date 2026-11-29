@@ -10,6 +10,7 @@ import {
 import type { ClassifierId } from '../src/features/models/model-catalogue';
 import {
 	$publicationPending,
+	captureProjectReset,
 	createTrainingService,
 	getTrainingConfigurationKey
 } from '../src/features/models/training/training-service';
@@ -53,6 +54,8 @@ import { toDatasetSummary } from '../src/types/dataset';
 import {
 	DEFAULT_ONE_SHOT_SETUP,
 	INITIAL_APP_STATE,
+	INITIAL_SCROLL_STATE,
+	SCROLL_STORAGE_KEY,
 	STATE_STORAGE_KEY,
 	type ModelRecord,
 	type PersistedAppState
@@ -255,6 +258,197 @@ function seed(count = 1, modelId: ClassifierId = 'gaussian-nb'): PersistedAppSta
 	storeFixture(state);
 	return state;
 }
+
+test('PROJ-STORE-3: stale reset capture cancels neither current training nor the current load', async () => {
+	const state = seed();
+	const run = service.start(1);
+	const worker = await workerAt(0);
+	let loadSettled = false;
+	try {
+		expect(
+			await service.resetProject(
+				{
+					...captureProjectReset(state),
+					comparisonContextEpoch: state.comparisonContextEpoch + 1
+				},
+				async () => {
+					loadSettled = true;
+				}
+			)
+		).toEqual({ ok: false, code: 'conflict' });
+		expect(loadSettled).toBe(false);
+		expect(worker.posted.map(({ kind }) => kind)).toEqual(['start']);
+		expect(await db.get('metadata', metadata.id)).toEqual(metadata);
+	} finally {
+		await service.cancel(1);
+		await run;
+	}
+});
+
+test('PROJ-STORE-3: local training settles before non-waiting reset notices remote contention', async () => {
+	const state = seed();
+	const run = service.start(1);
+	const worker = await workerAt(0);
+	let release!: () => void;
+	const hold = new Promise<void>((resolve) => (release = resolve));
+	let acquired!: () => void;
+	const ready = new Promise<void>((resolve) => (acquired = resolve));
+	const remote = locks.request(INGESTION_LOCK, { mode: 'shared' }, async () => {
+		acquired();
+		await hold;
+	});
+	await ready;
+	try {
+		expect(await service.resetProject(captureProjectReset(state), async () => {})).toEqual({
+			ok: false,
+			code: 'busy'
+		});
+		expect(await run).toMatchObject({ ok: false, code: 'cancelled' });
+		expect(worker.posted.map(({ kind }) => kind)).toEqual(['start', 'cancel']);
+		expect(await db.get('metadata', metadata.id)).toEqual(metadata);
+		expect($appState.get().lastProjectResetGeneration).toBe(0);
+	} finally {
+		release();
+		await remote;
+	}
+	expect(await service.resetProject(captureProjectReset(state), async () => {})).toEqual({
+		ok: true
+	});
+	expect(await db.count('metadata')).toBe(0);
+	expect($trainingSession.get().size).toBe(0);
+	expect($appState.get().comparisonContextEpoch).toBe(state.comparisonContextEpoch + 1);
+});
+
+test('PROJ-STORE-3: cancellation terminates a staged hand-off waiting for its exclusive Web Lock', async () => {
+	const prior = seed();
+	const staged = { ...metadata, id: 'cancelled-stage' };
+	await db.put('metadata', staged);
+	const controller = new AbortController();
+	let waiting!: () => void;
+	const requested = new Promise<void>((resolve) => (waiting = resolve));
+	const waitingLocks = {
+		query: locks.query,
+		request: ((
+			name: string,
+			options: LockOptions | LockGrantedCallback<unknown>,
+			callback?: LockGrantedCallback<unknown>
+		) => {
+			if (name === INGESTION_LOCK && typeof options !== 'function' && options.signal) {
+				return new Promise((_resolve, reject) => {
+					options.signal!.addEventListener(
+						'abort',
+						() => reject(new DOMException('Test lock request aborted', 'AbortError')),
+						{ once: true }
+					);
+					waiting();
+				});
+			}
+			return typeof options === 'function'
+				? locks.request(name, options)
+				: locks.request(name, options, callback!);
+		}) as LockManager['request']
+	};
+	const handoff = createTrainingService({ locks: waitingLocks, persistence: { storage } });
+	const publish = handoff.publishDataset(
+		toDatasetSummary(staged),
+		metadata.id,
+		async () => {},
+		prior.lastProjectResetGeneration,
+		controller.signal
+	);
+	await requested;
+	controller.abort();
+	expect(await publish).toEqual({ ok: false, code: 'cancelled' });
+	expect(await db.get('metadata', staged.id)).toBeUndefined();
+	expect(await db.get('metadata', metadata.id)).toEqual(metadata);
+	expect($appState.get()).toEqual(prior);
+});
+
+test('PROJ-STORE-5: future scroll blocks reset preflight even while local training is active', async () => {
+	const state = seed();
+	const run = service.start(1);
+	const worker = await workerAt(0);
+	const future = '{"version":99,"snapshots":{"future":true}}';
+	storage.setItem(SCROLL_STORAGE_KEY, future);
+	try {
+		const result = await service.resetProject(captureProjectReset(state), async () => {});
+		expect(result).toMatchObject({
+			ok: false,
+			code: 'saving-failed',
+			disposition: 'reload-required'
+		});
+		expect(worker.posted.map(({ kind }) => kind)).toEqual(['start']);
+		expect(storage.getItem(SCROLL_STORAGE_KEY)).toBe(future);
+		expect(await db.get('metadata', metadata.id)).toEqual(metadata);
+		storage.setItem(SCROLL_STORAGE_KEY, JSON.stringify(INITIAL_SCROLL_STATE));
+		expect(await service.resetProject(captureProjectReset(state), async () => {})).toEqual(
+			result
+		);
+		expect(worker.posted.map(({ kind }) => kind)).toEqual(['start']);
+	} finally {
+		await service.cancel(1);
+		await run;
+	}
+});
+
+test('PROJ-STORE-4: queued app and scroll writes cannot cross the reset watermark', async () => {
+	const prior = seed();
+	initPersister(storage, {
+		debounceFieldMs: 60_000,
+		debounceScrollMs: 60_000,
+		trainingPersistence: guardedPersistence()
+	});
+	try {
+		const pending = {
+			operationId: 'other-tab-reset',
+			kind: 'reset-project' as const,
+			domain: protectedDomainSnapshot({ ...INITIAL_APP_STATE, comparisonContextEpoch: 1 }),
+			onboarding: prior.onboarding
+		};
+		expect(
+			await commitTrainingCheckpoint(db, 0, pending, { type: 'reset-project' })
+		).toMatchObject({ ok: true });
+		storage.setItem(
+			STATE_STORAGE_KEY,
+			JSON.stringify({
+				...INITIAL_APP_STATE,
+				...pending.domain,
+				trainingDomainGeneration: 1,
+				lastProjectResetGeneration: 1
+			})
+		);
+		storage.setItem(SCROLL_STORAGE_KEY, JSON.stringify(INITIAL_SCROLL_STATE));
+		expect(await clearPendingTrainingCheckpoint(db, 1, pending.operationId)).toMatchObject({
+			ok: true
+		});
+
+		setResumePath('/models/1');
+		recordScroll('models/1', { top: 230, viewportWidth: 1024, savedAt: 1 });
+		flushNow();
+		await locks.request(TRAINING_STATE_LOCK, () => {});
+		expect(storedState()).toMatchObject({
+			dataset: null,
+			resumePath: '/data',
+			lastProjectResetGeneration: 1
+		});
+		expect(storage.getItem(SCROLL_STORAGE_KEY)).toBe(JSON.stringify(INITIAL_SCROLL_STATE));
+		expect(await refreshTrainingSnapshot(guardedPersistence())).toMatchObject({
+			ok: true,
+			generation: 1
+		});
+		expect($appState.get().resumePath).toBe('/models/1');
+		expect($scrollState.get()).toEqual(INITIAL_SCROLL_STATE);
+
+		setResumePath('/target');
+		recordScroll('target', { top: 42, viewportWidth: 1024, savedAt: 2 });
+		flushNow();
+		await locks.request(TRAINING_STATE_LOCK, () => {});
+		expect(storedState().resumePath).toBe('/target');
+		expect(JSON.parse(storage.getItem(SCROLL_STORAGE_KEY)!).snapshots.target.top).toBe(42);
+	} finally {
+		stopPersister();
+	}
+});
 
 test('MW-STEP-1: precommit failure leaves the original draft and a committed save replays once', async () => {
 	const initial = seed(0);

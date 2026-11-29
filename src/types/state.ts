@@ -392,6 +392,8 @@ export interface PersistedAppState {
 	updatedAt: number;
 	/** Last acknowledged protected generation. Historic v1 snapshots decode to zero. */
 	trainingDomainGeneration: number;
+	/** Latest acknowledged project reset, independent of subsequent protected writes. */
+	lastProjectResetGeneration: number;
 	/** Monotonic identity for the current comparison context. */
 	comparisonContextEpoch: number;
 
@@ -449,6 +451,7 @@ export const INITIAL_APP_STATE: PersistedAppState = {
 	version: STORAGE_VERSION,
 	updatedAt: Date.now(),
 	trainingDomainGeneration: 0,
+	lastProjectResetGeneration: 0,
 	comparisonContextEpoch: 0,
 	onboarding: { welcomeDismissed: false, betaTelemetryAccepted: false },
 	resumePath: '/data',

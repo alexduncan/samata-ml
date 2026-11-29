@@ -375,6 +375,40 @@ describe('Router & Navigation (NAV-AC-1, NAV-AC-2, NAV-AC-4)', () => {
 			expect($scrollState.get().snapshots.models).toEqual(snapshot);
 		});
 
+		it('PROJ-STORE-4: an old restore and its scroll events cannot cross a project reset', async () => {
+			const originalScrollTo = window.scrollTo;
+			const jumps: unknown[] = [];
+			window.scrollTo = (options: unknown) => {
+				jumps.push(options);
+			};
+			initScrollRestorer();
+			$scrollState.set({
+				version: 1,
+				snapshots: { target: { viewportWidth: window.innerWidth, top: 500, savedAt: 1 } }
+			});
+			let release!: () => void;
+			const layout = new Promise<void>((resolve) => (release = resolve));
+			try {
+				const old = restoreScroll('target', layout);
+				$appState.set({
+					...INITIAL_APP_STATE,
+					trainingDomainGeneration: 1,
+					lastProjectResetGeneration: 1
+				});
+				clearScroll();
+				window.dispatchEvent(new Event('scroll'));
+				release();
+				expect(await old).toBe(false);
+				expect(jumps).toEqual([]);
+				expect($scrollState.get().snapshots).toEqual({});
+				expect(await restoreScroll('data:select')).toBe(false);
+				window.dispatchEvent(new Event('scroll'));
+				expect($scrollState.get().snapshots).toEqual({});
+			} finally {
+				window.scrollTo = originalScrollTo;
+			}
+		});
+
 		it('aborts restoration immediately if user inputs scroll events before completion', async () => {
 			let scrolledTo: { top: number; behavior: string } | null = null;
 			window.scrollTo = (options: any) => {

@@ -113,10 +113,18 @@ export async function deleteDatasetsExcept(
 	if (
 		checkpoint &&
 		(checkpoint.kind !== 'training-domain-checkpoint' ||
-			checkpoint.schemaVersion !== 1 ||
 			typeof checkpoint.generation !== 'number' ||
 			!Number.isSafeInteger(checkpoint.generation) ||
 			checkpoint.generation < 0 ||
+			(checkpoint.schemaVersion !== 1 &&
+				(checkpoint.schemaVersion !== 2 ||
+					typeof checkpoint.lastProjectResetGeneration !== 'number' ||
+					!Number.isSafeInteger(checkpoint.lastProjectResetGeneration) ||
+					checkpoint.lastProjectResetGeneration <= 0 ||
+					checkpoint.lastProjectResetGeneration > checkpoint.generation ||
+					typeof checkpoint.comparisonContextEpoch !== 'number' ||
+					!Number.isSafeInteger(checkpoint.comparisonContextEpoch) ||
+					checkpoint.comparisonContextEpoch < 0)) ||
 			checkpoint.pending !== null)
 	) {
 		await tx.done;

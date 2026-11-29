@@ -427,6 +427,7 @@ function nonnegativeInteger(value: unknown): value is number {
 export type PersistenceFailure = {
 	ok: false;
 	reason: 'quota' | 'security' | 'read-only' | 'unavailable' | 'conflict';
+	projectReset?: 'retry' | 'reload-required';
 };
 
 /** Maps browser exceptions to a safe persistence acknowledgement. */
@@ -449,19 +450,23 @@ const operationKinds = ['start', 'finish', 'cancel', 'recover', 'discard', 'repl
 /** Committed operation retained until the matching localStorage write is acknowledged. */
 export type PendingTrainingDomain = {
 	operationId: string;
-	kind: (typeof operationKinds)[number];
 	domain: ProtectedDomainSnapshot;
-};
+} & (
+	| { kind: (typeof operationKinds)[number] }
+	| { kind: 'reset-project'; onboarding: PersistedAppState['onboarding'] }
+);
 
 /** Versioned coordination row sharing the database's existing result store. */
 export type TrainingDomainCheckpoint = {
 	kind: 'training-domain-checkpoint';
-	schemaVersion: 1;
 	datasetId: typeof TRAINING_DOMAIN_DATASET_ID;
 	modelNum: 0;
 	generation: number;
 	pending: PendingTrainingDomain | null;
-};
+} & (
+	| { schemaVersion: 1 }
+	| { schemaVersion: 2; lastProjectResetGeneration: number; comparisonContextEpoch: number }
+);
 
 /** Resource change committed in the same transaction as the domain candidate. */
 export type TrainingDomainMutation =
@@ -469,7 +474,8 @@ export type TrainingDomainMutation =
 	| { type: 'insert-result'; result: ResultEnvelope }
 	| { type: 'delete-results'; datasetId: string }
 	| { type: 'delete-dataset'; datasetId: string }
-	| { type: 'publish-replacement'; datasetId: string };
+	| { type: 'publish-replacement'; datasetId: string }
+	| { type: 'reset-project' };
 
 type CheckpointRead =
 	| { ok: true; checkpoint: TrainingDomainCheckpoint | null }
@@ -481,20 +487,31 @@ export function decodeTrainingCheckpoint(value: unknown): CheckpointRead {
 	if (
 		isPlainObject(value) &&
 		typeof value.schemaVersion === 'number' &&
-		value.schemaVersion > 1
+		value.schemaVersion > 2
 	) {
 		return { ok: false, reason: 'read-only' };
 	}
 	if (
 		!isPlainObject(value) ||
 		value.kind !== 'training-domain-checkpoint' ||
-		value.schemaVersion !== 1 ||
+		(value.schemaVersion !== 1 && value.schemaVersion !== 2) ||
 		value.datasetId !== TRAINING_DOMAIN_DATASET_ID ||
 		value.modelNum !== 0 ||
 		!nonnegativeInteger(value.generation)
 	) {
 		return { ok: false, reason: 'unavailable' };
 	}
+	const { generation, lastProjectResetGeneration, comparisonContextEpoch } = value;
+	const header =
+		value.schemaVersion === 2
+			? nonnegativeInteger(lastProjectResetGeneration) &&
+				lastProjectResetGeneration > 0 &&
+				lastProjectResetGeneration <= generation &&
+				nonnegativeInteger(comparisonContextEpoch)
+				? { schemaVersion: 2 as const, lastProjectResetGeneration, comparisonContextEpoch }
+				: null
+			: { schemaVersion: 1 as const };
+	if (!header) return { ok: false, reason: 'unavailable' };
 
 	let pending: PendingTrainingDomain | null = null;
 	if (value.pending !== null) {
@@ -506,20 +523,48 @@ export function decodeTrainingCheckpoint(value: unknown): CheckpointRead {
 		) {
 			return { ok: false, reason: 'unavailable' };
 		}
-		const kind = operationKinds.find((candidate) => candidate === source.kind);
 		const decoded = decodeProtectedDomain(source.domain, true);
-		if (!kind || !decoded || value.generation === 0)
+		if (
+			!decoded ||
+			generation === 0 ||
+			(header.schemaVersion === 2 &&
+				decoded.domain.comparisonContextEpoch !== header.comparisonContextEpoch)
+		)
 			return { ok: false, reason: 'unavailable' };
-		pending = { operationId: source.operationId, kind, domain: decoded.domain };
+		const candidate = { operationId: source.operationId, domain: decoded.domain };
+		if (source.kind === 'reset-project') {
+			const { onboarding } = source;
+			if (
+				header.schemaVersion !== 2 ||
+				header.lastProjectResetGeneration !== generation ||
+				!emptyResetDomain(decoded.domain) ||
+				!isPlainObject(onboarding) ||
+				typeof onboarding.welcomeDismissed !== 'boolean' ||
+				typeof onboarding.betaTelemetryAccepted !== 'boolean'
+			)
+				return { ok: false, reason: 'unavailable' };
+			pending = {
+				...candidate,
+				kind: 'reset-project',
+				onboarding: {
+					welcomeDismissed: onboarding.welcomeDismissed,
+					betaTelemetryAccepted: onboarding.betaTelemetryAccepted
+				}
+			};
+		} else {
+			const kind = operationKinds.find((operation) => operation === source.kind);
+			if (!kind) return { ok: false, reason: 'unavailable' };
+			pending = { ...candidate, kind };
+		}
 	}
 	return {
 		ok: true,
 		checkpoint: {
 			kind: 'training-domain-checkpoint',
-			schemaVersion: 1,
+			...header,
 			datasetId: TRAINING_DOMAIN_DATASET_ID,
 			modelNum: 0,
-			generation: value.generation,
+			generation,
 			pending
 		}
 	};
@@ -538,6 +583,19 @@ export async function readTrainingCheckpoint(
 
 function realDataset(id: string): boolean {
 	return id.length > 0 && id !== TRAINING_DOMAIN_DATASET_ID;
+}
+
+function emptyResetDomain(domain: ProtectedDomainSnapshot): boolean {
+	return (
+		domain.dataset === null &&
+		domain.target === null &&
+		domain.models.length === 0 &&
+		domain.nextModelNum === 1 &&
+		domain.newModelNum === null &&
+		domain.nextModelColorIndex === 0 &&
+		domain.data.mode === 'select' &&
+		domain.data.selectedColumn === null
+	);
 }
 
 function validMutation(mutation: TrainingDomainMutation, domain: ProtectedDomainSnapshot): boolean {
@@ -561,6 +619,8 @@ function validMutation(mutation: TrainingDomainMutation, domain: ProtectedDomain
 		}
 		case 'publish-replacement':
 			return realDataset(mutation.datasetId) && domain.dataset?.id === mutation.datasetId;
+		case 'reset-project':
+			return emptyResetDomain(domain);
 		case 'delete-results':
 		case 'delete-dataset':
 			return realDataset(mutation.datasetId);
@@ -577,22 +637,10 @@ export async function commitTrainingCheckpoint(
 	let abort: (() => void) | undefined;
 	let done: Promise<unknown> | undefined;
 	try {
-		const candidate = decodeTrainingCheckpoint({
-			kind: 'training-domain-checkpoint',
-			schemaVersion: 1,
-			datasetId: TRAINING_DOMAIN_DATASET_ID,
-			modelNum: 0,
-			generation: expectedGeneration + 1,
-			pending
-		});
-		if (
-			!nonnegativeInteger(expectedGeneration) ||
-			!candidate.ok ||
-			!candidate.checkpoint?.pending
-		) {
+		if (!nonnegativeInteger(expectedGeneration) || !nonnegativeInteger(expectedGeneration + 1))
 			return { ok: false, reason: 'unavailable' };
-		}
-		if (!validMutation(mutation, candidate.checkpoint.pending.domain))
+		const resetting = pending.kind === 'reset-project';
+		if (resetting !== (mutation.type === 'reset-project'))
 			return { ok: false, reason: 'conflict' };
 
 		const tx = db.transaction(['metadata', 'raw_records', 'model_results'], 'readwrite');
@@ -609,8 +657,53 @@ export async function commitTrainingCheckpoint(
 			await done;
 			return current.ok ? { ok: false, reason: 'conflict' } : current;
 		}
+		const previous = current.checkpoint;
+		const generation = expectedGeneration + 1;
+		const comparisonContextEpoch = pending.domain.comparisonContextEpoch;
+		if (
+			previous?.schemaVersion === 2 &&
+			(comparisonContextEpoch < previous.comparisonContextEpoch ||
+				(resetting && comparisonContextEpoch !== previous.comparisonContextEpoch + 1))
+		) {
+			await done;
+			return { ok: false, reason: 'conflict' };
+		}
+		const candidate = decodeTrainingCheckpoint({
+			kind: 'training-domain-checkpoint',
+			datasetId: TRAINING_DOMAIN_DATASET_ID,
+			modelNum: 0,
+			generation,
+			pending,
+			...(resetting || previous?.schemaVersion === 2
+				? {
+						schemaVersion: 2,
+						lastProjectResetGeneration: resetting
+							? generation
+							: previous?.schemaVersion === 2
+								? previous.lastProjectResetGeneration
+								: 0,
+						comparisonContextEpoch
+					}
+				: { schemaVersion: 1 })
+		});
+		if (!candidate.ok || !candidate.checkpoint?.pending) {
+			await done;
+			return { ok: false, reason: 'unavailable' };
+		}
+		if (!validMutation(mutation, candidate.checkpoint.pending.domain)) {
+			await done;
+			return { ok: false, reason: 'conflict' };
+		}
 
 		switch (mutation.type) {
+			case 'reset-project':
+				await Promise.all([
+					tx.objectStore('metadata').clear(),
+					tx.objectStore('raw_records').clear(),
+					results.delete(IDBKeyRange.upperBound(TRAINING_DOMAIN_KEY, true)),
+					results.delete(IDBKeyRange.lowerBound(TRAINING_DOMAIN_KEY, true))
+				]);
+				break;
 			case 'none':
 				break;
 			case 'insert-result':

@@ -6,6 +6,12 @@ import {
 	openSamataDb,
 	putMetadata
 } from '../src/common/storage/db';
+import {
+	clearPendingTrainingCheckpoint,
+	commitTrainingCheckpoint,
+	protectedDomainSnapshot,
+	readTrainingCheckpoint
+} from '../src/common/storage/training-domain';
 import { parseRoute } from '../src/router/route-parser';
 import { $appState, setTrainingSetup } from '../src/stores/app.store';
 import {
@@ -15,7 +21,11 @@ import {
 	persistNow,
 	stopPersister
 } from '../src/stores/persister';
-import { createDefaultIndexedDBAdapter, reconcileStartupState } from '../src/stores/reconciler';
+import {
+	createDefaultIndexedDBAdapter,
+	reconcileProtectedStartup,
+	reconcileStartupState
+} from '../src/stores/reconciler';
 import {
 	INITIAL_APP_STATE,
 	INITIAL_SCROLL_STATE,
@@ -136,6 +146,58 @@ afterEach(() => {
 	restoreIndexedDB?.();
 	restoreIndexedDB = undefined;
 });
+
+it.each([true, false])(
+	'PROJ-STORE-4: missing app state retains the reset watermark when the later checkpoint pending=%s',
+	async (pending) => {
+		await installDatabase();
+		const storage = new MemoryStorage();
+		const state = { ...INITIAL_APP_STATE, comparisonContextEpoch: 6 };
+		const reset = {
+			operationId: 'reset',
+			kind: 'reset-project' as const,
+			domain: protectedDomainSnapshot(state),
+			onboarding: { welcomeDismissed: true, betaTelemetryAccepted: false }
+		};
+		expect(
+			await commitTrainingCheckpoint(db!, 0, reset, { type: 'reset-project' })
+		).toMatchObject({ ok: true });
+		expect(await clearPendingTrainingCheckpoint(db!, 1, reset.operationId)).toMatchObject({
+			ok: true
+		});
+		const later = {
+			operationId: 'later',
+			kind: 'recover' as const,
+			domain: protectedDomainSnapshot({ ...state, comparisonContextEpoch: 12 })
+		};
+		expect(await commitTrainingCheckpoint(db!, 1, later, { type: 'none' })).toMatchObject({
+			ok: true
+		});
+		if (!pending)
+			expect(await clearPendingTrainingCheckpoint(db!, 2, later.operationId)).toMatchObject({
+				ok: true
+			});
+		expect(storage.getItem(STATE_STORAGE_KEY)).toBeNull();
+		const comparisonContextEpoch = pending ? 12 : 13;
+		const generation = pending ? 2 : 3;
+		expect(await reconcileProtectedStartup({ storage })).toEqual({ ok: true, generation });
+		expect($appState.get()).toMatchObject({
+			dataset: null,
+			lastProjectResetGeneration: 1,
+			trainingDomainGeneration: generation,
+			comparisonContextEpoch
+		});
+		expect(await readTrainingCheckpoint(db!)).toMatchObject({
+			checkpoint: {
+				schemaVersion: 2,
+				lastProjectResetGeneration: 1,
+				generation,
+				comparisonContextEpoch,
+				pending: null
+			}
+		});
+	}
+);
 
 describe('IndexedDB-backed startup reconciliation', () => {
 	it('deletes orphan datasets while keeping the active dataset', async () => {

@@ -156,54 +156,66 @@ export async function reconcileProtectedStartup(
 			async (): Promise<PersistenceAck> => {
 				let modelNumbers: number[] = [];
 				let datasetId: string | null = null;
-				const dataset = await commitProtectedTrainingChange(async ({ state }, { db }) => {
-					if (!state) return recovery(INITIAL_APP_STATE);
-					if (state.dataset && !(await getMetadata(db, state.dataset.id))) {
-						return recovery(reduceDatasetReplacement(state, null));
-					}
-					datasetId = state.dataset?.id ?? null;
-					const validTarget =
-						state.target !== null &&
-						state.dataset?.columns.some(
-							(column) =>
-								column.name === state.target &&
-								isModelEligibleColumnType(column.type)
+				const dataset = await commitProtectedTrainingChange(
+					async ({ state, checkpointEpoch }, { db }) => {
+						if (!state)
+							return recovery(
+								checkpointEpoch === undefined
+									? INITIAL_APP_STATE
+									: {
+											...INITIAL_APP_STATE,
+											comparisonContextEpoch: checkpointEpoch + 1
+										}
+							);
+						if (state.dataset && !(await getMetadata(db, state.dataset.id))) {
+							return recovery(reduceDatasetReplacement(state, null));
+						}
+						datasetId = state.dataset?.id ?? null;
+						const validTarget =
+							state.target !== null &&
+							state.dataset?.columns.some(
+								(column) =>
+									column.name === state.target &&
+									isModelEligibleColumnType(column.type)
+							);
+						const nextModelNum = Math.max(
+							state.nextModelNum,
+							1,
+							...state.models.map((model) => model.num + 1)
 						);
-					const nextModelNum = Math.max(
-						state.nextModelNum,
-						1,
-						...state.models.map((model) => model.num + 1)
-					);
-					const selectedColumn =
-						state.data.selectedColumn !== null &&
-						state.dataset?.columns.some(
-							(column) => column.name === state.data.selectedColumn
-						)
-							? state.data.selectedColumn
-							: null;
-					modelNumbers = validTarget ? state.models.map((model) => model.num) : [];
-					if (
-						(!validTarget && (state.target !== null || state.models.length > 0)) ||
-						nextModelNum !== state.nextModelNum ||
-						selectedColumn !== state.data.selectedColumn
-					) {
-						return recovery({
-							...state,
-							nextModelNum,
-							data: { ...state.data, selectedColumn },
-							...(!validTarget && {
-								target: null,
-								models: [],
-								newModelNum: null,
-								nextModelColorIndex: 0,
-								comparisonContextEpoch:
-									state.comparisonContextEpoch + (state.target !== null ? 1 : 0),
-								results: emptyComparisonResults()
-							})
-						});
-					}
-					return null;
-				}, persistence);
+						const selectedColumn =
+							state.data.selectedColumn !== null &&
+							state.dataset?.columns.some(
+								(column) => column.name === state.data.selectedColumn
+							)
+								? state.data.selectedColumn
+								: null;
+						modelNumbers = validTarget ? state.models.map((model) => model.num) : [];
+						if (
+							(!validTarget && (state.target !== null || state.models.length > 0)) ||
+							nextModelNum !== state.nextModelNum ||
+							selectedColumn !== state.data.selectedColumn
+						) {
+							return recovery({
+								...state,
+								nextModelNum,
+								data: { ...state.data, selectedColumn },
+								...(!validTarget && {
+									target: null,
+									models: [],
+									newModelNum: null,
+									nextModelColorIndex: 0,
+									comparisonContextEpoch:
+										state.comparisonContextEpoch +
+										(state.target !== null ? 1 : 0),
+									results: emptyComparisonResults()
+								})
+							});
+						}
+						return null;
+					},
+					persistence
+				);
 				if (!dataset.ok) return dataset;
 
 				for (const num of modelNumbers) {
