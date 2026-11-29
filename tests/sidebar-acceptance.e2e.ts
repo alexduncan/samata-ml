@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { createSidebarFixture, prepareSidebarFixture } from './visual-parity/fixtures';
 import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
 import { INGESTION_LOCK } from '../src/common/storage/db';
+import { TRAINING_STATE_LOCK } from '../src/stores/persister';
 
 test.describe('Sidebar acceptance', () => {
 	for (const [path, key] of [
@@ -139,7 +140,7 @@ test.describe('Sidebar acceptance', () => {
 	}) => {
 		await prepareSidebarFixture(page, 'empty');
 		await expect(page.locator('app-sidebar h1')).toHaveCount(0);
-		await expect(page.locator('app-sidebar h2')).toHaveText('Project');
+		await expect(page.locator('app-sidebar .project h2')).toHaveText('Project');
 		await expect(
 			page.locator('app-sidebar').getByRole('region', { name: 'Project', exact: true })
 		).toBeVisible();
@@ -385,6 +386,128 @@ test('SIDE-FIX-4: multiple trained links including the current row retain access
 	await expect(rows.nth(0)).toHaveAccessibleName('1 Logistic Regression 1 feature trained');
 	await expect(rows.nth(1)).toHaveAccessibleName('2 Decision Tree 2 features trained');
 	await expect(rows.nth(1)).toHaveAttribute('aria-current', 'page');
+});
+
+test('PROJ-DEL-1/2: Delete Project is keyboard operable and Cancel and Escape preserve the project', async ({
+	page,
+	browserName
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	const datasetId = await page.evaluate(() => window.__appState!.get().dataset!.id);
+	const sidebar = page.locator('app-sidebar');
+	const trigger = sidebar.locator('.project').getByRole('button', { name: 'Delete Project' });
+	await expect(trigger.locator('use')).toHaveAttribute('href', '#delete');
+	await expect(sidebar.locator('symbol#delete path')).toHaveCount(1);
+	const size = (await trigger.boundingBox())!;
+	expect(Math.min(size.height, size.width)).toBeGreaterThanOrEqual(24);
+	await sidebar.locator('a[href="/data"]').focus();
+	await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+	await expect(trigger).toBeFocused();
+	await expect(trigger).toHaveCSS('outline-width', '2px');
+	await expect(trigger).toHaveCSS('outline-offset', '2px');
+	await page.keyboard.press('Enter');
+	const dialog = sidebar.getByRole('dialog', { name: 'Delete Project' });
+	const cancel = dialog.getByRole('button', { name: 'Cancel' });
+	await expect(cancel).toBeFocused();
+	await cancel.click();
+	await expect(dialog).toBeHidden();
+	await expect(trigger).toBeFocused();
+	await trigger.click();
+	await expect(cancel).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(trigger).toBeFocused();
+	expect(await page.evaluate(() => window.__appState!.get().dataset?.id)).toBe(datasetId);
+	await expect(page.locator('app-dataset-preview')).toBeVisible();
+});
+
+test('PROJ-DEL-2: busy native dismissal is guarded and remote contention offers another attempt', async ({
+	page,
+	context
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	const peer = await context.newPage();
+	await peer.goto('/data');
+	try {
+		for (const name of [INGESTION_LOCK, TRAINING_STATE_LOCK]) {
+			await peer.evaluate(
+				(lockName) =>
+					new Promise<void>((ready) => {
+						void navigator.locks.request(
+							lockName,
+							() =>
+								new Promise<void>((release) => {
+									window.addEventListener(lockName, () => release(), {
+										once: true
+									});
+									ready();
+								})
+						);
+					}),
+				name
+			);
+		}
+		const sidebar = page.locator('app-sidebar');
+		await sidebar.locator('.project').getByRole('button', { name: 'Delete Project' }).click();
+		const dialog = sidebar.getByRole('dialog', { name: 'Delete Project' });
+		await dialog.getByRole('button', { name: 'Delete Project' }).click();
+		await expect(dialog.getByRole('status')).toHaveText('Deleting project…');
+		await expect(dialog).toHaveAttribute('closedby', 'none');
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+		expect(
+			await dialog.evaluate((element) => {
+				element.removeAttribute('closedby');
+				return element.dispatchEvent(new Event('cancel', { cancelable: true }));
+			})
+		).toBe(false);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeVisible();
+		await peer.evaluate((lockName) => {
+			window.dispatchEvent(new Event(lockName));
+		}, TRAINING_STATE_LOCK);
+		await expect(dialog.getByRole('alert')).toHaveText('The project is busy. Try again.');
+		await expect(dialog.getByRole('button', { name: 'Delete Project' })).toBeFocused();
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await expect(dialog).toBeHidden();
+		await expect(page.locator('app-dataset-preview')).toBeVisible();
+	} finally {
+		await peer.close();
+	}
+});
+
+test('PROJ-DEL-2: a stale confirmation asks the learner to reopen and retains the replacement target', async ({
+	page,
+	context
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	await page.locator('app-sidebar a[href="/target"]').click();
+	await page.getByRole('button', { name: 'Set as Target: class' }).click();
+	await expect(page.getByRole('button', { name: 'Current Target' })).toBeVisible();
+	const sidebar = page.locator('app-sidebar');
+	await sidebar.locator('.project').getByRole('button', { name: 'Delete Project' }).click();
+	const dialog = sidebar.getByRole('dialog', { name: 'Delete Project' });
+	const peer = await context.newPage();
+	try {
+		await peer.goto('/target');
+		await peer.getByRole('button', { name: 'Set as Target: sepal length' }).click();
+		await expect
+			.poll(() => page.evaluate(() => window.__appState!.get().target))
+			.toBe('sepal length');
+		await dialog.getByRole('button', { name: 'Delete Project' }).click();
+		await expect(dialog.getByRole('alert')).toHaveText(
+			/Close this confirmation and open it again/
+		);
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+		await expect(dialog.getByRole('button', { name: 'Delete Project' })).toBeDisabled();
+		expect(await page.evaluate(() => window.__appState!.get().lastProjectResetGeneration)).toBe(
+			0
+		);
+	} finally {
+		await peer.close();
+	}
 });
 
 test('DOT-AC-1: prerequisites follow actual workflow and historical Help underlays', async ({

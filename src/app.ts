@@ -61,7 +61,8 @@ import type { ParsedRoute } from './types/routes';
 let lastRestoredScrollKey: string | null = null;
 let lastRestoredResetGeneration = 0;
 let pendingHeadingFocus: AbortController | undefined;
-let resetFocusOrigin: Element | undefined;
+type ResetFocusOrigin = { control: Element; shadowHosts: ReadonlySet<Element> };
+let resetFocusOrigin: ResetFocusOrigin | undefined;
 let startupRecovery: PersistenceFailure | null = null;
 let liveResetRecovery: PersistenceFailure | null = null;
 let retryLiveReset: (() => Promise<void>) | undefined;
@@ -110,16 +111,26 @@ async function retryStartup(container: HTMLElement): Promise<void> {
 	renderAppShell(container);
 }
 
-function focusedControl(): Element | undefined {
+function focusedControl(shadowHosts?: Set<Element>): Element | undefined {
 	let active = document.activeElement;
-	while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+	while (active?.shadowRoot?.activeElement) {
+		shadowHosts?.add(active);
+		active = active.shadowRoot.activeElement;
+	}
 	return active && active !== document.body && active !== document.documentElement
 		? active
 		: undefined;
 }
 
 function rememberResetFocus(): void {
-	resetFocusOrigin ??= focusedControl();
+	if (resetFocusOrigin) return;
+	const shadowHosts = new Set<Element>();
+	const control = focusedControl(shadowHosts);
+	if (control) resetFocusOrigin = { control, shadowHosts };
+}
+
+function clearResetFocus(origin: ResetFocusOrigin | undefined): void {
+	if (resetFocusOrigin === origin) resetFocusOrigin = undefined;
 }
 
 type WorkflowFocusView = HTMLElementTagNameMap[
@@ -308,9 +319,14 @@ export function renderAppShell(container: HTMLElement): void {
 	const release = releaseMessages.get();
 	const recovery = startupRecovery ?? liveResetRecovery;
 	const reloadRequired = recovery?.projectReset === 'reload-required';
+	const projectRecoveryPending = Boolean(
+		liveResetRecovery ||
+		startupRecovery?.projectReset ||
+		$publicationPending.get()?.kind === 'reset-project'
+	);
 
 	const template = html`
-		<app-sidebar></app-sidebar>
+		<app-sidebar .projectRecoveryPending=${projectRecoveryPending}></app-sidebar>
 		<main id="content">
 			${$staleAssetDetected.get()
 				? html`<div class="notification notification-alert" role="alert">
@@ -388,20 +404,42 @@ export function renderAppShell(container: HTMLElement): void {
 		);
 		const focus = async () => {
 			if (focusOrigin && !requestedFocus && !transferProvisionalFocus) {
+				// Let the route and sidebar controllers observe the state change before waiting for render.
+				await Promise.resolve();
 				await Promise.all([
 					view?.updateComplete,
 					container.querySelector('app-sidebar')?.updateComplete
 				]);
 				if (controller.signal.aborted) return;
-				resetFocusOrigin = undefined;
-				if (focusOrigin.isConnected || focusedControl()) return;
+				const current = focusedControl();
+				// Firefox can retain a shadow host as active when its focused child is removed.
+				if (
+					focusOrigin.control.isConnected ||
+					(current && !focusOrigin.shadowHosts.has(current))
+				) {
+					clearResetFocus(focusOrigin);
+					return;
+				}
 			}
-			resetFocusOrigin = undefined;
-			if (view) await view.focusHeading(controller.signal);
-			else
+			if (view) {
+				await view.focusHeading(controller.signal);
+				// Firefox can leave focus on the document after the first call on the replacement heading.
+				if (
+					focusOrigin &&
+					!requestedFocus &&
+					!transferProvisionalFocus &&
+					!controller.signal.aborted &&
+					!focusedControl()
+				)
+					await view.focusHeading(controller.signal);
+			} else
 				container.querySelector<HTMLElement>('#content > .page-header > h1')?.focus({
 					preventScroll: true
 				});
+			// A subsequent shell render retries an aborted reset hand-off.
+			const current = focusedControl();
+			if (!controller.signal.aborted && current && !focusOrigin?.shadowHosts.has(current))
+				clearResetFocus(focusOrigin);
 		};
 		void focus().finally(() => {
 			if (pendingHeadingFocus === controller) pendingHeadingFocus = undefined;
@@ -510,6 +548,7 @@ function connectProjectResetMonitor(root: HTMLElement): void {
 		window.removeEventListener('focus', whenVisible);
 		document.removeEventListener('visibilitychange', whenVisible);
 		observer.disconnect();
+		resetFocusOrigin = undefined;
 		retryLiveReset = undefined;
 	}
 	observer.observe(document.body, { childList: true });
@@ -632,7 +671,10 @@ export async function bootstrapApp(): Promise<void> {
 			renderAppShell(root);
 		});
 		$storageSaveNotice.listen(() => renderAppShell(root));
-		$publicationPending.listen(() => renderAppShell(root));
+		$publicationPending.listen((pending) => {
+			if (pending?.kind === 'reset-project') rememberResetFocus();
+			renderAppShell(root);
+		});
 		$appState.listen((state, previous) => {
 			if (state.lastProjectResetGeneration > previous.lastProjectResetGeneration) {
 				rememberResetFocus();

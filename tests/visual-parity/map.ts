@@ -314,6 +314,32 @@ export const parityMap: ParityEntry[] = [
 		}
 	},
 	{
+		id: 'sidebar-project-delete',
+		mockupPage: '03-7_train-models-5-results.html',
+		mockupSelector: '.sidebar .project .project-settings',
+		appRoute: '/data',
+		appSelector: 'app-sidebar .project .project-settings',
+		properties: [
+			'background-color',
+			'border-radius',
+			'padding-top',
+			'padding-left',
+			'color',
+			'min-inline-size',
+			'min-block-size'
+		],
+		deviations: {
+			'min-inline-size': { value: '24px', register: 'SHELL-UI-01' },
+			'min-block-size': { value: '24px', register: 'SHELL-UI-01' }
+		},
+		fixture: 'models',
+		geometry: {
+			mockupOrigin: '.sidebar',
+			appOrigin: 'app-sidebar',
+			axes: ['x', 'y', 'width', 'height']
+		}
+	},
+	{
 		id: 'step-links',
 		mockupPage: '00_first-load.html',
 		mockupSelector: '.step:nth-child(2) .step-link',

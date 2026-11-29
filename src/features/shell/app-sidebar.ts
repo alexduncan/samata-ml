@@ -1,15 +1,25 @@
 import { count, params } from '@nanostores/i18n';
 import { StoreController } from '@nanostores/lit';
 import { css, html, LitElement, nothing } from 'lit';
-import { customElement } from 'lit/decorators.js';
+import { customElement, property, query, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { $format, i18n } from '../../i18n';
+import { $route, navigate } from '../../router/router';
+import { resetProject } from '../../stores/dataset.store';
+import {
+	captureProjectReset,
+	getTrainingService,
+	type ProjectResetCapture,
+	type ProjectResetToken
+} from '../models/training/training-service';
 import {
 	$sidebarState,
 	createSidebarCueTracker,
 	mountSidebarDescriptor
 } from '../../stores/sidebar.store';
 import { chicletStyles } from '../../styles/chiclet.styles';
+import { buttonStyles } from '../../styles/button.styles';
+import { dialogStyles } from '../../styles/dialog.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import { workflowDotStyles } from '../../styles/workflow-dot.styles';
 
@@ -18,6 +28,22 @@ const messages = i18n('app-sidebar', {
 	tagline: 'Machine Learning in Your Browser',
 	project: 'Project',
 	newProject: 'New Project',
+	deleteProject: 'Delete Project',
+	deleteWarning:
+		'This permanently deletes your dataset, target selection and trained models. This cannot be undone.',
+	cancelDelete: 'Cancel',
+	deleting: 'Deleting project…',
+	deleteBusy: 'The project is busy. Try again.',
+	deleteStale: 'The project has changed. Close this confirmation and open it again.',
+	deleteFailed: 'The project could not be deleted. Try again.',
+	deletePending: 'The project was deleted. Finish saving to continue.',
+	deleteSuperseded:
+		'The saved project has changed. Review the current project before deleting again.',
+	retrySave: 'Retry saving',
+	checkSave: 'Check save status',
+	reload: 'Reload',
+	reloadRequired:
+		'Reload to continue. If this problem remains, use a version of samatā.ml compatible with your saved data.',
 	workflow: 'Workflow',
 	loadData: 'Load Data',
 	setTarget: 'Set Target',
@@ -54,10 +80,27 @@ const messages = i18n('app-sidebar', {
 });
 
 const suggestionId = 'workflow-suggestion';
+type DeleteState =
+	| 'idle'
+	| 'deleting'
+	| 'busy'
+	| 'stale'
+	| 'failed'
+	| 'pending'
+	| 'reload-required';
 
 /** Connected workflow navigation and read-only dataset, target and model summaries. */
 @customElement('app-sidebar')
 export class AppSidebar extends LitElement {
+	/** Hides deleted-project details while the shell recovers the saved reset. */
+	@property({ attribute: false }) accessor projectRecoveryPending = false;
+	@state() private accessor deleteState: DeleteState = 'idle';
+	@state() private accessor deleteToken: ProjectResetToken | null = null;
+	@state() private accessor showSupersededNotice = false;
+	@query('#delete-project-dialog') private accessor deleteDialog!: HTMLDialogElement | null;
+	private deleteCapture: ProjectResetCapture | undefined;
+	private deleteInvoker: HTMLButtonElement | undefined;
+
 	private readonly sidebar = new StoreController(this, $sidebarState);
 	private readonly cueTracker = createSidebarCueTracker();
 	private readonly cue = new StoreController(this, this.cueTracker.cue);
@@ -71,6 +114,8 @@ export class AppSidebar extends LitElement {
 	static override readonly styles = [
 		chicletStyles,
 		modelSwatchStyles,
+		buttonStyles,
+		dialogStyles,
 		css`
 			:host {
 				display: flex;
@@ -130,6 +175,23 @@ export class AppSidebar extends LitElement {
 				grid-area: id;
 				margin: 0;
 				color: var(--stone-900);
+			}
+			.project-settings {
+				grid-area: button;
+				align-self: center;
+				justify-self: center;
+				min-inline-size: 24px;
+				min-block-size: 24px;
+			}
+			.project-settings:disabled {
+				cursor: not-allowed;
+				color: var(--stone-400);
+			}
+			.project-symbols {
+				display: none;
+			}
+			.project-notice {
+				margin-inline: 1.25rem;
 			}
 			.workflow {
 				flex-grow: 1;
@@ -404,11 +466,179 @@ export class AppSidebar extends LitElement {
 		this.arrival = undefined;
 	}
 
+	private async openDeleteProject(event: Event): Promise<void> {
+		const dialog = this.deleteDialog;
+		if (!dialog || dialog.open || this.deleteCapture || this.projectRecoveryPending) return;
+		this.deleteInvoker = event.currentTarget as HTMLButtonElement;
+		this.deleteCapture = captureProjectReset();
+		this.showSupersededNotice = false;
+		this.deleteState = 'idle';
+		this.deleteToken = null;
+		await this.updateComplete;
+		if (!this.isConnected || this.projectRecoveryPending) {
+			this.deleteCapture = undefined;
+			this.deleteInvoker = undefined;
+			return;
+		}
+		this.deleteInvoker.focus({ preventScroll: true });
+		dialog.showModal();
+	}
+
+	private get deletionGuarded(): boolean {
+		return this.deleteState === 'deleting' || this.deleteToken !== null;
+	}
+
+	private cancelDeleteProject(event: Event): void {
+		if (this.deletionGuarded) event.preventDefault();
+	}
+
+	private closeDeleteProject(): void {
+		if (!this.deletionGuarded) this.deleteDialog?.close();
+	}
+
+	private afterDeleteClose(): void {
+		const invoker = this.deleteInvoker;
+		this.deleteCapture = undefined;
+		this.deleteInvoker = undefined;
+		this.deleteToken = null;
+		this.deleteState = 'idle';
+		invoker?.focus({ preventScroll: true });
+	}
+
+	private async confirmDeleteProject(): Promise<void> {
+		const dialog = this.deleteDialog;
+		const capture = this.deleteCapture;
+		const token = this.deleteToken;
+		if (!dialog?.open || !capture || this.deleteState === 'deleting') return;
+		this.deleteState = 'deleting';
+		dialog.setAttribute('closedby', 'none');
+		const result = token
+			? await getTrainingService().retryProjectResetSave(token)
+			: await resetProject(capture);
+		if (!this.isConnected || !dialog.open || capture !== this.deleteCapture) return;
+		if (result.ok) {
+			const route = $route.get();
+			const dataVisible = route.kind === 'workflow' && route.path === '/data';
+			if (!dataVisible) this.deleteInvoker = undefined;
+			dialog.close();
+			if (!dataVisible) navigate('/data', { replace: true });
+			return;
+		}
+		switch (result.code) {
+			case 'conflict':
+				if (token) {
+					this.showSupersededNotice = true;
+					dialog.close();
+					return;
+				}
+				this.deleteState = 'stale';
+				break;
+			case 'busy':
+				this.deleteState = 'busy';
+				break;
+			case 'saving-failed':
+				this.deleteState =
+					result.disposition === 'reload-required' ? 'reload-required' : 'failed';
+				break;
+			case 'committed-pending':
+				this.deleteToken = result.token;
+				this.deleteState =
+					result.disposition === 'reload-required' ? 'reload-required' : 'pending';
+				break;
+		}
+		await this.updateComplete;
+		if (this.isConnected && dialog.open && capture === this.deleteCapture)
+			dialog
+				.querySelector<HTMLButtonElement>('[data-recovery-action]')
+				?.focus({ preventScroll: true });
+	}
+
+	private renderDeleteDialog(t: ReturnType<typeof messages.get>) {
+		const state = this.deleteState;
+		const actionable = state !== 'deleting' && state !== 'stale';
+		const alert = {
+			idle: undefined,
+			deleting: undefined,
+			busy: t.deleteBusy,
+			stale: t.deleteStale,
+			failed: t.deleteFailed,
+			pending: t.deletePending,
+			'reload-required': t.reloadRequired
+		}[state];
+		const description = alert ? 'delete-project-alert' : nothing;
+		return html`
+			<dialog
+				id="delete-project-dialog"
+				class="confirm-dialog"
+				aria-labelledby="delete-project-title"
+				aria-describedby="delete-project-warning"
+				closedby=${this.deletionGuarded ? 'none' : 'closerequest'}
+				@cancel=${this.cancelDeleteProject}
+				@close=${this.afterDeleteClose}>
+				<div class="confirm-header">
+					<h2 id="delete-project-title">${t.deleteProject}</h2>
+				</div>
+				<div class="confirm-body">
+					<p id="delete-project-warning">${t.deleteWarning}</p>
+					${state === 'deleting' ? html`<p role="status">${t.deleting}</p>` : nothing}
+					${alert
+						? html`<p id="delete-project-alert" role="alert">${alert}</p>`
+						: nothing}
+				</div>
+				<div class="confirm-footer">
+					<button
+						type="button"
+						class="btn"
+						autofocus
+						?disabled=${this.deletionGuarded}
+						?data-recovery-action=${state === 'stale'}
+						aria-describedby=${state === 'stale' ? description : nothing}
+						@click=${this.closeDeleteProject}>
+						${t.cancelDelete}
+					</button>
+					${state === 'reload-required'
+						? html`
+								<button
+									type="button"
+									class="btn btn-primary"
+									data-recovery-action
+									aria-describedby=${description}
+									@click=${() => window.location.reload()}>
+									${t.reload}
+								</button>
+								${this.deleteToken
+									? html`
+											<button
+												type="button"
+												class="btn"
+												aria-describedby=${description}
+												@click=${this.confirmDeleteProject}>
+												${t.checkSave}
+											</button>
+										`
+									: nothing}
+							`
+						: html`
+								<button
+									type="button"
+									class=${state === 'pending' ? 'btn btn-primary' : 'btn btn-red'}
+									?disabled=${!actionable}
+									?data-recovery-action=${Boolean(alert) && actionable}
+									aria-describedby=${description}
+									@click=${this.confirmDeleteProject}>
+									${state === 'pending' ? t.retrySave : t.deleteProject}
+								</button>
+							`}
+				</div>
+			</dialog>
+		`;
+	}
+
 	override render() {
 		const state = this.sidebar.value;
 		const t = this.translations.value;
 		const format = this.formatter.value;
-		const cue = this.cue.value;
+		const cue = this.projectRecoveryPending ? null : this.cue.value;
 		const targetDisplayName = state.targetDisplayName?.trim();
 		const targetName = state.target?.name;
 		const targetLabel =
@@ -422,7 +652,32 @@ export class AppSidebar extends LitElement {
 			<section class="project" aria-label=${t.project}>
 				<h2>${t.project}</h2>
 				<span class="project-name">${t.newProject}</span>
+				<svg class="project-symbols" aria-hidden="true" focusable="false">
+					<symbol
+						id="delete"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="1.5">
+						<path
+							d="M4 7h16M10 11v6M14 11v6M5 7l1 12q.2 1.8 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4q0-1 1-1h4q1 0 1 1v3" />
+					</symbol>
+				</svg>
+				<button
+					type="button"
+					class="btn-icon project-settings"
+					aria-label=${t.deleteProject}
+					?disabled=${this.projectRecoveryPending}
+					@click=${this.openDeleteProject}>
+					<svg aria-hidden="true" focusable="false"><use href="#delete"></use></svg>
+				</button>
 			</section>
+			${this.showSupersededNotice
+				? html`<p class="project-notice" role="status">${t.deleteSuperseded}</p>`
+				: nothing}
+			${this.renderDeleteDialog(t)}
 			<nav class="workflow" aria-label=${t.workflow}>
 				<ol class="steps">
 					<li class="step">
@@ -432,7 +687,7 @@ export class AppSidebar extends LitElement {
 							aria-describedby=${cue === 'data' ? suggestionId : nothing}
 							aria-current=${state.current.data ?? nothing}>
 							<span class="step-num">1</span>
-							${state.dataset
+							${state.dataset && !this.projectRecoveryPending
 								? html`<span class="step-label-small">${t.dataset}</span
 										><span class="step-value">${state.dataset.name}</span>
 										<span class="step-chiclets"
@@ -458,7 +713,7 @@ export class AppSidebar extends LitElement {
 							aria-describedby=${cue === 'target' ? suggestionId : nothing}
 							aria-current=${state.current.target ?? nothing}>
 							<span class="step-num">2</span>
-							${state.target
+							${state.target && !this.projectRecoveryPending
 								? html`<span class="step-label-small">${t.target}</span
 										><span class="step-value">${targetLabel}</span>${state
 											.target.type
@@ -473,7 +728,7 @@ export class AppSidebar extends LitElement {
 						</a>
 					</li>
 					<li class="step">
-						${!state.canTrain
+						${!state.canTrain || this.projectRecoveryPending
 							? html`<a
 									class="step-link"
 									href="/models"

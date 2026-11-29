@@ -136,6 +136,91 @@ test('REMOTE-UI-3: cross-tab replacement retires focused Retry and the same samp
 	}
 });
 
+for (const recover of [false, true]) {
+	test(`PROJ-DEL-3: a receiving datasheet closes and focuses ${recover ? 'storage recovery' : 'the data selection heading'}`, async ({
+		page
+	}) => {
+		const peer = await loadRemotePreviewWithPeer(page);
+		await page.route(
+			'**/datasets/palmer-penguins/datasheet.html*',
+			(route) => route.fulfill({ status: 503 }),
+			{ times: 1 }
+		);
+		const dialog = page.locator('app-datasheet-dialog dialog');
+		try {
+			await page
+				.locator('app-dataset-preview')
+				.getByRole('button', { name: 'Datasheet' })
+				.click();
+			const retry = dialog.getByRole('button', { name: 'Retry' });
+			await retry.focus();
+			await expect(retry).toBeFocused();
+			if (recover) {
+				for (const tab of [page, peer]) {
+					await tab.evaluate(() => {
+						const original = Storage.prototype.setItem;
+						Storage.prototype.setItem = function (key, value) {
+							if (
+								key === 'samata-ml:state' &&
+								JSON.parse(value).lastProjectResetGeneration > 0
+							)
+								throw new DOMException(
+									'Test reset state write failed',
+									'SecurityError'
+								);
+							return original.call(this, key, value);
+						};
+					});
+				}
+			}
+			const sidebar = peer.locator('app-sidebar');
+			await sidebar
+				.locator('.project')
+				.getByRole('button', { name: 'Delete Project' })
+				.click();
+			const deletion = sidebar.getByRole('dialog', { name: 'Delete Project' });
+			await deletion.getByRole('button', { name: 'Delete Project' }).click();
+			if (recover) {
+				await expect(deletion.getByRole('button', { name: 'Retry saving' })).toBeFocused();
+				await page.bringToFront();
+			} else {
+				await expect(deletion).toBeHidden();
+			}
+			await expect(dialog).toBeHidden({ timeout: 12_000 });
+			await expect(page).toHaveURL('/data');
+			await expect(
+				page.getByRole('heading', {
+					name: recover ? 'Restore saved work' : 'Select Data'
+				})
+			).toBeFocused();
+			await expect(
+				page.locator('app-sidebar .step-value, app-sidebar a.step-trained-model')
+			).toHaveCount(0);
+			if (recover) {
+				await expect(
+					page
+						.locator('app-sidebar .project')
+						.getByRole('button', { name: 'Delete Project' })
+				).toBeDisabled();
+			} else {
+				await page
+					.locator('app-dataset-card[dataset-id="palmer-penguins"]')
+					.getByRole('button', { name: 'Datasheet' })
+					.click();
+				await expect(dialog.locator('.datasheet-article')).toBeVisible();
+				await expect(
+					dialog
+						.getByRole('note')
+						.getByRole('link', { name: 'raw.githubusercontent.com' })
+				).toBeVisible();
+				await expect(retry).toHaveCount(0);
+			}
+		} finally {
+			await peer.close();
+		}
+	});
+}
+
 test('ROLE-UI-1 / ROLE-UI-4: Wisconsin ID renders as numeric with one advisory and honours legacy fallback', async ({
 	page
 }) => {

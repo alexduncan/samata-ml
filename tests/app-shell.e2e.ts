@@ -21,6 +21,7 @@ interface FocusTestWindow extends Window {
 	__detachedFocusView?: FocusableView;
 	__releaseMetadata?: () => void;
 	__releaseProvisional?: () => void;
+	__blockProjectResetSave?: boolean;
 }
 
 async function mountPrimitiveFixture(page: Page): Promise<void> {
@@ -89,6 +90,244 @@ async function keyboardNavigate(page: Page, path: string): Promise<void> {
 	await link.focus();
 	await link.press('Enter');
 }
+
+async function openProjectDeletion(page: Page): Promise<Locator> {
+	const sidebar = page.locator('app-sidebar');
+	await sidebar.locator('.project').getByRole('button', { name: 'Delete Project' }).click();
+	const dialog = sidebar.getByRole('dialog', { name: 'Delete Project' });
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+	return dialog;
+}
+
+for (const path of ['/data', '/target'] as const) {
+	test(`PROJ-DEL-3: project deletion from ${path} clears scroll and retains onboarding`, async ({
+		page
+	}) => {
+		await page.goto('/data');
+		await loadSampleDataset(page, 'breast-cancer-wisconsin');
+		await page.evaluate(() => {
+			const store = window.__appState!;
+			store.set({
+				...store.get(),
+				onboarding: { welcomeDismissed: true, betaTelemetryAccepted: true }
+			});
+		});
+		await waitForPersistedAppState(
+			page,
+			({ onboarding }) =>
+				(onboarding as { betaTelemetryAccepted?: boolean } | undefined)
+					?.betaTelemetryAccepted === true
+		);
+		if (path === '/target') await keyboardNavigate(page, path);
+		else {
+			// Make the document scrollable while preserving the real preview's scroll key.
+			await page.setViewportSize({ width: 1280, height: 440 });
+		}
+		await page.evaluate(() => window.scrollTo(0, 350));
+		if (path === '/target')
+			await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+		const historyLength = await page.evaluate(() => history.length);
+		const dialog = await openProjectDeletion(page);
+		await dialog.getByRole('button', { name: 'Delete Project' }).click();
+		await expect(dialog).toBeHidden();
+		await expect(page).toHaveURL('/data');
+		const heading = page.getByRole('heading', { name: 'Select Data' });
+		await expect(heading).toBeVisible();
+		if (path === '/target') await expect(heading).toBeFocused();
+		else
+			await expect(
+				page.locator('app-sidebar .project').getByRole('button', { name: 'Delete Project' })
+			).toBeFocused();
+		expect(await page.evaluate(() => history.length)).toBe(historyLength);
+		expect(
+			await page.evaluate(
+				() => JSON.parse(localStorage.getItem('samata-ml:scroll')!).snapshots
+			)
+		).toEqual({});
+		await page.reload();
+		await expect(heading).toBeVisible();
+		await expect(page.locator('app-welcome-modal dialog')).toBeHidden();
+		expect(await page.evaluate(() => window.__appState!.get().onboarding)).toEqual({
+			welcomeDismissed: true,
+			betaTelemetryAccepted: true
+		});
+	});
+}
+
+test('PROJ-DEL-3: a receiving tab stays on its blocked route and moves focus off the deleted target', async ({
+	page,
+	context
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'breast-cancer-wisconsin');
+	const receiver = await context.newPage();
+	try {
+		await receiver.goto('/target');
+		const action = receiver.getByRole('button', {
+			name: 'Set as Target: radius3',
+			exact: true
+		});
+		const dialog = await openProjectDeletion(page);
+		await receiver.bringToFront();
+		await action.scrollIntoViewIfNeeded();
+		await action.focus();
+		await expect(action).toBeFocused();
+		await expect.poll(() => receiver.evaluate(() => scrollY)).toBeGreaterThan(0);
+		// Keep the receiving tab frontmost while activating the owner's real confirmation.
+		await dialog
+			.getByRole('button', { name: 'Delete Project' })
+			.evaluate((button) => (button as HTMLButtonElement).click());
+		await expect(dialog).toBeHidden();
+		await receiver.bringToFront();
+		await expect(receiver).toHaveURL('/target');
+		await expect
+			.poll(
+				() => receiver.evaluate(() => window.__appState!.get().lastProjectResetGeneration),
+				{ timeout: 15_000 }
+			)
+			.toBeGreaterThan(0);
+		await expect(action).toHaveCount(0);
+		await expect(receiver.locator('app-target-view h1')).toBeFocused();
+		await expect(receiver.locator('app-sidebar .step-value')).toHaveCount(0);
+		await expect.poll(() => receiver.evaluate(() => scrollY)).toBe(0);
+		expect(
+			await receiver.evaluate(
+				() => JSON.parse(localStorage.getItem('samata-ml:scroll')!).snapshots
+			)
+		).toEqual({});
+	} finally {
+		await receiver.close();
+	}
+});
+
+const futureProjectScroll = '{"version":99,"snapshots":{"future":true}}';
+
+for (const recovery of [
+	'retries the save',
+	'reloads',
+	'checks the exact acknowledgement'
+] as const) {
+	test(`PROJ-DEL-2: a committed reset ${recovery}`, async ({ page, context, browserName }) => {
+		await page.goto('/data');
+		await loadSampleDataset(page, 'iris');
+		await keyboardNavigate(page, '/target');
+		await page.evaluate(() => {
+			const write = Storage.prototype.setItem;
+			const fixture = window as FocusTestWindow;
+			fixture.__blockProjectResetSave = true;
+			Storage.prototype.setItem = function (key, value) {
+				if (
+					fixture.__blockProjectResetSave &&
+					key === 'samata-ml:state' &&
+					JSON.parse(value).lastProjectResetGeneration > 0
+				)
+					throw new DOMException('Test reset state write failed', 'SecurityError');
+				return write.call(this, key, value);
+			};
+		});
+		const dialog = await openProjectDeletion(page);
+		await dialog.getByRole('button', { name: 'Delete Project' }).click();
+		const retry = dialog.getByRole('button', { name: 'Retry saving' });
+		await expect(retry).toBeFocused();
+		await expect(dialog.getByRole('alert')).toHaveText(/The project was deleted/);
+		expect(
+			await dialog.evaluate((element) => {
+				element.removeAttribute('closedby');
+				return element.dispatchEvent(new Event('cancel', { cancelable: true }));
+			})
+		).toBe(false);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeVisible();
+		if (recovery === 'retries the save') {
+			await page.evaluate(() => {
+				(window as FocusTestWindow).__blockProjectResetSave = false;
+			});
+			await retry.click();
+			await expect(dialog).toBeHidden();
+			await expect(page).toHaveURL('/data');
+			await expect(page.getByRole('heading', { name: 'Select Data' })).toBeFocused();
+			expect(await page.evaluate(() => window.__appState!.get().dataset)).toBeNull();
+			return;
+		}
+		await page.evaluate(
+			(wire) => localStorage.setItem('samata-ml:scroll', wire),
+			futureProjectScroll
+		);
+		await retry.click();
+		const reloadAction = dialog.getByRole('button', { name: 'Reload' });
+		const status = dialog.getByRole('button', { name: 'Check save status' });
+		await expect(reloadAction).toBeFocused();
+		await expect(dialog.getByRole('alert')).toHaveText(/compatible with your saved data/);
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+		await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+		await expect(status).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeVisible();
+		await expect(page.locator('app-sidebar .step-value')).toHaveCount(0);
+		expect(await page.evaluate(() => localStorage.getItem('samata-ml:scroll'))).toBe(
+			futureProjectScroll
+		);
+
+		if (recovery === 'reloads') {
+			const loaded = page.waitForEvent('load');
+			await reloadAction.click();
+			await loaded;
+			await expect(page.getByRole('heading', { name: 'Restore saved work' })).toBeVisible();
+			await expect(page.locator('#content [role="alert"]')).toHaveText(
+				/compatible with your saved data/
+			);
+			await expect(
+				page.locator('#content').getByRole('button', { name: 'Reload' })
+			).toBeEnabled();
+			expect(await page.evaluate(() => localStorage.getItem('samata-ml:scroll'))).toBe(
+				futureProjectScroll
+			);
+		} else {
+			await page.evaluate(() =>
+				localStorage.setItem('samata-ml:scroll', '{"version":1,"snapshots":{}}')
+			);
+			const fresh = await context.newPage();
+			try {
+				await fresh.goto('/data');
+				await expect(fresh.getByRole('heading', { name: 'Select Data' })).toBeVisible();
+				const generation = await fresh.evaluate(
+					() => window.__appState!.get().lastProjectResetGeneration
+				);
+				expect(generation).toBeGreaterThan(0);
+				await status.click();
+				await expect(dialog).toBeHidden();
+				await expect(page).toHaveURL('/data');
+				await expect(page.getByRole('heading', { name: 'Select Data' })).toBeFocused();
+				expect(
+					await page.evaluate(() => window.__appState!.get().trainingDomainGeneration)
+				).toBe(generation);
+			} finally {
+				await fresh.close();
+			}
+		}
+	});
+}
+
+test('PROJ-DEL-2: pre-commit incompatible storage leaves Cancel available without a status check', async ({
+	page
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	await page.evaluate(
+		(wire) => localStorage.setItem('samata-ml:scroll', wire),
+		futureProjectScroll
+	);
+	const dialog = await openProjectDeletion(page);
+	await dialog.getByRole('button', { name: 'Delete Project' }).click();
+	await expect(dialog.getByRole('button', { name: 'Reload' })).toBeFocused();
+	await expect(dialog.getByRole('button', { name: 'Check save status' })).toHaveCount(0);
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(page.locator('app-dataset-preview')).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem('samata-ml:scroll'))).toBe(
+		futureProjectScroll
+	);
+});
 
 async function createIrisModel(page: Page): Promise<void> {
 	await loadSampleDataset(page, 'iris');

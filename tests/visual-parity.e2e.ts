@@ -362,11 +362,13 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 				path: testInfo.outputPath(`sidebar-${fixture}-reference.png`)
 			});
 			await page.screenshot({ path: testInfo.outputPath(`sidebar-${fixture}-app.png`) });
-			await expect(page.locator('app-sidebar')).toHaveScreenshot(`sidebar-${fixture}.png`, {
-				animations: 'disabled',
-				caret: 'hide',
-				maxDiffPixels: 0
-			});
+			await expect
+				.soft(page.locator('app-sidebar'))
+				.toHaveScreenshot(`sidebar-${fixture}.png`, {
+					animations: 'disabled',
+					caret: 'hide',
+					maxDiffPixels: 0
+				});
 			await reference.close();
 			await page.close();
 		}
