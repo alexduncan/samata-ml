@@ -18,6 +18,46 @@ async function loadIrisPreview(page: Page): Promise<void> {
 	await expect(page.locator('app-dataset-preview h1')).toHaveText(/^Iris.* Preview$/);
 }
 
+test('ROLE-UI-1 / ROLE-UI-4: Wisconsin ID renders as numeric with one advisory and honours legacy fallback', async ({
+	page
+}) => {
+	await page.goto('/data');
+	await dismissWelcomeModal(page);
+	await page
+		.locator('app-dataset-card[dataset-id="breast-cancer-wisconsin"]')
+		.getByRole('button', { name: 'Load Dataset' })
+		.click();
+	await waitForPublishedPreview(page);
+	await page.locator('app-dataset-preview .header-btn[data-col-key="ID"]').click();
+	const inspector = page.locator('app-column-details');
+	const warning = inspector.getByRole('note');
+	await expect(inspector.locator('.type-tag')).toHaveText('numeric');
+	await expect(warning).toHaveText(/Identifier column: likely identifies individual records/);
+
+	// Model a historical ID missing its stored role and heuristic, with the sample advice still available.
+	await page.evaluate(() => {
+		const resources = window.__datasetResources!.get();
+		const metadata = structuredClone(resources.metadata!);
+		const id = metadata.columns.find((column) => column.name === 'ID');
+		if (id?.type !== 'numeric') throw new Error('Wisconsin identifier metadata is missing');
+		delete id.role;
+		id.identifierHint = false;
+		window.__datasetResources!.set({ ...resources, metadata });
+	});
+	await expect(warning).toHaveCount(1);
+
+	await page.evaluate(() => {
+		const resources = window.__datasetResources!.get();
+		const metadata = structuredClone(resources.metadata!);
+		const id = metadata.columns.find((column) => column.name === 'ID');
+		if (id?.type !== 'numeric') throw new Error('Wisconsin identifier metadata is missing');
+		id.role = 'feature';
+		id.identifierHint = true;
+		window.__datasetResources!.set({ ...resources, metadata });
+	});
+	await expect(warning).toHaveCount(0);
+});
+
 test('BETA-DATA-1 / BETA-DATA-2: change dataset after preview reload fetches the catalogue and Cancel preserves the project', async ({
 	page
 }) => {

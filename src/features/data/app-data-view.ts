@@ -79,6 +79,11 @@ const previewMessages = i18n('app-data-preview', {
 	)
 });
 
+const columnMessages = i18n('app-data-column-details', {
+	identifierWarning:
+		'Identifier column: likely identifies individual records and should usually be excluded from targets and model features.'
+});
+
 /** Formats a stored row window for the table with the active locale. */
 function formatPreviewRows(
 	records: readonly RawRecord[],
@@ -226,6 +231,7 @@ export class AppDataView extends LitElement {
 	private changeIdentity: { datasetId: string; target: string | null } | null = null;
 	private readonly changeMessagesController = new StoreController(this, changeMessages);
 	private readonly noticeMessagesController = new StoreController(this, noticeMessages);
+	private readonly columnMessagesController = new StoreController(this, columnMessages);
 
 	private cataloguePromise: Promise<void> | null = null;
 	private catalogueSelection: AbortController | null = null;
@@ -873,14 +879,9 @@ export class AppDataView extends LitElement {
 		const selectedColumnStats = selectedColumnName
 			? (columns.find((c) => c.name === selectedColumnName) ?? null)
 			: null;
-		const selectedColumnDisplayName =
-			(selectedColumnName &&
-				descriptor?.columns.find((c) => c.name === selectedColumnName)?.displayName) ||
-			'';
-		const selectedColumnDescription =
-			(selectedColumnName &&
-				descriptor?.columns.find((c) => c.name === selectedColumnName)?.description) ||
-			'';
+		const selectedColumnDescriptor = descriptor?.columns.find(
+			(column) => column.name === selectedColumnName
+		);
 
 		const failure = current ? resources.error || previewState.error : null;
 		const messages = previewMessages.get();
@@ -911,8 +912,10 @@ export class AppDataView extends LitElement {
 
 			<app-column-details
 				.column=${selectedColumnStats}
-				.displayName=${selectedColumnDisplayName}
-				.description=${selectedColumnDescription}
+				.authoredColumnRole=${selectedColumnDescriptor?.role}
+				.displayName=${selectedColumnDescriptor?.displayName ?? ''}
+				.description=${selectedColumnDescriptor?.description ?? ''}
+				.labels=${this.columnMessagesController.value}
 				.rowCount=${metadata?.rowCount ?? 0}
 				@app-column-details-close=${this.handleColumnDetailsClose}></app-column-details>
 

@@ -11,6 +11,7 @@ import {
 } from './helpers/content-fixtures';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
 import { expectReservedModalClosed } from './helpers/e2e-settlement';
+import { dismissWelcomeModal } from './journeys/helpers';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
@@ -24,6 +25,45 @@ const CLASSIFIER_ARTWORK = [
 	['support-vector-classifier', 'support-vector-classifier'],
 	['decision-tree-classifier', 'decision-tree-classifier']
 ] as const;
+
+test('ROLE-UI-3: selectable numeric IDs start unchecked and blocked text IDs keep their reason', async ({
+	page
+}) => {
+	await page.goto('/data');
+	await dismissWelcomeModal(page);
+	await page.getByRole('button', { name: 'Upload Dataset', exact: true }).click();
+	await page.locator('app-upload-dataset-dialog input[type=file]').setInputFiles({
+		name: 'feature-identifier.csv',
+		mimeType: 'text/csv',
+		buffer: Buffer.from(
+			'record,reference,amount,label\n20,key-a,3.5,red\n50,key-b,4.5,blue\n70,key-c,4.5,red\n90,key-d,5.5,blue\n'
+		)
+	});
+	await waitForPublishedPreview(page);
+	await page.locator('app-sidebar a[href="/target"]').click();
+	const target = page.locator('app-target-view');
+	await target.getByRole('button', { name: 'Set as Target: label', exact: true }).click();
+	await expect(target.getByRole('button', { name: 'Current Target' })).toBeVisible();
+	await page.goto('/models');
+	await page.getByRole('link', { name: 'Train New Model' }).click();
+	const builder = page.locator('app-model-builder-view');
+	await builder
+		.locator('app-model-card[model-id="logistic-regression"]')
+		.getByRole('button', { name: 'Select Model' })
+		.click();
+	const numeric = builder.getByRole('checkbox', { name: 'Include record', exact: true });
+	await expect(numeric).toBeEnabled();
+	await expect(numeric).not.toBeChecked();
+	const text = builder.getByRole('checkbox', { name: 'Include reference', exact: true });
+	await expect(text).toBeDisabled();
+	const row = builder.getByRole('row').filter({
+		has: page.getByRole('rowheader', { name: 'reference', exact: true })
+	});
+	await expect(row.getByRole('listitem')).toHaveText([
+		'Unsupported data type',
+		'May identify individual records'
+	]);
+});
 
 test.describe('Contextual wizard Help', () => {
 	test.use({ hasTouch: true, baseURL: DIST_URL });

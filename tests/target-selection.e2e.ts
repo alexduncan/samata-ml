@@ -8,6 +8,66 @@ test.describe('Target Selection & Confirmation (TARG-E2E-1 .. TARG-E2E-3)', () =
 		await dismissWelcomeModal(page);
 	});
 
+	test('ROLE-UI-2: Wisconsin ID remains selectable with an identifier advisory', async ({
+		page
+	}) => {
+		await page
+			.locator('app-dataset-card[dataset-id="breast-cancer-wisconsin"]')
+			.getByRole('button', { name: 'Load Dataset' })
+			.click();
+		await waitForPublishedPreview(page);
+		await page.locator('app-sidebar a[href="/target"]').click();
+		const button = page.locator('app-target-view').getByRole('button', {
+			name: 'Set as Target: ID',
+			exact: true
+		});
+		await expect(button).toBeEnabled();
+		await expect(button.locator('xpath=ancestor::tr')).toContainText('Numeric');
+		await expect(button.locator('xpath=ancestor::tr')).toContainText(
+			'This column may identify individual records.'
+		);
+	});
+
+	test('ROLE-UI-2: uploaded identifiers keep the original blocked reason first', async ({
+		page
+	}) => {
+		await page.getByRole('button', { name: 'Upload Dataset', exact: true }).click();
+		await page.locator('app-upload-dataset-dialog input[type=file]').setInputFiles({
+			name: 'target-identifier.csv',
+			mimeType: 'text/csv',
+			buffer: Buffer.from(
+				'reference,fixed,label\nkey-a,10,red\nkey-b,10,blue\nkey-c,10,red\nkey-d,10,blue\n'
+			)
+		});
+		await waitForPublishedPreview(page);
+		await page.locator('app-sidebar a[href="/target"]').click();
+		const view = page.locator('app-target-view');
+		const blocked = view.getByRole('row').filter({
+			has: page.getByRole('rowheader', { name: 'reference', exact: true })
+		});
+		await expect(
+			blocked.getByRole('button', { name: 'Set as Target: reference' })
+		).toBeDisabled();
+		await expect(blocked.getByRole('listitem')).toHaveText([
+			'Text columns cannot be targets.',
+			'This column may identify individual records.'
+		]);
+		await page.evaluate(() => {
+			const resources = window.__datasetResources!.get();
+			const metadata = structuredClone(resources.metadata!);
+			metadata.columns.find((column) => column.name === 'fixed')!.role = 'identifier';
+			window.__datasetResources!.set({ ...resources, metadata });
+		});
+		const constant = view.getByRole('row').filter({
+			has: page.getByRole('rowheader', { name: 'fixed', exact: true })
+		});
+		await expect(constant.getByRole('button', { name: 'Set as Target: fixed' })).toBeDisabled();
+		await expect(constant.getByRole('listitem')).toHaveText([
+			'Only one value is present.',
+			'This column may identify individual records.'
+		]);
+	});
+
 	test('TARG-E2E-1: blocked/loading/failure/ready views and Retry; no action enabled before correct metadata', async ({
 		page
 	}) => {

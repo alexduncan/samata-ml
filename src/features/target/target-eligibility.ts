@@ -1,4 +1,4 @@
-import type { ColumnStats, DatasetMetadata } from '../../types/dataset';
+import { resolveColumnRole, type ColumnStats, type DatasetMetadata } from '../../types/dataset';
 import type { SampleDatasetGuidance } from '../../types/sample-dataset';
 import { isTemporalColumnType, type ColumnType, type DatasetSummary } from '../../types/state';
 
@@ -107,6 +107,12 @@ export function buildTargetRows(
 			};
 		}
 
+		const authoredRole = descriptor?.columns?.find(
+			(column) => column.name === stats.name
+		)?.role;
+		const identifierAdvice: TargetNoteCode[] =
+			resolveColumnRole(stats, authoredRole) === 'identifier' ? ['ADVISORY_IDENTIFIER'] : [];
+
 		// Disqualifying check 1: Unsupported types (text, date, time, datetime)
 		if (stats.type === 'text') {
 			return {
@@ -114,7 +120,7 @@ export function buildTargetRows(
 				type: summaryCol.type,
 				eligible: false,
 				isCurrentTarget,
-				reasonCodes: ['INELIGIBLE_TEXT']
+				reasonCodes: ['INELIGIBLE_TEXT', ...identifierAdvice]
 			};
 		}
 
@@ -124,7 +130,7 @@ export function buildTargetRows(
 				type: summaryCol.type,
 				eligible: false,
 				isCurrentTarget,
-				reasonCodes: ['INELIGIBLE_DATETIME']
+				reasonCodes: ['INELIGIBLE_DATETIME', ...identifierAdvice]
 			};
 		}
 
@@ -144,7 +150,7 @@ export function buildTargetRows(
 				type: summaryCol.type,
 				eligible: false,
 				isCurrentTarget,
-				reasonCodes: ['INELIGIBLE_ALL_MISSING']
+				reasonCodes: ['INELIGIBLE_ALL_MISSING', ...identifierAdvice]
 			};
 		}
 
@@ -166,24 +172,12 @@ export function buildTargetRows(
 				type: summaryCol.type,
 				eligible: false,
 				isCurrentTarget,
-				reasonCodes: ['INELIGIBLE_CONSTANT']
+				reasonCodes: ['INELIGIBLE_CONSTANT', ...identifierAdvice]
 			};
 		}
 
 		// Column is eligible; collect advisory codes in fixed order
-		const reasonCodes: TargetNoteCode[] = [];
-
-		// Advisory 1: Identifier
-		const isIdentifier =
-			(stats.type === 'numeric' && stats.identifierHint) ||
-			Boolean(
-				descriptor?.columns?.some(
-					(col) => col.name === summaryCol.name && col.role === 'identifier'
-				)
-			);
-		if (isIdentifier) {
-			reasonCodes.push('ADVISORY_IDENTIFIER');
-		}
+		const reasonCodes = identifierAdvice;
 
 		// Advisory 2: Missing values
 		const missingCount = stats.missingCount + stats.invalidCount;

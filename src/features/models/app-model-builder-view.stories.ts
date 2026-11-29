@@ -1,6 +1,6 @@
 import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
-import { expect, fn, userEvent, waitFor } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { $route, initRouter, navigate, stopRouter } from '../../router/router';
 import { $appState, reduceWizardStep } from '../../stores/app.store';
 import { $modelResults, currentResultIdentity } from '../../stores/model-results.store';
@@ -21,7 +21,7 @@ import {
 	type PersistedAppState,
 	type ProvisionalModelIdentity
 } from '../../types/state';
-import type { DatasetMetadata } from '../../types/dataset';
+import { toDatasetSummary, type ColumnStats, type DatasetMetadata } from '../../types/dataset';
 import type { TrainingRunIdentity } from '../../types/model-result';
 import { featureA11yFindings } from '../../../tests/a11y-feature-findings';
 import {
@@ -171,7 +171,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do: let the builder persist valid edits. Complete Section 3 through Save & Continue and Section 4 through Train Model. Don’t render a configuration form until its model and dataset are ready.'
+					'Do: let the builder persist valid edits and keep identifier features unchecked by default. Complete Section 3 through Save & Continue and Section 4 through Train Model. Don’t render a configuration form until its model and dataset are ready.'
 			}
 		}
 	},
@@ -189,6 +189,49 @@ export const SelectFeaturesHelp: Story = {
 		const link = builder.shadowRoot!.querySelector('h2#step-2-title .help-link');
 		expect(link).toHaveTextContent('What are features?');
 		expect(link).toHaveAttribute('href', '/help/select-features');
+	}
+};
+
+/** Identifiers receive their advice whether the feature is selectable or blocked. */
+export const IdentifierFeatures: Story = {
+	beforeEach: () => {
+		seed('categorical', {
+			completedSteps: ['choose-model'],
+			features: ['petal length', 'petal width']
+		});
+		const resources = $datasetResources.get();
+		const current = resources.metadata!;
+		const number = current.columns.find((column) => column.type === 'numeric')!;
+		const metadata = {
+			...current,
+			columns: [
+				...current.columns,
+				{ ...number, name: 'record', role: 'identifier', identifierHint: true },
+				{
+					name: 'reference',
+					type: 'text',
+					role: 'identifier',
+					missingCount: 0,
+					missingTokens: {},
+					invalidCount: 0,
+					invalidExamples: [],
+					distinctCount: null,
+					identifierHint: true
+				}
+			] satisfies ColumnStats[]
+		};
+		$datasetResources.set({ ...resources, metadata });
+		$appState.set({ ...$appState.get(), dataset: toDatasetSummary(metadata) });
+	},
+	play: async ({ canvasElement }) => {
+		const builder = canvasElement.querySelector('app-model-builder-view')!;
+		await builder.updateComplete;
+		const table = within(builder.shadowRoot!.querySelector('#features-form table')!);
+		const numeric = table.getByRole('checkbox', { name: 'Include record' });
+		expect(numeric).toBeEnabled();
+		expect(numeric).not.toBeChecked();
+		expect(table.getByRole('checkbox', { name: 'Include reference' })).toBeDisabled();
+		expect(table.getAllByText('May identify individual records')).toHaveLength(2);
 	}
 };
 /** Section 3 active with the Logistic Regression form and its inline Help link. */

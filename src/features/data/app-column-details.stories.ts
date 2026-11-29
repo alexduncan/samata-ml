@@ -1,6 +1,8 @@
 import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { expect, within } from 'storybook/test';
 import type { BaseColumnStats, CategoricalColumnStats, ColumnStats } from '../../types/dataset';
+import type { ColumnRole } from '../../types/state';
 import type { ColumnDetailsLabels } from './app-column-details';
 import './app-column-details';
 
@@ -19,11 +21,17 @@ const categorical = {
 	categoryCounts: { Setosa: 3, Versicolor: 2 }
 } satisfies CategoricalColumnStats;
 
-function inspector(column: ColumnStats, labels?: Partial<ColumnDetailsLabels>, dir = 'ltr') {
+function inspector(
+	column: ColumnStats,
+	labels?: Partial<ColumnDetailsLabels>,
+	dir = 'ltr',
+	authoredColumnRole?: ColumnRole
+) {
 	return html`
 		<app-column-details
 			dir=${dir}
 			.column=${column}
+			.authoredColumnRole=${authoredColumnRole}
 			.rowCount=${6}
 			.labels=${labels ?? {}}></app-column-details>
 	`;
@@ -36,7 +44,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do provide computed statistics and a total row count. For a localised abbreviation, supply the short label and its expansion. Don’t pair a full frequency label with an abbreviation expansion.'
+					'Do provide computed statistics and a total row count. Supply the authored role when opening a legacy sample. Don’t use the warning as a substitute for the column’s data type. For a localised abbreviation, supply the short label and its expansion.'
 			}
 		}
 	}
@@ -136,15 +144,37 @@ export const TimeOfDay: Story = {
 };
 
 /** Text statistics with an identifier hint. */
+const reference = {
+	...base,
+	name: 'Reference',
+	type: 'text',
+	distinctCount: 5,
+	identifierHint: true
+} satisfies ColumnStats;
+
+/** Text statistics with a legacy identifier hint. */
 export const Text: Story = {
-	render: () =>
-		inspector({
-			...base,
-			name: 'Reference',
-			type: 'text',
-			distinctCount: 5,
-			identifierHint: true
-		})
+	render: () => inspector(reference)
+};
+
+/** Authored identifiers also receive the warning when they are not numeric or text. */
+export const AuthoredIdentifier: Story = {
+	render: () => inspector(categorical, undefined, 'ltr', 'identifier'),
+	play: async ({ canvasElement }) => {
+		const panel = canvasElement.querySelector('app-column-details')!;
+		await panel.updateComplete;
+		expect(within(panel.shadowRoot!.querySelector('aside')!).getByRole('note')).toBeVisible();
+	}
+};
+
+/** An explicit feature role suppresses a hint and older authored advice. */
+export const ExplicitFeature: Story = {
+	render: () => inspector({ ...reference, role: 'feature' }, undefined, 'ltr', 'identifier'),
+	play: async ({ canvasElement }) => {
+		const panel = canvasElement.querySelector('app-column-details')!;
+		await panel.updateComplete;
+		expect(within(panel.shadowRoot!.querySelector('aside')!).queryByRole('note')).toBeNull();
+	}
 };
 
 /** A longer full label wraps inside the compact panel. */
@@ -152,11 +182,23 @@ export const LongLabel: Story = {
 	render: () =>
 		inspector(
 			{ ...categorical, name: 'Botanical species recorded in the survey' },
-			{ frequency: 'Number of occurrences in the data' }
+			{
+				frequency: 'Number of occurrences in the data',
+				identifierWarning:
+					'This field identifies individual observations in the survey and should usually be excluded when selecting a target and choosing which features to include.'
+			},
+			'ltr',
+			'identifier'
 		)
 };
 
 /** Inherited right-to-left direction. */
 export const RTL: Story = {
-	render: () => inspector(categorical, { category: 'الفئة', frequency: 'التكرار' }, 'rtl')
+	render: () =>
+		inspector(
+			categorical,
+			{ category: 'الفئة', frequency: 'التكرار', identifierWarning: 'عمود معرّف السجل' },
+			'rtl',
+			'identifier'
+		)
 };
