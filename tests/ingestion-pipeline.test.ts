@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { openSamataDb } from '../src/common/storage/db';
-import type { DatasetMetadata, RawRecord } from '../src/types/dataset';
+import { resolveColumnRole, type DatasetMetadata, type RawRecord } from '../src/types/dataset';
 import {
 	runIngestion,
 	runValidation,
@@ -346,6 +346,43 @@ describe('runIngestion', () => {
 		});
 		expect(await db!.get('metadata', 'remote-mismatch')).toBeUndefined();
 		expect(await db!.get('raw_records', ['remote-mismatch', 0])).toBeUndefined();
+	});
+
+	it('ROLE-AC-4: persists authored roles independently of hints and reads historical metadata', async () => {
+		const descriptor = {
+			id: 'adult-census',
+			name: 'Adult Census',
+			columns: [
+				{ name: 'fnlwgt', dataType: 'numeric', role: 'identifier' },
+				{ name: 'record', dataType: 'numeric', role: 'feature' }
+			],
+			stats: { sha256: '0'.repeat(64) },
+			files: { csv: '/datasets/adult-census/data.csv', csvOrigin: 'bundled' }
+		};
+		const result = await runIngestion(
+			{ kind: 'sample', sampleId: 'adult-census' },
+			{
+				db: db!,
+				uuid: () => 'explicit-roles',
+				fetchImpl: async (input) =>
+					String(input).endsWith('/descriptor.json')
+						? Response.json(descriptor)
+						: new Response('fnlwgt,record\n200,10\n200,20\n300,30\n')
+			}
+		);
+		expect((await db!.get('metadata', result.id))?.columns).toMatchObject([
+			{ name: 'fnlwgt', role: 'identifier', identifierHint: false },
+			{ name: 'record', role: 'feature', identifierHint: true }
+		]);
+		expect(resolveColumnRole(result.columns[1]!, 'identifier')).toBe('feature');
+		const historical = { ...structuredClone(result), id: 'legacy-roles' };
+		for (const column of historical.columns) delete column.role;
+		await db!.put('metadata', historical);
+		const [weight, record] = (await db!.get('metadata', historical.id))!.columns;
+		expect(record).not.toHaveProperty('role');
+		expect(resolveColumnRole(weight!, 'identifier')).toBe('identifier');
+		expect(resolveColumnRole(record!, 'feature')).toBe('feature');
+		expect(resolveColumnRole(record!)).toBe('identifier');
 	});
 
 	it('rejects each retired ID before fetching a source', async () => {

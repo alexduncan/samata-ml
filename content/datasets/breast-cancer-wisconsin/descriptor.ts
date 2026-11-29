@@ -37,7 +37,7 @@ export default {
 			displayName: 'Specimen ID',
 			description:
 				'Unique clinical cytology case identifier assigned at University of Wisconsin Hospitals.',
-			dataType: 'text',
+			dataType: 'numeric',
 			role: 'identifier'
 		},
 		{

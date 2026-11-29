@@ -1,6 +1,6 @@
 # Column Role Inference, UI Polish, and Project Reset
 
-**Status:** ready | **Updated:** 2026-11-29T08:39:24Z
+**Status:** ready | **Updated:** 2026-11-29T08:59:18Z
 **Authors:** Google Antigravity (Gemini 4 Hydrogen High), Codex (GPT-6) | **Created:** 2026-11-28T18:45:40Z
 **Verified by:** Codex (GPT-6 Astra) | **Verified:** 2026-11-29T08:39:24Z | **Verification:** approved
 **Verified hash:** sha256:56c9ad822f22006ebe07634efd1a8af249cc8bd8fde6729d1197dbad6225e774
@@ -130,12 +130,12 @@ Keep a `Set<number>` for integer candidates through 1,024 distinct numbers, rele
 - **Must not touch:** `src/common/storage/indexeddb-dataset-provider.ts`, `content/datasets/*/data.csv`, `vendor/web-ml/`, `scripts/generate-datasets.ts`
 - **Implementation:** Implement the column rule in Interfaces and behaviour. Feed the parsed numeric result from the existing profiler pass and use it only with zero invalid values after type election. Keep the sketch in `profiler.ts` so the existing generator source fingerprint invalidates cached profiles. Pass descriptor roles through `resolveSource` and `makeColumnStats`. Retype `ID` in Wisconsin and Credit Card and `id` in COMPAS to numeric with explicit identifier roles. Sync their datasheet types and any conflicting prose. Keep string IDs as text.
 - **Acceptance criteria:**
-  - [ ] `ROLE-AC-1`: Wisconsin sample and unannotated copy retain valid numeric IDs and infer positive hints. Normal builds validate all three retyped sample columns.
-  - [ ] `ROLE-AC-2`: Exact numeric mode distinguishes 539 distinct in 550 from 540 in 550, collapses equivalent spellings and signed zero, and ignores missing cells. Include duplicate `9007199254740992` values as a negative sequence regression. Empty, singleton, decimal and invalid-affix candidates do not infer identifiers.
-  - [ ] `ROLE-AC-3`: The approximate path flags 1,500 values `7 + 5*i` and 700 text keys `key-${i}`, with zero-based i. Appending the first 100 integers or first 60 text keys respectively puts the ratio safely below 98%. A whitespace token at raw overflow and a separate case after overflow both suppress text hints. Categorical overflow still yields null distinct count and bounded registers. A non-sequential epoch-shaped input retains the existing temporal election.
-  - [ ] `ROLE-AC-4`: Authored feature and identifier roles are persisted regardless of the advisory hint, including the non-unique Adult Census `fnlwgt` identifier. Historical metadata still decodes without a role. Generated target eligibility preserves its separate veto.
+  - [x] `ROLE-AC-1`: Wisconsin sample and unannotated copy retain valid numeric IDs and infer positive hints. Normal builds validate all three retyped sample columns.
+  - [x] `ROLE-AC-2`: Exact numeric mode distinguishes 539 distinct in 550 from 540 in 550, collapses equivalent spellings and signed zero, and ignores missing cells. Include duplicate `9007199254740992` values as a negative sequence regression. Empty, singleton, decimal and invalid-affix candidates do not infer identifiers.
+  - [x] `ROLE-AC-3`: The approximate path flags 1,500 values `7 + 5*i` and 700 text keys `key-${i}`, with zero-based i. Appending the first 100 integers or first 60 text keys respectively puts the ratio safely below 98%. A whitespace token at raw overflow and a separate case after overflow both suppress text hints. Categorical overflow still yields null distinct count and bounded registers. A non-sequential epoch-shaped input retains the existing temporal election.
+  - [x] `ROLE-AC-4`: Authored feature and identifier roles are persisted regardless of the advisory hint, including the non-unique Adult Census `fnlwgt` identifier. Historical metadata still decodes without a role. Generated target eligibility preserves its separate veto.
 - **Verification:** `bun test tests/profiler.test.ts tests/ingestion-pipeline.test.ts tests/sample-datasets-content.test.ts`, `bun run check`, `bun run content:check`, `bun run build`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-11-29T08:59:18Z)
 
 ### T2 — Use consistent identifier warnings in preview, target and feature selection
 
@@ -307,9 +307,10 @@ None.
 
 ## Implementation and verification log
 
-| When (UTC) | Task | Agent (model) | Outcome / commands / evidence |
-| ---------- | ---- | ------------- | ----------------------------- |
-| —          | —    | —             | Not started                   |
+| When (UTC)           | Task | Agent (model) | Outcome / commands / evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------- | ---- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| —                    | —    | —             | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 2026-11-29T08:59:18Z | T1   | Codex (GPT-6) | Focused profiler, ingestion and authored sample tests: 32 pass, 0 fail. bun run check: typecheck and 812 pass, 0 fail. bun run build: all 11 pinned samples profiled and build succeeded. bun run content:check and bun run lint passed. Tests covered positive Wisconsin inference, exact 98% boundary, typed equality, approximate overflow, whitespace and temporal guards, persisted authored roles and historical metadata. 14 scoped paths for profiler, ingestion, type contracts, curated descriptors and tests. |
 
 ## Plan review history
 

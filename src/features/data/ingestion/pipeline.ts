@@ -24,7 +24,7 @@ import type {
 	TextColumnStats,
 	TimeColumnStats
 } from '../../../types/dataset';
-import { isTemporalColumnType, type ColumnType } from '../../../types/state';
+import { isTemporalColumnType, type ColumnRole, type ColumnType } from '../../../types/state';
 import { checkFileSize, checkStorageQuota, fetchWithRetry } from './fetch-source';
 import { streamCsv } from './csv-stream';
 import { uploadDatasetName } from './dataset-name';
@@ -42,7 +42,12 @@ export interface IngestionSampleDescriptor {
 	id: string;
 	name: string;
 	missingValueTokens?: string[];
-	columns: { name: string; dataType: ColumnType; implicitMissingValues?: (string | number)[] }[];
+	columns: {
+		name: string;
+		dataType: ColumnType;
+		role?: ColumnRole;
+		implicitMissingValues?: (string | number)[];
+	}[];
 	stats: { sha256: string };
 	files: { csv: string; csvOrigin: 'bundled' | 'remote' };
 }
@@ -205,6 +210,11 @@ async function resolveSource(
 	const overrides = Object.fromEntries(
 		descriptor.columns.map((column) => [column.name, column.dataType])
 	);
+	const roles = Object.fromEntries<ColumnRole>(
+		descriptor.columns.flatMap(({ name, role }) =>
+			role === 'feature' || role === 'identifier' ? [[name, role] as const] : []
+		)
+	);
 	const implicitMissing = Object.fromEntries(
 		descriptor.columns
 			.filter((column) => column.implicitMissingValues?.length)
@@ -238,6 +248,7 @@ async function resolveSource(
 		profileOptions: {
 			missingValueTokens: descriptor.missingValueTokens,
 			overrides,
+			roles,
 			implicitMissing
 		},
 		expectedHeader: descriptor.columns.map((column) => column.name)
@@ -248,6 +259,7 @@ function makeColumnStats(elected: ElectedColumn): ColumnStats {
 	const shared = {
 		name: elected.name,
 		type: elected.type,
+		role: elected.role,
 		missingCount: elected.missingCount,
 		missingTokens: elected.missingTokens,
 		invalidCount: elected.invalidCount,

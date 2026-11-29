@@ -166,6 +166,74 @@ describe('DatasetProfiler', () => {
 		});
 	});
 
+	it('ROLE-AC-2: uses stored numeric equality and a strict distinct ratio', () => {
+		const values = Array.from({ length: 540 }, (_, index) => String(7 + 5 * index));
+		for (const [distinct, identifierHint] of [
+			[539, false],
+			[540, true]
+		] as const) {
+			expect(
+				profile([...values.slice(0, distinct), ...values.slice(0, 550 - distinct), 'NA'])
+			).toMatchObject({ type: 'numeric', invalidCount: 0, identifierHint, missingCount: 1 });
+		}
+		expect(profile(['-0', '0', '1', '1.0', '2'])).toMatchObject({
+			type: 'numeric',
+			identifierHint: false,
+			role: 'feature'
+		});
+		expect(profile(['9007199254740992', '9007199254740992'])).toMatchObject({
+			type: 'numeric',
+			identifierHint: false
+		});
+		for (const cases of [[], ['NA'], ['123'], ['letter'], ['10.5', '12.5']]) {
+			expect(profile(cases).identifierHint).toBe(false);
+		}
+		expect(profile([...values.slice(0, 100), '$501', '€502'])).toMatchObject({
+			type: 'numeric',
+			invalidCount: 1,
+			identifierHint: false
+		});
+	});
+
+	it('ROLE-AC-3: estimates typed distinctness after overflow and stops on whitespace', () => {
+		const numbers = Array.from({ length: 1500 }, (_, index) => String(7 + 5 * index));
+		const keys = Array.from({ length: 700 }, (_, index) => `key-${index}`);
+		expect(profile(numbers)).toMatchObject({ type: 'numeric', identifierHint: true });
+		expect(profile([...numbers, ...numbers.slice(0, 100)])).toMatchObject({
+			type: 'numeric',
+			identifierHint: false
+		});
+		expect(profile(keys)).toMatchObject({
+			type: 'text',
+			identifierHint: true,
+			distinctCount: null,
+			distinctValues: null
+		});
+		expect(profile([...keys, ...keys.slice(0, 60)])).toMatchObject({
+			type: 'text',
+			identifierHint: false
+		});
+		for (const index of [500, 650]) {
+			expect(
+				profile([...keys.slice(0, index), 'two words', ...keys.slice(index)])
+			).toMatchObject({
+				type: 'text',
+				identifierHint: false,
+				distinctCount: null
+			});
+		}
+		expect(profile([' key ', 'KEY'])).toMatchObject({
+			type: 'text',
+			identifierHint: true,
+			distinctCount: 2
+		});
+		expect(profile(['1700000000', '1700000003', '1700000007'])).toMatchObject({
+			type: 'datetime',
+			identifierHint: false,
+			role: 'feature'
+		});
+	});
+
 	it('normalises headers and handles ragged rows', () => {
 		expect(normaliseHeaders(['\uFEFFid', '', 'id', 'id_1'])).toEqual([
 			'id',

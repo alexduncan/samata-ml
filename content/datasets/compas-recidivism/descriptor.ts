@@ -234,7 +234,7 @@ export default {
 			name: 'id',
 			displayName: 'Defendant Row ID',
 			description: 'Internal ProPublica SQLite defendant record identifier.',
-			dataType: 'text',
+			dataType: 'numeric',
 			role: 'identifier'
 		},
 		{

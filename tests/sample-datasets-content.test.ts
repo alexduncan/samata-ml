@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { generateSampleDatasets } from '../scripts/generate-datasets';
+import { DatasetProfiler } from '../src/common/storage/profiler';
 
 const tempDirs: string[] = [];
 const DATASETS_DIR = path.resolve(import.meta.dir, '../content/datasets');
@@ -114,7 +115,36 @@ describe('committed sample dataset descriptors', () => {
 			expect(descriptor.files.csvOrigin).toBe(direct ? 'remote' : 'bundled');
 			expect(existsSync(path.join(outDir, 'datasets', id, 'data.csv'))).toBe(!direct);
 			expect(existsSync(path.join(DATASETS_DIR, id, 'data.csv'))).toBe(false);
+			const idColumn = id === 'compas-recidivism' ? 'id' : 'ID';
+			if (
+				['breast-cancer-wisconsin', 'compas-recidivism', 'credit-card-default'].includes(id)
+			) {
+				expect(
+					descriptor.columns.find((column: { name: string }) => column.name === idColumn)
+				).toMatchObject({ dataType: 'numeric', role: 'identifier', missingCount: 0 });
+				expect(
+					descriptor.modeling.targetCandidates.some(
+						(candidate: { column: string }) => candidate.column === idColumn
+					)
+				).toBe(false);
+			}
 		}
+		const wisconsin = readFileSync(
+			path.join(outDir, 'datasets/breast-cancer-wisconsin/data.csv'),
+			'utf8'
+		);
+		const [header, ...rows] = wisconsin.trimEnd().split(/\r?\n/);
+		expect(header?.split(',')[0]).toBe('ID');
+		const profiler = new DatasetProfiler(['ID']);
+		for (const row of rows) profiler.addRow([row.split(',')[0]!]);
+		expect(profiler.rowCount).toBe(569);
+		expect(profiler.elect()[0]).toMatchObject({
+			type: 'numeric',
+			role: 'identifier',
+			identifierHint: true,
+			invalidCount: 0,
+			missingCount: 0
+		});
 		const inquiry = JSON.parse(
 			readFileSync(path.join(outDir, 'datasets/titanic-inquiry/descriptor.json'), 'utf8')
 		);

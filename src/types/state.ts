@@ -22,6 +22,9 @@ export type ColumnType =
 	| 'datetime'
 	| 'text';
 
+/** Semantic role of a column, independent of its data type. */
+export type ColumnRole = 'feature' | 'identifier';
+
 /** Column types that hold calendar dates, times of day or instants. */
 export const TEMPORAL_COLUMN_TYPES = [
 	'date',
