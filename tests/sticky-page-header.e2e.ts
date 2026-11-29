@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { AppModelBuilderView } from '../src/features/models/app-model-builder-view';
 import { dismissWelcomeModal } from './journeys/helpers';
 import { openSetup } from './fixtures/training/browser';
 import { seedTrainedModel } from './helpers/seed-results';
@@ -111,8 +112,14 @@ test.describe('Sticky page headers (document scrolling)', () => {
 			.click();
 		await expect(page).toHaveURL('/models/1');
 		await expect(page.getByTestId('results-step')).toBeVisible();
+		await page
+			.locator('app-model-builder-view')
+			.evaluate((builder) => (builder as AppModelBuilderView).whenSettled());
 		await page.addStyleTag({ content: TALL_CONTENT });
-		await page.evaluate(() => window.scrollTo(0, 600));
+		await page.evaluate(async () => {
+			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+			window.scrollTo(0, 600);
+		});
 		await expect
 			.poll(() => page.evaluate(() => document.scrollingElement!.scrollTop))
 			.toBe(600);
