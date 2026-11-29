@@ -1,9 +1,9 @@
 # Column Role Inference, UI Polish, and Project Reset
 
-**Status:** ready | **Updated:** 2026-11-29T09:07:50Z
+**Status:** ready-for-review | **Updated:** 2026-11-29T09:21:23Z
 **Authors:** Google Antigravity (Gemini 4 Hydrogen High), Codex (GPT-6) | **Created:** 2026-11-28T18:45:40Z
-**Verified by:** Codex (GPT-6 Astra) | **Verified:** 2026-11-29T08:39:24Z | **Verification:** approved
-**Verified hash:** sha256:56c9ad822f22006ebe07634efd1a8af249cc8bd8fde6729d1197dbad6225e774
+**Verified by:** — | **Verified:** — | **Verification:** pending
+**Verified hash:** —
 **Implementation verified by:** — | **Implementation verified:** —
 
 ## Goal
@@ -165,12 +165,12 @@ Keep a `Set<number>` for integer candidates through 1,024 distinct numbers, rele
   - Size the fixed burst to `12.5rem` square. Combine `translate(-50%, -50%)` and scale in both keyframes, from `0.05` to `1` while opacity fades from `1` to `0`. Remove separate translation. Run `1500ms ease-out` only under no-preference, and preserve events, position, cancellation and cleanup.
   - Cover states, short/long labels and RTL in the five co-located style stories. Check cue centre, clipping and visibility in native Safari, and record evidence.
 - **Acceptance criteria:**
-  - [ ] `UI-PRIM-1`: Content padding computes to `0 24px 24px 24px` at the default root, sticky header has 24px block-start padding, and narrow RTL focus, static fallback and parity pass.
+  - [ ] `UI-PRIM-1`: Content padding computes to `0 24px 24px 24px` at the default root, sticky header has 24px block-start padding, and narrow RTL focus and static fallback pass. The modal’s paired comparison explicitly verifies the approved zero block-start padding. The remaining height diagnostic may be carried only when it matches the baseline below.
   - [ ] `UI-PRIM-2`: The compact variant meets computed size, both minimum target dimensions and focus checks.
   - [ ] `UI-PRIM-3`: Info text and links meet 4.5:1 with allowed tokens and visible link affordance.
   - [ ] `UI-PRIM-4`: Wide wizard list computes to a rendered inline size of at most 65rem and fits its narrow container.
   - [ ] `UI-PRIM-5`: Cue remains centred across the new scale, ends at 1500ms, is removed, and leaves only the static core in reduced motion. Production CSP and forced-colours coverage still pass.
-- **Verification:** `bun test tests/styles-and-primitives.test.ts tests/style-tokens.test.ts`, `SAMATA_ADVISORY_CHECKS=error bun run test:stories`, `bun run test:e2e tests/content-dialog.e2e.ts tests/models-setup.e2e.ts tests/app-shell.e2e.ts tests/sidebar-acceptance.e2e.ts tests/workflow-dot-csp.e2e.ts tests/visual-parity.e2e.ts`
+- **Verification:** `bun test tests/styles-and-primitives.test.ts tests/style-tokens.test.ts`, `SAMATA_ADVISORY_CHECKS=error bun run test:stories`, `bun run test:e2e tests/content-dialog.e2e.ts tests/models-setup.e2e.ts tests/app-shell.e2e.ts tests/sidebar-acceptance.e2e.ts tests/workflow-dot-csp.e2e.ts`, `bun run test:e2e tests/visual-parity.e2e.ts` (advisory paired comparisons under Verification and definition of done)
 - **Progress:** [ ] Not started
 
 ### T4 — Move the remote notice to the current datasheet
@@ -189,7 +189,7 @@ Keep a `Set<number>` for integer candidates through 1,024 distinct numbers, rele
   - [ ] `REMOTE-UI-1`: Cards have no download notice. Both remote datasheet entry points display the same translated, secure source link.
   - [ ] `REMOTE-UI-2`: Bundled, pending, error and invalid-URL states have no link. Verify a delayed remote response cannot update a newer bundled datasheet. With two pages in one browser context, load the remote Palmer Penguins sample via the existing download fixture and delay the preview’s same-origin datasheet fragment. Use the real protected Change Dataset action in the other page. Check that the receiving data view retains the same dialog host, closes the native modal and transfers focus from the modal to the replacement selection heading. Settle the old request with success and with failure in separate cases. Neither may reopen the modal or update the replacement UI. Also exercise an in-place preview UUID change with the same sample ID via the connected story fixture, without rendering selection between the two previews.
   - [ ] `REMOTE-UI-3`: Descriptor or fragment failure shows Retry and a current successful Retry restores the right fragment and URL. With the protected Change Dataset action, retire a preview owner whose modal has focused Retry. Reopen the same sample from a selection card and verify that it owns its own request and shows the right notice. Cover a same-sample reopen before a shared pending fragment settles, proving that the new owner can finish and the old owner cannot publish. Stories also cover remote, bundled, invalid URL, Long label and RTL.
-- **Verification:** `bun run check`, `bun test tests/style-tokens.test.ts`, `SAMATA_ADVISORY_CHECKS=error bun run test:stories`, `bun run test:e2e tests/data-selection.e2e.ts tests/data-preview.e2e.ts tests/visual-parity.e2e.ts`
+- **Verification:** `bun run check`, `bun test tests/style-tokens.test.ts`, `SAMATA_ADVISORY_CHECKS=error bun run test:stories`, `bun run test:e2e tests/data-selection.e2e.ts tests/data-preview.e2e.ts`, `bun run test:e2e tests/visual-parity.e2e.ts` (advisory paired comparisons under Verification and definition of done)
 - **Progress:** [ ] Not started
 
 ### T5 — Format Set Target rows and preserve their native headers
@@ -203,7 +203,7 @@ Keep a `Set<number>` for integer candidates through 1,024 distinct numbers, rele
   - [ ] `TARGET-UI-2`: Each row exposes its name as a native row header, with a single name for equal names and uploads, and both names for the distinct curated case. Verify accessible rowheader roles and manual table navigation.
   - [ ] `TARGET-UI-3`: Centred action cells and header, compact controls and preserved action behaviour are observable in the target view.
   - [ ] `TARGET-UI-4`: Every note is small text, and the active locale groups the count (`1,234` in English). Stories cover long/RTL labels and multi-note rows.
-- **Verification:** `bun test tests/target-eligibility.test.ts tests/style-tokens.test.ts`, `bun run check`, `SAMATA_ADVISORY_CHECKS=error bun run test:stories`, `bun run test:e2e tests/target-selection.e2e.ts tests/visual-parity.e2e.ts`
+- **Verification:** `bun test tests/target-eligibility.test.ts tests/style-tokens.test.ts`, `bun run check`, `SAMATA_ADVISORY_CHECKS=error bun run test:stories`, `bun run test:e2e tests/target-selection.e2e.ts`, `bun run test:e2e tests/visual-parity.e2e.ts` (advisory paired comparisons under Verification and definition of done)
 - **Progress:** [ ] Not started
 
 ### T6 — Hydrate sidebar labels and refine the model links
@@ -218,7 +218,7 @@ Keep a `Set<number>` for integer candidates through 1,024 distinct numbers, rele
   - [ ] `SIDE-FIX-2`: On a cold direct `/results` visit and reload, a curated target resolves both names. A late previous descriptor cannot render after replacement. Uploads and failed descriptors retain raw names.
   - [ ] `SIDE-FIX-3`: Step 3 retains the valid four-item list and model navigation structure. On first model, the actual anchor has the same computed border, background and padding as the normal model link and retains keyboard focus. Include a paired target-set parity case and update sidebar variants, long label and RTL stories.
   - [ ] `SIDE-FIX-4`: All acknowledged trained anchors have zero `.trained` glyphs and still expose the translated trained status in the accessible name. Cover multiple trained rows, the current row and RTL. Review paired model-row parity and capture any authorised screenshot change.
-- **Verification:** `bun test tests/sidebar-state.test.ts tests/style-tokens.test.ts`, `SAMATA_ADVISORY_CHECKS=error bun run test:stories`, `bun run test:e2e tests/sidebar-acceptance.e2e.ts tests/visual-parity.e2e.ts`
+- **Verification:** `bun test tests/sidebar-state.test.ts tests/style-tokens.test.ts`, `SAMATA_ADVISORY_CHECKS=error bun run test:stories`, `bun run test:e2e tests/sidebar-acceptance.e2e.ts`, `bun run test:e2e tests/visual-parity.e2e.ts` (advisory paired comparisons under Verification and definition of done)
 - **Progress:** [ ] Not started
 
 ### T7 — Make project deletion a recoverable protected operation
@@ -253,7 +253,7 @@ Keep a `Set<number>` for integer candidates through 1,024 distinct numbers, rele
   - [ ] `PROJ-DEL-2`: Cancel receives focus and returns it to the trigger. Idle Escape and Cancel preserve records. Busy and committed-pending Escape leave the dialog open, including without `closedBy` support, and the recovery controls are reachable. Cover remote contention, stale capture, alerts and transient retry. After commit inject a transient publication failure, then a newer scroll wire. Verify that Retry saving changes to keyboard-reachable Reload and Check save status, Escape stays guarded and the bytes remain intact. Verify Reload reaches the shell’s compatible-version recovery if the wire is still newer. With a supported wire restored by the test, let a fresh page acknowledge the reset and verify exact-token status check closes the original confirmation and takes it to `/data` without another delete.
   - [ ] `PROJ-DEL-3`: Successful deletion leaves the app in `/data` selection, keeps scroll snapshots empty through the transition and retains welcome and beta consent after reload. Confirm focus and navigation from a scrolled project route and from the current data route. If reset removes the receiver’s focused control, invoke the shell’s existing route-focus request for the current workflow route once its replacement view has rendered. Reuse the shell’s `pendingHeadingFocus` and its abort-guarded dispatch in `src/app.ts:336–353`. Call the workflow receiver’s `focusHeading(signal)` for a mounted view or focus the blocked shell’s `#content > .page-header > h1` with `preventScroll: true`. Keep the receiving URL and leave focus on any surviving control. Verify this for the blocked receiving view. In another tab, a blocked old route keeps its URL without restoring an old offset. In a separate two-page test use actual Delete Project while the receiving Palmer Penguins preview datasheet has focused Retry. Check that the old modal closes, selection gets heading focus and the same sample opens correctly from a selection card. Cover the shell recovery heading when a failed reset replay removes the focused data view, and verify stale project details are hidden from the sidebar during the gate.
   - [ ] `PROJ-DEL-4`: The draft is structure-only with required metadata and state comments, appears in `HUMAN.md`, and the sidebar stories cover confirmation, errors, recovery, Long label and RTL.
-- **Verification:** `bun run check`, `bun test tests/style-tokens.test.ts`, `SAMATA_ADVISORY_CHECKS=error bun run test:stories`, `bun run test:e2e tests/app-shell.e2e.ts tests/sidebar-acceptance.e2e.ts tests/data-preview.e2e.ts tests/visual-parity.e2e.ts`, `bun run audit:mockups specification/mockups/00-5_delete-project.html`
+- **Verification:** `bun run check`, `bun test tests/style-tokens.test.ts`, `SAMATA_ADVISORY_CHECKS=error bun run test:stories`, `bun run test:e2e tests/app-shell.e2e.ts tests/sidebar-acceptance.e2e.ts tests/data-preview.e2e.ts`, `bun run test:e2e tests/visual-parity.e2e.ts` (advisory paired comparisons under Verification and definition of done), `bun run audit:mockups specification/mockups/00-5_delete-project.html`
 - **Progress:** [ ] Not started
 
 ### T9 — Format saved elapsed training time in minutes and seconds
@@ -275,7 +275,7 @@ Keep a `Set<number>` for integer candidates through 1,024 distinct numbers, rele
 - **Risk:** routine
 - **Likely files:** `specification/README.md`, `specification/state-and-storage.md`, `specification/data-ingestion.md`, `specification/sample-datasets.md`, `specification/preview-dataset.md`, `specification/components/sidepanel.md`, `specification/components/dialog.md`, `specification/components/button.md`, `specification/components/sidebar.md`, `specification/components/training-progress.md`, `specification/workflow-steps.md`, `specification/app-state-and-navigation.md`, `specification/visual-design.md`, `specification/notes/ui-fixes.md`, `specification/HUMAN.md`
 - **Must not touch:** `src/`, `tests/`, `content/`, `css/`, `specification/mockups/`
-- **Implementation:** Sync every remaining item in Specification changes. Remove the completed Train Models Step, Move Remote Dataset Notices and Add Delete Button to Project sections, the two completed bullets on truncation and display name under Sidebar Improvements, and the temporary delete-link request under Sidebar. In Fix Dot Emphasis Animation remove the WebKit scale request and the two completed Step 3 styling items. Preserve the questions on Cancel Training latency, progress bar and View Results styling, and all other unclaimed requests. Update exact deviation mappings and status/index alignment. Retain the Delete Project styling queue entry and update the existing sample-download styling item to refer to the datasheet draft placement.
+- **Implementation:** Sync every remaining item in Specification changes. Remove the completed Train Models Step, Move Remote Dataset Notices and Add Delete Button to Project sections, the two completed bullets on truncation and display name under Sidebar Improvements, and the temporary delete-link request under Sidebar. In Fix Dot Emphasis Animation remove the WebKit scale request and the two completed Step 3 styling items. Preserve the questions on Cancel Training latency, progress bar and View Results styling, and all other unclaimed requests. Update exact deviation mappings and status/index alignment. Attach the final advisory output comparison with the observed baseline and list any resolved cases. Record the inherited diagnostics without adding test exemptions. Retain the Delete Project styling queue entry and update the existing sample-download styling item to refer to the datasheet draft placement.
 - **Acceptance criteria:**
   - [ ] `SPEC-SYNC-1`: Normative specs describe the delivered behaviour, every specification checklist item is checked and indexed statuses agree.
   - [ ] `SPEC-SYNC-2`: The notes preserve untouched requests and the validation and final verification commands pass subject to the recorded inherited advisory findings.
@@ -284,8 +284,26 @@ Keep a `Set<number>` for integer candidates through 1,024 distinct numbers, rele
 
 ## Verification and definition of done
 
-- [ ] Every task criterion has named evidence. Verify the token guard, blocking browser suites and applicable dedicated parity and accessibility suites. Record inherited advisory findings by exact ID and selector. Record new and changed controls with WCAG checks, including keyboard, zoom, RTL, forced colours and reduced motion.
-- [ ] Typecheck, unit tests, lint, content validation, build, strict Storybook checks and the plan validator pass. The app and mockups come from this checkout.
+Apply the repository’s beta severity policy. Run the listed functional browser checks separately from the dedicated parity and accessibility suites so their exit status is attributable. Require passing functional E2E, strict Storybook, static token and CSP checks, and the direct acceptance checks for each changed surface. For the dedicated advisory commands, retain all comparisons and report actual pass, fail and skip counts. A nonzero advisory result is acceptable only for an exact baseline match on test ID, selector and failing property or accessibility rule, with no worsening discrepancy. Reproduce any additional candidate diagnostic using the same command against baseline `8660d6ef45e66ea002c399dec2cf78b49c0c5b4d` in a separate checkout on its own ports before treating it as inherited. Existing contrast allowances remain limited to Known gap 13. Every new or worsened discrepancy outside an already approved, directly tested deviation blocks completion. When a hard parity assertion stops a changed surface’s comparison early, independently verify its changed properties and the applicable paired screenshot or visual review. Keep strict mode, tolerances, test coverage and the prohibition on drift exemptions intact. Carry the verified inherited results into the final evidence under T10.
+
+**Observed visual baseline.** The baseline run of `bun run test:e2e tests/visual-parity.e2e.ts` reported 71 passed, 164 non-Chromium skips and 11 Chromium failures. The implementation must reproduce or resolve the following exact diagnostics to carry them:
+
+| Case                           | Application selector                         | Failing measurement                        |
+| ------------------------------ | -------------------------------------------- | ------------------------------------------ |
+| `PARITY-sidebar-steps`         | `app-sidebar .steps`                         | Relative height delta 96px                 |
+| `PARITY-sidebar-step-first`    | `app-sidebar .step:first-child`              | Relative height delta 24px                 |
+| `PARITY-sidebar-step-adjacent` | `app-sidebar .step:nth-child(2)`             | Relative y delta 24px                      |
+| `PARITY-sidebar-step-last`     | `app-sidebar .step:last-child`               | Relative y delta 72px                      |
+| `PARITY-sidebar-step-label`    | `app-sidebar .step:nth-child(2) .step-label` | Relative y delta 24px                      |
+| `PARITY-step-links`            | `app-sidebar li.step:nth-child(2) a`         | Relative y delta 24px                      |
+| `PARITY-modal-dialog`          | `app-welcome-modal dialog`                   | Height 619.375px versus 450px              |
+| `PARITY-welcome-lead`          | `app-welcome-modal p.lead`                   | Line-height 36px versus normal             |
+| `PARITY-welcome-body`          | `app-welcome-modal .body > p`                | Margin-bottom 12px versus 16px             |
+| `PARITY-models-features-table` | `app-model-builder-view table.table`         | Width 942px versus 926px                   |
+| `SIDE-AC-11`                   | `app-sidebar .steps`                         | Restored joined workflow height delta 96px |
+
+- [ ] Every task criterion has named evidence. Verify the token guard, blocking browser suites and applicable dedicated parity and accessibility suites. Record inherited advisory findings against the exact test and selector, with baseline provenance and the observed counts. Record new and changed controls with WCAG checks, including keyboard, zoom, RTL, forced colours and reduced motion.
+- [ ] Typecheck, unit tests, lint, content validation, build, blocking functional browser checks, strict Storybook and the plan validator pass. Dedicated advisory results meet the baseline comparison contract above. The app and mockups come from the checkout being tested.
 - [ ] The protected failure matrix exercises transaction rollback, publication replay, simultaneous tabs, a stale staged load and a reload. The existing training worker and upstream boundary stay intact.
 - [ ] All specification changes are checked and scoped task commits follow `column-role-and-ui-fixes T1:` through `T10:`.
 
@@ -295,7 +313,7 @@ Keep a `Set<number>` for integer candidates through 1,024 distinct numbers, rele
 - **Non-blocking:**
   - The HLL threshold is approximate beyond the exact caps. T1 locks representative regression fixtures, including values safely on both sides of the threshold. It does not promise recognition of every unique large upload.
   - The COMPAS build uses a SHA-pinned remote asset or its validated local cache. T1 revalidates the curated overrides in the normal build.
-  - Preserve existing advisory parity and contrast evidence. The modal geometry, first-model styling and project trigger have targeted comparisons. The confirmation draft awaits human styling.
+  - Preserve existing advisory parity and contrast evidence under the verification contract above. The modal geometry, first-model styling and project trigger have targeted comparisons. The confirmation draft awaits human styling.
 
 ## Escalations
 
@@ -325,13 +343,15 @@ None.
 
 ## Change log
 
-| When (UTC)           | Change                                      | Reason                                                                                                                                                                                                     |
-| -------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-28T18:45:40Z | Initial draft                               | Column `role` inference/warnings, UI polish fixes, Delete Project, and Sidebar Step 3 fix requested by user.                                                                                               |
-| 2026-11-28T18:48:11Z | Invalidated approval                        | Fix T7 Must not touch field to path-only grammar                                                                                                                                                           |
-| 2026-11-29T06:53:29Z | Revised after independent review            | Define bounded identifier inference and unified eligibility, guarded descriptor hydration, native table semantics, and atomic project reset with split persistence and UI tasks.                           |
-| 2026-11-29T07:08:01Z | Invalidated approval                        | Add the sidebar trained-check removal and rounded elapsed-training display requested on 2026-11-29                                                                                                         |
-| 2026-11-29T07:11:14Z | Expanded UI scope                           | Remove the sidebar trained glyph, define rounded elapsed training displays, and tighten column-role and reset contracts during author preflight.                                                           |
-| 2026-11-29T07:18:00Z | Address reset recovery review               | Define live reset refresh and exit, persist the latest epoch in checkpoint v2, protect future scroll bytes, align the datasheet labels, and verify reloaded elapsed values with matching result envelopes. |
-| 2026-11-29T07:57:08Z | Address datasheet ownership review          | Invalidate preview datasheets and retries when their dataset changes, scope selection requests independently, and specify sidebar parity and receiving-tab focus.                                          |
-| 2026-11-29T08:33:16Z | Resolve datasheet and reset recovery review | Keep one datasheet host, preserve shared transports, move true reset coverage to T8 and distinguish reload-required recovery from retry and exact acknowledgement.                                         |
+| When (UTC)           | Change                                      | Reason                                                                                                                                                                                                          |
+| -------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-28T18:45:40Z | Initial draft                               | Column `role` inference/warnings, UI polish fixes, Delete Project, and Sidebar Step 3 fix requested by user.                                                                                                    |
+| 2026-11-28T18:48:11Z | Invalidated approval                        | Fix T7 Must not touch field to path-only grammar                                                                                                                                                                |
+| 2026-11-29T06:53:29Z | Revised after independent review            | Define bounded identifier inference and unified eligibility, guarded descriptor hydration, native table semantics, and atomic project reset with split persistence and UI tasks.                                |
+| 2026-11-29T07:08:01Z | Invalidated approval                        | Add the sidebar trained-check removal and rounded elapsed-training display requested on 2026-11-29                                                                                                              |
+| 2026-11-29T07:11:14Z | Expanded UI scope                           | Remove the sidebar trained glyph, define rounded elapsed training displays, and tighten column-role and reset contracts during author preflight.                                                                |
+| 2026-11-29T07:18:00Z | Address reset recovery review               | Define live reset refresh and exit, persist the latest epoch in checkpoint v2, protect future scroll bytes, align the datasheet labels, and verify reloaded elapsed values with matching result envelopes.      |
+| 2026-11-29T07:57:08Z | Address datasheet ownership review          | Invalidate preview datasheets and retries when their dataset changes, scope selection requests independently, and specify sidebar parity and receiving-tab focus.                                               |
+| 2026-11-29T08:33:16Z | Resolve datasheet and reset recovery review | Keep one datasheet host, preserve shared transports, move true reset coverage to T8 and distinguish reload-required recovery from retry and exact acknowledgement.                                              |
+| 2026-11-29T09:19:44Z | Invalidated approval                        | Align gated browser verification with repository advisory policy after reproducing inherited visual-parity failures on the approved baseline                                                                    |
+| 2026-11-29T09:21:10Z | Clarify inherited advisory evidence         | The T3 candidate reproduced all 11 exact visual diagnostics on approved baseline 8660d6e. Run functional browser verification separately and preserve direct acceptance and baseline-matched advisory evidence. |
