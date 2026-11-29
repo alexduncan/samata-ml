@@ -56,15 +56,39 @@ export const Empty: Story = { beforeEach: prepare('empty') };
 /** Dataset summary with grouped counts and plural messages. */
 export const DatasetLoaded: Story = { beforeEach: prepare('dataset') };
 /** Target name and type alongside the loaded dataset. */
-export const TargetSet: Story = { beforeEach: prepare('target') };
+export const TargetSet: Story = {
+	beforeEach: prepare('target'),
+	play: async ({ canvasElement }) => {
+		const sidebar = canvasElement.querySelector('app-sidebar')!;
+		await sidebar.updateComplete;
+		const action = sidebar.shadowRoot!.querySelector('a.step-train-new');
+		await expect(action).toHaveClass('step-model-link');
+		await expect(action).toHaveAccessibleName('Train New Model');
+	}
+};
+
+const checkTrainedLinks: NonNullable<Story['play']> = async ({ canvasElement }) => {
+	const sidebar = canvasElement.querySelector('app-sidebar')!;
+	await sidebar.updateComplete;
+	const root = within(sidebar.shadowRoot as unknown as HTMLElement);
+	await expect(
+		root.getByRole('link', { name: /1 Logistic Regression 1 feature trained/ })
+	).toBeVisible();
+	await expect(root.getAllByRole('link', { name: /^\d.+ trained$/ })).toHaveLength(2);
+	await expect(sidebar.shadowRoot!.querySelectorAll('.trained')).toHaveLength(0);
+};
+
 /** Trained links with catalogue and saved names, with the second result current. */
-export const Models: Story = { beforeEach: prepare('models') };
+export const Models: Story = { beforeEach: prepare('models'), play: checkTrainedLinks };
 /** The active provisional wizard has a static current row below the trained links. */
 export const Provisional: Story = { beforeEach: prepare('provisional') };
 /** Unbroken long values and a large grouped row count. */
-export const LongLabel: Story = { beforeEach: prepare('long') };
+export const LongLabel: Story = { beforeEach: prepare('long'), play: checkTrainedLinks };
 /** Logical layout inheriting right-to-left document direction. */
-export const RTL: Story = { beforeEach: prepare('long', true) };
+export const RTL: Story = {
+	beforeEach: prepare('long', true, '/models/2'),
+	play: checkTrainedLinks
+};
 
 function suggestion(
 	fixture: SidebarFixture,

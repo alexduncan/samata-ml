@@ -4,7 +4,11 @@ import { css, html, LitElement, nothing } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { $format, i18n } from '../../i18n';
-import { $sidebarState, createSidebarCueTracker } from '../../stores/sidebar.store';
+import {
+	$sidebarState,
+	createSidebarCueTracker,
+	mountSidebarDescriptor
+} from '../../stores/sidebar.store';
 import { chicletStyles } from '../../styles/chiclet.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import { workflowDotStyles } from '../../styles/workflow-dot.styles';
@@ -59,6 +63,7 @@ export class AppSidebar extends LitElement {
 	private readonly cue = new StoreController(this, this.cueTracker.cue);
 	private readonly translations = new StoreController(this, messages);
 	private readonly formatter = new StoreController(this, $format);
+	private unmountDescriptor: (() => void) | undefined;
 	private renderedDot: HTMLElement | null = null;
 	private arrivalFrame: number | undefined;
 	private arrival: HTMLElement | undefined;
@@ -195,7 +200,11 @@ export class AppSidebar extends LitElement {
 			.step-value {
 				grid-area: value;
 				padding-block-end: 0.375rem;
+				min-inline-size: 0;
+				overflow: hidden;
 				font-weight: 400;
+				text-overflow: ellipsis;
+				white-space: nowrap;
 			}
 			.step-chiclets {
 				grid-area: chiclets;
@@ -204,10 +213,8 @@ export class AppSidebar extends LitElement {
 			.project-name,
 			.step-label,
 			.step-label-small,
-			.step-value,
 			.step-chiclets,
-			.step-model-link,
-			.step-train-new {
+			.step-model-link {
 				min-inline-size: 0;
 				overflow-wrap: anywhere;
 			}
@@ -223,9 +230,6 @@ export class AppSidebar extends LitElement {
 			}
 			.step-link-small[aria-current] {
 				color: var(--blue-800);
-			}
-			.step-train-new {
-				display: block;
 			}
 			.step-models {
 				display: flex;
@@ -271,8 +275,7 @@ export class AppSidebar extends LitElement {
 				font-weight: 600;
 			}
 			a.step-link:hover,
-			a.step-model-link:hover,
-			a.step-train-new:hover {
+			a.step-model-link:hover {
 				border-color: var(--stone-900);
 				background-color: var(--surface);
 				color: var(--stone-900);
@@ -343,11 +346,14 @@ export class AppSidebar extends LitElement {
 	override connectedCallback(): void {
 		super.connectedCallback();
 		this.cueTracker.start();
+		this.unmountDescriptor = mountSidebarDescriptor();
 	}
 
 	override disconnectedCallback(): void {
 		super.disconnectedCallback();
 		this.cueTracker.stop();
+		this.unmountDescriptor?.();
+		this.unmountDescriptor = undefined;
 		this.clearArrival();
 		this.renderedDot = null;
 	}
@@ -403,6 +409,12 @@ export class AppSidebar extends LitElement {
 		const t = this.translations.value;
 		const format = this.formatter.value;
 		const cue = this.cue.value;
+		const targetDisplayName = state.targetDisplayName?.trim();
+		const targetName = state.target?.name;
+		const targetLabel =
+			targetDisplayName && targetDisplayName !== targetName
+				? `${targetDisplayName} ${targetName}`
+				: targetName;
 		const dot = html`<span class="dot" aria-hidden="true"></span>`;
 		return html`
 			<p class="brand">${t.brand}</p>
@@ -448,7 +460,7 @@ export class AppSidebar extends LitElement {
 							<span class="step-num">2</span>
 							${state.target
 								? html`<span class="step-label-small">${t.target}</span
-										><span class="step-value">${state.target.name}</span>${state
+										><span class="step-value">${targetLabel}</span>${state
 											.target.type
 											? html`<span class="step-chiclets"
 													><span class="chiclet"
@@ -505,9 +517,6 @@ export class AppSidebar extends LitElement {
 																		)
 																	})(model.featureCount)}
 																</span>`}
-														<span class="trained" aria-hidden="true"
-															>✓</span
-														>
 														<span class="visually-hidden"
 															>${t.trained}</span
 														>
@@ -541,7 +550,7 @@ export class AppSidebar extends LitElement {
 													</li>`
 												: html`<li class="step-model">
 														<a
-															class="step-train-new"
+															class="step-model-link step-train-new"
 															href="/models/new"
 															aria-describedby=${cue === 'train-new'
 																? suggestionId

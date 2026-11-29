@@ -73,8 +73,7 @@ test.describe('Sidebar acceptance', () => {
 		const training = sidebar.getByText('Training New Model…', { exact: true });
 		await expect(training).toHaveAttribute('aria-current', 'page');
 		await expect(sidebar.locator('a[href="/models/new"], .dot')).toHaveCount(0);
-		for (const check of await sidebar.locator('.trained').all())
-			await expect(check).toHaveAttribute('aria-hidden', 'true');
+		await expect(sidebar.locator('.trained')).toHaveCount(0);
 		await sidebar.getByRole('link', { name: 'help', exact: true }).click();
 		await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
 		await expect(training).toBeVisible();
@@ -103,7 +102,21 @@ test.describe('Sidebar acceptance', () => {
 		await expect(train).toHaveAttribute('href', '/models/new');
 		await expect(train).toHaveAccessibleDescription('Suggested next step');
 		await expect(train.locator('.dot')).toBeVisible();
-		await expect(step.locator('a.step-model-link[href="/models/new"]')).toHaveCount(0);
+		await expect(train).toHaveClass(/\bstep-model-link\b/);
+		await train.focus();
+		await expect(train).toBeFocused();
+		await expect(train).toHaveCSS('outline-width', '2px');
+		const cardStyle = (element: Element) => {
+			const { border, backgroundColor, padding } = getComputedStyle(element);
+			return { border, backgroundColor, padding };
+		};
+		const firstStyle = await train.evaluate(cardStyle);
+		await page.evaluate((model) => {
+			const store = window.__appState!;
+			store.set({ ...store.get(), models: [model] });
+		}, createSidebarFixture('models').models[0]!);
+		const another = step.getByRole('link', { name: 'Train Another Model' });
+		expect(await another.evaluate(cardStyle)).toEqual(firstStyle);
 	});
 
 	test('SIDE-AC-5: four valid list items contain sibling model links without interactive nesting', async ({
@@ -133,13 +146,31 @@ test.describe('Sidebar acceptance', () => {
 		await expect(page.locator('#content h1')).toHaveCount(1);
 	});
 
-	test('SIDE-AC-7: long values reflow at 320px in both directions with a static sidebar above main', async ({
+	test('SIDE-AC-7 / SIDE-FIX-1: long values truncate at 320px in both directions with a static sidebar above main', async ({
 		page
 	}) => {
 		await page.setViewportSize({ width: 320, height: 900 });
 		await prepareSidebarFixture(page, 'long');
+		const longTarget = 'Long target name '.repeat(9).trim();
+		await page.evaluate((target) => {
+			const store = window.__appState!;
+			const state = store.get();
+			const dataset = state.dataset!;
+			store.set({
+				...state,
+				dataset: {
+					...dataset,
+					columns: dataset.columns.map((column) =>
+						column.name === state.target ? { ...column, name: target } : column
+					)
+				},
+				target
+			});
+		}, longTarget);
 		const modelLink = page.locator('app-sidebar a[href="/models/2"]');
 		const modelName = modelLink.locator('.step-model-name');
+		const target = page.locator('app-sidebar a[href="/target"]');
+		await expect(target).toHaveAccessibleName(`2 Target ${longTarget} Categorical`);
 		await expect(modelLink).toHaveAccessibleName(
 			/Long trained model label with UnbrokenModelNameThatMustWrap/
 		);
@@ -156,10 +187,13 @@ test.describe('Sidebar acceptance', () => {
 				.locator('app-sidebar')
 				.evaluate((host) => ({ width: host.clientWidth, content: host.scrollWidth }));
 			expect(measurements.content).toBeLessThanOrEqual(measurements.width);
-			await expect(page.locator('app-sidebar .step-value').first()).toHaveCSS(
-				'overflow-wrap',
-				'anywhere'
-			);
+			for (const value of await page.locator('app-sidebar .step-value').all()) {
+				await expect(value).toHaveCSS('white-space', 'nowrap');
+				await expect(value).toHaveCSS('text-overflow', 'ellipsis');
+				expect(await value.evaluate((label) => label.scrollWidth > label.clientWidth)).toBe(
+					true
+				);
+			}
 			await expect(modelName).toHaveCSS('white-space', 'nowrap');
 			await expect(modelName).toHaveCSS('text-overflow', 'ellipsis');
 			expect(await modelName.evaluate((name) => name.scrollWidth > name.clientWidth)).toBe(
@@ -273,6 +307,84 @@ test.describe('Sidebar acceptance', () => {
 		).toEqual(before);
 		await expect(link).toBeFocused();
 	});
+});
+
+test('SIDE-FIX-2: cold Results entry and reload hydrate both target names with a raw fallback', async ({
+	page
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	await page.locator('app-sidebar a[href="/target"]').click();
+	await page.getByRole('button', { name: 'Set as Target: class', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Current Target' })).toBeDisabled();
+	await page.goto('/results');
+	const label = page.locator('app-sidebar a[href="/target"] .step-value');
+	await expect(label).toHaveText('Iris Species class');
+	await page.reload();
+	await expect(label).toHaveText('Iris Species class');
+	await page.route('**/datasets/iris/descriptor.json?*', (route) =>
+		route.fulfill({ status: 503, body: '' })
+	);
+	const failure = page.waitForResponse((response) =>
+		response.url().includes('/iris/descriptor.json')
+	);
+	await page.reload();
+	expect((await failure).status()).toBe(503);
+	await expect(label).toHaveText('class');
+});
+
+test('SIDE-FIX-2: the previous descriptor cannot overwrite an upload after replacement', async ({
+	page
+}) => {
+	let unblock!: () => void;
+	const delayed = new Promise<void>((resolve) => (unblock = resolve));
+	await page.route('**/datasets/palmer-penguins/descriptor.json?*', async (route) => {
+		await delayed;
+		await route.continue();
+	});
+	const request = page.waitForRequest((entry) =>
+		entry.url().includes('/palmer-penguins/descriptor.json')
+	);
+	try {
+		await prepareSidebarFixture(page, 'target');
+		await request;
+		const label = page.locator('app-sidebar a[href="/target"] .step-value');
+		await expect(label).toHaveText('species');
+		await page.evaluate(() => {
+			const store = window.__appState!;
+			const state = store.get();
+			store.set({
+				...state,
+				dataset: {
+					...state.dataset!,
+					id: 'new-upload',
+					source: 'upload',
+					sampleId: undefined
+				}
+			});
+		});
+		const response = page.waitForResponse((entry) =>
+			entry.url().includes('/palmer-penguins/descriptor.json')
+		);
+		unblock();
+		await (await response).finished();
+		await expect(label).toHaveText('species');
+	} finally {
+		unblock();
+	}
+});
+
+test('SIDE-FIX-4: multiple trained links including the current row retain accessible status in RTL', async ({
+	page
+}) => {
+	await prepareSidebarFixture(page, 'models');
+	await page.locator('app-sidebar').evaluate((sidebar) => sidebar.setAttribute('dir', 'rtl'));
+	const rows = page.locator('app-sidebar a.step-trained-model');
+	await expect(rows).toHaveCount(2);
+	await expect(rows.locator('.trained')).toHaveCount(0);
+	await expect(rows.nth(0)).toHaveAccessibleName('1 Logistic Regression 1 feature trained');
+	await expect(rows.nth(1)).toHaveAccessibleName('2 Decision Tree 2 features trained');
+	await expect(rows.nth(1)).toHaveAttribute('aria-current', 'page');
 });
 
 test('DOT-AC-1: prerequisites follow actual workflow and historical Help underlays', async ({

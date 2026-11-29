@@ -1,7 +1,11 @@
 import { afterEach, expect, test } from 'bun:test';
 import { atom } from 'nanostores';
 import { $appState } from '../src/stores/app.store';
-import { $sidebarState, createSidebarCueTracker } from '../src/stores/sidebar.store';
+import {
+	$sidebarState,
+	createSidebarCueTracker,
+	mountSidebarDescriptor
+} from '../src/stores/sidebar.store';
 import { $route } from '../src/router/router';
 import { parseRoute } from '../src/router/route-parser';
 import { createSidebarFixture } from './visual-parity/fixtures';
@@ -52,6 +56,26 @@ test('SIDE-STATE-1: exact workflow, model parent/detail and reserved link states
 		true
 	);
 	expect($sidebarState.get().models.every((model) => model.current === undefined)).toBe(true);
+});
+
+test('SIDE-FIX-2: mounted guidance follows the sample identity and is cleared at unmount', () => {
+	const state = createSidebarFixture('target');
+	const dataset = { ...state.dataset!, sampleId: 'pima-diabetes' };
+	$appState.set({ ...state, dataset, target: 'class' });
+	$route.set(parseRoute('/results'));
+	const release = mountSidebarDescriptor();
+	try {
+		expect($sidebarState.get().targetDisplayName).toBe('Diabetes Diagnosis');
+		$appState.set({ ...state, dataset: { ...dataset, sampleId: undefined }, target: 'class' });
+		expect($sidebarState.get().targetDisplayName).toBeUndefined();
+		$appState.set({ ...state, dataset: { ...dataset, source: 'upload' }, target: 'class' });
+		expect($sidebarState.get().targetDisplayName).toBeUndefined();
+		$appState.set({ ...state, dataset, target: 'preg' });
+		expect($sidebarState.get().targetDisplayName).toBe('Pregnancies');
+	} finally {
+		release();
+	}
+	expect($sidebarState.get().targetDisplayName).toBeUndefined();
 });
 
 test('MW-MODEL-1: trained model names, colours and feature counts keep their numeric order', () => {

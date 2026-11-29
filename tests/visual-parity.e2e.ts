@@ -352,6 +352,10 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 		for (const fixture of ['empty', 'models'] as const) {
 			const page = await context.newPage();
 			await prepareSidebarFixture(page, fixture);
+			if (fixture === 'models')
+				await expect(page.locator('app-sidebar a[href="/target"] .step-value')).toHaveText(
+					'Penguin Species species'
+				);
 			const reference = await context.newPage();
 			await prepareSidebarReference(reference, fixture, MOCKUPS_URL);
 			await reference.screenshot({
@@ -384,6 +388,26 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 		const reference = await context.newPage();
 		await reference.emulateMedia({ reducedMotion: 'reduce' });
 		await reference.goto(`${MOCKUPS_URL}/02-2_target-set.html?clean=1`);
+		const referenceLink = reference.locator('.sidebar .step-model-link');
+		const linkStyles = (anchor: Element) => {
+			const {
+				border,
+				backgroundColor,
+				paddingBlockStart,
+				paddingBlockEnd,
+				paddingInlineStart
+			} = getComputedStyle(anchor);
+			return {
+				border,
+				backgroundColor,
+				paddingBlockStart,
+				paddingBlockEnd,
+				paddingInlineStart
+			};
+		};
+		expect(await link.evaluate(linkStyles)).toEqual(await referenceLink.evaluate(linkStyles));
+		await expect(referenceLink).toHaveCSS('padding-inline-end', '8px');
+		await expect(link).toHaveCSS('padding-inline-end', '32px');
 		const referenceDot = reference.locator('.sidebar .step-model-link .dot');
 		const { width, height, right, radius } = await referenceDot.evaluate((element) => {
 			const style = getComputedStyle(element);

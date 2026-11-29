@@ -2,11 +2,72 @@ import { atom, computed, type ReadableAtom } from 'nanostores';
 import { $route, getEffectiveWorkflowRoute } from '../router/router';
 import { $appState, modelSwatchAssignments } from './app.store';
 import { savedModelName } from '../features/models/model-catalogue';
+import { loadSampleDescriptor } from '../features/data/sample-datasets';
+import { retiredSampleGuidance } from '../features/data/retired-sample-guidance';
 import type { ParsedRoute } from '../types/routes';
 import type { PersistedAppState } from '../types/state';
+import type { SampleDatasetGuidance } from '../types/sample-dataset';
 
 type ModelCue = 'train-new' | 'train-another' | 'results';
 type WorkflowCue = 'data' | 'target' | ModelCue;
+
+type DescriptorOwner = { id: string; sampleId: string };
+const descriptorResource = atom<{
+	owner: DescriptorOwner;
+	guidance: SampleDatasetGuidance | null;
+} | null>(null);
+let descriptorRequest = 0;
+let mountedSidebars = 0;
+let stopDescriptorSubscription: (() => void) | undefined;
+
+function descriptorOwner({ dataset }: PersistedAppState): DescriptorOwner | null {
+	return dataset?.source === 'sample' && dataset.sampleId
+		? { id: dataset.id, sampleId: dataset.sampleId }
+		: null;
+}
+
+function sameDescriptorOwner(left: DescriptorOwner | null, right: DescriptorOwner | null) {
+	return left?.id === right?.id && left?.sampleId === right?.sampleId;
+}
+
+function updateSidebarDescriptor(state: PersistedAppState): void {
+	const owner = descriptorOwner(state);
+	if (sameDescriptorOwner(owner, descriptorResource.get()?.owner ?? null)) return;
+	const request = ++descriptorRequest;
+	descriptorResource.set(owner && { owner, guidance: null });
+	if (!owner) return;
+
+	const { sampleId } = owner;
+	if (Object.hasOwn(retiredSampleGuidance, sampleId)) {
+		descriptorResource.set({ owner, guidance: retiredSampleGuidance[sampleId]! });
+		return;
+	}
+	void loadSampleDescriptor(sampleId).then(
+		(guidance) => {
+			if (
+				request === descriptorRequest &&
+				sameDescriptorOwner(owner, descriptorOwner($appState.get()))
+			)
+				descriptorResource.set({ owner, guidance });
+		},
+		() => {
+			// The current target remains readable by its raw name.
+		}
+	);
+}
+
+/** Hydrates sidebar sample guidance while at least one sidebar is connected. */
+export function mountSidebarDescriptor(): () => void {
+	if (mountedSidebars++ === 0)
+		stopDescriptorSubscription = $appState.subscribe(updateSidebarDescriptor);
+	return () => {
+		if (--mountedSidebars !== 0) return;
+		stopDescriptorSubscription?.();
+		stopDescriptorSubscription = undefined;
+		descriptorRequest++;
+		descriptorResource.set(null);
+	};
+}
 
 function cueSnapshot(state: PersistedAppState, route: ParsedRoute) {
 	return {
@@ -105,47 +166,57 @@ export function createSidebarCueTracker() {
 }
 
 /** Read-only sidebar summaries and link states, derived without changing domain state. */
-export const $sidebarState = computed([$appState, $route], (state, route) => {
-	const path = route.kind === 'workflow' ? route.path : null;
-	const current = (href: string): 'page' | undefined => (path === href ? 'page' : undefined);
-	const underlay = getEffectiveWorkflowRoute(route);
-	const { colours } = modelSwatchAssignments(state);
-	const trained = state.models
-		.filter(({ status }) => status === 'trained')
-		.sort((a, b) => a.num - b.num);
-	return {
-		dataset: state.dataset
-			? {
-					name: state.dataset.name,
-					rows: state.dataset.rowCount,
-					columns: state.dataset.columns.length
-				}
-			: null,
-		target: state.target
-			? {
-					name: state.target,
-					type:
-						state.dataset?.columns.find((column) => column.name === state.target)
-							?.type ?? null
-				}
-			: null,
-		canTrain: state.dataset !== null && state.target !== null,
-		provisionalVisible: underlay.kind === 'workflow' && underlay.path === '/models/new',
-		models: trained.map((model) => ({
-			num: model.num,
-			name: savedModelName(model),
-			featureCount: model.features?.length,
-			colour: colours.get(model.num)!,
-			current: current(`/models/${model.num}`)
-		})),
-		current: {
-			data: current('/data'),
-			target: current('/target'),
-			models:
-				current('/models') ??
-				(route.kind === 'workflow' && route.section === 3 ? ('true' as const) : undefined),
-			provisional: current('/models/new'),
-			results: current('/results')
-		}
-	};
-});
+export const $sidebarState = computed(
+	[$appState, $route, descriptorResource],
+	(state, route, resource) => {
+		const path = route.kind === 'workflow' ? route.path : null;
+		const current = (href: string): 'page' | undefined => (path === href ? 'page' : undefined);
+		const underlay = getEffectiveWorkflowRoute(route);
+		const { colours } = modelSwatchAssignments(state);
+		const trained = state.models
+			.filter(({ status }) => status === 'trained')
+			.sort((a, b) => a.num - b.num);
+		const targetDisplayName =
+			resource && sameDescriptorOwner(resource.owner, descriptorOwner(state))
+				? resource.guidance?.columns.find(({ name }) => name === state.target)?.displayName
+				: undefined;
+		return {
+			targetDisplayName,
+			dataset: state.dataset
+				? {
+						name: state.dataset.name,
+						rows: state.dataset.rowCount,
+						columns: state.dataset.columns.length
+					}
+				: null,
+			target: state.target
+				? {
+						name: state.target,
+						type:
+							state.dataset?.columns.find((column) => column.name === state.target)
+								?.type ?? null
+					}
+				: null,
+			canTrain: state.dataset !== null && state.target !== null,
+			provisionalVisible: underlay.kind === 'workflow' && underlay.path === '/models/new',
+			models: trained.map((model) => ({
+				num: model.num,
+				name: savedModelName(model),
+				featureCount: model.features?.length,
+				colour: colours.get(model.num)!,
+				current: current(`/models/${model.num}`)
+			})),
+			current: {
+				data: current('/data'),
+				target: current('/target'),
+				models:
+					current('/models') ??
+					(route.kind === 'workflow' && route.section === 3
+						? ('true' as const)
+						: undefined),
+				provisional: current('/models/new'),
+				results: current('/results')
+			}
+		};
+	}
+);
