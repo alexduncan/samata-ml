@@ -67,7 +67,7 @@ export const TargetSet: Story = {
 		const sidebar = canvasElement.querySelector('app-sidebar')!;
 		await sidebar.updateComplete;
 		const action = sidebar.shadowRoot!.querySelector('a.step-train-new');
-		await expect(action).toHaveClass('step-model-link');
+		await expect(action).toHaveAttribute('class', 'step-train-new');
 		await expect(action).toHaveAccessibleName('Train New Model');
 	}
 };
