@@ -4,7 +4,7 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="name" content="Sample download notice" />
-		<meta name="description" content="Bundled and direct sample card notice states." />
+		<meta name="description" content="Bundled and direct-download sample datasheet states." />
 		<meta name="status" content="draft" />
 		<link rel="stylesheet" href="./style.css" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -107,21 +107,47 @@
 				<button class="btn btn-primary" disabled>Upload Dataset</button>
 			</header>
 			<!-- Bundled -->
-			<!-- This will display when the sample CSV is served from Samata’s origin. -->
+			<!-- This will display when the datasheet is open for a bundled CSV. -->
 			<article>
 				<h2>Iris Flower Species</h2>
 				<p>Classify three Iris flower species.</p>
 				<button type="button">Datasheet</button><button type="button">Load Dataset</button>
 			</article>
+			<dialog open aria-labelledby="bundled-datasheet-title">
+				<header>
+					<h2 id="bundled-datasheet-title">Iris Flower Species</h2>
+					<button type="button" aria-label="Close datasheet">Close</button>
+				</header>
+				<section>
+					<h3>About this sample</h3>
+					<p>Classify three Iris flower species.</p>
+				</section>
+			</dialog>
 			<!-- / Bundled -->
 			<!-- Direct -->
-			<!-- This will display when the sample CSV is downloaded from its source. -->
+			<!-- This will display when the datasheet is open for a directly downloaded CSV. -->
 			<article>
 				<h2>Palmer Archipelago Penguins</h2>
 				<p>Classify Antarctic penguin species.</p>
 				<button type="button">Datasheet</button><button type="button">Load Dataset</button>
 			</article>
-			<p>Downloaded from the source when loaded. Internet connection required.</p>
+			<dialog open aria-labelledby="direct-datasheet-title">
+				<header>
+					<h2 id="direct-datasheet-title">Palmer Archipelago Penguins</h2>
+					<button type="button" aria-label="Close datasheet">Close</button>
+				</header>
+				<p role="note">
+					When loaded, this dataset will be downloaded from
+					<a
+						href="https://raw.githubusercontent.com/allisonhorst/palmerpenguins/156daa4301838d9fdcc5b018b29b9149bf975552/inst/extdata/penguins.csv"
+						target="_blank"
+						rel="noopener noreferrer">raw.githubusercontent.com</a>.
+				</p>
+				<section>
+					<h3>About this sample</h3>
+					<p>Classify Antarctic penguin species.</p>
+				</section>
+			</dialog>
 			<!-- / Direct -->
 		</main>
 	</body>

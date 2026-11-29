@@ -5,6 +5,7 @@ import type { PersistedAppState } from '../src/types/state';
 import { runAdvisoryAxe } from './helpers/advisory-a11y';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
 import { waitForPersistedAppState } from './helpers/e2e-settlement';
+import { interceptSampleDownload } from './fixtures/sample-dataset-downloads';
 import { dismissWelcomeModal } from './journeys/helpers';
 
 async function loadIrisPreview(page: Page): Promise<void> {
@@ -17,6 +18,123 @@ async function loadIrisPreview(page: Page): Promise<void> {
 	await waitForPublishedPreview(page);
 	await expect(page.locator('app-dataset-preview h1')).toHaveText(/^Iris.* Preview$/);
 }
+
+async function loadRemotePreviewWithPeer(page: Page): Promise<Page> {
+	const checkDownload = await interceptSampleDownload(page.context(), 'palmer-penguins');
+	await page.goto('/data');
+	await dismissWelcomeModal(page);
+	await page
+		.locator('app-dataset-card[dataset-id="palmer-penguins"]')
+		.getByRole('button', { name: 'Load Dataset' })
+		.click();
+	await waitForPublishedPreview(page);
+	checkDownload();
+	const peer = await page.context().newPage();
+	await peer.goto('/data');
+	await waitForPublishedPreview(peer);
+	return peer;
+}
+
+async function discardPreviewInPeer(peer: Page): Promise<void> {
+	await peer
+		.locator('app-dataset-preview')
+		.getByRole('button', { name: 'Change Dataset' })
+		.click();
+	await peer
+		.getByRole('dialog', { name: 'Change Dataset' })
+		.getByRole('button', { name: 'Change Dataset' })
+		.click();
+	await expect(peer.getByRole('heading', { name: 'Select Data' })).toBeVisible();
+}
+
+for (const status of [200, 503] as const) {
+	test(`REMOTE-UI-2: cross-tab replacement retires a remote preview before an HTTP ${status} finishes`, async ({
+		page
+	}) => {
+		const peer = await loadRemotePreviewWithPeer(page);
+		const start = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const sent = Promise.withResolvers<void>();
+		await page.route('**/datasets/palmer-penguins/datasheet.html*', async (route) => {
+			start.resolve();
+			await release.promise;
+			await route.fulfill({
+				status,
+				contentType: 'text/html',
+				body: '<p>Retired preview content</p>'
+			});
+			sent.resolve();
+		});
+		const host = page.locator('app-datasheet-dialog');
+		const original = await host.elementHandle();
+		const dialog = host.locator('dialog');
+		try {
+			await page
+				.locator('app-dataset-preview')
+				.getByRole('button', { name: 'Datasheet' })
+				.click();
+			await start.promise;
+			await expect(dialog.getByRole('status')).toBeVisible();
+			await expect(dialog.getByRole('note')).toHaveCount(0);
+			await dialog.getByRole('button', { name: 'Close modal' }).focus();
+			await discardPreviewInPeer(peer);
+			await expect(dialog).toBeHidden();
+			await expect(page.getByRole('heading', { name: 'Select Data' })).toBeFocused();
+			expect(await host.evaluate((element, initial) => element === initial, original)).toBe(
+				true
+			);
+		} finally {
+			release.resolve();
+			await peer.close();
+		}
+		await sent.promise;
+		await page.evaluate(
+			() =>
+				new Promise<void>((resolve) =>
+					requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+				)
+		);
+		await expect(dialog).toBeHidden();
+		await expect(host.getByText('Retired preview content')).toHaveCount(0);
+		await expect(page.getByRole('heading', { name: 'Select Data' })).toBeFocused();
+	});
+}
+
+test('REMOTE-UI-3: cross-tab replacement retires focused Retry and the same sample opens from selection', async ({
+	page
+}) => {
+	const peer = await loadRemotePreviewWithPeer(page);
+	await page.route(
+		'**/datasets/palmer-penguins/datasheet.html*',
+		(route) => route.fulfill({ status: 503 }),
+		{ times: 1 }
+	);
+	const dialog = page.locator('app-datasheet-dialog dialog');
+	try {
+		await page
+			.locator('app-dataset-preview')
+			.getByRole('button', { name: 'Datasheet' })
+			.click();
+		const retry = dialog.getByRole('button', { name: 'Retry' });
+		await retry.focus();
+		await expect(retry).toBeFocused();
+		await expect(dialog.getByRole('note')).toHaveCount(0);
+		await discardPreviewInPeer(peer);
+		await expect(dialog).toBeHidden();
+		await expect(page.getByRole('heading', { name: 'Select Data' })).toBeFocused();
+		await page
+			.locator('app-dataset-card[dataset-id="palmer-penguins"]')
+			.getByRole('button', { name: 'Datasheet' })
+			.click();
+		await expect(dialog.locator('.datasheet-article')).toBeVisible();
+		await expect(
+			dialog.getByRole('note').getByRole('link', { name: 'raw.githubusercontent.com' })
+		).toBeVisible();
+		await expect(retry).toHaveCount(0);
+	} finally {
+		await peer.close();
+	}
+});
 
 test('ROLE-UI-1 / ROLE-UI-4: Wisconsin ID renders as numeric with one advisory and honours legacy fallback', async ({
 	page
