@@ -406,8 +406,7 @@ export const parityMap: ParityEntry[] = [
 			'background-color',
 			'border-top-color',
 			'border-radius',
-			'box-shadow',
-			'padding-top'
+			'box-shadow'
 		]
 	},
 	{

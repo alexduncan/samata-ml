@@ -1,7 +1,7 @@
 import { css, type CSSResult } from 'lit';
 
 /**
- * Shared styles for alert notifications (.notification, .notification.notification-alert).
+ * Shared styles for alert and informational notifications.
  * Follows specification/plans/step-2-set-target.md §D4 and visual-design.md.
  */
 export const notificationStyles: CSSResult = css`
@@ -23,6 +23,26 @@ export const notificationStyles: CSSResult = css`
 		background-color: var(--amber-100);
 		color: var(--amber-700);
 		font-weight: 500;
+	}
+
+	.notification.notification-info {
+		border: 2px solid var(--blue-700);
+		background-color: var(--blue-100);
+		color: var(--stone-800);
+
+		a {
+			color: var(--blue-700);
+			text-decoration: underline;
+
+			&:hover {
+				color: var(--blue-800);
+			}
+
+			&:focus-visible {
+				outline: 2px solid var(--focus-ring);
+				outline-offset: 2px;
+			}
+		}
 	}
 
 	.notification-text {

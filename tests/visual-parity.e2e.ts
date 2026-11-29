@@ -268,6 +268,9 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 			if (['modal-dialog', 'welcome-lead', 'welcome-body'].includes(entry.id)) {
 				await setWelcomeComparisonCopy(mockupPage, page);
 			}
+			if (entry.id === 'modal-dialog') {
+				await expect(appEl).toHaveCSS('padding-block-start', '0px');
+			}
 
 			// Capture and attach full-page screenshots for both
 			const mockupScreenshot = await mockupPage.screenshot({ fullPage: true });

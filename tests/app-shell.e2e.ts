@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { buttonStyles } from '../src/styles/button.styles';
 import { chicletStyles } from '../src/styles/chiclet.styles';
 import { dialogStyles } from '../src/styles/dialog.styles';
+import { notificationStyles } from '../src/styles/notification.styles';
 import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
 import { MOCKUPS_URL } from '../scripts/ports';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
@@ -28,6 +29,7 @@ async function mountPrimitiveFixture(page: Page): Promise<void> {
 		buttonStyles.cssText,
 		chicletStyles.cssText,
 		dialogStyles.cssText,
+		notificationStyles.cssText,
 		'#long-container { inline-size: 200px; }'
 	].join('\n');
 	await page.setContent(`<html lang="en"><head><title>Primitive acceptance</title><style>${styles}</style></head><body><main>
@@ -37,10 +39,12 @@ async function mountPrimitiveFixture(page: Page): Promise<void> {
 		<button type="button" class="btn" id="disabled" disabled>Unavailable</button>
 		<button type="button" class="btn-primary" id="unmodified">Unmodified</button>
 		<button type="button" id="plain">Plain</button>
+		<button type="button" class="btn btn-primary btn-small" id="compact">Set</button>
 		<div id="long-container"><button type="button" class="btn" id="long">${'Long button label '.repeat(4).slice(0, 60)}</button></div>
 		<button type="button" class="btn-icon" id="icon" aria-label="Close modal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true" focusable="false"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 		<p><span class="chiclet" id="chiclet">Numeric</span> <span class="chiclet chiclet-purple">Draft</span> <span class="chiclet chiclet-teal">Trained</span> <span class="chiclet chiclet-amber">Beta</span></p>
 		<button type="button" class="btn" id="open-dialog">Open dialog</button>
+		<div class="notification notification-info" role="note" id="info"><p class="notification-text">This sample is provided by <a href="https://example.org/">example.org</a>.</p></div>
 		<dialog aria-labelledby="primitive-dialog-title"><header class="modal-header"><h2 id="primitive-dialog-title">Dataset information</h2></header><p>Read the dataset information.</p><form method="dialog"><button class="btn btn-primary" type="submit" value="close" autofocus>Close dialog</button></form></dialog>
 	</main></body></html>`);
 	await page.evaluate(() => {
@@ -1459,6 +1463,48 @@ test.describe('Shared primitive acceptance', () => {
 			style: 'solid',
 			offset: '2px'
 		});
+	});
+	test('UI-PRIM-2: the compact button retains size, padding and keyboard focus', async ({
+		page,
+		browserName
+	}) => {
+		await page.locator('#plain').focus();
+		await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+		const button = page.locator('#compact');
+		await expect(button).toBeFocused();
+		await expect(button).toHaveCSS('font-size', '14px');
+		await expect(button).toHaveCSS('padding-block-start', '4px');
+		await expect(button).toHaveCSS('padding-inline-start', '8px');
+		await expect(button).toHaveCSS('min-inline-size', '24px');
+		await expect(button).toHaveCSS('min-block-size', '24px');
+		const size = (await button.boundingBox())!;
+		expect(size.width).toBeGreaterThanOrEqual(24);
+		expect(size.height).toBeGreaterThanOrEqual(24);
+		expect(await outline(button)).toMatchObject({ width: '2px', style: 'solid' });
+	});
+	test('UI-PRIM-3: informational notices maintain contrast and visible link affordance', async ({
+		page,
+		browserName
+	}) => {
+		const notice = page.locator('#info');
+		const source = notice.getByRole('link', { name: 'example.org' });
+		await expect(notice).toHaveCSS('border-top-width', '2px');
+		await expect(notice).toHaveCSS('border-top-color', 'rgb(29, 78, 216)');
+		await expect(notice).toHaveCSS('background-color', 'rgb(219, 234, 254)');
+		await expect(notice).toHaveCSS('color', 'rgb(77, 65, 59)');
+		await expect(source).toHaveCSS('color', 'rgb(29, 78, 216)');
+		await expect(source).toHaveCSS('text-decoration-line', 'underline');
+		await source.hover();
+		await expect(source).toHaveCSS('color', 'rgb(30, 64, 175)');
+		await page.locator('#open-dialog').focus();
+		await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+		await expect(source).toBeFocused();
+		expect(await outline(source)).toMatchObject({ width: '2px', style: 'solid' });
+		const { violations } = await new AxeBuilder({ page })
+			.include('#info')
+			.withRules(['color-contrast'])
+			.analyze();
+		expect(violations).toEqual([]);
 	});
 	test('BTN-AC-4: disabled buttons neither click nor change background on hover', async ({
 		page

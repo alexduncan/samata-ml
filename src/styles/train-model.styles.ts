@@ -9,6 +9,7 @@ export const trainModelStyles: CSSResult = css`
 		display: grid;
 		margin: 0;
 		padding: 0;
+		max-inline-size: 65rem;
 		list-style: none;
 	}
 

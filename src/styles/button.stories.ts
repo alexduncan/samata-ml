@@ -10,7 +10,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do: use a native button with an explicit type and a concise action label. Use .btn-primary for the main action and .btn-red only for destructive or discarding actions. Don’t: use a button for navigation, use .btn-red for ordinary actions, or remove the visible keyboard focus outline.'
+					'Do: use a native button with an explicit type and a concise action label. Use .btn-small for compact table actions while preserving the pointer target. Use .btn-primary for the main action and .btn-red only for destructive or discarding actions. Don’t: use a button for navigation, use .btn-red for ordinary actions, or remove the visible keyboard focus outline.'
 			}
 		}
 	},
@@ -24,6 +24,33 @@ export const Default: Story = {};
 /** Main action with the primary treatment. */
 export const Primary: Story = {
 	render: () => html`<button class="btn btn-primary" type="button">Select Dataset</button>`
+};
+/** Compact table actions retain minimum dimensions in their enabled and disabled states. */
+export const Small: Story = {
+	render: () => html`
+		<button class="btn btn-primary btn-small" type="button">Set as Target</button>
+		<button class="btn btn-small" type="button" disabled>Current Target</button>
+	`,
+	play: async ({ canvasElement }) => {
+		const action = within(canvasElement).getByRole('button', { name: 'Set as Target' });
+		const { width, height } = action.getBoundingClientRect();
+		expect(width).toBeGreaterThanOrEqual(24);
+		expect(height).toBeGreaterThanOrEqual(24);
+	}
+};
+/** Verbose labels keep their text in the compact variant. */
+export const SmallLongLabel: Story = {
+	render: () => html`
+		<button class="btn btn-primary btn-small" type="button">
+			Use this column as the target for model training
+		</button>
+	`
+};
+/** Compact action with a right-to-left label. */
+export const SmallRTL: Story = {
+	render: () => html`
+		<button class="btn btn-primary btn-small" type="button" dir="rtl">اختيار عمود الهدف</button>
+	`
 };
 /** Destructive action: red border and text, red-100 background on hover. */
 export const Red: Story = {

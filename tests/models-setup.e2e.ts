@@ -26,6 +26,25 @@ const CLASSIFIER_ARTWORK = [
 	['decision-tree-classifier', 'decision-tree-classifier']
 ] as const;
 
+test('UI-PRIM-4: the wizard list caps at 65rem and fits its narrower container', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1800, height: 1000 });
+	await openSetup(page, false);
+	const list = page.locator('app-model-builder-view ol.train-model');
+	await expect(list).toHaveCSS('max-inline-size', '1040px');
+	expect((await list.boundingBox())!.width).toBeCloseTo(1040, 0);
+	await page.setViewportSize({ width: 1000, height: 900 });
+	await expect
+		.poll(() =>
+			list.evaluate((element) => {
+				const width = element.getBoundingClientRect().width;
+				return width < 1040 && width <= element.parentElement!.clientWidth + 1;
+			})
+		)
+		.toBe(true);
+});
+
 test('ROLE-UI-3: selectable numeric IDs start unchecked and blocked text IDs keep their reason', async ({
 	page
 }) => {

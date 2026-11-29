@@ -448,7 +448,7 @@ test('DOT-AC-4: the suggested native link keeps its name, focus and current work
 	await expect(page).toHaveURL('/target');
 });
 
-test('DOT-AC-5: one centred body burst paints beyond the sidebar and ends at two seconds', async ({
+test('UI-PRIM-5 / DOT-AC-5: one centred body burst paints beyond the sidebar and ends at 1500 ms', async ({
 	page
 }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
@@ -466,22 +466,23 @@ test('DOT-AC-5: one centred body burst paints beyond the sidebar and ends at two
 		const [animation] = element.getAnimations();
 		const effect = animation!.effect as KeyframeEffect;
 		animation!.pause();
-		animation!.currentTime = 0;
 		const { x, y, width, height } = dot.getBoundingClientRect();
-		const centred = element.getBoundingClientRect();
 		const style = getComputedStyle(element);
 		const { position, pointerEvents } = style;
-		const frames = effect.getKeyframes().map(({ opacity, transform }) => ({
-			opacity: Number(opacity),
-			scale: new DOMMatrix(transform as string).a
-		}));
-		animation!.currentTime = 1_000;
+		const frames = effect.getKeyframes().map(({ opacity }) => Number(opacity));
+		const samples = [0, 750, 1499].map((time) => {
+			animation!.currentTime = time;
+			const bounds = element.getBoundingClientRect();
+			return {
+				centre: [
+					bounds.x + bounds.width / 2 - (x + width / 2),
+					bounds.y + bounds.height / 2 - (y + height / 2)
+				],
+				width: bounds.width
+			};
+		});
 		return {
-			centres: [
-				centred.x + centred.width / 2 - (x + width / 2),
-				centred.y + centred.height / 2 - (y + height / 2)
-			],
-			width: centred.width,
+			samples,
 			position,
 			pointerEvents,
 			frames,
@@ -489,16 +490,17 @@ test('DOT-AC-5: one centred body burst paints beyond the sidebar and ends at two
 			outside: element.getBoundingClientRect().right > host.getBoundingClientRect().right
 		};
 	});
-	for (const difference of measured.centres) expect(Math.abs(difference)).toBeLessThanOrEqual(1);
-	expect(measured.width).toBeGreaterThan(0);
+	for (const { centre } of measured.samples) {
+		for (const difference of centre) expect(Math.abs(difference)).toBeLessThanOrEqual(1);
+	}
+	expect(measured.samples[0]!.width).toBeCloseTo(10, 0);
+	expect(measured.samples[1]!.width).toBeGreaterThan(10);
+	expect(measured.samples[2]!.width).toBeCloseTo(200, 0);
 	expect(measured).toMatchObject({
 		position: 'fixed',
 		pointerEvents: 'none',
-		frames: [
-			{ opacity: 1, scale: 1 },
-			{ opacity: 0, scale: 30 }
-		],
-		duration: 2_000,
+		frames: [1, 0],
+		duration: 1_500,
 		outside: true
 	});
 	await burst.evaluate((element) => element.getAnimations()[0]!.finish());

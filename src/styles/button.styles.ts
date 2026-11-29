@@ -36,6 +36,14 @@ export const buttonStyles: CSSResult = css`
 			color: var(--stone-400);
 		}
 
+		&.btn-small {
+			padding-inline: 0.5rem;
+			padding-block: 0.25rem;
+			min-inline-size: 24px;
+			min-block-size: 24px;
+			font-size: 0.875rem;
+		}
+
 		&.btn-primary {
 			border-color: var(--blue-700);
 			background-color: var(--surface);

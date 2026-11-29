@@ -179,7 +179,7 @@ test.describe('Presentational content dialog', () => {
 		);
 	});
 
-	test('DLG-STICKY-1: a wrapped RTL title stays pinned without covering forward or reverse keyboard focus', async ({
+	test('UI-PRIM-1 / DLG-STICKY-1: a wrapped RTL title stays pinned without covering forward or reverse keyboard focus', async ({
 		page,
 		browserName
 	}) => {
@@ -207,6 +207,12 @@ test.describe('Presentational content dialog', () => {
 		const dialog = page.locator('app-content-dialog dialog.modal');
 		const header = dialog.locator('.modal-header');
 		const second = dialog.getByRole('button', { name: 'الثاني', exact: true });
+		await expect(dialog).toHaveCSS('padding-block-start', '0px');
+		await expect(dialog).toHaveCSS('padding-block-end', '24px');
+		await expect(dialog).toHaveCSS('padding-inline-start', '24px');
+		await expect(dialog).toHaveCSS('padding-inline-end', '24px');
+		await expect(header).toHaveCSS('padding-block-start', '24px');
+		await expect(header).toHaveCSS('inset-block-start', '0px');
 		await expect(header).toHaveCSS('position', 'sticky');
 		await expect(header).toHaveCSS(
 			'background-color',
@@ -265,6 +271,7 @@ test.describe('Presentational content dialog', () => {
 		});
 		await expect(dialog).toHaveAttribute('data-header-unpinned', '');
 		await expect(header).toHaveCSS('position', 'static');
+		await expect(header).toHaveCSS('padding-block-start', '24px');
 		await expect(dialog).toHaveCSS('scroll-padding-block-start', '0px');
 		await dialog.getByRole('button', { name: 'الثالث', exact: true }).focus();
 		await expect(dialog.getByRole('button', { name: 'الثالث', exact: true })).toBeInViewport();

@@ -5,7 +5,7 @@ import { workflowDotStyles } from './workflow-dot.styles';
 
 const meta = {
 	title: 'Styles/Workflow cue',
-	args: { suggested: true, rtl: false },
+	args: { suggested: true, rtl: false, longLabel: false },
 	parameters: {
 		docs: {
 			description: {
@@ -22,21 +22,33 @@ const meta = {
 			document.adoptedStyleSheets = previous;
 		};
 	},
-	render: ({ suggested, rtl }: { suggested: boolean; rtl: boolean }) => html`
+	render: ({
+		suggested,
+		rtl,
+		longLabel
+	}: {
+		suggested: boolean;
+		rtl: boolean;
+		longLabel: boolean;
+	}) => html`
 		<a
 			href="/target"
 			dir=${rtl ? 'rtl' : 'ltr'}
 			aria-describedby=${suggested ? 'example-suggestion' : nothing}>
-			${rtl ? 'اختر عمود الهدف الذي تريد التنبؤ بقيمه' : 'Set Target'}
+			${rtl
+				? 'اختر عمود الهدف الذي تريد التنبؤ بقيمه'
+				: longLabel
+					? 'Select the column that you want the model to predict'
+					: 'Set Target'}
 			${suggested ? html`<span class="dot" aria-hidden="true"></span>` : nothing}
 		</a>
 		${suggested
 			? html`<span id="example-suggestion" hidden>Suggested next step</span>`
 			: nothing}
 	`
-} satisfies Meta<{ suggested: boolean; rtl: boolean }>;
+} satisfies Meta<{ suggested: boolean; rtl: boolean; longLabel: boolean }>;
 export default meta;
-type Story = StoryObj<{ suggested: boolean; rtl: boolean }>;
+type Story = StoryObj<{ suggested: boolean; rtl: boolean; longLabel: boolean }>;
 
 /** The cue keeps the link name and adds a separate description. */
 export const Suggested: Story = {
@@ -49,6 +61,9 @@ export const Suggested: Story = {
 
 /** A destination with no suggestion has no decorative core. */
 export const Uncued: Story = { args: { suggested: false } };
+
+/** A long label keeps its cue in the reserved inline-end slot. */
+export const LongLabel: Story = { args: { longLabel: true } };
 
 /** The core retains its inline-end slot next to a long RTL label. */
 export const LongLabelRTL: Story = { args: { rtl: true } };
