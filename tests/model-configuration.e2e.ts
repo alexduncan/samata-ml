@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { PersistedAppState } from '../src/types/state';
 import { featureA11yFindings } from './a11y-feature-findings';
 import { runAdvisoryAxe } from './helpers/advisory-a11y';
 import { expectFixturePage, mockReservedPages } from './helpers/content-fixtures';
@@ -450,37 +451,78 @@ test.describe('Configure model (WML-P1-UI-*)', () => {
 		await expect(form.locator('#C-number')).toHaveValue('1');
 		await expect(form.locator('#C-error')).toHaveCount(0);
 
-		// With a later section complete, Edit asks first (from persisted state, after a reload)
+		// A later completed section requires confirmation after reload.
+		const previousGeneration = await page.evaluate(
+			() => window.__appState!.get().trainingDomainGeneration
+		);
 		await form.locator('select#penalty').selectOption('none');
 		await form.getByRole('button', { name: 'Save & Continue' }).click();
 		await expect(step3.locator('h2')).toContainText('3. Model Configured');
-		await page.evaluate(() => {
-			const s = window.__appState!.get();
-			window.__appState!.set({
-				...s,
-				models: s.models.map((m) => ({
-					...m,
-					trainingSetup: { type: 'one_shot', testRatio: 0.2, randomState: 42 },
-					completedSteps: [...m.completedSteps, 'configure-training' as const]
-				}))
-			});
-		});
 		await expect
 			.poll(() =>
-				page.evaluate(
-					() =>
-						JSON.parse(localStorage.getItem('samata-ml:state')!).models[0]
-							.completedSteps
-				)
+				page.evaluate(() => {
+					const saved = JSON.parse(
+						localStorage.getItem('samata-ml:state')!
+					) as PersistedAppState;
+					const model = saved.models.find(({ num }) => num === saved.newModelNum);
+					const liveGeneration = window.__appState!.get().trainingDomainGeneration;
+					return model?.completedSteps.includes('configure-model') &&
+						saved.trainingDomainGeneration === liveGeneration
+						? liveGeneration
+						: 0;
+				})
 			)
-			.toContain('configure-training');
+			.toBeGreaterThan(previousGeneration);
+
+		// Seed only the later step on reload, using the actual saved project and generation.
+		const withCompletedSetup = await page.evaluate(() => {
+			const saved = JSON.parse(localStorage.getItem('samata-ml:state')!) as PersistedAppState;
+			const model = saved.models.find(({ num }) => num === saved.newModelNum);
+			if (!model || model.status !== 'draft')
+				throw new Error('Expected the saved model draft');
+			// The v1 app wire stores a one-shot setup as `train_test_split`.
+			const models = saved.models.map((entry) =>
+				entry === model
+					? {
+							...entry,
+							trainingSetup: {
+								type: 'train_test_split',
+								testRatio: 0.2,
+								randomState: 42
+							},
+							completedSteps: [...entry.completedSteps, 'configure-training']
+						}
+					: entry
+			);
+			return {
+				wire: JSON.stringify({ ...saved, models }),
+				generation: saved.trainingDomainGeneration,
+				modelNum: model.num
+			};
+		});
+		await page.addInitScript((saved) => {
+			if (sessionStorage.getItem('seeded-completed-training-setup')) return;
+			localStorage.setItem('samata-ml:state', saved);
+			sessionStorage.setItem('seeded-completed-training-setup', 'yes');
+		}, withCompletedSetup.wire);
 		await page.reload();
 		await dismissWelcome(page);
 		const reloaded = page.locator('app-model-builder-view .train-step').nth(2);
 		await expect(reloaded.locator('h2')).toContainText('3. Model Configured');
-		expect(
-			await page.evaluate(() => window.__appState!.get().models[0]!.completedSteps)
-		).toContain('configure-training');
+		const restored = await page.evaluate((modelNum) => {
+			const state = window.__appState!.get();
+			return {
+				generation: state.trainingDomainGeneration,
+				model: state.models.find(({ num }) => num === modelNum)
+			};
+		}, withCompletedSetup.modelNum);
+		expect(restored.generation).toBe(withCompletedSetup.generation);
+		expect(restored.model?.completedSteps).toContain('configure-training');
+		expect(restored.model?.trainingSetup).toEqual({
+			type: 'one_shot',
+			testRatio: 0.2,
+			randomState: 42
+		});
 		await reloaded.getByRole('button', { name: 'Edit Configure Model' }).click();
 		await expect(
 			page.locator('app-model-builder-view dialog[data-confirm="reopen-section"]')
