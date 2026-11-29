@@ -55,7 +55,7 @@ function seedIdentifierTargets(name = 'record'): () => void {
 		...initial,
 		columns: [
 			...initial.columns,
-			identifier,
+			{ ...identifier, missingCount: 2, invalidCount: 1 },
 			{ ...identifier, name: 'explicit feature', role: 'feature' },
 			{ ...base, type: 'text', name: 'reference', distinctCount: 4, identifierHint: true }
 		] satisfies ColumnStats[]
@@ -75,6 +75,9 @@ export const IdentifierAdvice: Story = {
 		expect(table.getByRole('button', { name: 'Set as Target: record' })).toBeEnabled();
 		expect(table.getByRole('button', { name: 'Set as Target: reference' })).toBeDisabled();
 		expect(table.getAllByText('This column may identify individual records.')).toHaveLength(2);
+		const row = table.getByRole('rowheader', { name: /^record$/ }).closest('tr')!;
+		expect(within(row).getByRole('list')).toHaveTextContent('3 missing or invalid values.');
+		expect(row.querySelectorAll('li > small')).toHaveLength(2);
 	}
 };
 

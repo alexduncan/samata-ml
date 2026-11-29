@@ -594,6 +594,12 @@ describe('Target Eligibility Unit Tests', () => {
 			expect(formatTargetNote('ADVISORY_MISSING_VALUES', { count: 4 })).toBe(
 				'4 missing or invalid values.'
 			);
+			expect(
+				formatTargetNote('ADVISORY_MISSING_VALUES', {
+					count: 1234,
+					formattedCount: '1,234'
+				})
+			).toBe('1,234 missing or invalid values.');
 			expect(formatTargetNote('ADVISORY_HIGH_CARDINALITY', { count: 85 })).toBe(
 				'85 categories; check that this is a meaningful target.'
 			);

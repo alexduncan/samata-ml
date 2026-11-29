@@ -646,6 +646,45 @@ export const parityMap: ParityEntry[] = [
 		properties: ['background-color', 'font-weight']
 	},
 	{
+		id: 'target-row-header',
+		mockupPage: '02-1_set-target.html',
+		mockupSelector: 'table.table tbody tr:first-child td:first-child',
+		appRoute: '/target',
+		appSelector: 'app-target-view table.table tbody tr:first-child th[scope="row"]',
+		properties: ['font-weight', 'text-align', 'background-color'],
+		deviations: { 'text-align': { value: 'start', register: 'TARGET-UI-01' } }
+	},
+	{
+		id: 'target-action-header',
+		mockupPage: '02-1_set-target.html',
+		mockupSelector: 'table.table thead th:last-child',
+		appRoute: '/target',
+		appSelector: 'app-target-view table.table thead th:last-child',
+		properties: ['text-align', 'font-weight'],
+		deviations: { 'text-align': { value: 'center', register: 'TARGET-UI-01' } }
+	},
+	{
+		id: 'target-action-cell',
+		mockupPage: '02-1_set-target.html',
+		mockupSelector: 'table.table tbody tr:first-child td:last-child',
+		appRoute: '/target',
+		appSelector: 'app-target-view table.table tbody tr:first-child td:last-child',
+		properties: ['text-align'],
+		deviations: { 'text-align': { value: 'center', register: 'TARGET-UI-01' } }
+	},
+	{
+		id: 'target-action-control',
+		mockupPage: '02-1_set-target.html',
+		mockupSelector: 'table.table tbody tr:first-child td:last-child button',
+		appRoute: '/target',
+		appSelector: 'app-target-view table.table tbody tr:first-child td:last-child button',
+		properties: ['font-size', 'padding-top', 'padding-left', 'border-radius'],
+		deviations: {
+			'font-size': { value: '14px', register: 'TARGET-UI-01' },
+			'padding-top': { value: '4px', register: 'TARGET-UI-01' }
+		}
+	},
+	{
 		id: 'target-alert-notification',
 		mockupPage: '02-2_target-set.html',
 		mockupSelector: '.notification.notification-alert',

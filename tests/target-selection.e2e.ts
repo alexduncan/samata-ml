@@ -8,6 +8,92 @@ test.describe('Target Selection & Confirmation (TARG-E2E-1 .. TARG-E2E-3)', () =
 		await dismissWelcomeModal(page);
 	});
 
+	test('TARGET-UI-2: curated display and raw names use native row headers without duplication', async ({
+		page
+	}) => {
+		await page
+			.locator('app-dataset-card[dataset-id="breast-cancer-wisconsin"]')
+			.getByRole('button', { name: 'Load Dataset' })
+			.click();
+		await waitForPublishedPreview(page);
+		await page.locator('app-sidebar a[href="/target"]').click();
+		const table = page.locator('app-target-view').getByRole('table');
+		const specimen = table.getByRole('rowheader', { name: 'Specimen ID ID', exact: true });
+		await expect(specimen).toHaveAttribute('scope', 'row');
+		await expect(specimen.locator('strong')).toHaveText('Specimen ID');
+		await expect(specimen).toHaveCSS('font-weight', '400');
+		await expect(specimen).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		const equal = table.getByRole('rowheader', { name: 'Diagnosis', exact: true });
+		await expect(equal).toHaveText('Diagnosis');
+		await expect(equal.locator('strong')).toHaveText('Diagnosis');
+	});
+
+	test('TARGET-UI-3: centred compact actions remain selectable and then become current', async ({
+		page
+	}) => {
+		await page
+			.locator('app-dataset-card[dataset-id="iris"]')
+			.getByRole('button', { name: 'Load Dataset' })
+			.click();
+		await waitForPublishedPreview(page);
+		await page.locator('app-sidebar a[href="/target"]').click();
+		const table = page.locator('app-target-view').getByRole('table');
+		const action = table.getByRole('columnheader', { name: 'Action' });
+		const cell = table
+			.getByRole('row')
+			.filter({ has: page.getByRole('rowheader', { name: /\bclass$/i }) })
+			.locator('td.target-action');
+		const button = cell.getByRole('button', { name: 'Set as Target: class', exact: true });
+		await expect(action).toHaveCSS('text-align', 'center');
+		await expect(cell).toHaveCSS('text-align', 'center');
+		await expect(button).toHaveClass(/\bbtn-small\b/);
+		await expect(button).toHaveCSS('font-size', '14px');
+		const size = (await button.boundingBox())!;
+		expect(size.height).toBeGreaterThanOrEqual(24);
+		expect(size.width).toBeGreaterThanOrEqual(24);
+		await button.focus();
+		await button.press('Enter');
+		const current = cell.getByRole('button', { name: 'Current Target' });
+		await expect(current).toBeDisabled();
+		await expect(current).toHaveClass(/\bbtn-small\b/);
+		await expect(current).toHaveCSS('font-size', '14px');
+	});
+
+	test('TARGET-UI-4: single and grouped note lists use small text and locale grouping', async ({
+		page
+	}) => {
+		await page.getByRole('button', { name: 'Upload Dataset', exact: true }).click();
+		await page.locator('app-upload-dataset-dialog input[type=file]').setInputFiles({
+			name: 'grouped-target-notes.csv',
+			mimeType: 'text/csv',
+			buffer: Buffer.from(
+				'record,comment,outcome\n20,some text,red\n24,another comment,blue\n28,other text,red\n32,another example,blue\n'
+			)
+		});
+		await waitForPublishedPreview(page);
+		await page.locator('app-sidebar a[href="/target"]').click();
+		const table = page.locator('app-target-view').getByRole('table');
+		const record = table.getByRole('rowheader', { name: 'record', exact: true });
+		await expect(record).toHaveText('record');
+		await expect(record.locator('strong')).toHaveText('record');
+		await page.evaluate(() => {
+			const resources = window.__datasetResources!.get();
+			const metadata = structuredClone(resources.metadata!);
+			const stat = metadata.columns.find((column) => column.name === 'record')!;
+			stat.missingCount = 1000;
+			stat.invalidCount = 234;
+			window.__datasetResources!.set({ ...resources, metadata });
+		});
+		await expect(record.locator('..').locator('li > small')).toHaveText([
+			'This column may identify individual records.',
+			'1,234 missing or invalid values.'
+		]);
+		const comment = table.getByRole('rowheader', { name: 'comment', exact: true });
+		await expect(comment.locator('..').locator('span > small')).toHaveText(
+			'Text columns cannot be targets.'
+		);
+	});
+
 	test('ROLE-UI-2: Wisconsin ID remains selectable with an identifier advisory', async ({
 		page
 	}) => {

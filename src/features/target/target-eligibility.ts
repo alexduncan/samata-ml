@@ -36,10 +36,13 @@ export interface TargetColumnRow {
  * Formats human-readable copy for a target note code.
  *
  * @param code - Note code to format.
- * @param params - Optional parameters (e.g. missing cell count or distinct categories).
+ * @param params - Raw count and optional locale-formatted missing or invalid count.
  * @returns Localised English copy matching specification/plans/step-2-set-target.md.
  */
-export function formatTargetNote(code: TargetNoteCode, params?: { count?: number }): string {
+export function formatTargetNote(
+	code: TargetNoteCode,
+	params?: { count?: number; formattedCount?: string }
+): string {
 	switch (code) {
 		case 'METADATA_UNAVAILABLE':
 			return 'Column information is unavailable.';
@@ -54,7 +57,7 @@ export function formatTargetNote(code: TargetNoteCode, params?: { count?: number
 		case 'ADVISORY_IDENTIFIER':
 			return 'This column may identify individual records.';
 		case 'ADVISORY_MISSING_VALUES':
-			return `${params?.count ?? 0} missing or invalid values.`;
+			return `${params?.formattedCount ?? params?.count ?? 0} missing or invalid values.`;
 		case 'ADVISORY_HIGH_CARDINALITY':
 			return `${params?.count ?? 0} categories; check that this is a meaningful target.`;
 		case 'ADVISORY_TARGET_CANDIDATE':
