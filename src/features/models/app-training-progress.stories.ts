@@ -226,7 +226,26 @@ export const Complete: Story = {
 			...logEntries,
 			{ id: 3, timestamp: 3, level: 'status', message: { key: 'completed' } }
 		],
-		durationText: 'Elapsed time 2.1 sec'
+		durationText: 'Elapsed time 1min 0sec'
+	}
+};
+
+/** A localised completion with a long elapsed label keeps the log and status separate in RTL. */
+export const CompleteLongLabelRTL: Story = {
+	args: {
+		...Complete.args,
+		dir: 'rtl',
+		durationText:
+			'الوقت المنقضي لتدريب النموذج على مجموعة البيانات المحلية 61 دقيقة وثانية واحدة',
+		logOpen: true
+	},
+	play: async ({ canvasElement }) => {
+		const component = canvasElement.querySelector('app-training-progress')!;
+		await component.updateComplete;
+		const root = component.shadowRoot!;
+		expect(root.querySelector('details')).toHaveAttribute('open', '');
+		expect(root.querySelector('ol')).not.toHaveTextContent(component.durationText);
+		expect(root.querySelector('[role=status]')).not.toHaveTextContent(component.durationText);
 	}
 };
 

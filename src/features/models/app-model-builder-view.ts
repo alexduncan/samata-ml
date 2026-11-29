@@ -253,7 +253,8 @@ const messages = i18n('app-model-builder-view', {
 	leavePending: 'The change is saved, but finishing is pending. Retry saving.',
 	leaveBusy: 'This model is busy. Try again when training in the other tab has finished.',
 	leaveError: 'The unfinished model could not be discarded. Try again.',
-	trainingElapsed: params<{ seconds: string }>('Elapsed time {seconds}'),
+	duration: params<{ minutes: string; seconds: string }>('{minutes}min {seconds}sec'),
+	trainingElapsed: params<{ duration: string }>('Elapsed time {duration}'),
 	cancelTraining: 'Cancel Training',
 	viewResults: 'View Results',
 	retrySaving: 'Retry saving',
@@ -563,6 +564,7 @@ export class AppModelBuilderView extends LitElement {
 	private readonly departure = new StoreController(this, $leaveConfirmation);
 	private readonly routeController = new StoreController(this, $route);
 	private readonly translations = new StoreController(this, messages);
+	private readonly formatter = new StoreController(this, $format);
 
 	/** Monotonically allocated sequential model number (e.g. 1 for /models/1). */
 	@property({ type: Number, attribute: 'model-num' })
@@ -1988,6 +1990,19 @@ export class AppModelBuilderView extends LitElement {
 		}
 	}
 
+	private formatTrainingDuration(durationMs: number | null): string {
+		if (durationMs === null || !Number.isFinite(durationMs) || durationMs < 0) return '';
+		const t = this.translations.value;
+		const totalSeconds = Math.round(durationMs / 1000);
+		const { number } = this.formatter.value;
+		return t.trainingElapsed({
+			duration: t.duration({
+				minutes: number(Math.floor(totalSeconds / 60), { useGrouping: false }),
+				seconds: number(totalSeconds % 60, { useGrouping: false })
+			})
+		});
+	}
+
 	private formatTrainingLogEntry(entry: TrainingLogEntry): string {
 		const t = this.translations.value;
 		const number = $format.get().number;
@@ -2417,16 +2432,7 @@ export class AppModelBuilderView extends LitElement {
 							: latest
 								? this.formatTrainingLogEntry(latest)
 								: this.trainingProgressMessage(rawProgress.statusMessage);
-		const duration =
-			complete && model.durationMs !== null
-				? t.trainingElapsed({
-						seconds: $format.get().number(model.durationMs / 1000, {
-							style: 'unit',
-							unit: 'second',
-							maximumFractionDigits: 1
-						})
-					})
-				: '';
+		const duration = complete ? this.formatTrainingDuration(model.durationMs) : '';
 		const percent = complete
 			? 100
 			: rawProgress.percent === null

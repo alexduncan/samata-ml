@@ -43,8 +43,9 @@ async function assertPanelAccessibility(page: Page, testInfo: TestInfo): Promise
 	);
 }
 
-async function start(page: Page) {
+async function start(page: Page, beforeTraining?: () => Promise<void>) {
 	const setup = await openSetup(page);
+	if (beforeTraining) await beforeTraining();
 	await setup.getByRole('button', { name: 'Train Model' }).press('Enter');
 	await expect(training(page).getByRole('heading')).toBeFocused();
 	await expect.poll(() => requestCount(page)).toBe(1);
@@ -138,11 +139,19 @@ test('CFI-WORKER-4: importance notes are logged and announced in Step 5', async 
 	).toHaveCount(1);
 });
 
-test('MW-PROGRESS-1: starts once, keeps native controls stable and announces milestones across progress updates', async ({
+type ElapsedClockWindow = Window & { elapsedClock?: { time: number; original: () => number } };
+
+test('MW-PROGRESS-1 / ELAPSED-UI-2: preserves controls and milestones and displays the saved elapsed time', async ({
 	page
 }, testInfo) => {
 	await controlTraining(page);
-	await start(page);
+	await start(page, () =>
+		page.evaluate(() => {
+			const clock = { time: 1000, original: performance.now };
+			(window as ElapsedClockWindow).elapsedClock = clock;
+			performance.now = () => clock.time;
+		})
+	);
 	const panel = training(page);
 	const progress = panel.getByRole('progressbar', { name: 'Training progress' });
 	const summary = panel.locator('summary');
@@ -188,17 +197,29 @@ test('MW-PROGRESS-1: starts once, keeps native controls stable and announces mil
 	await page.locator('app-sidebar a[href="/help"]').click();
 	const close = page.getByRole('button', { name: 'Close', exact: true });
 	await expect(close).toBeFocused();
+	await page.evaluate(() => {
+		(window as ElapsedClockWindow).elapsedClock!.time += 59_500;
+	});
 	const runId = await succeed(page);
 	await expect
 		.poll(() => page.evaluate(() => window.__appState!.get().models[0]?.status))
 		.toBe('trained');
+	expect(
+		await page.evaluate(() => {
+			const fixture = window as ElapsedClockWindow;
+			performance.now = fixture.elapsedClock!.original;
+			delete fixture.elapsedClock;
+			const saved = JSON.parse(localStorage.getItem('samata-ml:state')!) as PersistedAppState;
+			return saved.models[0]?.durationMs;
+		})
+	).toBe(59_500);
 	await expect(close).toBeFocused();
 	await close.click();
 	const viewResults = panel.getByRole('button', { name: 'View Results' });
 	await expect(viewResults).toBeEnabled();
 	await expect(viewResults).toHaveClass('btn btn-primary');
 	await expect(progress).toHaveAttribute('value', '100');
-	await expect(panel.getByText(/^Elapsed time/)).toBeVisible();
+	await expect(panel.getByText('Elapsed time 1min 0sec', { exact: true })).toBeVisible();
 	await expect(panel.locator('details')).toHaveAttribute('open', '');
 	await expect(panel.locator('ol li').last()).toHaveText('Training complete');
 	expect(await page.evaluate(() => window.__appState!.get().models[0]?.resultRevision)).toBe(

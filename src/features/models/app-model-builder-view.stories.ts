@@ -451,7 +451,7 @@ function seedRun(status: 'training' | 'trained', completed: boolean, provisional
 				resultRevision: identity.runId,
 				provisionalCompletedRunId:
 					provisional && status === 'trained' ? identity.runId : null,
-				durationMs: status === 'trained' ? 2100 : null,
+				durationMs: status === 'trained' ? 59_500 : null,
 				completedSteps: completed
 					? [...record.completedSteps, 'training']
 					: record.completedSteps
@@ -621,27 +621,53 @@ export const TrainingStopped: Story = {
 	}
 };
 
+function seedCompletedRun() {
+	const restore = seedRun('trained', true, true);
+	setTrainingServiceForTesting({
+		...createTrainingService(),
+		loadCompletedResult: loadProvisionalResult
+	});
+	setTrainingSessionStatus(identity, 'complete', appendTrainingLog([], { key: 'completed' }, 1));
+	return restore;
+}
+
+const checkCompletedRun: NonNullable<Story['play']> = async ({ canvasElement }) => {
+	const builder = canvasElement.querySelector('app-model-builder-view')!;
+	await builder.updateComplete;
+	const panel = builder.shadowRoot!.querySelector('[data-testid=training-step]')!;
+	await waitFor(() => expect(panel.querySelector('header button:last-child')).toBeEnabled());
+	const progress = panel.querySelector('app-training-progress')!;
+	await progress.updateComplete;
+	expect(progress.durationText).toBe('Elapsed time 1min 0sec');
+};
+
 /** A completed result is available for acknowledgement, with history still inspectable. */
 export const TrainingComplete: Story = {
+	beforeEach: seedCompletedRun,
+	play: checkCompletedRun
+};
+
+/** Elapsed time remains readable alongside a long trained model name in RTL. */
+export const TrainingCompleteLongLabelRTL: Story = {
 	beforeEach: () => {
-		const restore = seedRun('trained', true, true);
-		setTrainingServiceForTesting({
-			...createTrainingService(),
-			loadCompletedResult: loadProvisionalResult
+		const restore = seedCompletedRun();
+		const direction = document.documentElement.dir;
+		const state = $appState.get();
+		$appState.set({
+			...state,
+			models: state.models.map((model) => ({
+				...model,
+				modelLabel:
+					'Long training model name for distinguishing three species using petal measurements'
+			}))
 		});
-		setTrainingSessionStatus(
-			identity,
-			'complete',
-			appendTrainingLog([], { key: 'completed' }, 1)
-		);
-		return restore;
+		document.documentElement.dir = 'rtl';
+		return () => {
+			document.documentElement.dir = direction;
+			restore();
+		};
 	},
-	play: async ({ canvasElement }) => {
-		const builder = canvasElement.querySelector('app-model-builder-view')!;
-		await builder.updateComplete;
-		const panel = builder.shadowRoot!.querySelector('[data-testid=training-step]')!;
-		await waitFor(() => expect(panel.querySelector('header button:last-child')).toBeEnabled());
-	}
+	play: checkCompletedRun
 };
 
 /** The read-only fallback formats large model numbers in the active locale. */
