@@ -103,7 +103,7 @@ test.describe('Sidebar acceptance', () => {
 		await expect(train).toHaveAttribute('href', '/models/new');
 		await expect(train).toHaveAccessibleDescription('Suggested next step');
 		await expect(train.locator('.dot')).toBeVisible();
-		await expect(train).toHaveClass(/\bstep-model-link\b/);
+		await expect(train).toHaveClass('step-train-new');
 		await train.focus();
 		await expect(train).toBeFocused();
 		await expect(train).toHaveCSS('outline-width', '2px');
