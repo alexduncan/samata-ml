@@ -29,6 +29,7 @@
 		"plans:task": "python3 \"$HOME/.agents/skills/implement/scripts/task_gate.py\"",
 		"plans:review": "python3 \"$HOME/.agents/skills/verify-plan/scripts/review_gate.py\"",
 		"plans:close": "python3 \"$HOME/.agents/skills/verify-implementation/scripts/close_plan.py\"",
+		"plans:records": "python3 \"$HOME/.agents/skills/create-plan/scripts/plan_records.py\"",
 		"plans:baseline": "python3 \"$HOME/.agents/skills/implement/scripts/check_baseline.py\"",
 		"git:sync": "python3 \"$HOME/.agents/skills/implement/scripts/git_land.py\" sync",
 		"git:land": "python3 \"$HOME/.agents/skills/implement/scripts/git_land.py\" land",
