@@ -10,8 +10,9 @@
 
 ## Plan review history
 
-| Reviewed (UTC) | Agent (model) | Decision | Findings |
-| -------------- | ------------- | -------- | -------- |
+| Reviewed (UTC)       | Agent (model)                 | Decision | Findings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------- | ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-30T13:29:45Z | Claude Code (claude-opus-5-5) | approved | Reviewed T1–T8; scout-verified AGENTS/README/ci.yml/release.ts/.gemini, plan_records history-split and backlog-add, close_plan link rewriting; guard prototype on main finds exactly the six anchors. Non-blocking: HUMAN.md L81 links state-and-storage #11-open-questions, which T3 must retarget to #10-open-questions (T7 guard would catch it); HUMAN line numbers drift +2; T3 §3 insertion point spans three paragraphs; workflow-steps lacks an explicit samples-and-upload-only sentence so T3 step 3 applies; T8 SECURITY.md apostrophe needs non-single-quote shell quoting. |
 
 ## Change log
 
