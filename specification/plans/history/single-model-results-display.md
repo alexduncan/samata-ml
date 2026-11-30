@@ -1,0 +1,20 @@
+# History: Single-model results display
+
+**Plan:** [../single-model-results-display.md](../single-model-results-display.md)
+
+## Implementation and verification log
+
+| When (UTC) | Task | Agent (model) | Outcome / commands / evidence |
+| ---------- | ---- | ------------- | ----------------------------- |
+| —          | —    | —             | Not started                   |
+
+## Plan review history
+
+| Reviewed (UTC) | Agent (model) | Decision | Findings |
+| -------------- | ------------- | -------- | -------- |
+
+## Change log
+
+| When (UTC)           | Change        | Reason                                                                                                                                                                       |
+| -------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-30T21:48:47Z | Initial draft | Maintainer's results display request and supplied results specification. Added structure specimens and asked for scope, metric, confusion display and persistence decisions. |

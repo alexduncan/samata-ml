@@ -97,6 +97,8 @@ The obsolete preview spec (TODO-48/Gap 16) is owned by Step 1 T7. The remaining 
 
 ## 6. Style or fix mockups
 
+- [ ] **Style the results display drafts before plan review:** Review the proposed layout and add basic styles to the [binary One-Shot](mockups/03-7a_results-binary-one-shot.html), [multiclass Cross-Validation](mockups/03-7b_results-multiclass-cross-validation.html), [aligned comparison](mockups/04-1_results-comparison-aligned.html) and [mixed-protocol comparison](mockups/04-2_results-comparison-mixed.html) drafts. The content is illustrative. Resolve the [single-model decisions](plans/single-model-results-display.md#risks-and-open-questions) and [comparison decisions](plans/model-comparison-results-display.md#risks-and-open-questions) before independent plan review. The Chromium draft audit flags the shared footer contrast on all four pages and leaves contrast checks incomplete on both numbered results pages. Recheck once styles are in place.
+
 - [ ] **Manually check chart accessibility:** Simulate protanopia, deuteranopia and tritanopia, and use native Safari with VoiceOver to hear chart descriptions and live updates on numbered results and `/results`. Record observations; automated checks do not replace these checks. Non-blocking. → [chart checklist](charts.md#7-pre-merge-checklist)
 
 - [ ] **Style the beta welcome notice (beta-release-and-ci-cd):** Review the beta analytics notice paragraph and privacy policy link added before **Get Started**, and style `00-1_beta-welcome.html` without changing the non-beta `00_first-load.html` baseline. Non-blocking. → [draft](mockups/00-1_beta-welcome.html)

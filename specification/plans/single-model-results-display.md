@@ -1,0 +1,150 @@
+# Single-model results display
+
+**Status:** draft | **Updated:** 2026-11-30T21:48:47Z
+**Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
+**Verified by:** — | **Verified:** — | **Verification:** pending
+**Verified hash:** —
+**Implementation verified by:** — | **Implementation verified:** —
+
+**History:** [history/single-model-results-display.md](history/single-model-results-display.md)
+
+## Goal
+
+**Current behaviour:** The trained numbered page and the model builder use `app-model-results` (`src/features/models/app-model-builder-view.ts:2676`). The results host renders the training details, headline and More metrics, folds, error charts, confusion matrix, class metrics, threshold and calibration. The current Cross-Validation balanced-accuracy headline is a fold mean.
+
+**Target behaviour:** Organise saved classification results into short summaries and independently opened details. Make the confusion table the primary view of classification errors and give each score its precise evaluation label.
+
+**Why:** Learners can read the main result and find its context before choosing which evidence to explore.
+
+## Scope
+
+**In scope**
+
+- The existing results presentation for One-Shot and Cross-Validation, binary and multiclass, including trained results reached from the training wizard.
+- The training summary, score overview and terms, fold scores, confusion and class metrics, binary thresholds and calibration. Preserve useful saved outputs with explicit absence reasons.
+- HTML specimens for binary One-Shot and multiclass Cross-Validation with representative resource and observation states.
+
+**Out of scope**
+
+- Training, score calculation, migrations to saved evaluation reports, new model families, and threshold changes to the saved prediction rule.
+- Model internals from [Phase 6](web-ml-phase-6-model-specific-results.md), tuning from [Phase 7](web-ml-phase-7-hyperparameter-tuning.md), and the [comparison view](model-comparison-results-display.md).
+
+**Constraints and invariants**
+
+- Use the installed `web-ml@0.3.0` report as the statistical authority. Use the same presentational formatters and identifiers for repeated measures. Treat zero as a valid value. Use the current resource contract for ready, loading, empty, legacy, lost and recoverable read-error results.
+- Keep results in the browser. Preserve route focus, a direct numbered visit, the wizard transition, scroll restoration and stored run identity.
+- Use Baseline Widely Available controls, WCAG 2.2 AA, scoped ARIA relationships, local table overflow, localised strings and quantities, and the repository's token and chart rules.
+
+## Required reading
+
+- `specification/workflow-steps.md` §3.6 and `specification/components/model-results.md` §§2–9 — existing results behaviour, ownership and tests.
+- `specification/COMPONENTS.md` §§3–10, `specification/charts.md` §§3–7 and `specification/visual-design.md` §§1, 4 and 6 — closed interfaces, visual rules and verification.
+- `specification/state-and-storage.md` §5 — persistence of existing results controls.
+- `specification/plans/web-ml-phase-6-model-specific-results.md` and `specification/plans/web-ml-phase-7-hyperparameter-tuning.md` — only the result insertion points and sequencing constraints.
+
+## Codebase context
+
+- **Relevant specifications:** `specification/components/model-results.md` defines the closed API, localisation and chart settlement. The supplied `results-specification` package is a draft proposal. Its single-model page, shared component contracts and confusion-matrix specialisation informed this draft. The plan will capture the accepted rules so downstream work has a repository-local contract.
+- **Relevant implementation:** `src/features/results/app-model-results.ts:956,1052–1160` composes results; `src/features/results/results-view-model.ts:152–194` distinguishes pooled and fold values. `src/types/model-evaluation.ts:21–107,135–158` carries saved metrics, counts, curves and provenance. `src/features/models/training/evaluation-mapper.ts:183–199` already saves binary precision–recall data from ranking scores. The pinned release exposes classifier reports, curves and diagnostics through its public declarations and prose.
+- **Tests and commands:** `tests/results-view-model.test.ts`, `tests/model-results.e2e.ts`, `tests/results-probability.e2e.ts`, `tests/a11y.e2e.ts` and the existing results stories exercise formatting, availability, persistence, the router and keyboard use. Baseline unit run is recorded in the handoff.
+- **Web guidance:** `responsive-table`, `html`, `accessibility` support native row and column headers, named local overflow and controls with native labels. Use a button with conditional mounting for Section Details and native `details` for static terms/data alternatives.
+- **Visual reference:** [Binary One-Shot](../mockups/03-7a_results-binary-one-shot.html) and [multiclass Cross-Validation](../mockups/03-7b_results-multiclass-cross-validation.html), structure drafts. `03-7_train-models-5-results.html` still covers the current layout and states. No new style deviations agreed.
+- **Domain skills:** `lit-component-implementer` for T1–T3.
+- **Assumptions requiring verification:** Recommendations in the decision table remain provisional. Obtain confirmation that the Phase 6 and 7 sections stay independent and resolve their insertion points before submitting.
+
+## Technical decisions
+
+| Decision                         | Chosen approach and rationale                                                                                                                                                  | Rejected alternative / trade-off                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Q1. Classification display scope | Proposed: deliver a numbered view change and separate comparison plan. Keep existing tuning and internals work in its own plans and use its documented insertion points.       | Combining those phases reopens their APIs and dependencies.                                                                        |
+| Q4. Headline                     | Proposed: show pooled held-out balanced accuracy and macro-F1 in both overviews. Give fold-mean balanced accuracy and fold spread separate, distinctly labelled detail values. | Preserve route-specific headlines with explicit aggregation labels. This minimises a change to the single-model teaching sequence. |
+| Q5. Confusion                    | Proposed: use the semantic heatmap table in Summary. Move binary flow and multiclass Classee into Details. Agree palette and token mapping during styling.                     | Remove existing graphics entirely, or make the attached palette normative.                                                         |
+| Q7. Existing outputs             | Proposed: include saved binary precision–recall where appropriate and its state reason when unavailable. Keep library-dependent expansions on the future list.                 | Expand scope when an indispensable capability and its upstream interface are agreed.                                               |
+| Q8. Disclosure state             | Proposed: sections start collapsed on each visit. Preserve the threshold and class filter through the current results preference owner.                                        | Save the expanded state per run, or reset all controls on a fresh visit.                                                           |
+
+### Interfaces and behaviour
+
+- Reuse the connected `app-model-results` host, its `modelNum`, `headingLevel` and `whenSettled()` API, and the existing concepts of presentational labels and data. Maintain closure of existing element APIs. Compose the sections with private Lit templates and local state. A proposed new shared helper, output interface or element requires an explicit API decision and concrete authorised call sites.
+- Give each section a heading at the embedding level, a stable Summary and an independent native Details button with a contextual name. Mount Details only on activation and set `aria-controls` while the target exists. On collapse, remove Details and dispose of chart resources. Keep focus on the button, restore it if a focused child is removed, and ignore late work from a superseded run. `whenSettled()` waits for the current visible presentation only. Terms and data-table disclosures may remain native `details`.
+- Training summary uses acknowledged dataset/run metadata, configuration, target/classes, evaluation strategy, duration label and row counts. Use the existing saved partition counts, label overlapping CV training rows as per fold and surface an explicit unavailable state for absent historical metadata.
+- Show held-out balanced accuracy and macro-F1 in the overview using the agreed aggregation. Keep accuracy with its matching most-frequent-class baseline in Details, and label test-split, pooled and fold-mean measures precisely. Keep existing warnings next to the affected values. Fold standard deviation and interquartile range describe variation across folds.
+- Use the saved held-out confusion count matrix and class order. Any missing or malformed input shows a named reason. Binary uses positive-first on both axes with labels and TP/FN/FP/TN counts; derive the positive class only from the saved/documented immutable mapping. Multiclass uses actual-class rows, predicted-class columns, row proportions and raw counts, keeping all predicted columns when filtering actual rows. Use the declared top-20 default, break ties and render by canonical class order, and surface a zero-support row as Undefined with zero rows. The table itself is the accessible figure.
+- The binary threshold remains a saved-value explorer over current probability data, with an explicit positive label and no modification to the saved metrics. Saved precision–recall can be available from a decision function even when threshold and calibration are unavailable. Keep calibration's binary observed positive rate and multiclass top-label accuracy separate, and present each chart's documented equivalent and state reason.
+
+## Specification changes
+
+- [ ] `specification/workflow-steps.md` §3.6 — state the accepted section order, metric labels, applicability, resource states and disclosure behaviour; status partial → partial.
+- [ ] `specification/components/model-results.md` §§2–9 — document render ownership, accepted API and UI persistence, confusion presentation, named states and examples; status implemented → implemented after code and docs match.
+- [ ] `specification/state-and-storage.md` §5 — reconcile legacy More metrics and chosen persistence with the new disclosures; status draft → draft.
+- [ ] `specification/FUTURE.md` — reconcile deferred metrics, split configuration or new diagnostics with accepted scope.
+- [ ] `specification/README.md`, `specification/HUMAN.md` and affected visual references — align status and retire stale styling entries only after the new references supersede them.
+
+## Implementation tasks
+
+### T1 — Recompose the saved numbered overview
+
+- **Depends on:** None
+- **Risk:** needs care — resource and navigation states depend on the same host as the changed content.
+- **Likely files:** `src/features/results/app-model-results.ts`, `src/features/results/app-model-results.stories.ts`, `src/features/results/app-results-summary.ts`, `src/features/results/app-results-summary.stories.ts`, `src/features/results/results-view-model.ts`, `src/features/results/result-term-copy.ts`, `src/styles/results.styles.ts`, `tests/results-view-model.test.ts`, `tests/model-results.e2e.ts`
+- **Must not touch:** `src/features/models/training/`, `src/workers/`, `vendor/`, `bun.lock`
+- **Implementation:** Build the accepted summary and Details composition in the current host and update its labels and view models. Preserve existing outcomes for failed or missing results and keep active Summary mounted during internal state changes.
+- **Acceptance criteria:**
+  - [ ] SMR-01. Numbered direct entry and the wizard entry show the same results for the same saved run, with an appropriate heading level.
+  - [ ] SMR-02. A fixture with differing pooled and fold-mean values shows the correct result under each label. A finite zero is visible. Legacy and read-error paths remain actionable.
+  - [ ] SMR-03. Closed Details have no chart DOM, listeners, observers or requests. Expand, collapse and switch results repeatedly without lost focus, duplicates or stale content.
+- **Verification:** `bun test tests/results-view-model.test.ts`, `bun run test:e2e tests/model-results.e2e.ts`, `bun run test:stories`.
+- **Progress:** [ ] Not started
+
+### T2 — Present class errors and score evidence
+
+- **Depends on:** T1
+- **Risk:** needs care — saved class mapping, probability and ranking capability, overflow and component disposal have distinct edge cases.
+- **Likely files:** `src/features/results/app-model-results.ts`, `src/features/results/app-model-results.stories.ts`, `src/features/results/app-confusion-matrix.ts`, `src/features/results/app-confusion-matrix.stories.ts`, `src/features/results/results-view-model.ts`, `src/styles/results.styles.ts`, `tests/model-results.e2e.ts`, `tests/results-probability.e2e.ts`, `tests/a11y.e2e.ts`
+- **Must not touch:** `src/features/models/training/`, `src/types/model-evaluation.ts`, `vendor/`
+- **Implementation:** Compose the existing error, fold, threshold and calibration elements at the agreed summary/detail levels. Connect saved precision–recall if elected in Q7. Follow the confirmed palette and scoped style limits.
+- **Acceptance criteria:**
+  - [ ] SMR-04. Counts, class orientation, zero support and >20-class filtering agree with the saved class IDs and test results. Expanded class metrics preserve the same scope.
+  - [ ] SMR-05. Threshold, curves and calibration use their own availability conditions. Unavailable probabilities do not block confusion results or other valid scores. Controls reopen with the agreed preferences.
+  - [ ] SMR-06. Native table navigation, keyboard path, long labels, RTL, forced colours and narrow widths preserve readable values and meaningful focus. Co-located stories cover changed variants and states with usage guidance.
+- **Verification:** `bun run test:e2e tests/results-probability.e2e.ts`, `bun run test:e2e tests/a11y.e2e.ts`, `bun test tests/style-tokens.test.ts`, `bun run test:stories`.
+- **Progress:** [ ] Not started
+
+### T3 — Sync specification and verify normal entry points
+
+- **Depends on:** T2
+- **Risk:** routine
+- **Likely files:** `specification/workflow-steps.md`, `specification/components/model-results.md`, `specification/state-and-storage.md`, `specification/FUTURE.md`, `specification/HUMAN.md`, `specification/README.md`, `specification/visual-design.md`, `tests/visual-parity.e2e.ts`
+- **Must not touch:** `specification/mockups/mockups.css`, `vendor/`
+- **Implementation:** Reconcile all listed specification changes and validate the approved visual references. Add parity coverage following promotion of the corresponding styling reference.
+- **Acceptance criteria:**
+  - [ ] SMR-07. The indexed specs agree on titles, preferences, availability, aggregation and the route entry points. Future items have explicit deferred scope.
+  - [ ] SMR-08. Verify keyboard activation, focus on unmount, 200% zoom, narrow local table scroll, forced colours and a real screen-reader pass of the matrix and details controls.
+- **Verification:** `bun run check`, `bun run lint`, `bun run build`, `bun run plans:check`, `bun run test:e2e:blocking` and `bun run test:e2e:advisory`.
+- **Progress:** [ ] Not started
+
+## Verification and definition of done
+
+- [ ] All task acceptance criteria met.
+- [ ] Relevant verification commands from `AGENTS.md` pass with no new failures.
+- [ ] Type-check, lint and build checks pass; the staged-file hook and landing gate enforce formatting.
+- [ ] Accessibility (WCAG 2.2 AA), privacy and report-contract checks completed.
+- [ ] Every item under _Specification changes_ is ticked and the specifications match the implemented code.
+- [ ] No unintended changes outside the tasks' likely files.
+
+## Risks and open questions
+
+- **Blocking:** Maintainer decisions remain open.
+  - Q1. How should the new results work relate to the existing Phase 6 model-internals and Phase 7 tuning plans?
+  - Q4. Which aggregation should lead each overview? The app currently leads with fold-mean balanced accuracy on the single-model page and uses pooled held-out scores in the comparison table.
+  - Q5. Should the confusion-matrix draft replace the existing binary flow and multiclass error strips, and are its white–teal–blue colours fixed?
+  - Q7. What belongs in the first release beyond reorganising the results already saved?
+  - Q8. Which details should the page remember after a reload?
+- **Non-blocking:** Draft styling is with the maintainer, who wants to style the HTML before an independent plan review. If Q7 adds a missing diagnostic, specify its upstream contract before submitting dependent integration work.
+
+## Escalations
+
+None.
+
+## Review fixes
+
+None.

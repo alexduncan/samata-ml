@@ -1,0 +1,377 @@
+<!doctype html>
+<!-- DRAFT: structure only, not normative for appearance. Source: plans/single-model-results-display.md. Open questions: Q1, Q4, Q5, Q7 and Q8. -->
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="name" content="Results draft · Multiclass Cross-Validation" />
+		<meta name="description" content="A multiclass classifier showing a row-normalised matrix, optional scores and class metrics." />
+		<meta name="status" content="draft" />
+		<link rel="stylesheet" href="./style.css" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>samatā.ml | Train Models</title>
+	</head>
+	<body>
+		<svg style="display: none" aria-hidden="true" focusable="false">
+			<symbol
+				id="settings"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<path
+					d="M12 21.5c2 0 .8-2.3 2.7-3 1.8-.8 2.6 1.6 4 .2s-1-2.2-.2-4c.7-1.9 3-.7 3-2.7s-2.3-.8-3-2.7c-.8-1.8 1.6-2.6.2-4s-2.2 1-4 .2c-1.9-.7-.7-3-2.7-3s-.8 2.3-2.7 3c-1.8.8-2.6-1.6-4-.2s1 2.2.2 4c-.7 1.9-3 .7-3 2.7s2.3.8 3 2.7c.8 1.8-1.6 2.6-.2 4s2.2-1 4-.3c1.9.8.7 3.1 2.7 3.1Z" />
+				<circle cx="12" cy="12" r="3.5" />
+			</symbol>
+
+			<symbol
+				id="close"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<line x1="18" y1="6" x2="6" y2="18" />
+				<line x1="6" y1="6" x2="18" y2="18" />
+			</symbol>
+
+			<symbol id="check" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">
+				<path
+					d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m5.73 5.29a1 1 0 0 0-1.41 0L10 14.6l-2.31-2.32a1 1 0 1 0-1.42 1.42l3.02 3.02a1 1 0 0 0 1.42 0l7.02-7.03a1 1 0 0 0 0-1.41" />
+			</symbol>
+
+			<symbol id="question" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">
+				<path
+					d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m0 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2m0-10.2A3 3 0 0 0 8.8 9a.8.8 0 0 0 1.4 0q.2-1.6 1.8-1.7T13.8 9q0 .6-.8 1.5l-.3.3-1 1.2a4 4 0 0 0-.4 2 .7.7 0 1 0 1.4 0q0-1.2 1.1-2.2l.3-.3q1.2-1.2 1.2-2.5c0-2-1.4-3.2-3.3-3.2" />
+			</symbol>
+
+			<symbol
+				id="delete"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<path
+					d="M4 7h16M10 11v6M14 11v6M5 7l1 12q.2 1.8 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4q0-1 1-1h4q1 0 1 1v3" />
+			</symbol>
+
+			<symbol id="help">
+				<circle
+					cx="12"
+					cy="12"
+					r="9"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.5" />
+				<path
+					fill="currentColor"
+					d="M15.3 9.4q0 1.1-1.2 2.2l-.3.3q-1.1 1-1 2-.1.5-.8.6-.6 0-.7-.7 0-1 .4-1.7.3-.5 1-1.1l.3-.3q.9-.8.8-1.3 0-1.6-1.8-1.6-1.6.1-1.7 1.6-.1.6-.8.7t-.7-.7Q9 6.7 12 6.5q3.2.2 3.3 2.9M12 18a1 1 0 1 0 0-2 1 1 0 0 0 0 2" />
+			</symbol>
+		</svg>
+
+		<div class="sidebar">
+			<h1>samat&amacr;.ml</h1>
+			<p class="tagline">Machine Learning in Your Browser</p>
+			<section class="project">
+				<h4>Project</h4>
+				<span class="project-name">New Project</span>
+				<button class="btn-icon project-settings" aria-label="Project settings">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#delete"></use>
+					</svg>
+				</button>
+			</section>
+			<nav class="workflow" aria-label="Workflow">
+				<ol class="steps">
+					<li class="step">
+						<a href="/load-data" class="step-link">
+							<span class="step-num">1</span>
+							<span class="step-label-small">Dataset</span>
+							<span class="step-value">{Dataset Name}</span>
+							<span class="step-chiclets">
+								<span class="chiclet">999 rows</span>
+								<span class="chiclet">999 columns</span>
+							</span>
+						</a>
+					</li>
+					<li class="step">
+						<a href="/select-target" class="step-link">
+							<span class="step-num">2</span>
+							<span class="step-label-small">Target</span>
+							<span class="step-value">{Target Variable Column Name}</span>
+							<span class="step-chiclets">
+								<span class="chiclet">Categorical</span>
+							</span>
+						</a>
+					</li>
+					<li class="step">
+						<div class="step-link">
+							<span class="step-num">3</span>
+							<a href="/models" class="step-link-small">All Trained Models</a>
+							<ol class="step-models">
+								<li class="step-model">
+									<a href="/models/1" class="step-model-link step-trained-model"
+										><span class="swatch swatch-amber">1</span>
+										<span class="step-model-name">Logisitic Regression</span>
+										<span class="chiclet">7 features</span></a
+									>
+								</li>
+								<li class="step-model">
+									<a href="/models/2" class="step-model-link step-trained-model"
+										><span class="swatch swatch-blue">2</span>
+										<span class="step-model-name">Decision Tree</span>
+										<span class="chiclet">5 features</span></a
+									>
+								</li>
+								<li class="step-model">
+									<a
+										href="/models/new"
+										class="step-model-link"
+										aria-current="step">
+										Train Another Model
+									</a>
+								</li>
+							</ol>
+						</div>
+					</li>
+					<li class="step">
+						<a href="/compare-results" class="step-link">
+							<span class="step-num">4</span>
+							<span class="step-label">Compare Results</span>
+						</a>
+					</li>
+				</ol>
+			</nav>
+			<footer>
+				<a href="/about">about</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="/privacy">privacy</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="/help">help</a>
+			</footer>
+		</div>
+
+		<main>
+			<header class="page-header">
+				<h1 class="model-results">
+					<span class="swatch swatch-large swatch-blue">2</span>
+					<span class="step-model-name">Decision Tree</span> Results
+				</h1>
+				<p>
+					The {modelName} was trained on {numFeatures} by {trainingMethod: one-shot |
+					cross-validation}.
+				</p>
+				<div class="page-actions">
+					<button class="btn btn-red">Delete Model</button>
+				</div>
+			</header>
+
+			<!-- {Populated multiclass result} -->
+			<!-- This will display when a Cross-Validation run has saved scores for a multiclass target. -->
+			<section aria-labelledby="multiclass-training-heading">
+			<h2 id="multiclass-training-heading">Training summary</h2>
+			<table>
+			<caption>Dataset and training setup</caption>
+			<thead><tr><th scope="col">Item</th><th scope="col">Saved value</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">Dataset</th>
+			<td>Palmer Penguins</td>
+			</tr>
+			<tr>
+			<th scope="row">Source records</th>
+			<td>344</td>
+			</tr>
+			<tr>
+			<th scope="row">Target</th>
+			<td>Species (multiclass classification)</td>
+			</tr>
+			<tr>
+			<th scope="row">Held-out rows</th>
+			<td>80</td>
+			</tr>
+			<tr>
+			<th scope="row">Strategy</th>
+			<td>4-fold Cross-Validation</td>
+			</tr>
+			<tr>
+			<th scope="row">Maximum tree depth</th>
+			<td>3</td>
+			</tr>
+			<tr>
+			<th scope="row">Fit and scoring time across folds</th>
+			<td>0.39 s</td>
+			</tr>
+			</tbody>
+			</table>
+			<table>
+			<caption>Held-out class distribution</caption>
+			<thead><tr><th scope="col">Actual class</th><th scope="col">Rows</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">Adelie</th>
+			<td>30</td>
+			</tr>
+			<tr>
+			<th scope="row">Chinstrap</th>
+			<td>20</td>
+			</tr>
+			<tr>
+			<th scope="row">Gentoo</th>
+			<td>30</td>
+			</tr>
+			</tbody>
+			</table>
+			</section>
+
+			<section aria-labelledby="multiclass-overview-heading">
+			<h2 id="multiclass-overview-heading">Overview</h2>
+			<dl>
+			<dt>Pooled held-out balanced accuracy</dt>
+			<dd>88.3%</dd>
+			<dt>Pooled held-out macro-F1</dt>
+			<dd>88.6%</dd>
+			</dl>
+			<button type="button" aria-expanded="false" aria-label="View detailed results for Overview">View detailed results</button>
+			<!-- When expanded, mount Overview Details here. -->
+			</section>
+
+			<section aria-labelledby="multiclass-folds-heading">
+			<h2 id="multiclass-folds-heading">Scores across folds</h2>
+			<figure>
+			<figcaption>Held-out balanced accuracy by fold</figcaption>
+			<!-- Chart position: fold-score dot strip. -->
+			<details>
+			<summary>Show data table</summary>
+			<table>
+			<caption>Cross-Validation fold scores</caption>
+			<thead><tr><th scope="col">Fold</th><th scope="col">Balanced accuracy</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">1</th>
+			<td>86%</td>
+			</tr>
+			<tr>
+			<th scope="row">2</th>
+			<td>88%</td>
+			</tr>
+			<tr>
+			<th scope="row">3</th>
+			<td>89%</td>
+			</tr>
+			<tr>
+			<th scope="row">4</th>
+			<td>90%</td>
+			</tr>
+			</tbody>
+			</table>
+			</details>
+			</figure>
+			<button type="button" aria-expanded="false" aria-label="View detailed results for Scores across folds">View detailed results</button>
+			<!-- When expanded, mount Scores across folds Details here. -->
+			</section>
+
+			<section aria-labelledby="multi-errors-heading">
+			<h2 id="multi-errors-heading">Where the model makes mistakes</h2>
+			<p id="multi-matrix-orientation">Rows show actual classes. Columns show predicted classes. Percentages are calculated within each actual class.</p>
+			<div role="region" aria-labelledby="multi-matrix-caption" tabindex="0">
+			<table aria-describedby="multi-matrix-orientation">
+			<caption id="multi-matrix-caption">Pooled held-out predictions</caption>
+			<thead><tr><th scope="col">Actual / Predicted</th><th scope="col">Adelie</th><th scope="col">Chinstrap</th><th scope="col">Gentoo</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">Adelie (30 rows)</th>
+			<td><strong>93.3%</strong> (28 rows) · Correct</td>
+			<td>6.7% (2 rows)</td>
+			<td>0% (0 rows)</td>
+			</tr>
+			<tr>
+			<th scope="row">Chinstrap (20 rows)</th>
+			<td>15% (3 rows)</td>
+			<td><strong>75%</strong> (15 rows) · Correct</td>
+			<td>10% (2 rows)</td>
+			</tr>
+			<tr>
+			<th scope="row">Gentoo (30 rows)</th>
+			<td>0% (0 rows)</td>
+			<td>3.3% (1 row)</td>
+			<td><strong>96.7%</strong> (29 rows) · Correct</td>
+			</tr>
+			</tbody>
+			</table>
+			</div>
+			<p>Share of actual class scale · 0%, 50%, 100%</p>
+			<button type="button" aria-expanded="true" aria-controls="multi-errors-details" aria-label="Hide detailed results for Where the model makes mistakes">Hide detailed results</button>
+			<div id="multi-errors-details">
+			<div role="region" aria-labelledby="multi-class-scores-caption" tabindex="0">
+			<table>
+			<caption id="multi-class-scores-caption">Pooled held-out scores by class</caption>
+			<thead><tr><th scope="col">Class</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th><th scope="col">Rows</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">Adelie</th>
+			<td>90.3%</td>
+			<td>93.3%</td>
+			<td>91.8%</td>
+			<td>30</td>
+			</tr>
+			<tr>
+			<th scope="row">Chinstrap</th>
+			<td>83.3%</td>
+			<td>75%</td>
+			<td>78.9%</td>
+			<td>20</td>
+			</tr>
+			<tr>
+			<th scope="row">Gentoo</th>
+			<td>93.5%</td>
+			<td>96.7%</td>
+			<td>95.1%</td>
+			<td>30</td>
+			</tr>
+			</tbody>
+			</table>
+			</div>
+			</div>
+			</section>
+
+			<section aria-labelledby="multi-calibration-heading">
+			<h2 id="multi-calibration-heading">Calibration</h2>
+			<p>Unavailable · This run has no saved probability estimates.</p>
+			</section>
+			<!-- / {Populated multiclass result} -->
+
+			<!-- {Zero support for a saved class} -->
+			<!-- This will display when the selected actual class has no held-out rows. -->
+			<section aria-labelledby="zero-class-heading">
+			<h2 id="zero-class-heading">Where the model makes mistakes</h2>
+			<p class="notification"><strong>Note</strong> No held-out rows for this class.</p>
+			<table>
+			<caption>Predictions for the selected actual class</caption>
+			<thead><tr><th scope="col">Actual / Predicted</th><th scope="col">Adelie</th><th scope="col">Chinstrap</th><th scope="col">Gentoo</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">Gentoo (0 rows)</th>
+			<td>Undefined (0 rows)</td>
+			<td>Undefined (0 rows)</td>
+			<td>Undefined (0 rows)</td>
+			</tr>
+			</tbody>
+			</table>
+			</section>
+			<!-- / {Zero support for a saved class} -->
+
+			<!-- {Result read error} -->
+			<!-- This will display when reading the saved result fails and retry is available. -->
+			<section>
+			<h2>Could not load results</h2>
+			<p>The saved result could not be read. <button type="button">Retry</button></p>
+			</section>
+			<!-- / {Result read error} -->
+		</main>
+	</body>
+</html>

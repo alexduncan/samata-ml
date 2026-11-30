@@ -1,0 +1,372 @@
+<!doctype html>
+<!-- DRAFT: structure only, not normative for appearance. Source: plans/model-comparison-results-display.md. Open questions: Q1, Q2, Q3, Q4, Q6, Q7 and Q8. -->
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="name" content="Results draft · Aligned comparison" />
+		<meta name="description" content="Two Cross-Validation runs scored on the same held-out rows and folds." />
+		<meta name="status" content="draft" />
+		<link rel="stylesheet" href="./style.css" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>samatā.ml | Compare Results</title>
+	</head>
+	<body>
+		<svg style="display: none" aria-hidden="true" focusable="false">
+			<symbol
+				id="settings"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<path
+					d="M12 21.5c2 0 .8-2.3 2.7-3 1.8-.8 2.6 1.6 4 .2s-1-2.2-.2-4c.7-1.9 3-.7 3-2.7s-2.3-.8-3-2.7c-.8-1.8 1.6-2.6.2-4s-2.2 1-4 .2c-1.9-.7-.7-3-2.7-3s-.8 2.3-2.7 3c-1.8.8-2.6-1.6-4-.2s1 2.2.2 4c-.7 1.9-3 .7-3 2.7s2.3.8 3 2.7c.8 1.8-1.6 2.6-.2 4s2.2-1 4-.3c1.9.8.7 3.1 2.7 3.1Z" />
+				<circle cx="12" cy="12" r="3.5" />
+			</symbol>
+
+			<symbol
+				id="close"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<line x1="18" y1="6" x2="6" y2="18" />
+				<line x1="6" y1="6" x2="18" y2="18" />
+			</symbol>
+
+			<symbol id="check" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">
+				<path
+					d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m5.73 5.29a1 1 0 0 0-1.41 0L10 14.6l-2.31-2.32a1 1 0 1 0-1.42 1.42l3.02 3.02a1 1 0 0 0 1.42 0l7.02-7.03a1 1 0 0 0 0-1.41" />
+			</symbol>
+
+			<symbol id="question" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">
+				<path
+					d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m0 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2m0-10.2A3 3 0 0 0 8.8 9a.8.8 0 0 0 1.4 0q.2-1.6 1.8-1.7T13.8 9q0 .6-.8 1.5l-.3.3-1 1.2a4 4 0 0 0-.4 2 .7.7 0 1 0 1.4 0q0-1.2 1.1-2.2l.3-.3q1.2-1.2 1.2-2.5c0-2-1.4-3.2-3.3-3.2" />
+			</symbol>
+		</svg>
+
+		<div class="sidebar">
+			<h1>samat&amacr;.ml</h1>
+			<p class="tagline">Machine Learning in Your Browser</p>
+			<section class="project">
+				<span class="project-label">Project</span>
+				<span class="project-name">New Project</span>
+				<button class="btn-icon project-settings" aria-label="Project settings">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#settings"></use>
+					</svg>
+				</button>
+			</section>
+			<nav class="workflow" aria-label="Workflow">
+				<ol class="steps">
+					<li class="step">
+						<a href="/load-data" class="step-link">
+							<span class="step-num">1</span>
+							<span class="step-label-small">Dataset</span>
+							<span class="step-value">{Dataset Name}</span>
+							<span class="step-chiclets">
+								<span class="chiclet">999 rows</span>
+								<span class="chiclet">999 columns</span>
+							</span>
+						</a>
+					</li>
+					<li class="step">
+						<a href="/select-target" class="step-link">
+							<span class="step-num">2</span>
+							<span class="step-label-small">Target</span>
+							<span class="step-value">{Target Variable Column Name}</span>
+							<span class="step-chiclets">
+								<span class="chiclet">Categorical</span>
+							</span>
+						</a>
+					</li>
+					<li class="step">
+						<div class="step-link">
+							<span class="step-num">3</span>
+							<span class="step-label-small">Models</span>
+							<ul class="step-models">
+								<li class="step-model">
+									<a href="/models/1" class="step-model-link">
+										Logistic Regression
+									</a>
+								</li>
+								<li class="step-model">
+									<a href="/models/2" class="step-model-link">Decision Tree</a>
+								</li>
+								<li class="step-model">
+									<a href="/models/3" class="step-model-link">Train New Model </a>
+								</li>
+							</ul>
+						</div>
+					</li>
+					<li class="step" aria-current="step">
+						<div class="step-link">
+							<span class="step-num">4</span>
+							<span class="step-label">Compare Results</span>
+						</div>
+					</li>
+				</ol>
+			</nav>
+			<footer>
+				<a href="/about">about</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="/privacy">privacy</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="/help">help</a>
+			</footer>
+		</div>
+
+		<main>
+			<header>
+				<h1>Compare Results</h1>
+				<p>Compare performance metrics across trained models.</p>
+			</header>
+
+			<!-- {Compatible cross-validation runs} -->
+			<!-- This will display when two selected models share held-out rows and fold assignments. -->
+			<fieldset aria-describedby="compatible-selection-limit">
+			<legend>Runs to compare</legend>
+			<p id="compatible-selection-limit">Choose up to eight trained models.</p>
+			<ul>
+			<li><label><input type="checkbox" name="compatible-run" value="1" checked /> 1 · Logistic Regression (Cross-Validation)</label></li>
+			<li><label><input type="checkbox" name="compatible-run" value="2" checked /> 2 · Decision Tree (Cross-Validation)</label></li>
+			<li><label><input type="checkbox" name="compatible-run" value="3" /> 3 · Decision Tree (One-Shot)</label></li>
+			</ul>
+			<p role="status">2 models selected</p>
+			</fieldset>
+
+			<section aria-labelledby="compatible-overview-heading">
+			<h2 id="compatible-overview-heading">Overview</h2>
+			<div role="region" aria-labelledby="compatible-headline-caption" tabindex="0">
+			<table>
+			<caption id="compatible-headline-caption">Pooled held-out scores</caption>
+			<thead><tr><th scope="col">Metric</th><th scope="col">1 · Logistic Regression</th><th scope="col">2 · Decision Tree</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">Balanced accuracy</th>
+			<td>86.7%</td>
+			<td><strong>88.3% · Best comparable value</strong></td>
+			</tr>
+			<tr>
+			<th scope="row">Macro-F1</th>
+			<td>86.5%</td>
+			<td><strong>88.6% · Best comparable value</strong></td>
+			</tr>
+			</tbody>
+			</table>
+			</div>
+			<p>Best comparable value applies to an individual metric.</p>
+			<button type="button" aria-expanded="true" aria-controls="compatible-overview-details" aria-label="Hide detailed results for Overview">Hide detailed results</button>
+			<div id="compatible-overview-details">
+			<div role="region" aria-labelledby="compatible-details-table-caption" tabindex="0">
+			<table>
+			<caption id="compatible-details-table-caption">Scores, spread and timing</caption>
+			<thead><tr><th scope="col">Metric</th><th scope="col">1 · Logistic Regression</th><th scope="col">2 · Decision Tree</th><th scope="col">Majority-class baseline</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">Accuracy</th>
+			<td>87.5%</td>
+			<td>90%</td>
+			<td>37.5%</td>
+			</tr>
+			<tr>
+			<th scope="row">Balanced accuracy · fold standard deviation</th>
+			<td>2.1 percentage points</td>
+			<td>1.7 percentage points</td>
+			<td>Not applicable</td>
+			</tr>
+			<tr>
+			<th scope="row">Fit and scoring time across folds</th>
+			<td>0.28 s</td>
+			<td>0.39 s</td>
+			<td>Not applicable</td>
+			</tr>
+			</tbody>
+			</table>
+			</div>
+			</div>
+			</section>
+
+			<details>
+			<summary>What do these results terms mean?</summary>
+			<p>Pooled held-out scores combine the predictions made on held-out rows from each fold.</p>
+			</details>
+
+			<section aria-labelledby="compatible-folds-heading">
+			<h2 id="compatible-folds-heading">Scores across folds</h2>
+			<figure>
+			<figcaption>Held-out balanced accuracy by model and fold</figcaption>
+			<!-- Chart position: fold-score dot plot. -->
+			<details>
+			<summary>Show data table</summary>
+			<table>
+			<caption>Fold scores for both models</caption>
+			<thead><tr><th scope="col">Fold</th><th scope="col">1 · Logistic Regression</th><th scope="col">2 · Decision Tree</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">1</th>
+			<td>82%</td>
+			<td>86%</td>
+			</tr>
+			<tr>
+			<th scope="row">2</th>
+			<td>86%</td>
+			<td>88%</td>
+			</tr>
+			<tr>
+			<th scope="row">3</th>
+			<td>87%</td>
+			<td>89%</td>
+			</tr>
+			<tr>
+			<th scope="row">4</th>
+			<td>86%</td>
+			<td>90%</td>
+			</tr>
+			</tbody>
+			</table>
+			</details>
+			</figure>
+			<button type="button" aria-expanded="false" aria-label="View detailed results for Scores across folds">View detailed results</button>
+			<!-- When expanded, mount Scores across folds Details here. -->
+			</section>
+
+			<section aria-labelledby="compatible-class-heading">
+			<h2 id="compatible-class-heading">Class-level performance</h2>
+			<figure>
+			<figcaption>Pooled held-out recall by class</figcaption>
+			<!-- Chart position: grouped class-recall plot. -->
+			<details>
+			<summary>Show data table</summary>
+			<table>
+			<caption>Recall by actual class</caption>
+			<thead><tr><th scope="col">Actual class</th><th scope="col">1 · Logistic Regression</th><th scope="col">2 · Decision Tree</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">Adelie</th>
+			<td>90%</td>
+			<td>93.3%</td>
+			</tr>
+			<tr>
+			<th scope="row">Chinstrap</th>
+			<td>80%</td>
+			<td>75%</td>
+			</tr>
+			<tr>
+			<th scope="row">Gentoo</th>
+			<td>90%</td>
+			<td>96.7%</td>
+			</tr>
+			</tbody>
+			</table>
+			</details>
+			</figure>
+			<button type="button" aria-expanded="false" aria-label="View detailed results for Class-level performance">View detailed results</button>
+			<!-- When expanded, mount Class-level performance Details here. -->
+			</section>
+
+			<section aria-labelledby="compatible-pair-heading">
+			<h2 id="compatible-pair-heading">Pairwise comparison</h2>
+			<fieldset>
+			<legend>Models to compare</legend>
+			<label for="compatible-model-a">Model A</label>
+			<select id="compatible-model-a">
+			<option>1 · Logistic Regression</option>
+			<option>2 · Decision Tree</option>
+			</select>
+			<label for="compatible-model-b">Model B</label>
+			<select id="compatible-model-b">
+			<option>1 · Logistic Regression</option>
+			<option selected>2 · Decision Tree</option>
+			</select>
+			<button type="button">Swap models</button>
+			</fieldset>
+			<button type="button" aria-expanded="true" aria-controls="compatible-pair-details" aria-label="Hide detailed results for Pairwise comparison">Hide detailed results</button>
+			<div id="compatible-pair-details">
+			<table>
+			<caption>Difference in pooled held-out scores (Model A minus Model B)</caption>
+			<thead><tr><th scope="col">Metric</th><th scope="col">Difference</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">Balanced accuracy</th>
+			<td>−1.6 percentage points</td>
+			</tr>
+			<tr>
+			<th scope="row">Macro-F1</th>
+			<td>−2.1 percentage points</td>
+			</tr>
+			</tbody>
+			</table>
+			</div>
+			</section>
+
+			<section aria-labelledby="compatible-equivalence-heading">
+			<h2 id="compatible-equivalence-heading">Practical equivalence</h2>
+			<table>
+			<caption>Paired balanced-accuracy comparison at an equivalence width of 1 percentage point</caption>
+			<thead><tr><th scope="col">Outcome</th><th scope="col">Estimated probability</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">Model A scores higher</th>
+			<td>12%</td>
+			</tr>
+			<tr>
+			<th scope="row">Scores are practically equivalent</th>
+			<td>20%</td>
+			</tr>
+			<tr>
+			<th scope="row">Model B scores higher</th>
+			<td>68%</td>
+			</tr>
+			</tbody>
+			</table>
+			<button type="button" aria-expanded="false" aria-label="View detailed results for Practical equivalence">View detailed results</button>
+			<!-- When expanded, mount Practical equivalence Details here. -->
+			</section>
+
+			<section aria-labelledby="compatible-agreement-heading">
+			<h2 id="compatible-agreement-heading">Instance agreement</h2>
+			<dl>
+			<dt>Matched rows all selected models classified correctly</dt>
+			<dd>85%</dd>
+			</dl>
+			<button type="button" aria-expanded="false" aria-label="View detailed results for Instance agreement">View detailed results</button>
+			<!-- When expanded, mount Instance agreement Details here. -->
+			</section>
+
+			<section aria-labelledby="compatible-importance-heading">
+			<h2 id="compatible-importance-heading">Feature importance</h2>
+			<table>
+			<caption>Largest drop in held-out balanced accuracy when one feature was shuffled</caption>
+			<thead><tr><th scope="col">Model</th><th scope="col">Feature</th><th scope="col">Score drop</th></tr></thead>
+			<tbody>
+			<tr>
+			<th scope="row">1 · Logistic Regression</th>
+			<td>Flipper length</td>
+			<td>7.2 percentage points</td>
+			</tr>
+			<tr>
+			<th scope="row">2 · Decision Tree</th>
+			<td>Bill length</td>
+			<td>5.4 percentage points</td>
+			</tr>
+			</tbody>
+			</table>
+			<button type="button" aria-expanded="false" aria-label="View detailed results for Feature importance">View detailed results</button>
+			<!-- When expanded, mount Feature importance Details here. -->
+			</section>
+			<!-- / {Compatible cross-validation runs} -->
+
+			<!-- {Fewer than two selected runs} -->
+			<!-- This will display when the selection contains fewer than two trained models. -->
+			<section>
+			<h2>Choose models to compare</h2>
+			<p>Select at least two trained models above.</p>
+			</section>
+			<!-- / {Fewer than two selected runs} -->
+		</main>
+	</body>
+</html>
