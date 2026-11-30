@@ -1,6 +1,6 @@
 # Human tasks
 
-**Updated:** 2026-11-28
+**Updated:** 2026-11-30
 
 This is the human's work queue: decisions, plan review, missing content and mockup styling. Detail lives in the linked plan/spec. TODO IDs refer to [TODO.md](TODO.md); Known gaps refer to [the index](README.md#known-gaps).
 
@@ -20,6 +20,8 @@ This is the human's work queue: decisions, plan review, missing content and mock
 
 ## 1. Workflow and plan review
 
+- [ ] **Verify the documentation quick-wins plan (spec-context-quick-wins):** Run `/verify-plan` in a fresh session, then approve the ready plan. Non-blocking for other work. Recommended: implement after `beta-release-and-ci-cd` closes. → [plan](plans/spec-context-quick-wins.md#scope)
+- [ ] **Land or reconcile `plan/workflow-records-adoption`:** The branch is 7 commits ahead of `main`, including closure commit `8e8df18` (2026-11-25), but `main` still indexes the plan as `ready` and has no `specification/plans/BACKLOG.md`. Decide whether to land it (merging against `spec-context-quick-wins` T8, which creates `BACKLOG.md`) or retire it. Non-blocking. Recommended: have a fresh session reconcile and land it. → [risks](plans/spec-context-quick-wins.md#risks-and-open-questions)
 - [ ] **Review the revised content testing plans:** Run independent plan reviews for the beta and Help revisions. The beta plan supplies the shared Markdown check and copy-independent fixture helper used by Help. → [beta plan](plans/archive/beta-test-robustness-and-advisory-checks.md) · [Help plan](plans/comprehensive-help-documentation.md)
 - [ ] **Create the `write-help` and `review-help` skills (comprehensive-help-documentation D10):** After T1 lands `specification/help-documentation.md`, create two thin domain skills in `agent-workflow/domain-skills/` and symlink them into `.agents/skills/`. They implement the standard's authoring and review procedure (§12) and cite rule IDs without restating them; writers run `bun run docs:lock` and only the independent reviewer runs `bun run docs:accept`. The first `review-help` run reviews the nine articles the platform plan leaves `unreviewed`. Blocks the two corpus plans, not the platform plan. Recommended: model them on `add-dataset`. → [decision](plans/comprehensive-help-documentation.md#technical-decisions)
 - [ ] **Review single-model chart identity:** Consider using each model’s assigned `ModelColor` on `/models/{num}` charts in a future plan; current single-model charts intentionally use the standard chart palette. Non-blocking. → [chart design](charts.md#4-colour-and-identity)
