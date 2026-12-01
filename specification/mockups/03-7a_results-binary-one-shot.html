@@ -172,104 +172,149 @@
 
 			<!-- {Populated binary result} -->
 			<!-- This will display when a One-Shot binary run has saved scores and probabilities. -->
-			<section aria-labelledby="binary-training-heading">
-			<h2 id="binary-training-heading">Training summary</h2>
-			<table>
-			<caption>Dataset and training setup</caption>
-			<thead><tr><th scope="col">Item</th><th scope="col">Saved value</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Dataset</th>
-			<td>Palmer Penguins</td>
-			</tr>
-			<tr>
-			<th scope="row">Source records</th>
-			<td>344</td>
-			</tr>
-			<tr>
-			<th scope="row">Target</th>
-			<td>Sex (binary classification)</td>
-			</tr>
-			<tr>
-			<th scope="row">Held-out rows</th>
-			<td>60</td>
-			</tr>
-			<tr>
-			<th scope="row">Strategy</th>
-			<td>One-Shot</td>
-			</tr>
-			<tr>
-			<th scope="row">Maximum tree depth</th>
-			<td>3</td>
-			</tr>
-			<tr>
-			<th scope="row">Fit time</th>
-			<td>0.12 s</td>
-			</tr>
-			</tbody>
-			</table>
-			<table>
-			<caption>Held-out class distribution</caption>
-			<thead><tr><th scope="col">Actual class</th><th scope="col">Rows</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Male</th>
-			<td>25</td>
-			</tr>
-			<tr>
-			<th scope="row">Female</th>
-			<td>35</td>
-			</tr>
-			</tbody>
-			</table>
+			<details class="training-summary" aria-labelledby="binary-training-heading">
+				<summary id="binary-training-heading">Model Training Configuration</summary>
+				<table class="table table-compact">
+					<caption>Dataset and training setup</caption>
+
+					<tbody>
+						<tr>
+							<th scope="row" style="width: 12rem;">Dataset</th>
+							<td>Palmer Penguins</td>
+						</tr>
+						<tr>
+							<th scope="row">Source records</th>
+							<td>344</td>
+						</tr>
+						<tr>
+							<th scope="row">Target</th>
+							<td>Sex (binary classification)</td>
+						</tr>
+						<tr>
+							<th scope="row">Held-out rows</th>
+							<td>60</td>
+						</tr>
+						<tr>
+							<th scope="row">Strategy</th>
+							<td>One-Shot</td>
+						</tr>
+						<tr>
+							<th scope="row">Maximum tree depth</th>
+							<td>3</td>
+						</tr>
+						<tr>
+							<th scope="row">Fit time</th>
+							<td>0.12 s</td>
+						</tr>
+					</tbody>
+				</table>
+
+				<table class="table table-compact">
+					<caption><a href="/help/concepts/held-out" class="help-tip" aria-describedby="tip-held-out">Held-out class</a> distribution</caption>
+						<thead>
+							<tr>
+								<th scope="col" style="width: 12rem;">Actual class</th>
+								<th scope="col">Rows</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">Male</th>
+								<td>25</td>
+							</tr>
+							<tr>
+								<th scope="row">Female</th>
+								<td>35</td>
+							</tr>
+					</tbody>
+				</table>
+			</details>
+
+			<section id="{instanceId}" class="results-section" aria-labelledby="binary-overview-heading">
+	
+				<header class="results-section-header">
+    				<!-- Use h3 instead of h2 where embedding requires it. -->
+					<h2 id="binary-overview-heading">Overview</h2>
+					<p class="results-section-description">Summary of the model's performance on the <a href="/help/concepts/held-out" class="help-tip" aria-describedby="tip-held-out">Held-out</a> <a href="/help/concepts/test-split" class="help-tip" aria-describedby="tip-test-split">test split</a>.</p>	
+					
+					<div class="results-section-actions">
+						<a class="help-link" href="{section.helpLink}">
+							Learn more<span class="visually-hidden"> about {section.name}</span>
+						</a>
+						<!--{{/if}}-->
+						<button class="btn" type="button" aria-expanded="true" aria-controls="binary-overview-details" aria-label="Hide detailed results for Overview">{Hide/Show} Details</button>
+					</div>
+								
+				</header>
+			
+  				<div class="results-section-summary">
+
+					<ul class="metric-tiles">
+						<li class="metric-tile">
+							<div class="metric-tile-value">86.9%</div>
+							<div class="metric-tile-label"><a href="/help/concepts/held-out" class="help-tip" aria-describedby="tip-held-out">Held-out</a> <a href="/help/concepts/balanced-accuracy" class="help-tip" aria-describedby="tip-balanced-accuracy">Balanced Accuracy</a></div>
+						</li>
+						<li class="metric-tile">
+							<div class="metric-tile-value">86.4%</div>
+							<div class="metric-tile-label"><a href="/help/concepts/held-out" class="help-tip" aria-describedby="tip-held-out">Held-out</a> <a href="/help/concepts/macro-f1" class="help-tip" aria-describedby="tip-macro-f1">Macro-F1</a></div>
+						</li>
+					</ul>
+
+				</div>
+
+				<div id="binary-overview-details" class="results-section-details">
+					<table class="table table-compact">
+						<caption>Scores on the <a href="/help/concepts/test-split" class="help-tip" aria-describedby="tip-test-split">test split</a></caption>
+						<thead>
+							<tr>
+								<th scope="col">Metric</th>
+								<th scope="col">Model 2</th>
+								<th scope="col">Majority-class baseline</th>
+							</tr>
+						</thead>
+						
+						<tbody>
+							<tr>
+								<th scope="row">Accuracy</th>
+								<td class="cell-percentage">86.7%</td>
+								<td class="cell-percentage">58.3%</td>
+							</tr>
+							<tr>
+								<th scope="row">Balanced accuracy</th>
+								<td class="cell-percentage">86.9%</td>
+								<td class="cell-percentage">50%</td>
+							</tr>
+							<tr>
+								<th scope="row">Macro-F1</th>
+								<td class="cell-percentage">86.4%</td>
+								<td class="cell-percentage">36.8%</td>
+							</tr>
+							<tr>
+								<th scope="row">Fit time</th>
+								<td class="cell-duration">0.12 s</td>
+								<td class="cell-note">Not applicable</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
 			</section>
 
-			<section aria-labelledby="binary-overview-heading">
-			<h2 id="binary-overview-heading">Overview</h2>
-			<dl>
-			<dt>Held-out balanced accuracy</dt>
-			<dd>86.9%</dd>
-			<dt>Held-out macro-F1</dt>
-			<dd>86.4%</dd>
-			</dl>
-			<button type="button" aria-expanded="true" aria-controls="binary-overview-details" aria-label="Hide detailed results for Overview">Hide detailed results</button>
-			<div id="binary-overview-details">
-			<table>
-			<caption>Scores on the test split</caption>
-			<thead><tr><th scope="col">Metric</th><th scope="col">Model 2</th><th scope="col">Majority-class baseline</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Accuracy</th>
-			<td>86.7%</td>
-			<td>58.3%</td>
-			</tr>
-			<tr>
-			<th scope="row">Balanced accuracy</th>
-			<td>86.9%</td>
-			<td>50%</td>
-			</tr>
-			<tr>
-			<th scope="row">Macro-F1</th>
-			<td>86.4%</td>
-			<td>36.8%</td>
-			</tr>
-			<tr>
-			<th scope="row">Fit time</th>
-			<td>0.12 s</td>
-			<td>Not applicable</td>
-			</tr>
-			</tbody>
-			</table>
-			</div>
-			</section>
-
+			<!-- 
 			<details>
 			<summary>What do these results terms mean?</summary>
 			<dl><dt>Balanced accuracy</dt><dd>The average of the shares correctly predicted for each class.</dd></dl>
-			</details>
+			</details> -->
 
-			<section aria-labelledby="binary-errors-heading">
-			<h2 id="binary-errors-heading">Where the model makes mistakes</h2>
+
+			<section  class="results-section" aria-labelledby="binary-errors-heading">
+
+				<header class="results-section-header">
+					<h2 id="binary-errors-heading">Where the model makes mistakes</h2>
+				
+				</header>
+				
+				<h2 id="binary-errors-heading">Where the model makes mistakes</h2>
 			<p id="binary-matrix-orientation">Rows show actual classes. Columns show predicted classes.</p>
 			<div role="region" aria-labelledby="binary-matrix-caption" tabindex="0">
 			<table aria-describedby="binary-matrix-orientation">

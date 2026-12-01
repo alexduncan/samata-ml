@@ -2,6 +2,15 @@
 	border-collapse: collapse;
 	width: 100%;
 
+	caption {
+		caption-side: top;
+		text-align: left;
+		font-weight: 600;
+		margin-bottom: 0.5rem;
+		font-size: 0.875rem;
+		color: var(--stone-800);
+	}
+
 	thead {
 		background-color: var(--stone-200);
 	}
@@ -15,10 +24,24 @@
 		&:has(input) {
 			text-align: center;
 		}
+
+		&.cell-percentage {
+			text-align: right;
+			font-variant-numeric: tabular-nums;
+		}
+
+		&.cell-duration {
+			text-align: right;
+			font-variant-numeric: tabular-nums;
+		}
+
+		&.cell-note {
+			text-align: center;
+			color: var(--stone-700);
+		}
 	}
 
 	th {
-		background-color: var(--stone-100);
 		font-weight: 600;
 	}
 
