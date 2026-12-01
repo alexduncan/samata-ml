@@ -160,17 +160,25 @@
 				evaluation protocols.
 			</p>
 
-			<section class="results-section" aria-labelledby="mixed-overview-heading">
+			<section
+				id="mixed-overview"
+				class="results-section"
+				aria-labelledby="mixed-overview-heading">
 				<header class="results-section-header">
-					<h2 id="mixed-overview-heading">Overview</h2>
+					<h2 id="mixed-overview-heading" class="results-section-title">Overview</h2>
+					<p class="results-section-description">
+						Read each model’s held-out scores alongside the evaluation protocol that
+						produced them.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="true"
 							aria-controls="mixed-overview-details"
-							aria-label="Hide details for Overview">
-							Hide details
+							data-results-details>
+							<span data-details-label>Hide details</span
+							><span class="visually-hidden"> for Overview</span>
 						</button>
 					</div>
 				</header>
@@ -249,16 +257,21 @@
 				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="mixed-folds-heading">
+			<section id="mixed-folds" class="results-section" aria-labelledby="mixed-folds-heading">
 				<header class="results-section-header">
-					<h2 id="mixed-folds-heading">Scores across folds</h2>
+					<h2 id="mixed-folds-heading" class="results-section-title">Fold Scores</h2>
+					<p class="results-section-description">
+						See how scores varied for models evaluated across multiple folds.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="false"
-							aria-label="Show details for Scores across folds">
-							Show details
+							aria-controls="mixed-folds-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Fold Scores</span>
 						</button>
 					</div>
 				</header>
@@ -287,12 +300,147 @@
 						</tbody>
 					</table>
 				</div>
-				<!-- When expanded, mount Scores across folds Details here. -->
+				<div id="mixed-folds-details" class="results-section-details" hidden>
+					<figure>
+						<figcaption>
+							Held-out balanced accuracy for the Cross-Validation run
+						</figcaption>
+						<svg
+							class="results-chart"
+							viewBox="0 0 640 225"
+							width="100%"
+							role="img"
+							aria-labelledby="mixed-folds-plot-title"
+							aria-describedby="mixed-folds-plot-description">
+							<title id="mixed-folds-plot-title">Cross-Validation fold scores</title>
+							<desc id="mixed-folds-plot-description">
+								Fold 1: 1 · Logistic Regression 82%. Fold 2: 1 · Logistic Regression
+								86%. Fold 3: 1 · Logistic Regression 87%. Fold 4: 1 · Logistic
+								Regression 86%.
+							</desc>
+							<g
+								font-family="system-ui, sans-serif"
+								font-size="15"
+								fill="var(--stone-900)">
+								<text x="100" y="18" text-anchor="start">
+									Balanced accuracy on held-out rows
+								</text>
+								<line
+									x1="100.0"
+									y1="30"
+									x2="100.0"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="100.0" y="213" text-anchor="middle">0%</text>
+								<line
+									x1="216.25"
+									y1="30"
+									x2="216.25"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="216.25" y="213" text-anchor="middle">25%</text>
+								<line
+									x1="332.5"
+									y1="30"
+									x2="332.5"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="332.5" y="213" text-anchor="middle">50%</text>
+								<line
+									x1="448.75"
+									y1="30"
+									x2="448.75"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="448.75" y="213" text-anchor="middle">75%</text>
+								<line
+									x1="565.0"
+									y1="30"
+									x2="565.0"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="565.0" y="213" text-anchor="middle">100%</text>
+								<text x="86" y="57" text-anchor="end">Fold 1</text>
+								<line x1="100" y1="52" x2="565" y2="52" stroke="var(--stone-300)" />
+								<circle cx="481.3" cy="52" r="5" fill="var(--blue-700)" />
+								<text x="86" y="95" text-anchor="end">Fold 2</text>
+								<line x1="100" y1="90" x2="565" y2="90" stroke="var(--stone-300)" />
+								<circle cx="499.9" cy="90" r="5" fill="var(--blue-700)" />
+								<text x="86" y="133" text-anchor="end">Fold 3</text>
+								<line
+									x1="100"
+									y1="128"
+									x2="565"
+									y2="128"
+									stroke="var(--stone-300)" />
+								<circle cx="504.55" cy="128" r="5" fill="var(--blue-700)" />
+								<text x="86" y="171" text-anchor="end">Fold 4</text>
+								<line
+									x1="100"
+									y1="166"
+									x2="565"
+									y2="166"
+									stroke="var(--stone-300)" />
+								<circle cx="499.9" cy="166" r="5" fill="var(--blue-700)" />
+							</g>
+						</svg>
+						<details>
+							<summary>Show data table</summary>
+							<table class="table table-compact">
+								<caption>
+									Scores for Model 1 by fold
+								</caption>
+								<thead>
+									<tr>
+										<th scope="col">Fold</th>
+										<th scope="col">Balanced accuracy</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<th scope="row">1</th>
+										<td>82%</td>
+									</tr>
+									<tr>
+										<th scope="row">2</th>
+										<td>86%</td>
+									</tr>
+									<tr>
+										<th scope="row">3</th>
+										<td>87%</td>
+									</tr>
+									<tr>
+										<th scope="row">4</th>
+										<td>86%</td>
+									</tr>
+								</tbody>
+							</table>
+						</details>
+					</figure>
+					<p>The One-Shot run has one test split and no fold scores.</p>
+				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="mixed-pair-heading">
+			<section id="mixed-pair" class="results-section" aria-labelledby="mixed-pair-heading">
 				<header class="results-section-header">
-					<h2 id="mixed-pair-heading">Pairwise comparison</h2>
+					<h2 id="mixed-pair-heading" class="results-section-title">
+						Pairwise Comparison
+					</h2>
+					<p class="results-section-description">
+						Check whether the selected models support a direct comparison of class
+						predictions.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="mixed-pair-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Pairwise Comparison</span>
+						</button>
+					</div>
 				</header>
 				<div class="results-section-summary">
 					<fieldset>
@@ -314,23 +462,124 @@
 						held-out rows.
 					</p>
 				</div>
+				<div id="mixed-pair-details" class="results-section-details" hidden>
+					<table class="table table-compact">
+						<caption>
+							Evaluation context for the selected pair
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Model</th>
+								<th scope="col">Protocol</th>
+								<th scope="col">How the held-out score was obtained</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">Model A · Logistic Regression</th>
+								<td>Cross-Validation</td>
+								<td>Predictions pooled across four folds</td>
+							</tr>
+							<tr>
+								<th scope="row">Model B · Decision Tree</th>
+								<td>One-Shot</td>
+								<td>Predictions on one test split</td>
+							</tr>
+						</tbody>
+					</table>
+					<p>
+						The overview shows both scores. A pairwise confusion difference needs the
+						same held-out rows and class mapping.
+					</p>
+				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="mixed-equivalence-heading">
+			<section
+				id="mixed-equivalence"
+				class="results-section"
+				aria-labelledby="mixed-equivalence-heading">
 				<header class="results-section-header">
-					<h2 id="mixed-equivalence-heading">Practical equivalence</h2>
+					<h2 id="mixed-equivalence-heading" class="results-section-title">
+						Practical Equivalence
+					</h2>
+					<p class="results-section-description">
+						Check whether matching fold scores can estimate a meaningful difference
+						between the models.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="mixed-equivalence-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Practical Equivalence</span>
+						</button>
+					</div>
 				</header>
 				<div class="results-section-summary">
 					<p>Unavailable · This analysis needs matching Cross-Validation folds.</p>
 				</div>
+				<div id="mixed-equivalence-details" class="results-section-details" hidden>
+					<table class="table table-compact">
+						<caption>
+							Inputs for practical equivalence
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Model</th>
+								<th scope="col">Matching fold scores</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">Model A · Logistic Regression</th>
+								<td>Has four fold scores</td>
+							</tr>
+							<tr>
+								<th scope="row">Model B · Decision Tree</th>
+								<td>Not applicable · One-Shot uses one test split</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="mixed-agreement-heading">
+			<section
+				id="mixed-agreement"
+				class="results-section"
+				aria-labelledby="mixed-agreement-heading">
 				<header class="results-section-header">
-					<h2 id="mixed-agreement-heading">Instance agreement</h2>
+					<h2 id="mixed-agreement-heading" class="results-section-title">
+						Instance Agreement
+					</h2>
+					<p class="results-section-description">
+						Check whether the models scored the same rows so their predictions can be
+						compared.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="mixed-agreement-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Instance Agreement</span>
+						</button>
+					</div>
 				</header>
 				<div class="results-section-summary">
 					<p>Unavailable · The selected runs did not score the same held-out rows.</p>
+				</div>
+				<div id="mixed-agreement-details" class="results-section-details" hidden>
+					<h3>Matched rows required</h3>
+					<p>
+						Instance agreement counts how many models correctly classify each of the
+						same held-out rows. Select runs that scored the same rows to see this
+						breakdown.
+					</p>
 				</div>
 			</section>
 			<!-- / {Mixed selected runs} -->
@@ -338,9 +587,7 @@
 			<!-- {Comparison blocked} -->
 			<!-- This will display when fewer than two models have been trained. -->
 			<section class="results-section">
-				<header class="results-section-header">
-					<h2>Train models to compare</h2>
-				</header>
+				<h2>Train models to compare</h2>
 				<div class="results-section-summary">
 					<p>
 						Train at least two models to compare their results.
@@ -353,9 +600,7 @@
 			<!-- {Comparison read error} -->
 			<!-- This will display when a selected result cannot be read. -->
 			<section class="results-section">
-				<header class="results-section-header">
-					<h2>Could not load a saved result</h2>
-				</header>
+				<h2>Could not load a saved result</h2>
 				<div class="results-section-summary">
 					<p>
 						Model 2’s saved result could not be read.
@@ -365,5 +610,19 @@
 			</section>
 			<!-- / {Comparison read error} -->
 		</main>
+		<script>
+			for (const button of document.querySelectorAll("button[data-results-details]")) {
+				const panel = document.getElementById(button.getAttribute("aria-controls"));
+				const label = button.querySelector("[data-details-label]");
+				if (!panel || !label) continue;
+				button.addEventListener("click", () => {
+					const opening = panel.hidden;
+					if (!opening && panel.contains(document.activeElement)) button.focus();
+					panel.hidden = !opening;
+					button.setAttribute("aria-expanded", String(opening));
+					label.textContent = opening ? "Hide details" : "Show details";
+				});
+			}
+		</script>
 	</body>
 </html>

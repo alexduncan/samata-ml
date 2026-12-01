@@ -1,6 +1,6 @@
 # Single-model results display
 
-**Status:** draft | **Updated:** 2026-11-30T21:48:47Z
+**Status:** draft | **Updated:** 2026-12-01T10:24:52Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** — | **Verified:** — | **Verification:** pending
 **Verified hash:** —
@@ -48,7 +48,7 @@
 - **Relevant implementation:** `src/features/results/app-model-results.ts:956,1052–1160` composes results; `src/features/results/results-view-model.ts:152–194` distinguishes pooled and fold values. `src/types/model-evaluation.ts:21–107,135–158` carries saved metrics, counts, curves and provenance. `src/features/models/training/evaluation-mapper.ts:183–199` already saves binary precision–recall data from ranking scores. The pinned release exposes classifier reports, curves and diagnostics through its public declarations and prose.
 - **Tests and commands:** `tests/results-view-model.test.ts`, `tests/model-results.e2e.ts`, `tests/results-probability.e2e.ts`, `tests/a11y.e2e.ts` and the existing results stories exercise formatting, availability, persistence, the router and keyboard use. Baseline unit run is recorded in the handoff.
 - **Web guidance:** `responsive-table`, `html`, `accessibility` support native row and column headers, named local overflow and controls with native labels. Use a button with conditional mounting for Section Details and native `details` for static terms/data alternatives.
-- **Visual reference:** [Binary One-Shot](../mockups/03-7a_results-binary-one-shot.html) and [multiclass Cross-Validation](../mockups/03-7b_results-multiclass-cross-validation.html), structure drafts. `03-7_train-models-5-results.html` still covers the current layout and states. No new style deviations agreed.
+- **Visual reference:** [Binary One-Shot](../mockups/03-7a_results-binary-one-shot.html) and [multiclass Cross-Validation](../mockups/03-7b_results-multiclass-cross-validation.html), interactive HTML drafts with sample charts and populated details. `03-7_train-models-5-results.html` still covers the current layout and states. No new style deviations agreed.
 - **Domain skills:** `lit-component-implementer` for T1–T3.
 - **Assumptions requiring verification:** Recommendations in the decision table remain provisional. Obtain confirmation that the Phase 6 and 7 sections stay independent and resolve their insertion points before submitting.
 
@@ -64,8 +64,11 @@
 
 ### Interfaces and behaviour
 
+- Results sections appear directly under the page's `h1`. Every `.results-section-header` has an `h2.results-section-title` with a short section title and a `p.results-section-description` that states what the section shows and why. Each section's description is distinct from its title. Do not embed results sections inside other sections or inside the wizard.
+- The HTML previews keep sample details in the document so the maintainer can inspect every panel, including unavailable states. Their local buttons toggle visibility, visible labels and `aria-expanded`. Sample SVGs have named graphics and equivalent data tables.
+
 - Reuse the connected `app-model-results` host, its `modelNum`, `headingLevel` and `whenSettled()` API, and the existing concepts of presentational labels and data. Maintain closure of existing element APIs. Compose the sections with private Lit templates and local state. A proposed new shared helper, output interface or element requires an explicit API decision and concrete authorised call sites.
-- Give each section a heading at the embedding level, a stable Summary and an independent native Details button with a contextual name. Mount Details only on activation and set `aria-controls` while the target exists. On collapse, remove Details and dispose of chart resources. Keep focus on the button, restore it if a focused child is removed, and ignore late work from a superseded run. `whenSettled()` waits for the current visible presentation only. Terms and data-table disclosures may remain native `details`.
+- Give each section a stable Summary and an independent native Details button with a contextual name. Mount Details only on activation and set `aria-controls` while the target exists. On collapse, remove Details and dispose of chart resources. Keep focus on the button, restore it if a focused child is removed, and ignore late work from a superseded run. `whenSettled()` waits for the current visible presentation only. Terms and data-table disclosures may remain native `details`.
 - Training summary uses acknowledged dataset/run metadata, configuration, target/classes, evaluation strategy, duration label and row counts. Use the existing saved partition counts, label overlapping CV training rows as per fold and surface an explicit unavailable state for absent historical metadata.
 - Show held-out balanced accuracy and macro-F1 in the overview using the agreed aggregation. Keep accuracy with its matching most-frequent-class baseline in Details, and label test-split, pooled and fold-mean measures precisely. Keep existing warnings next to the affected values. Fold standard deviation and interquartile range describe variation across folds.
 - Use the saved held-out confusion count matrix and class order. Any missing or malformed input shows a named reason. Binary uses positive-first on both axes with labels and TP/FN/FP/TN counts; derive the positive class only from the saved/documented immutable mapping. Multiclass uses actual-class rows, predicted-class columns, row proportions and raw counts, keeping all predicted columns when filtering actual rows. Use the declared top-20 default, break ties and render by canonical class order, and surface a zero-support row as Undefined with zero rows. The table itself is the accessible figure.
@@ -89,7 +92,7 @@
 - **Must not touch:** `src/features/models/training/`, `src/workers/`, `vendor/`, `bun.lock`
 - **Implementation:** Build the accepted summary and Details composition in the current host and update its labels and view models. Preserve existing outcomes for failed or missing results and keep active Summary mounted during internal state changes.
 - **Acceptance criteria:**
-  - [ ] SMR-01. Numbered direct entry and the wizard entry show the same results for the same saved run, with an appropriate heading level.
+  - [ ] SMR-01. The wizard's View Results action opens the numbered route. The numbered page uses one page heading and a short h2 title plus a purpose description for each results section.
   - [ ] SMR-02. A fixture with differing pooled and fold-mean values shows the correct result under each label. A finite zero is visible. Legacy and read-error paths remain actionable.
   - [ ] SMR-03. Closed Details have no chart DOM, listeners, observers or requests. Expand, collapse and switch results repeatedly without lost focus, duplicates or stale content.
 - **Verification:** `bun test tests/results-view-model.test.ts`, `bun run test:e2e tests/model-results.e2e.ts`, `bun run test:stories`.

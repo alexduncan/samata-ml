@@ -15,6 +15,7 @@
 
 ## Change log
 
-| When (UTC)           | Change        | Reason                                                                                                                                                                       |
-| -------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-30T21:48:47Z | Initial draft | Maintainer's results display request and supplied results specification. Added structure specimens and asked for scope, metric, confusion display and persistence decisions. |
+| When (UTC)           | Change                          | Reason                                                                                                                                                                       |
+| -------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-11-30T21:48:47Z | Initial draft                   | Maintainer's results display request and supplied results specification. Added structure specimens and asked for scope, metric, confusion display and persistence decisions. |
+| 2026-12-01T10:24:52Z | Specify results section headers | Confirmed page-level h2 titles, separate purpose descriptions and populated interactive mockup panels.                                                                       |

@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** draft | **Updated:** 2026-11-30T21:48:47Z
+**Status:** draft | **Updated:** 2026-12-01T10:24:52Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** — | **Verified:** — | **Verification:** pending
 **Verified hash:** —
@@ -47,7 +47,7 @@
 - **Relevant implementation:** `src/features/results/app-results-view.ts:893–1178` composes the route. `src/features/results/comparison-model.ts:48–93` validates aligned cohorts, and `:103–153` projects pooled metrics. `src/stores/comparison.store.ts:28–137,205–248` handles selection and paired ROPE requests. `src/features/results/app-comparison-controls.ts:64–140` renders selector controls. `src/types/state.ts:362–389` defines existing persisted comparison settings.
 - **Tests and commands:** `tests/comparison-model.test.ts`, `tests/comparison.e2e.ts`, `tests/comparison-controls.e2e.ts`, `tests/comparison-rope.e2e.ts` and existing comparison stories cover alignment, reload, pairing, limits and resource handling. Baseline unit run is recorded in the handoff.
 - **Web guidance:** `responsive-table`, `html`, `accessibility` support native row/column headers, an accessible scroll region for wide tables, and labelled native selection controls.
-- **Visual reference:** [Aligned comparison](../mockups/04-1_results-comparison-aligned.html) and [mixed-protocol comparison](../mockups/04-2_results-comparison-mixed.html), structure drafts. `04_compare-results.html` still covers the current layout and states. No new style deviations agreed.
+- **Visual reference:** [Aligned comparison](../mockups/04-1_results-comparison-aligned.html) and [mixed-protocol comparison](../mockups/04-2_results-comparison-mixed.html), interactive HTML drafts with sample charts and populated details. `04_compare-results.html` still covers the current layout and states. No new style deviations agreed.
 - **Domain skills:** `lit-component-implementer` for T1–T3.
 - **Assumptions requiring verification:** Recommendations in the decision table remain provisional. Plan both views with one display definition per shared measure. Review any public API and saved preference changes after selection and ordering are agreed.
 
@@ -64,6 +64,9 @@
 | Q8. Disclosure state  | Proposed: start collapsed on a fresh visit and keep existing applicable control preferences.                                                                                                      | Persist expanded sections or reset every preference.                          |
 
 ### Interfaces and behaviour
+
+- Results sections appear directly under the page's `h1`. Every `.results-section-header` has an `h2.results-section-title` with a short section title and a `p.results-section-description` that states what the section shows and why. Each section's description is distinct from its title. Do not embed results sections inside other sections or inside the wizard.
+- The HTML previews keep sample details in the document so the maintainer can inspect every panel, including unavailable states. Their local buttons toggle visibility, visible labels and `aria-expanded`. Sample SVGs have named graphics and equivalent data tables.
 
 - Reuse the connected `app-results-view` and its closed route interface, `focusHeading(signal)` and `whenSettled()`. Compose independently disclosed section details in the existing host, using native buttons and conditional mounting. Focus, lifecycle, localised labels and chart alternatives follow the [numbered results plan](single-model-results-display.md#interfaces-and-behaviour).
 - Continue to use the current comparison state owner. If Q2 adopts a common selector, accept prior saved selections and the rest of the valid view preferences for the same project/target/epoch. Specify the exact migration of the group fingerprint and model-oriented sort before review. Resolve selection only after resource states permit a stable default. Keep unavailable runs identifiable with individual reasons. Revalidating a saved selection must preserve intentional selection of fewer than two runs.
@@ -104,7 +107,7 @@
 - **Must not touch:** `src/features/results/analysis.worker.ts`, `src/features/models/training/`, `vendor/`
 - **Implementation:** Present the accepted orientation and headline metrics, with matching row headings, baseline references, context notes and state labels. Keep plotted data and text alternatives synchronised. Add only task-authorised Lit API changes and co-located stories.
 - **Acceptance criteria:**
-  - [ ] MCR-04. The native table names each run and metric, and displays the same units as numbered results. Compatible unique maxima/minima, ties at displayed precision, absent values, neutral rows and baselines follow Q6.
+  - [ ] MCR-04. Every comparison results section has an h2 title and purpose description. The native table names each run and metric, and displays the same units as numbered results. Compatible unique maxima/minima, ties at displayed precision, absent values, neutral rows and baselines follow Q6.
   - [ ] MCR-05. Expand/collapse disposes Details resources, keeps Summary stable and restores focus. An aligned pair and an unaligned selection exercise independent prerequisites and captions.
   - [ ] MCR-06. Keyboard, RTL, long labels, forced colours and narrow widths preserve readable values and context; every changed block has a story or coverage in its existing owner.
 - **Verification:** `bun run test:e2e tests/comparison.e2e.ts`, `bun run test:e2e tests/comparison-rope.e2e.ts`, `bun run test:e2e tests/a11y.e2e.ts`, `bun test tests/style-tokens.test.ts`, `bun run test:stories`.

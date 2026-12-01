@@ -238,16 +238,24 @@
 				</table>
 			</details>
 
-			<section class="results-section" aria-labelledby="multiclass-overview-heading">
+			<section
+				id="multiclass-overview"
+				class="results-section"
+				aria-labelledby="multiclass-overview-heading">
 				<header class="results-section-header">
-					<h2 id="multiclass-overview-heading">Overview</h2>
+					<h2 id="multiclass-overview-heading" class="results-section-title">Overview</h2>
+					<p class="results-section-description">
+						See how accurately the model classified held-out penguins across all folds.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="false"
-							aria-label="Show details for Overview">
-							Show details
+							aria-controls="multiclass-overview-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Overview</span>
 						</button>
 					</div>
 				</header>
@@ -263,26 +271,149 @@
 						</li>
 					</ul>
 				</div>
-				<!-- When expanded, mount Overview Details here. -->
+				<div id="multiclass-overview-details" class="results-section-details" hidden>
+					<table class="table table-compact">
+						<caption>
+							Pooled scores and fold variation
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Measure</th>
+								<th scope="col">Value</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">Pooled accuracy</th>
+								<td>90%</td>
+							</tr>
+							<tr>
+								<th scope="row">Pooled balanced accuracy</th>
+								<td>88.3%</td>
+							</tr>
+							<tr>
+								<th scope="row">Pooled macro-F1</th>
+								<td>88.6%</td>
+							</tr>
+							<tr>
+								<th scope="row">Mean balanced accuracy across folds</th>
+								<td>88.3%</td>
+							</tr>
+							<tr>
+								<th scope="row">Standard deviation across folds</th>
+								<td>1.7 percentage points</td>
+							</tr>
+							<tr>
+								<th scope="row">Fit and scoring time across folds</th>
+								<td>0.39 s</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="multiclass-folds-heading">
+			<section
+				id="multiclass-folds"
+				class="results-section"
+				aria-labelledby="multiclass-folds-heading">
 				<header class="results-section-header">
-					<h2 id="multiclass-folds-heading">Scores across folds</h2>
+					<h2 id="multiclass-folds-heading" class="results-section-title">Fold Scores</h2>
+					<p class="results-section-description">
+						See how balanced accuracy varied across the Cross-Validation folds.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="false"
-							aria-label="Show details for Scores across folds">
-							Show details
+							aria-controls="multiclass-folds-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Fold Scores</span>
 						</button>
 					</div>
 				</header>
 				<div class="results-section-summary">
 					<figure>
 						<figcaption>Held-out balanced accuracy by fold</figcaption>
-						<!-- Chart position: fold-score dot strip. -->
+						<svg
+							class="results-chart"
+							viewBox="0 0 640 225"
+							width="100%"
+							role="img"
+							aria-labelledby="multiclass-folds-plot-title"
+							aria-describedby="multiclass-folds-plot-description">
+							<title id="multiclass-folds-plot-title">Held-out scores by fold</title>
+							<desc id="multiclass-folds-plot-description">
+								Fold 1: Model 2 86%. Fold 2: Model 2 88%. Fold 3: Model 2 89%. Fold
+								4: Model 2 90%.
+							</desc>
+							<g
+								font-family="system-ui, sans-serif"
+								font-size="15"
+								fill="var(--stone-900)">
+								<text x="100" y="18" text-anchor="start">
+									Balanced accuracy on held-out rows
+								</text>
+								<line
+									x1="100.0"
+									y1="30"
+									x2="100.0"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="100.0" y="213" text-anchor="middle">0%</text>
+								<line
+									x1="216.25"
+									y1="30"
+									x2="216.25"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="216.25" y="213" text-anchor="middle">25%</text>
+								<line
+									x1="332.5"
+									y1="30"
+									x2="332.5"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="332.5" y="213" text-anchor="middle">50%</text>
+								<line
+									x1="448.75"
+									y1="30"
+									x2="448.75"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="448.75" y="213" text-anchor="middle">75%</text>
+								<line
+									x1="565.0"
+									y1="30"
+									x2="565.0"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="565.0" y="213" text-anchor="middle">100%</text>
+								<text x="86" y="57" text-anchor="end">Fold 1</text>
+								<line x1="100" y1="52" x2="565" y2="52" stroke="var(--stone-300)" />
+								<circle cx="499.9" cy="52" r="5" fill="var(--blue-700)" />
+								<text x="86" y="95" text-anchor="end">Fold 2</text>
+								<line x1="100" y1="90" x2="565" y2="90" stroke="var(--stone-300)" />
+								<circle cx="509.2" cy="90" r="5" fill="var(--blue-700)" />
+								<text x="86" y="133" text-anchor="end">Fold 3</text>
+								<line
+									x1="100"
+									y1="128"
+									x2="565"
+									y2="128"
+									stroke="var(--stone-300)" />
+								<circle cx="513.85" cy="128" r="5" fill="var(--blue-700)" />
+								<text x="86" y="171" text-anchor="end">Fold 4</text>
+								<line
+									x1="100"
+									y1="166"
+									x2="565"
+									y2="166"
+									stroke="var(--stone-300)" />
+								<circle cx="518.5" cy="166" r="5" fill="var(--blue-700)" />
+							</g>
+						</svg>
 						<details>
 							<summary>Show data table</summary>
 							<table class="table table-compact">
@@ -317,20 +448,61 @@
 						</details>
 					</figure>
 				</div>
-				<!-- When expanded, mount Scores across folds Details here. -->
+				<div id="multiclass-folds-details" class="results-section-details" hidden>
+					<table class="table table-compact">
+						<caption>
+							Balanced accuracy spread
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Measure</th>
+								<th scope="col">Value</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">Lowest fold score</th>
+								<td>86%</td>
+							</tr>
+							<tr>
+								<th scope="row">Highest fold score</th>
+								<td>90%</td>
+							</tr>
+							<tr>
+								<th scope="row">Mean fold score</th>
+								<td>88.3%</td>
+							</tr>
+							<tr>
+								<th scope="row">Standard deviation</th>
+								<td>1.7 percentage points</td>
+							</tr>
+						</tbody>
+					</table>
+					<p>The standard deviation describes variation across these folds.</p>
+				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="multi-errors-heading">
+			<section
+				id="multi-errors"
+				class="results-section"
+				aria-labelledby="multi-errors-heading">
 				<header class="results-section-header">
-					<h2 id="multi-errors-heading">Where the model makes mistakes</h2>
+					<h2 id="multi-errors-heading" class="results-section-title">
+						Class Predictions
+					</h2>
+					<p class="results-section-description">
+						See which penguin species the model identified correctly and which it
+						confused.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="true"
 							aria-controls="multi-errors-details"
-							aria-label="Hide details for Where the model makes mistakes">
-							Hide details
+							data-results-details>
+							<span data-details-label>Hide details</span
+							><span class="visually-hidden"> for Class Predictions</span>
 						</button>
 					</div>
 				</header>
@@ -421,21 +593,61 @@
 				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="multi-calibration-heading">
+			<section
+				id="multi-calibration"
+				class="results-section"
+				aria-labelledby="multi-calibration-heading">
 				<header class="results-section-header">
-					<h2 id="multi-calibration-heading">Calibration</h2>
+					<h2 id="multi-calibration-heading" class="results-section-title">
+						Calibration
+					</h2>
+					<p class="results-section-description">
+						Check whether predicted probabilities match what actually happened.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="multi-calibration-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Calibration</span>
+						</button>
+					</div>
 				</header>
 				<div class="results-section-summary">
 					<p>Unavailable · This run has no saved probability estimates.</p>
+				</div>
+				<div id="multi-calibration-details" class="results-section-details" hidden>
+					<h3>Probability estimates unavailable</h3>
+					<p>
+						Calibration needs saved probability estimates. This run saved predicted
+						classes, so its confusion matrix and class scores are still available.
+					</p>
 				</div>
 			</section>
 			<!-- / {Populated multiclass result} -->
 
 			<!-- {Zero support for a saved class} -->
 			<!-- This will display when the selected actual class has no held-out rows. -->
-			<section class="results-section" aria-labelledby="zero-class-heading">
+			<section id="zero-class" class="results-section" aria-labelledby="zero-class-heading">
 				<header class="results-section-header">
-					<h2 id="zero-class-heading">Where the model makes mistakes</h2>
+					<h2 id="zero-class-heading" class="results-section-title">Class Predictions</h2>
+					<p class="results-section-description">
+						See why the selected species has no held-out score.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="zero-class-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Class Predictions</span>
+						</button>
+					</div>
 				</header>
 				<div class="results-section-summary">
 					<p class="notification">
@@ -463,20 +675,53 @@
 						</tbody>
 					</table>
 				</div>
+				<div id="zero-class-details" class="results-section-details" hidden>
+					<table class="table table-compact">
+						<caption>
+							Scores for the selected actual class
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Class</th>
+								<th scope="col">Recall</th>
+								<th scope="col">Held-out rows</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">Gentoo</th>
+								<td>Undefined · No held-out rows for this class</td>
+								<td>0</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 			<!-- / {Zero support for a saved class} -->
 
 			<!-- {Result read error} -->
 			<!-- This will display when reading the saved result fails and retry is available. -->
 			<section class="results-section">
-				<header class="results-section-header">
-					<h2>Could not load results</h2>
-				</header>
+				<h2>Could not load results</h2>
 				<div class="results-section-summary">
 					<p>The saved result could not be read. <button type="button">Retry</button></p>
 				</div>
 			</section>
 			<!-- / {Result read error} -->
 		</main>
+		<script>
+			for (const button of document.querySelectorAll("button[data-results-details]")) {
+				const panel = document.getElementById(button.getAttribute("aria-controls"));
+				const label = button.querySelector("[data-details-label]");
+				if (!panel || !label) continue;
+				button.addEventListener("click", () => {
+					const opening = panel.hidden;
+					if (!opening && panel.contains(document.activeElement)) button.focus();
+					panel.hidden = !opening;
+					button.setAttribute("aria-expanded", String(opening));
+					label.textContent = opening ? "Hide details" : "Show details";
+				});
+			}
+		</script>
 	</body>
 </html>

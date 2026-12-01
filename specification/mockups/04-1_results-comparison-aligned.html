@@ -155,17 +155,24 @@
 				<p role="status">2 models selected</p>
 			</fieldset>
 
-			<section class="results-section" aria-labelledby="compatible-overview-heading">
+			<section
+				id="compatible-overview"
+				class="results-section"
+				aria-labelledby="compatible-overview-heading">
 				<header class="results-section-header">
-					<h2 id="compatible-overview-heading">Overview</h2>
+					<h2 id="compatible-overview-heading" class="results-section-title">Overview</h2>
+					<p class="results-section-description">
+						Compare the models’ held-out scores on the same rows and folds.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="true"
 							aria-controls="compatible-overview-details"
-							aria-label="Hide details for Overview">
-							Hide details
+							data-results-details>
+							<span data-details-label>Hide details</span
+							><span class="visually-hidden"> for Overview</span>
 						</button>
 					</div>
 				</header>
@@ -224,7 +231,7 @@
 								</tr>
 								<tr>
 									<th scope="row">Balanced accuracy · fold standard deviation</th>
-									<td class="cell-percentage">2.1 percentage points</td>
+									<td class="cell-percentage">2.2 percentage points</td>
 									<td class="cell-percentage">1.7 percentage points</td>
 									<td class="cell-note">Not applicable</td>
 								</tr>
@@ -248,23 +255,147 @@
 				</p>
 			</details>
 
-			<section class="results-section" aria-labelledby="compatible-folds-heading">
+			<section
+				id="compatible-folds"
+				class="results-section"
+				aria-labelledby="compatible-folds-heading">
 				<header class="results-section-header">
-					<h2 id="compatible-folds-heading">Scores across folds</h2>
+					<h2 id="compatible-folds-heading" class="results-section-title">Fold Scores</h2>
+					<p class="results-section-description">
+						See how much each model’s balanced accuracy varied across matching folds.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="false"
-							aria-label="Show details for Scores across folds">
-							Show details
+							aria-controls="compatible-folds-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Fold Scores</span>
 						</button>
 					</div>
 				</header>
 				<div class="results-section-summary">
 					<figure>
 						<figcaption>Held-out balanced accuracy by model and fold</figcaption>
-						<!-- Chart position: fold-score dot plot. -->
+						<svg
+							class="results-chart"
+							viewBox="0 0 640 255"
+							width="100%"
+							role="img"
+							aria-labelledby="compatible-folds-plot-title"
+							aria-describedby="compatible-folds-plot-description">
+							<title id="compatible-folds-plot-title">
+								Held-out scores by model and fold
+							</title>
+							<desc id="compatible-folds-plot-description">
+								Fold 1: 1 · Logistic Regression 82%, 2 · Decision Tree 86%. Fold 2:
+								1 · Logistic Regression 86%, 2 · Decision Tree 88%. Fold 3: 1 ·
+								Logistic Regression 87%, 2 · Decision Tree 89%. Fold 4: 1 · Logistic
+								Regression 86%, 2 · Decision Tree 90%.
+							</desc>
+							<g
+								font-family="system-ui, sans-serif"
+								font-size="15"
+								fill="var(--stone-900)">
+								<text x="100" y="18" text-anchor="start">
+									Balanced accuracy on held-out rows
+								</text>
+								<line
+									x1="100.0"
+									y1="30"
+									x2="100.0"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="100.0" y="213" text-anchor="middle">0%</text>
+								<line
+									x1="216.25"
+									y1="30"
+									x2="216.25"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="216.25" y="213" text-anchor="middle">25%</text>
+								<line
+									x1="332.5"
+									y1="30"
+									x2="332.5"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="332.5" y="213" text-anchor="middle">50%</text>
+								<line
+									x1="448.75"
+									y1="30"
+									x2="448.75"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="448.75" y="213" text-anchor="middle">75%</text>
+								<line
+									x1="565.0"
+									y1="30"
+									x2="565.0"
+									y2="190"
+									stroke="var(--stone-300)" />
+								<text x="565.0" y="213" text-anchor="middle">100%</text>
+								<text x="86" y="57" text-anchor="end">Fold 1</text>
+								<line x1="100" y1="52" x2="565" y2="52" stroke="var(--stone-300)" />
+								<circle cx="481.3" cy="44" r="5" fill="var(--blue-700)" />
+								<rect
+									x="494.9"
+									y="56"
+									width="10"
+									height="10"
+									fill="var(--teal-700)" />
+								<text x="86" y="95" text-anchor="end">Fold 2</text>
+								<line x1="100" y1="90" x2="565" y2="90" stroke="var(--stone-300)" />
+								<circle cx="499.9" cy="82" r="5" fill="var(--blue-700)" />
+								<rect
+									x="504.2"
+									y="94"
+									width="10"
+									height="10"
+									fill="var(--teal-700)" />
+								<text x="86" y="133" text-anchor="end">Fold 3</text>
+								<line
+									x1="100"
+									y1="128"
+									x2="565"
+									y2="128"
+									stroke="var(--stone-300)" />
+								<circle cx="504.55" cy="120" r="5" fill="var(--blue-700)" />
+								<rect
+									x="508.85"
+									y="132"
+									width="10"
+									height="10"
+									fill="var(--teal-700)" />
+								<text x="86" y="171" text-anchor="end">Fold 4</text>
+								<line
+									x1="100"
+									y1="166"
+									x2="565"
+									y2="166"
+									stroke="var(--stone-300)" />
+								<circle cx="499.9" cy="158" r="5" fill="var(--blue-700)" />
+								<rect
+									x="513.5"
+									y="170"
+									width="10"
+									height="10"
+									fill="var(--teal-700)" />
+								<circle cx="111" cy="232" r="5" fill="var(--blue-700)" />
+								<text x="124" y="238" text-anchor="start">
+									1 · Logistic Regression
+								</text>
+								<rect
+									x="336"
+									y="227"
+									width="10"
+									height="10"
+									fill="var(--teal-700)" />
+								<text x="354" y="238" text-anchor="start">2 · Decision Tree</text>
+							</g>
+						</svg>
 						<details>
 							<summary>Show data table</summary>
 							<table class="table table-compact">
@@ -304,26 +435,189 @@
 						</details>
 					</figure>
 				</div>
-				<!-- When expanded, mount Scores across folds Details here. -->
+				<div id="compatible-folds-details" class="results-section-details" hidden>
+					<div role="region" aria-labelledby="aligned-fold-details-caption" tabindex="0">
+						<table class="table table-compact">
+							<caption id="aligned-fold-details-caption">
+								Balanced accuracy across folds
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Model</th>
+									<th scope="col">Fold 1</th>
+									<th scope="col">Fold 2</th>
+									<th scope="col">Fold 3</th>
+									<th scope="col">Fold 4</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">1 · Logistic Regression</th>
+									<td>82%</td>
+									<td>86%</td>
+									<td>87%</td>
+									<td>86%</td>
+								</tr>
+								<tr>
+									<th scope="row">2 · Decision Tree</th>
+									<td>86%</td>
+									<td>88%</td>
+									<td>89%</td>
+									<td>90%</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<p>Dots show individual folds on the same 0–100% scale.</p>
+				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="compatible-class-heading">
+			<section
+				id="compatible-class"
+				class="results-section"
+				aria-labelledby="compatible-class-heading">
 				<header class="results-section-header">
-					<h2 id="compatible-class-heading">Class-level performance</h2>
+					<h2 id="compatible-class-heading" class="results-section-title">
+						Class Performance
+					</h2>
+					<p class="results-section-description">
+						See how often each model correctly predicted each actual class.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="false"
-							aria-label="Show details for Class-level performance">
-							Show details
+							aria-controls="compatible-class-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Class Performance</span>
 						</button>
 					</div>
 				</header>
 				<div class="results-section-summary">
 					<figure>
 						<figcaption>Pooled held-out recall by class</figcaption>
-						<!-- Chart position: grouped class-recall plot. -->
+						<svg
+							class="results-chart"
+							viewBox="0 0 640 250"
+							width="100%"
+							role="img"
+							aria-labelledby="compatible-class-plot-title"
+							aria-describedby="compatible-class-plot-description">
+							<title id="compatible-class-plot-title">
+								Recall by class and model
+							</title>
+							<desc id="compatible-class-plot-description">
+								Adelie: 1 · Logistic Regression 90%, 2 · Decision Tree 93.3%.
+								Chinstrap: 1 · Logistic Regression 80%, 2 · Decision Tree 75%.
+								Gentoo: 1 · Logistic Regression 90%, 2 · Decision Tree 96.7%.
+							</desc>
+							<g
+								font-family="system-ui, sans-serif"
+								font-size="15"
+								fill="var(--stone-900)">
+								<text x="155" y="18" text-anchor="start">
+									Share of each actual class classified correctly
+								</text>
+								<line
+									x1="155.0"
+									y1="32"
+									x2="155.0"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="155.0" y="217" text-anchor="middle">0%</text>
+								<line
+									x1="261.25"
+									y1="32"
+									x2="261.25"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="261.25" y="217" text-anchor="middle">25%</text>
+								<line
+									x1="367.5"
+									y1="32"
+									x2="367.5"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="367.5" y="217" text-anchor="middle">50%</text>
+								<line
+									x1="473.75"
+									y1="32"
+									x2="473.75"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="473.75" y="217" text-anchor="middle">75%</text>
+								<line
+									x1="580.0"
+									y1="32"
+									x2="580.0"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="580.0" y="217" text-anchor="middle">100%</text>
+								<text x="143" y="60" text-anchor="end">Adelie</text>
+								<rect
+									x="155"
+									y="39"
+									width="382.5"
+									height="16"
+									fill="var(--blue-700)" />
+								<text x="544.5" y="52" text-anchor="start">90%</text>
+								<rect
+									x="155"
+									y="61"
+									width="396.52"
+									height="16"
+									fill="var(--teal-700)" />
+								<text x="558.52" y="74" text-anchor="start">93.3%</text>
+								<text x="143" y="115" text-anchor="end">Chinstrap</text>
+								<rect
+									x="155"
+									y="94"
+									width="340.0"
+									height="16"
+									fill="var(--blue-700)" />
+								<text x="502.0" y="107" text-anchor="start">80%</text>
+								<rect
+									x="155"
+									y="116"
+									width="318.75"
+									height="16"
+									fill="var(--teal-700)" />
+								<text x="480.75" y="129" text-anchor="start">75%</text>
+								<text x="143" y="170" text-anchor="end">Gentoo</text>
+								<rect
+									x="155"
+									y="149"
+									width="382.5"
+									height="16"
+									fill="var(--blue-700)" />
+								<text x="544.5" y="162" text-anchor="start">90%</text>
+								<rect
+									x="155"
+									y="171"
+									width="410.98"
+									height="16"
+									fill="var(--teal-700)" />
+								<text x="572.98" y="184" text-anchor="start">96.7%</text>
+								<rect
+									x="155"
+									y="229"
+									width="12"
+									height="12"
+									fill="var(--blue-700)" />
+								<text x="174" y="240" text-anchor="start">
+									1 · Logistic Regression
+								</text>
+								<rect
+									x="375"
+									y="229"
+									width="12"
+									height="12"
+									fill="var(--teal-700)" />
+								<text x="394" y="240" text-anchor="start">2 · Decision Tree</text>
+							</g>
+						</svg>
 						<details>
 							<summary>Show data table</summary>
 							<table class="table table-compact">
@@ -358,20 +652,65 @@
 						</details>
 					</figure>
 				</div>
-				<!-- When expanded, mount Class-level performance Details here. -->
+				<div id="compatible-class-details" class="results-section-details" hidden>
+					<div role="region" aria-labelledby="aligned-class-counts-caption" tabindex="0">
+						<table class="table table-compact">
+							<caption id="aligned-class-counts-caption">
+								Correct predictions and class support
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Actual class</th>
+									<th scope="col">1 · Logistic Regression correct</th>
+									<th scope="col">2 · Decision Tree correct</th>
+									<th scope="col">Actual rows</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Adelie</th>
+									<td>27</td>
+									<td>28</td>
+									<td>30</td>
+								</tr>
+								<tr>
+									<th scope="row">Chinstrap</th>
+									<td>16</td>
+									<td>15</td>
+									<td>20</td>
+								</tr>
+								<tr>
+									<th scope="row">Gentoo</th>
+									<td>27</td>
+									<td>29</td>
+									<td>30</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="compatible-pair-heading">
+			<section
+				id="compatible-pair"
+				class="results-section"
+				aria-labelledby="compatible-pair-heading">
 				<header class="results-section-header">
-					<h2 id="compatible-pair-heading">Pairwise comparison</h2>
+					<h2 id="compatible-pair-heading" class="results-section-title">
+						Pairwise Comparison
+					</h2>
+					<p class="results-section-description">
+						Compare two selected runs and see how their class predictions changed.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="true"
 							aria-controls="compatible-pair-details"
-							aria-label="Hide details for Pairwise comparison">
-							Hide details
+							data-results-details>
+							<span data-details-label>Hide details</span
+							><span class="visually-hidden"> for Pairwise Comparison</span>
 						</button>
 					</div>
 				</header>
@@ -405,7 +744,7 @@
 						<tbody>
 							<tr>
 								<th scope="row">Balanced accuracy</th>
-								<td class="cell-percentage">−1.6 percentage points</td>
+								<td class="cell-percentage">−1.7 percentage points</td>
 							</tr>
 							<tr>
 								<th scope="row">Macro-F1</th>
@@ -413,19 +752,68 @@
 							</tr>
 						</tbody>
 					</table>
+					<div
+						role="region"
+						aria-labelledby="aligned-confusion-difference-caption"
+						tabindex="0">
+						<table class="table table-compact">
+							<caption id="aligned-confusion-difference-caption">
+								Prediction count differences by class (Model A minus Model B)
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Actual / Predicted</th>
+									<th scope="col">Adelie</th>
+									<th scope="col">Chinstrap</th>
+									<th scope="col">Gentoo</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Adelie</th>
+									<td>−1</td>
+									<td>0</td>
+									<td>+1</td>
+								</tr>
+								<tr>
+									<th scope="row">Chinstrap</th>
+									<td>0</td>
+									<td>+1</td>
+									<td>−1</td>
+								</tr>
+								<tr>
+									<th scope="row">Gentoo</th>
+									<td>0</td>
+									<td>+2</td>
+									<td>−2</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="compatible-equivalence-heading">
+			<section
+				id="compatible-equivalence"
+				class="results-section"
+				aria-labelledby="compatible-equivalence-heading">
 				<header class="results-section-header">
-					<h2 id="compatible-equivalence-heading">Practical equivalence</h2>
+					<h2 id="compatible-equivalence-heading" class="results-section-title">
+						Practical Equivalence
+					</h2>
+					<p class="results-section-description">
+						See how likely the difference between two models is to matter at the chosen
+						width.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="false"
-							aria-label="Show details for Practical equivalence">
-							Show details
+							aria-controls="compatible-equivalence-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Practical Equivalence</span>
 						</button>
 					</div>
 				</header>
@@ -457,19 +845,133 @@
 						</tbody>
 					</table>
 				</div>
-				<!-- When expanded, mount Practical equivalence Details here. -->
+				<div id="compatible-equivalence-details" class="results-section-details" hidden>
+					<figure>
+						<figcaption>
+							Estimated probabilities at an equivalence width of one percentage point
+						</figcaption>
+						<svg
+							class="results-chart"
+							viewBox="0 0 640 115"
+							width="100%"
+							role="img"
+							aria-labelledby="compatible-rope-plot-title"
+							aria-describedby="compatible-rope-plot-description">
+							<title id="compatible-rope-plot-title">
+								Practical equivalence probabilities
+							</title>
+							<desc id="compatible-rope-plot-description">
+								Model A higher 12%, practically equivalent 20%, Model B higher 68%.
+							</desc>
+							<g
+								font-family="system-ui, sans-serif"
+								font-size="15"
+								fill="var(--stone-900)">
+								<rect
+									x="30"
+									y="26"
+									width="69.6"
+									height="38"
+									fill="var(--blue-700)" />
+								<text x="64.8" y="51" text-anchor="middle" fill="var(--stone-50)">
+									12%
+								</text>
+								<rect
+									x="99.6"
+									y="26"
+									width="116.0"
+									height="38"
+									fill="var(--teal-700)" />
+								<text x="157.6" y="51" text-anchor="middle" fill="var(--stone-50)">
+									20%
+								</text>
+								<rect
+									x="215.6"
+									y="26"
+									width="394.4"
+									height="38"
+									fill="var(--amber-700)" />
+								<text
+									x="412.79999999999995"
+									y="51"
+									text-anchor="middle"
+									fill="var(--stone-50)">
+									68%
+								</text>
+								<rect x="30" y="86" width="12" height="12" fill="var(--blue-700)" />
+								<text x="50" y="97" text-anchor="start">Model A higher</text>
+								<rect
+									x="235"
+									y="86"
+									width="12"
+									height="12"
+									fill="var(--teal-700)" />
+								<text x="255" y="97" text-anchor="start">
+									Practically equivalent
+								</text>
+								<rect
+									x="440"
+									y="86"
+									width="12"
+									height="12"
+									fill="var(--amber-700)" />
+								<text x="460" y="97" text-anchor="start">Model B higher</text>
+							</g>
+						</svg>
+						<details>
+							<summary>Show data table</summary>
+							<table class="table table-compact">
+								<caption>
+									Paired comparison outcomes
+								</caption>
+								<thead>
+									<tr>
+										<th scope="col">Outcome</th>
+										<th scope="col">Probability</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<th scope="row">Model A scores higher</th>
+										<td>12%</td>
+									</tr>
+									<tr>
+										<th scope="row">
+											The difference is within one percentage point
+										</th>
+										<td>20%</td>
+									</tr>
+									<tr>
+										<th scope="row">Model B scores higher</th>
+										<td>68%</td>
+									</tr>
+								</tbody>
+							</table>
+						</details>
+					</figure>
+				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="compatible-agreement-heading">
+			<section
+				id="compatible-agreement"
+				class="results-section"
+				aria-labelledby="compatible-agreement-heading">
 				<header class="results-section-header">
-					<h2 id="compatible-agreement-heading">Instance agreement</h2>
+					<h2 id="compatible-agreement-heading" class="results-section-title">
+						Instance Agreement
+					</h2>
+					<p class="results-section-description">
+						See how often the models were correct on the same held-out rows.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="false"
-							aria-label="Show details for Instance agreement">
-							Show details
+							aria-controls="compatible-agreement-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Instance Agreement</span>
 						</button>
 					</div>
 				</header>
@@ -483,19 +985,147 @@
 						</li>
 					</ul>
 				</div>
-				<!-- When expanded, mount Instance agreement Details here. -->
+				<div id="compatible-agreement-details" class="results-section-details" hidden>
+					<figure>
+						<figcaption>
+							How many models classified each held-out row correctly
+						</figcaption>
+						<svg
+							class="results-chart"
+							viewBox="0 0 640 220"
+							width="100%"
+							role="img"
+							aria-labelledby="compatible-agreement-plot-title"
+							aria-describedby="compatible-agreement-plot-description">
+							<title id="compatible-agreement-plot-title">
+								Number of correct models per row
+							</title>
+							<desc id="compatible-agreement-plot-description">
+								0 models: Held-out rows 6. 1 model: Held-out rows 6. 2 models:
+								Held-out rows 68.
+							</desc>
+							<g
+								font-family="system-ui, sans-serif"
+								font-size="15"
+								fill="var(--stone-900)">
+								<text x="155" y="18" text-anchor="start">Held-out rows</text>
+								<line
+									x1="155.0"
+									y1="32"
+									x2="155.0"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="155.0" y="217" text-anchor="middle">0</text>
+								<line
+									x1="261.25"
+									y1="32"
+									x2="261.25"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="261.25" y="217" text-anchor="middle">20</text>
+								<line
+									x1="367.5"
+									y1="32"
+									x2="367.5"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="367.5" y="217" text-anchor="middle">40</text>
+								<line
+									x1="473.75"
+									y1="32"
+									x2="473.75"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="473.75" y="217" text-anchor="middle">60</text>
+								<line
+									x1="580.0"
+									y1="32"
+									x2="580.0"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="580.0" y="217" text-anchor="middle">80</text>
+								<text x="143" y="60" text-anchor="end">0 models</text>
+								<rect
+									x="155"
+									y="39"
+									width="31.88"
+									height="16"
+									fill="var(--blue-700)" />
+								<text x="193.88" y="52" text-anchor="start">6</text>
+								<text x="143" y="115" text-anchor="end">1 model</text>
+								<rect
+									x="155"
+									y="94"
+									width="31.88"
+									height="16"
+									fill="var(--blue-700)" />
+								<text x="193.88" y="107" text-anchor="start">6</text>
+								<text x="143" y="170" text-anchor="end">2 models</text>
+								<rect
+									x="155"
+									y="149"
+									width="361.25"
+									height="16"
+									fill="var(--blue-700)" />
+								<text x="523.25" y="162" text-anchor="start">68</text>
+							</g>
+						</svg>
+						<details>
+							<summary>Show data table</summary>
+							<table class="table table-compact">
+								<caption>
+									Rows by number of models with a correct prediction
+								</caption>
+								<thead>
+									<tr>
+										<th scope="col">Correct models</th>
+										<th scope="col">Held-out rows</th>
+										<th scope="col">Share</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<th scope="row">0</th>
+										<td>6</td>
+										<td>7.5%</td>
+									</tr>
+									<tr>
+										<th scope="row">1</th>
+										<td>6</td>
+										<td>7.5%</td>
+									</tr>
+									<tr>
+										<th scope="row">2</th>
+										<td>68</td>
+										<td>85%</td>
+									</tr>
+								</tbody>
+							</table>
+						</details>
+					</figure>
+				</div>
 			</section>
 
-			<section class="results-section" aria-labelledby="compatible-importance-heading">
+			<section
+				id="compatible-importance"
+				class="results-section"
+				aria-labelledby="compatible-importance-heading">
 				<header class="results-section-header">
-					<h2 id="compatible-importance-heading">Feature importance</h2>
+					<h2 id="compatible-importance-heading" class="results-section-title">
+						Feature Importance
+					</h2>
+					<p class="results-section-description">
+						See which features affected each model’s held-out score when shuffled.
+					</p>
 					<div class="results-section-actions">
 						<button
 							type="button"
 							class="btn"
 							aria-expanded="false"
-							aria-label="Show details for Feature importance">
-							Show details
+							aria-controls="compatible-importance-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Feature Importance</span>
 						</button>
 					</div>
 				</header>
@@ -525,21 +1155,203 @@
 						</tbody>
 					</table>
 				</div>
-				<!-- When expanded, mount Feature importance Details here. -->
+				<div id="compatible-importance-details" class="results-section-details" hidden>
+					<figure>
+						<figcaption>
+							Change in balanced accuracy after shuffling a feature
+						</figcaption>
+						<svg
+							class="results-chart"
+							viewBox="0 0 640 250"
+							width="100%"
+							role="img"
+							aria-labelledby="compatible-importance-plot-title"
+							aria-describedby="compatible-importance-plot-description">
+							<title id="compatible-importance-plot-title">
+								Feature importance on held-out rows
+							</title>
+							<desc id="compatible-importance-plot-description">
+								Flipper length: 1 · Logistic Regression 7.2, 2 · Decision Tree 4.2.
+								Bill length: 1 · Logistic Regression 3.9, 2 · Decision Tree 5.4.
+								Bill depth: 1 · Logistic Regression 2.8, 2 · Decision Tree 3.8.
+							</desc>
+							<g
+								font-family="system-ui, sans-serif"
+								font-size="15"
+								fill="var(--stone-900)">
+								<text x="155" y="18" text-anchor="start">
+									Drop in balanced accuracy (percentage points)
+								</text>
+								<line
+									x1="155.0"
+									y1="32"
+									x2="155.0"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="155.0" y="217" text-anchor="middle">0</text>
+								<line
+									x1="240.0"
+									y1="32"
+									x2="240.0"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="240.0" y="217" text-anchor="middle">2</text>
+								<line
+									x1="325.0"
+									y1="32"
+									x2="325.0"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="325.0" y="217" text-anchor="middle">4</text>
+								<line
+									x1="410.0"
+									y1="32"
+									x2="410.0"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="410.0" y="217" text-anchor="middle">6</text>
+								<line
+									x1="495.0"
+									y1="32"
+									x2="495.0"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="495.0" y="217" text-anchor="middle">8</text>
+								<line
+									x1="580.0"
+									y1="32"
+									x2="580.0"
+									y2="197"
+									stroke="var(--stone-300)" />
+								<text x="580.0" y="217" text-anchor="middle">10</text>
+								<text x="143" y="60" text-anchor="end">Flipper length</text>
+								<rect
+									x="155"
+									y="39"
+									width="306.0"
+									height="16"
+									fill="var(--blue-700)" />
+								<text x="468.0" y="52" text-anchor="start">7.2</text>
+								<rect
+									x="155"
+									y="61"
+									width="178.5"
+									height="16"
+									fill="var(--teal-700)" />
+								<text x="340.5" y="74" text-anchor="start">4.2</text>
+								<text x="143" y="115" text-anchor="end">Bill length</text>
+								<rect
+									x="155"
+									y="94"
+									width="165.75"
+									height="16"
+									fill="var(--blue-700)" />
+								<text x="327.75" y="107" text-anchor="start">3.9</text>
+								<rect
+									x="155"
+									y="116"
+									width="229.5"
+									height="16"
+									fill="var(--teal-700)" />
+								<text x="391.5" y="129" text-anchor="start">5.4</text>
+								<text x="143" y="170" text-anchor="end">Bill depth</text>
+								<rect
+									x="155"
+									y="149"
+									width="119.0"
+									height="16"
+									fill="var(--blue-700)" />
+								<text x="281.0" y="162" text-anchor="start">2.8</text>
+								<rect
+									x="155"
+									y="171"
+									width="161.5"
+									height="16"
+									fill="var(--teal-700)" />
+								<text x="323.5" y="184" text-anchor="start">3.8</text>
+								<rect
+									x="155"
+									y="229"
+									width="12"
+									height="12"
+									fill="var(--blue-700)" />
+								<text x="174" y="240" text-anchor="start">
+									1 · Logistic Regression
+								</text>
+								<rect
+									x="375"
+									y="229"
+									width="12"
+									height="12"
+									fill="var(--teal-700)" />
+								<text x="394" y="240" text-anchor="start">2 · Decision Tree</text>
+							</g>
+						</svg>
+						<details>
+							<summary>Show data table</summary>
+							<div
+								role="region"
+								aria-labelledby="aligned-importance-data-caption"
+								tabindex="0">
+								<table class="table table-compact">
+									<caption id="aligned-importance-data-caption">
+										Balanced accuracy drops by model and feature
+									</caption>
+									<thead>
+										<tr>
+											<th scope="col">Feature</th>
+											<th scope="col">1 · Logistic Regression</th>
+											<th scope="col">2 · Decision Tree</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr>
+											<th scope="row">Flipper length</th>
+											<td>7.2 percentage points</td>
+											<td>4.2 percentage points</td>
+										</tr>
+										<tr>
+											<th scope="row">Bill length</th>
+											<td>3.9 percentage points</td>
+											<td>5.4 percentage points</td>
+										</tr>
+										<tr>
+											<th scope="row">Bill depth</th>
+											<td>2.8 percentage points</td>
+											<td>3.8 percentage points</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+						</details>
+					</figure>
+				</div>
 			</section>
 			<!-- / {Compatible cross-validation runs} -->
 
 			<!-- {Fewer than two selected runs} -->
 			<!-- This will display when the selection contains fewer than two trained models. -->
 			<section class="results-section">
-				<header class="results-section-header">
-					<h2>Choose models to compare</h2>
-				</header>
+				<h2>Choose models to compare</h2>
 				<div class="results-section-summary">
 					<p>Select at least two trained models above.</p>
 				</div>
 			</section>
 			<!-- / {Fewer than two selected runs} -->
 		</main>
+		<script>
+			for (const button of document.querySelectorAll("button[data-results-details]")) {
+				const panel = document.getElementById(button.getAttribute("aria-controls"));
+				const label = button.querySelector("[data-details-label]");
+				if (!panel || !label) continue;
+				button.addEventListener("click", () => {
+					const opening = panel.hidden;
+					if (!opening && panel.contains(document.activeElement)) button.focus();
+					panel.hidden = !opening;
+					button.setAttribute("aria-expanded", String(opening));
+					label.textContent = opening ? "Hide details" : "Show details";
+				});
+			}
+		</script>
 	</body>
 </html>
