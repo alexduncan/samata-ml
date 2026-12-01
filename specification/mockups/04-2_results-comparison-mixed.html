@@ -48,6 +48,10 @@
 				<path
 					d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m0 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2m0-10.2A3 3 0 0 0 8.8 9a.8.8 0 0 0 1.4 0q.2-1.6 1.8-1.7T13.8 9q0 .6-.8 1.5l-.3.3-1 1.2a4 4 0 0 0-.4 2 .7.7 0 1 0 1.4 0q0-1.2 1.1-2.2l.3-.3q1.2-1.2 1.2-2.5c0-2-1.4-3.2-3.3-3.2" />
 			</symbol>
+			<symbol id="alert" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">
+				<path
+					d="M13.3 2c1 .4 1.5 1.5 2.5 3.6l5 10c1 2 1.5 2.9 1.3 3.8a3 3 0 0 1-1.2 2q-1 .8-4 .6H7.1q-3.1.1-4-.5a3 3 0 0 1-1.3-2c-.2-1 .3-2 1.3-4l5-9.9q1.3-3 2.5-3.6a3 3 0 0 1 2.6 0M12 16.8a1.3 1.3 0 1 0 0 2.5 1.3 1.3 0 0 0 0-2.6m0-10.3a1 1 0 0 0-.9.5L11 8.1v4.8l.1 1a1 1 0 0 0 1.8 0l.1-1V8.1l-.1-1a1 1 0 0 0-.9-.6" />
+			</symbol>
 		</svg>
 
 		<div class="sidebar">
@@ -129,46 +133,64 @@
 
 			<!-- {Mixed selected runs} -->
 			<!-- This will display when the learner selects runs with different evaluation protocols or held-out rows. -->
-			<fieldset class="model-fieldset" aria-describedby="limit">
+			<fieldset class="model-fieldset" data-model-selection>
 				<legend>Select Models to Compare</legend>
 				<div class="model-toggles">
 					<label class="model-toggle" for="model-1">
-						<input
-							type="checkbox"
-							aria-describedby="limit"
-							id="model-1"
-							value="1"
-							checked />
-						<span class="swatch swatch-amber">1</span>
-						<span class="model-name">Logistic Regression</span>
-					</label>
-					<label class="model-toggle" for="model-2">
-						<input
-							type="checkbox"
-							aria-describedby="limit"
-							id="model-2"
-							value="2"
-							checked />
-						<span class="swatch swatch-blue">2</span>
-						<span class="model-name"> Multi-layer Perceptron Classifier </span>
-					</label>
-					<label class="model-toggle" for="model-3">
-						<input type="checkbox" aria-describedby="limit" id="model-3" value="3" />
-						<span class="swatch swatch-teal">3</span>
-						<span class="model-name">Decision Tree Classifier</span>
-					</label>
-					<label class="model-toggle" for="model-4">
-						<input type="checkbox" aria-describedby="limit" id="model-4" value="4" />
-						<span class="swatch swatch-purple">4</span>
-						<span class="model-name">Random Forest Classifier</span>
-					</label>
-					<label class="model-toggle" for="model-5">
-						<input type="checkbox" aria-describedby="limit" id="model-5" value="5" />
-						<span class="swatch swatch-red">5</span>
-						<span class="model-name"> Gradient Boosting Classifier </span>
+						<input type="checkbox" id="model-1" value="1" checked />
+						<span class="swatch swatch-amber">1</span
+						><span class="model-name">Logistic Regression</span> </label
+					><label class="model-toggle" for="model-2">
+						<input type="checkbox" id="model-2" value="2" checked />
+						<span class="swatch swatch-blue">2</span
+						><span class="model-name">Multi-layer Perceptron Classifier</span> </label
+					><label class="model-toggle" for="model-3">
+						<input type="checkbox" id="model-3" value="3" />
+						<span class="swatch swatch-teal">3</span
+						><span class="model-name">Decision Tree Classifier</span> </label
+					><label class="model-toggle" for="model-4">
+						<input type="checkbox" id="model-4" value="4" />
+						<span class="swatch swatch-purple">4</span
+						><span class="model-name">Random Forest Classifier</span> </label
+					><label class="model-toggle" for="model-5">
+						<input type="checkbox" id="model-5" value="5" />
+						<span class="swatch swatch-red">5</span
+						><span class="model-name">Gradient Boosting Classifier</span> </label
+					><label class="model-toggle" for="model-6">
+						<input type="checkbox" id="model-6" value="6" />
+						<span class="swatch swatch-green">6</span
+						><span class="model-name">Support Vector Classifier</span> </label
+					><label class="model-toggle" for="model-7">
+						<input type="checkbox" id="model-7" value="7" />
+						<span class="swatch swatch-pink">7</span
+						><span class="model-name">K-Nearest Neighbors</span> </label
+					><label class="model-toggle" for="model-8">
+						<input type="checkbox" id="model-8" value="8" />
+						<span class="swatch swatch-sky">8</span
+						><span class="model-name">Gaussian Naive Bayes</span> </label
+					><label class="model-toggle" for="model-9">
+						<input type="checkbox" id="model-9" value="9" />
+						<span class="swatch swatch-olive">9</span
+						><span class="model-name">Bernoulli Naive Bayes</span> </label
+					><label class="model-toggle" for="model-10">
+						<input type="checkbox" id="model-10" value="10" />
+						<span class="swatch swatch-neutral">10</span
+						><span class="model-name">Multinomial Naive Bayes</span>
 					</label>
 				</div>
-				<p id="limit">Choose up to eight trained models.</p>
+				<div
+					class="notification notification-error"
+					id="model-selection-error"
+					data-model-selection-error
+					hidden>
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#alert"></use>
+					</svg>
+					<p class="notification-text">
+						Select eight models or fewer to update the comparison.
+					</p>
+				</div>
+				<p class="visually-hidden" data-model-selection-status role="status"></p>
 			</fieldset>
 
 			<section
@@ -217,7 +239,9 @@
 							</caption>
 							<thead>
 								<tr>
-									<th scope="col" class="cell-label">Metric</th>
+									<th scope="col" class="cell-label">
+										<span class="visually-hidden">Measure</span>
+									</th>
 									<th scope="col" class="cell-model">
 										<div class="cell-model-grid">
 											<span class="swatch swatch-amber">1</span
@@ -1072,7 +1096,7 @@
 							class="btn"
 							aria-expanded="false"
 							aria-controls="mixed-pair-details"
-							data-results-details>
+							disabled>
 							<span data-details-label>Show details</span
 							><span class="visually-hidden"> for Pairwise Comparison</span>
 						</button>
@@ -1111,10 +1135,15 @@
 							Perceptron Classifier.
 						</p>
 					</fieldset>
-					<p>
-						Unavailable · A confusion-matrix difference requires predictions on the same
-						held-out rows.
-					</p>
+					<div class="notification notification-alert">
+						<svg class="icon" aria-hidden="true" focusable="false">
+							<use href="#alert"></use>
+						</svg>
+						<p class="notification-text">
+							Unavailable · A confusion-matrix difference requires predictions on the
+							same held-out rows.
+						</p>
+					</div>
 				</div>
 				<div id="mixed-pair-details" class="results-section-details" hidden>
 					<table class="table table-compact">
@@ -1178,14 +1207,21 @@
 							class="btn"
 							aria-expanded="false"
 							aria-controls="mixed-equivalence-details"
-							data-results-details>
+							disabled>
 							<span data-details-label>Show details</span
 							><span class="visually-hidden"> for Practical Equivalence</span>
 						</button>
 					</div>
 				</header>
 				<div class="results-section-summary">
-					<p>Unavailable · This analysis needs matching Cross-Validation folds.</p>
+					<div class="notification notification-alert">
+						<svg class="icon" aria-hidden="true" focusable="false">
+							<use href="#alert"></use>
+						</svg>
+						<p class="notification-text">
+							Unavailable · This analysis needs matching Cross-Validation folds.
+						</p>
+					</div>
 				</div>
 				<div id="mixed-equivalence-details" class="results-section-details" hidden>
 					<table class="table table-compact">
@@ -1240,14 +1276,21 @@
 							class="btn"
 							aria-expanded="false"
 							aria-controls="mixed-agreement-details"
-							data-results-details>
+							disabled>
 							<span data-details-label>Show details</span
 							><span class="visually-hidden"> for Instance Agreement</span>
 						</button>
 					</div>
 				</header>
 				<div class="results-section-summary">
-					<p>Unavailable · The selected runs did not score the same held-out rows.</p>
+					<div class="notification notification-alert">
+						<svg class="icon" aria-hidden="true" focusable="false">
+							<use href="#alert"></use>
+						</svg>
+						<p class="notification-text">
+							Unavailable · The selected runs did not score the same held-out rows.
+						</p>
+					</div>
 				</div>
 				<div id="mixed-agreement-details" class="results-section-details" hidden>
 					<h3>Matched rows required</h3>
@@ -2582,5 +2625,6 @@
 			}
 		</script>
 		<script src="./comparison-pair-controls.js"></script>
+		<script src="./results-preview.js"></script>
 	</body>
 </html>
