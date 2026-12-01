@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- DRAFT: structure only, not normative for appearance. Source: plans/model-comparison-results-display.md. Open questions: Q1, Q2, Q3, Q4, Q6, Q7 and Q8. -->
+<!-- DRAFT: structure only, not normative for appearance. Source: plans/model-comparison-results-display.md. -->
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
@@ -168,78 +168,116 @@
 						<button
 							type="button"
 							class="btn"
-							aria-expanded="true"
-							aria-controls="compatible-overview-details"
-							data-results-details>
-							<span data-details-label>Hide details</span
+							aria-expanded="false"
+							aria-controls="compatible-overview-table"
+							data-comparison-details>
+							<span data-details-label>Show details</span
 							><span class="visually-hidden"> for Overview</span>
 						</button>
 					</div>
 				</header>
 				<div class="results-section-summary">
-					<div role="region" aria-labelledby="compatible-headline-caption" tabindex="0">
-						<table class="table table-compact">
-							<caption id="compatible-headline-caption">
-								Pooled held-out scores
+					<p id="compatible-best-value-marks">
+						<strong>Best-value marks.</strong> A Best mark identifies the unique best
+						value for a metric when all selected runs are comparable and every value is
+						available.
+					</p>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="compatible-overview-caption"
+						tabindex="0">
+						<table
+							class="compare-table"
+							id="compatible-overview-table"
+							aria-describedby="compatible-best-value-marks">
+							<caption id="compatible-overview-caption">
+								Held-out scores by model
 							</caption>
 							<thead>
 								<tr>
-									<th scope="col">Metric</th>
-									<th scope="col">1 · Logistic Regression</th>
-									<th scope="col">2 · Decision Tree</th>
+									<th scope="col" class="cell-label">Metric</th>
+									<th scope="col" class="cell-model">
+										<div class="cell-model-grid">
+											<span class="swatch swatch-amber">1</span
+											><span class="name">Logistic Regression</span>
+											<span class="chiclet">4 features</span>
+										</div>
+									</th>
+									<th scope="col" class="cell-model">
+										<div class="cell-model-grid">
+											<span class="swatch swatch-blue">2</span
+											><span class="name">Decision Tree</span>
+											<span class="chiclet">4 features</span>
+										</div>
+									</th>
 								</tr>
 							</thead>
 							<tbody>
-								<tr>
-									<th scope="row">Balanced accuracy</th>
-									<td class="cell-percentage">86.7%</td>
-									<td><strong>88.3% · Best comparable value</strong></td>
-								</tr>
-								<tr>
-									<th scope="row">Macro-F1</th>
-									<td class="cell-percentage">86.5%</td>
-									<td><strong>88.6% · Best comparable value</strong></td>
+								<tr class="evaluation-method">
+									<th scope="row" class="cell-label">Evaluation method</th>
+									<td>Cross-Validation · pooled held-out</td>
+									<td>Cross-Validation · pooled held-out</td>
 								</tr>
 							</tbody>
-						</table>
-					</div>
-					<p>Best comparable value applies to an individual metric.</p>
-				</div>
-				<div id="compatible-overview-details" class="results-section-details">
-					<div
-						role="region"
-						aria-labelledby="compatible-details-table-caption"
-						tabindex="0">
-						<table class="table table-compact">
-							<caption id="compatible-details-table-caption">
-								Scores, spread and timing
-							</caption>
-							<thead>
-								<tr>
-									<th scope="col">Metric</th>
-									<th scope="col">1 · Logistic Regression</th>
-									<th scope="col">2 · Decision Tree</th>
-									<th scope="col">Majority-class baseline</th>
-								</tr>
-							</thead>
 							<tbody>
 								<tr>
-									<th scope="row">Accuracy</th>
-									<td class="cell-percentage">87.5%</td>
-									<td class="cell-percentage">90%</td>
-									<td class="cell-percentage">37.5%</td>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Classification Performance
+									</th>
 								</tr>
 								<tr>
-									<th scope="row">Balanced accuracy · fold standard deviation</th>
-									<td class="cell-percentage">2.2 percentage points</td>
-									<td class="cell-percentage">1.7 percentage points</td>
-									<td class="cell-note">Not applicable</td>
+									<th scope="row" class="cell-label">Balanced accuracy</th>
+									<td class="cell-float">86.7%</td>
+									<td class="cell-float best">88.3% · <strong>Best</strong></td>
 								</tr>
 								<tr>
-									<th scope="row">Fit and scoring time across folds</th>
-									<td class="cell-duration">0.28 s</td>
-									<td class="cell-duration">0.39 s</td>
-									<td class="cell-note">Not applicable</td>
+									<th scope="row" class="cell-label">Macro-F1</th>
+									<td class="cell-float">86.5%</td>
+									<td class="cell-float best">88.6% · <strong>Best</strong></td>
+								</tr>
+								<tr data-comparison-detail hidden>
+									<th scope="row" class="cell-label">Accuracy</th>
+									<td class="cell-float">87.5%</td>
+									<td class="cell-float best">90% · <strong>Best</strong></td>
+								</tr>
+								<tr data-comparison-detail hidden>
+									<th scope="row" class="cell-label">MCC</th>
+									<td class="cell-float">0.81</td>
+									<td class="cell-float best">0.85 · <strong>Best</strong></td>
+								</tr>
+								<tr data-comparison-detail hidden>
+									<th scope="row" class="cell-label">ROC-AUC</th>
+									<td class="cell-float">92.4%</td>
+									<td class="cell-float">92.4%</td>
+								</tr>
+							</tbody>
+							<tbody data-comparison-detail hidden>
+								<tr>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Generalisation &amp; Stability
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Train–test balanced-accuracy gap
+									</th>
+									<td class="cell-float">+4.3 pp</td>
+									<td class="cell-float">+6.8 pp</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Held-out fold standard deviation
+									</th>
+									<td class="cell-float">2.2 pp</td>
+									<td class="cell-float">1.7 pp</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Held-out fold interquartile range
+									</th>
+									<td class="cell-float">1.3 pp</td>
+									<td class="cell-float">1.8 pp</td>
 								</tr>
 							</tbody>
 						</table>
@@ -436,40 +474,46 @@
 					</figure>
 				</div>
 				<div id="compatible-folds-details" class="results-section-details" hidden>
-					<table class="table table-compact">
-						<caption>
-							Fold scores for both models
-						</caption>
-						<thead>
-							<tr>
-								<th scope="col">Fold</th>
-								<th scope="col">1 · Logistic Regression</th>
-								<th scope="col">2 · Decision Tree</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<th scope="row">1</th>
-								<td class="cell-percentage">82%</td>
-								<td class="cell-percentage">86%</td>
-							</tr>
-							<tr>
-								<th scope="row">2</th>
-								<td class="cell-percentage">86%</td>
-								<td class="cell-percentage">88%</td>
-							</tr>
-							<tr>
-								<th scope="row">3</th>
-								<td class="cell-percentage">87%</td>
-								<td class="cell-percentage">89%</td>
-							</tr>
-							<tr>
-								<th scope="row">4</th>
-								<td class="cell-percentage">86%</td>
-								<td class="cell-percentage">90%</td>
-							</tr>
-						</tbody>
-					</table>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="aligned-fold-scores-caption"
+						tabindex="0">
+						<table class="compare-table table-compact">
+							<caption id="aligned-fold-scores-caption">
+								Fold scores for both models
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Fold</th>
+									<th scope="col">1 · Logistic Regression</th>
+									<th scope="col">2 · Decision Tree</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row" class="cell-label">1</th>
+									<td class="cell-float">82%</td>
+									<td class="cell-float">86%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">2</th>
+									<td class="cell-float">86%</td>
+									<td class="cell-float">88%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">3</th>
+									<td class="cell-float">87%</td>
+									<td class="cell-float">89%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">4</th>
+									<td class="cell-float">86%</td>
+									<td class="cell-float">90%</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 
 					<p>Dots show individual folds on the same 0–100% scale.</p>
 				</div>
@@ -651,37 +695,47 @@
 					</figure>
 				</div>
 				<div id="compatible-class-details" class="results-section-details" hidden>
-					<table class="table table-compact">
-						<caption>
-							Recall by actual class
-						</caption>
-						<thead>
-							<tr>
-								<th scope="col">Actual class</th>
-								<th scope="col">1 · Logistic Regression</th>
-								<th scope="col">2 · Decision Tree</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<th scope="row">Adelie</th>
-								<td class="cell-percentage">90%</td>
-								<td class="cell-percentage">93.3%</td>
-							</tr>
-							<tr>
-								<th scope="row">Chinstrap</th>
-								<td class="cell-percentage">80%</td>
-								<td class="cell-percentage">75%</td>
-							</tr>
-							<tr>
-								<th scope="row">Gentoo</th>
-								<td class="cell-percentage">90%</td>
-								<td class="cell-percentage">96.7%</td>
-							</tr>
-						</tbody>
-					</table>
-					<div role="region" aria-labelledby="aligned-class-counts-caption" tabindex="0">
-						<table class="table table-compact">
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="aligned-class-recall-caption"
+						tabindex="0">
+						<table class="compare-table table-compact">
+							<caption id="aligned-class-recall-caption">
+								Recall by actual class
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Actual class</th>
+									<th scope="col">1 · Logistic Regression</th>
+									<th scope="col">2 · Decision Tree</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row" class="cell-label">Adelie</th>
+									<td class="cell-float">90%</td>
+									<td class="cell-float">93.3%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Chinstrap</th>
+									<td class="cell-float">80%</td>
+									<td class="cell-float">75%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Gentoo</th>
+									<td class="cell-float">90%</td>
+									<td class="cell-float">96.7%</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="aligned-class-counts-caption"
+						tabindex="0">
+						<table class="compare-table table-compact">
 							<caption id="aligned-class-counts-caption">
 								Correct predictions and class support
 							</caption>
@@ -695,22 +749,22 @@
 							</thead>
 							<tbody>
 								<tr>
-									<th scope="row">Adelie</th>
-									<td>27</td>
-									<td>28</td>
-									<td>30</td>
+									<th scope="row" class="cell-label">Adelie</th>
+									<td class="cell-int">27</td>
+									<td class="cell-int">28</td>
+									<td class="cell-int">30</td>
 								</tr>
 								<tr>
-									<th scope="row">Chinstrap</th>
-									<td>16</td>
-									<td>15</td>
-									<td>20</td>
+									<th scope="row" class="cell-label">Chinstrap</th>
+									<td class="cell-int">16</td>
+									<td class="cell-int">15</td>
+									<td class="cell-int">20</td>
 								</tr>
 								<tr>
-									<th scope="row">Gentoo</th>
-									<td>27</td>
-									<td>29</td>
-									<td>30</td>
+									<th scope="row" class="cell-label">Gentoo</th>
+									<td class="cell-int">27</td>
+									<td class="cell-int">29</td>
+									<td class="cell-int">30</td>
 								</tr>
 							</tbody>
 						</table>
@@ -1439,35 +1493,41 @@
 							</svg>
 						</div>
 					</figure>
-					<table class="table table-compact">
-						<caption id="aligned-importance-data-caption">
-							Balanced accuracy drops by model and feature
-						</caption>
-						<thead>
-							<tr>
-								<th scope="col">Feature</th>
-								<th scope="col">1 · Logistic Regression</th>
-								<th scope="col">2 · Decision Tree</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<th scope="row">Flipper length</th>
-								<td>7.2 percentage points</td>
-								<td>4.2 percentage points</td>
-							</tr>
-							<tr>
-								<th scope="row">Bill length</th>
-								<td>3.9 percentage points</td>
-								<td>5.4 percentage points</td>
-							</tr>
-							<tr>
-								<th scope="row">Bill depth</th>
-								<td>2.8 percentage points</td>
-								<td>3.8 percentage points</td>
-							</tr>
-						</tbody>
-					</table>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="aligned-importance-data-caption"
+						tabindex="0">
+						<table class="compare-table table-compact">
+							<caption id="aligned-importance-data-caption">
+								Balanced accuracy drops by model and feature
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Feature</th>
+									<th scope="col">1 · Logistic Regression</th>
+									<th scope="col">2 · Decision Tree</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row" class="cell-label">Flipper length</th>
+									<td class="cell-float">7.2 percentage points</td>
+									<td class="cell-float">4.2 percentage points</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Bill length</th>
+									<td class="cell-float">3.9 percentage points</td>
+									<td class="cell-float">5.4 percentage points</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Bill depth</th>
+									<td class="cell-float">2.8 percentage points</td>
+									<td class="cell-float">3.8 percentage points</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 				</div>
 			</section>
 			<!-- / {Compatible cross-validation runs} -->
@@ -1483,6 +1543,22 @@
 			<!-- / {Fewer than two selected runs} -->
 		</main>
 		<script>
+			for (const button of document.querySelectorAll("button[data-comparison-details]")) {
+				const table = document.getElementById(button.getAttribute("aria-controls"));
+				const label = button.querySelector("[data-details-label]");
+				if (!table || !label) continue;
+				const details = table.querySelectorAll("[data-comparison-detail]");
+				button.addEventListener("click", () => {
+					const opening = button.getAttribute("aria-expanded") === "false";
+					for (const detail of details) {
+						if (!opening && detail.contains(document.activeElement)) button.focus();
+						detail.hidden = !opening;
+					}
+					button.setAttribute("aria-expanded", String(opening));
+					label.textContent = opening ? "Hide details" : "Show details";
+				});
+			}
+
 			for (const button of document.querySelectorAll("button[data-results-details]")) {
 				const panel = document.getElementById(button.getAttribute("aria-controls"));
 				const label = button.querySelector("[data-details-label]");

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- DRAFT: structure only, not normative for appearance. Source: plans/model-comparison-results-display.md. Open questions: Q1, Q2, Q3, Q4, Q6, Q7 and Q8. -->
+<!-- DRAFT: structure only, not normative for appearance. Source: plans/model-comparison-results-display.md. -->
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
@@ -168,10 +168,7 @@
 						<span class="model-name"> Gradient Boosting Classifier </span>
 					</label>
 				</div>
-				<p class="notification notification-info" style="margin-top: 0.75rem">
-					<strong>Note:</strong>&nbsp;Models are not directly comparable because they used
-					different evaluation protocols.
-				</p>
+				<p id="limit">Choose up to eight trained models.</p>
 			</fieldset>
 
 			<section
@@ -188,309 +185,121 @@
 						<button
 							type="button"
 							class="btn"
-							aria-expanded="true"
-							aria-controls="mixed-overview-details"
-							data-results-details>
-							<span data-details-label>Hide details</span
+							aria-expanded="false"
+							aria-controls="mixed-overview-table"
+							data-comparison-details>
+							<span data-details-label>Show details</span
 							><span class="visually-hidden"> for Overview</span>
 						</button>
 					</div>
 				</header>
 				<div class="results-section-summary">
-					<!-- Proposed Model Comparison Table Layout -->
-					<table class="compare-table">
-						<thead>
-							<tr>
-								<th></th>
-								<th class="cell-model">
-									<div class="cell-model-grid">
-										<span class="swatch swatch-amber">1</span>
-										<span class="name">{ModelName}</span>
-										<span class="chiclet"># features</span>
-									</div>
-								</th>
-								<th class="cell-model">
-									<div class="cell-model-grid">
-										<span class="swatch swatch-blue">2</span>
-										<span class="name">{ModelName}</span>
-										<span class="chiclet"># features</span>
-									</div>
-								</th>
-								<th class="cell-model">
-									<div class="cell-model-grid">
-										<span class="swatch swatch-teal">3</span>
-										<span class="name">{ModelName}</span>
-										<span class="chiclet"># features</span>
-									</div>
-								</th>
-								<th class="cell-model">
-									<div class="cell-model-grid">
-										<span class="swatch swatch-purple">4</span>
-										<span class="name">{ModelName}</span>
-										<span class="chiclet"># features</span>
-									</div>
-								</th>
-								<th class="cell-model">
-									<div class="cell-model-grid">
-										<span class="swatch swatch-red">5</span>
-										<span class="name">{ModelName}</span>
-										<span class="chiclet"># features</span>
-									</div>
-								</th>
-							</tr>
-							<tr class="evaluation-method">
-								<th>Evaluation Method</th>
-								<td>Cross Validation</td>
-								<td>One-shot</td>
-								<td>Cross Validation</td>
-								<td>Cross Validation</td>
-								<td>Cross Validation</td>
-							</tr>
-						</thead>
-
-						<tbody>
-							<tr>
-								<th colspan="6" class="cell-subheading">
-									Classification Performance
-								</th>
-							</tr>
-							<tr>
-								<td class="cell-label">Balance Accuracy</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-							</tr>
-							<tr>
-								<td class="cell-label">Macro-F1</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-							</tr>
-							<tr>
-								<td class="cell-label">MCC</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-							</tr>
-						</tbody>
-
-						<tbody>
-							<tr>
-								<th colspan="6" class="cell-subheading">
-									Additional Performance Metrics
-								</th>
-							</tr>
-							<tr>
-								<td class="cell-label">Accuracy</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-							</tr>
-							<tr>
-								<td class="cell-label">ROC-AUC</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-							</tr>
-							<tr>
-								<td class="cell-label">Average precision</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-								<td class="cell-float">0.000</td>
-							</tr>
-						</tbody>
-
-						<tbody>
-							<tr>
-								<th colspan="6" class="cell-subheading">Probability Quality</th>
-							</tr>
-							<tr>
-								<td class="cell-label">Log Loss</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-							</tr>
-							<tr>
-								<td class="cell-label">Brier Score</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-							</tr>
-							<tr>
-								<td class="cell-label">ECE</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-							</tr>
-						</tbody>
-
-						<tbody>
-							<tr>
-								<th colspan="6" class="cell-subheading">
-									Generalisation &amp; Stability
-								</th>
-							</tr>
-							<tr>
-								<td class="cell-label">Train Test Gap</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-							</tr>
-							<tr>
-								<td class="cell-label">Standard Deviation</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-							</tr>
-							<tr>
-								<td class="cell-label">Interquartile Range</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-								<td class="cell-int">#,###</td>
-							</tr>
-						</tbody>
-
-						<tbody>
-							<tr>
-								<th colspan="6" class="cell-subheading">
-									Computational Performance
-								</th>
-							</tr>
-							<tr>
-								<td class="cell-label">Total Elapsed Time</td>
-								<td class="cell-time best">#.# s</td>
-								<td class="cell-time">#.# s</td>
-								<td class="cell-time">#.# s</td>
-								<td class="cell-time">#.# s</td>
-								<td class="cell-time">#.# s</td>
-							</tr>
-							<tr>
-								<td class="cell-label">Total Training Time</td>
-								<td class="cell-time best">### ms</td>
-								<td class="cell-time">#.# s</td>
-								<td class="cell-time">### ms</td>
-								<td class="cell-time">#.# s</td>
-								<td class="cell-time">#.# s</td>
-							</tr>
-							<tr>
-								<td class="cell-label">Training Time per Fold</td>
-								<td class="cell-time">### ms</td>
-								<td class="cell-time">### ms</td>
-								<td class="cell-time best">### ms</td>
-								<td class="cell-time">### ms</td>
-								<td class="cell-time">### ms</td>
-							</tr>
-							<tr>
-								<td class="cell-label">Total Inference Time</td>
-								<td class="cell-time">### ms</td>
-								<td class="cell-time">### ms</td>
-								<td class="cell-time">### ms</td>
-								<td class="cell-time best">### ms</td>
-								<td class="cell-time">### ms</td>
-							</tr>
-							<tr>
-								<td class="cell-label">Inference Time per Sample</td>
-								<td class="cell-time">### &mu;s</td>
-								<td class="cell-time best">### &mu;s</td>
-								<td class="cell-time">### &mu;s</td>
-								<td class="cell-time">### &mu;s</td>
-								<td class="cell-time">### &mu;s</td>
-							</tr>
-						</tbody>
-					</table>
-
-					<!-- Previous Layout -->
-					<div role="region" aria-labelledby="mixed-headline-caption" tabindex="0">
-						<table class="table table-compact">
-							<caption id="mixed-headline-caption">
-								Held-out scores by evaluation protocol
+					<p class="notification notification-info">
+						These models used different evaluation protocols. Review the evaluation
+						method alongside each score.
+					</p>
+					<p id="mixed-best-value-marks">
+						<strong>Best-value marks.</strong> A Best mark identifies the unique best
+						value for a metric when all selected runs are comparable and every value is
+						available.
+					</p>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="mixed-overview-caption"
+						tabindex="0">
+						<table
+							class="compare-table"
+							id="mixed-overview-table"
+							aria-describedby="mixed-best-value-marks">
+							<caption id="mixed-overview-caption">
+								Held-out scores by model
 							</caption>
 							<thead>
 								<tr>
-									<th scope="col">Metric</th>
-									<th scope="col">1 · Logistic Regression</th>
-									<th scope="col">2 · Decision Tree</th>
+									<th scope="col" class="cell-label">Metric</th>
+									<th scope="col" class="cell-model">
+										<div class="cell-model-grid">
+											<span class="swatch swatch-amber">1</span
+											><span class="name">Logistic Regression</span
+											><span class="chiclet">4 features</span>
+										</div>
+									</th>
+									<th scope="col" class="cell-model">
+										<div class="cell-model-grid">
+											<span class="swatch swatch-blue">2</span
+											><span class="name"
+												>Multi-layer Perceptron Classifier</span
+											><span class="chiclet">6 features</span>
+										</div>
+									</th>
 								</tr>
 							</thead>
 							<tbody>
-								<tr>
-									<th scope="row">Evaluation</th>
-									<td>Cross-Validation · pooled across folds</td>
+								<tr class="evaluation-method">
+									<th scope="row" class="cell-label">Evaluation method</th>
+									<td>Cross-Validation · pooled held-out</td>
 									<td>One-Shot · test split</td>
 								</tr>
-								<tr>
-									<th scope="row">Balanced accuracy</th>
-									<td class="cell-percentage">85.2%</td>
-									<td class="cell-percentage">82.7%</td>
-								</tr>
-								<tr>
-									<th scope="row">Macro-F1</th>
-									<td class="cell-percentage">88.6%</td>
-									<td class="cell-percentage">81.4%</td>
-								</tr>
 							</tbody>
-						</table>
-					</div>
-				</div>
-				<div id="mixed-overview-details" class="results-section-details">
-					<div role="region" aria-labelledby="mixed-details-table-caption" tabindex="0">
-						<table class="table table-compact">
-							<caption id="mixed-details-table-caption">
-								Additional saved scores
-							</caption>
-							<thead>
-								<tr>
-									<th scope="col">Metric</th>
-									<th scope="col">1 · Logistic Regression</th>
-									<th scope="col">2 · Decision Tree</th>
-								</tr>
-							</thead>
 							<tbody>
 								<tr>
-									<th scope="row">Accuracy</th>
-									<td class="cell-percentage">87.5%</td>
-									<td class="cell-percentage">83.3%</td>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Classification Performance
+									</th>
 								</tr>
 								<tr>
-									<th scope="row">ROC-AUC</th>
-									<td class="cell-percentage">93.1%</td>
-									<td class="cell-note">
-										Unavailable · No saved probability estimates
-									</td>
+									<th scope="row" class="cell-label">Balanced accuracy</th>
+									<td class="cell-float">85.2%</td>
+									<td class="cell-float">82.7%</td>
 								</tr>
 								<tr>
-									<th scope="row">Fit and scoring time across folds</th>
-									<td class="cell-duration">0.28 s</td>
+									<th scope="row" class="cell-label">Macro-F1</th>
+									<td class="cell-float">88.6%</td>
+									<td class="cell-float">81.4%</td>
+								</tr>
+								<tr data-comparison-detail hidden>
+									<th scope="row" class="cell-label">Accuracy</th>
+									<td class="cell-float">87.5%</td>
+									<td class="cell-float">83.3%</td>
+								</tr>
+								<tr data-comparison-detail hidden>
+									<th scope="row" class="cell-label">MCC</th>
+									<td class="cell-float">0.81</td>
+									<td class="cell-float">0.74</td>
+								</tr>
+								<tr data-comparison-detail hidden>
+									<th scope="row" class="cell-label">ROC-AUC</th>
+									<td class="cell-float">93.1%</td>
+									<td class="cell-note">Unavailable · No saved ranking scores</td>
+								</tr>
+							</tbody>
+							<tbody data-comparison-detail hidden>
+								<tr>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Generalisation &amp; Stability
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Train–test balanced-accuracy gap
+									</th>
+									<td class="cell-float">+5.0 pp</td>
+									<td class="cell-float">+8.3 pp</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Held-out fold standard deviation
+									</th>
+									<td class="cell-float">2.2 pp</td>
 									<td class="cell-note">Not applicable</td>
 								</tr>
 								<tr>
-									<th scope="row">Fit time on the training split</th>
+									<th scope="row" class="cell-label">
+										Held-out fold interquartile range
+									</th>
+									<td class="cell-float">1.3 pp</td>
 									<td class="cell-note">Not applicable</td>
-									<td class="cell-duration">0.12 s</td>
 								</tr>
 							</tbody>
 						</table>
@@ -533,7 +342,7 @@
 								<td>Four Cross-Validation folds</td>
 							</tr>
 							<tr>
-								<th scope="row">2 · Decision Tree</th>
+								<th scope="row">2 · Multi-layer Perceptron Classifier</th>
 								<td class="cell-note">
 									Not applicable · One-Shot uses one test split
 								</td>
@@ -721,12 +530,12 @@
 						<label for="mixed-model-a">Model A</label>
 						<select id="mixed-model-a">
 							<option>1 · Logistic Regression</option>
-							<option>2 · Decision Tree</option>
+							<option>2 · Multi-layer Perceptron Classifier</option>
 						</select>
 						<label for="mixed-model-b">Model B</label>
 						<select id="mixed-model-b">
 							<option>1 · Logistic Regression</option>
-							<option selected>2 · Decision Tree</option>
+							<option selected>2 · Multi-layer Perceptron Classifier</option>
 						</select>
 						<button type="button">Swap models</button>
 					</fieldset>
@@ -884,6 +693,22 @@
 			<!-- / {Comparison read error} -->
 		</main>
 		<script>
+			for (const button of document.querySelectorAll("button[data-comparison-details]")) {
+				const table = document.getElementById(button.getAttribute("aria-controls"));
+				const label = button.querySelector("[data-details-label]");
+				if (!table || !label) continue;
+				const details = table.querySelectorAll("[data-comparison-detail]");
+				button.addEventListener("click", () => {
+					const opening = button.getAttribute("aria-expanded") === "false";
+					for (const detail of details) {
+						if (!opening && detail.contains(document.activeElement)) button.focus();
+						detail.hidden = !opening;
+					}
+					button.setAttribute("aria-expanded", String(opening));
+					label.textContent = opening ? "Hide details" : "Show details";
+				});
+			}
+
 			for (const button of document.querySelectorAll("button[data-results-details]")) {
 				const panel = document.getElementById(button.getAttribute("aria-controls"));
 				const label = button.querySelector("[data-details-label]");
