@@ -6,6 +6,8 @@
 
 The `/results` route compares classification evaluations of the same held-out rows and partitions. The connected view reads `$appState`, `$canCompare`, `$comparison`, `$ropeAnalysis` and `$format` through store controllers, owns translations and calls store actions. Presentational elements receive view models and labels and emit events. [Workflow steps §4](../workflow-steps.md#4-compare-results) defines the section order and learner-facing behaviour. The [04 draft](../mockups/04_compare-results.html) awaits human styling.
 
+The [shared results presentation draft](../results-presentation.md) defines the proposed section, metric and visual rules for both results views. This component spec describes the current implementation.
+
 ## 2. Decision and rationale
 
 Comparable groups use the saved partition fingerprint and validate the protocol, class axis, partition counts, row order and true labels. The default is the largest eligible group, breaking ties by model number, once all trained results have reached a terminal state. The user selects two to eight models. Every measure and baseline is presented without an automatic winner; unavailable and inconsistent data remain explicit. The app projects and formats upstream reports and calls the upstream paired-analysis API rather than training or computing a posterior here.

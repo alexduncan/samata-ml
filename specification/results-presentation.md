@@ -1,0 +1,64 @@
+# Results presentation
+
+**Status:** draft — the page-level section structure is agreed. The two results display plans track the remaining decisions on metrics, layout and comparison behaviour.
+
+Applies to numbered model results at `/models/{num}` and Compare Results at `/results`. The training wizard's **View Results** action opens the numbered page.
+
+## Where each rule belongs
+
+| Source                                                                                                        | Responsibility                                                                                  |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| [Workflow steps](workflow-steps.md#6-single-model-results)                                                    | Page order, entry points and learner-visible behaviour.                                         |
+| [Model Results](components/model-results.md) and [Results Comparison](components/results-comparison.md)       | Component ownership, closed Lit APIs, route-specific states, preferences and tests.             |
+| This specification                                                                                            | Shared presentation rules for sections, metrics, tables, figures and notices across both pages. |
+| [Chart design](charts.md) and [Visual design](visual-design.md)                                               | Chart encodings, tokens, responsive layout and visual parity.                                   |
+| [ML Orchestrator](machine-learning-orchestrator.md#stored-evaluation) and the pinned `web-ml` public contract | Saved evaluation shape and the meaning, inputs and provenance of computed results.              |
+
+The workflow and component specs describe the current app. The [single-model plan](plans/single-model-results-display.md) and [comparison plan](plans/model-comparison-results-display.md) track how each view adopts this draft and when to update the implemented specs.
+
+## Results sections
+
+Results sections are peers on the page. Each section uses an `h2` beneath the page's `h1`. A results section cannot contain another results section or appear inside the training wizard.
+
+Each `.results-section` is named by its heading and contains these elements in reading order:
+
+| Element                         | Contract                                                                                                                                                                                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `header.results-section-header` | Always contains an `h2.results-section-title` and a `p.results-section-description`. Use a short title such as **Overview** or **Class predictions**. In the description, explain what the section shows and why it matters in one concise sentence. |
+| `.results-section-actions`      | Holds the section's controls when applicable. A **Learn more** link requires a valid Help article. A native **Show details** / **Hide details** button includes the current visible text and the section title in its accessible name.               |
+| `.results-section-summary`      | Shows the main findings and any notice needed to interpret them. It stays visible and mounted while Details is open.                                                                                                                                 |
+| `.results-section-details`      | Holds the optional supporting metrics, figures and controls. Give its instance a unique ID and link the button to that ID with `aria-controls` while the panel exists.                                                                               |
+
+The production view mounts Details on activation and removes it on collapse. The button exposes its current state through `aria-expanded`. Sections open independently. On collapse, dispose of Details resources and return focus to the button if a focused child is being removed. Ignore late responses from closed or superseded content. The plans decide which UI preferences survive reopening or reload.
+
+The interactive HTML mockups keep sample Details in the document so contributors can inspect and style every panel. Their scripts toggle visibility, labels and expansion state.
+
+## Metrics, formats and evaluation context
+
+A **metric definition** states its meaning, calculation authority and version, raw unit, valid domain, display format, applicability and preferred comparison direction, where one exists. An **observation** ties a metric definition to a saved run or baseline and an evaluation context. Its dimensions identify any class, fold, feature or threshold it describes.
+
+The evaluation context identifies the dataset and target, saved class mapping, run and configuration, and evaluation strategy. Include held-out row and fold identities, prediction rule, capabilities and other provenance when the operation depends on them. Label a One-Shot test score, a pooled held-out score and a fold mean distinctly. A fold spread describes variation across folds. A confidence interval requires its own defined method.
+
+Render the same observation with the same locale-aware units and precision in tiles, tables and chart data alternatives. Axis tick formatting may differ for readability. Interpret stored units explicitly before unit conversion. A proportion can display as a percentage, score differences can display in percentage points, and durations can display in seconds. A duration label identifies what was timed, such as **Fit time** or **Fit and scoring time across folds**. Use raw values for ordering, plotting and comparison.
+
+| Question                                       | Display rule                                                                                                                                                                                                                             |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Does it apply?**                             | Omit a whole component only when its applicability rule excludes it. In an applicable table, label an inapplicable cell **Not applicable**.                                                                                              |
+| **Is a value available?**                      | Render finite available values, including zero. Otherwise show the named state and reason. Distinguish loading, unavailable or legacy data, an undefined measure and a read error. Offer retry for recoverable errors.                   |
+| **Can these results support this comparison?** | Assess the specific metric or joint analysis and its selected participants. If a view permits descriptive comparison, keep valid values and explain the limitation. An analysis lacking aligned inputs shows its own unavailable reason. |
+
+Methodological notices are visible, concise and non-blocking. Place a caveat alongside the result it qualifies. Unknown provenance is insufficient for a comparative claim. Where highlights are approved, require the metric's direction, a comparable set of observations and a unique result at displayed precision. Exclude baselines from run rankings and avoid implying overall superiority or statistical significance.
+
+## Tables and figures
+
+- Use native data tables with a caption and scoped row and column headers. Keep distinct run identities visible when algorithm names repeat. Use a named, keyboard-scrollable region when the table needs local overflow.
+- In a confusion matrix, rows are actual classes and columns are predicted classes. Carry the saved class order and positive-class mapping. Label explicitly whether cells show counts or shares of an actual class. An actual class with zero held-out rows has an undefined row share. Follow the single-model component spec for the chosen presentation and filters.
+- Give figures a meaningful caption and a keyboard-accessible data alternative with the same values and units. A semantic table used as the visual, such as a confusion matrix, already supplies its values. Follow [Chart design](charts.md) for encodings and alternatives.
+
+## Adding a result or metric
+
+Specify the learner question, the public computation source or saved field, evaluation scope and dimensions, display unit and precision, and the states the learner can encounter. For comparison, state what evidence makes the operation valid. Put page placement and concrete component APIs in the owning specs. Use fixtures that distinguish zero from missing data and pooled scores from fold means. For new visuals, include equivalence between the chart and its table.
+
+### Follow-up decisions
+
+The two display plans own headline metrics, comparison selection, best-value marks and first-release analyses. The proposed named percentage and duration formats belong in a formatting plan. That plan can specify compact rounding and unit changes, semantic `data` and `time` markup, and one keyboard- and touch-accessible exact-value disclosure per table or group. Verify zero, signed values, rounding and unit boundaries against the stored value. New computation or diagnostics go through the `web-ml` request workflow.

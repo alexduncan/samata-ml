@@ -6,6 +6,8 @@
 
 The numbered route shows one trained classifier. The builder owns the route heading and large number swatch. The connected `app-model-results` reads the current run from `$modelResults`, builds preformatted view models and passes them to eight shared elements: `app-results-summary`, `app-fold-strip`, `app-class-metrics-table`, `app-confusion-matrix`, `app-confusion-flowchart`, `app-classee-strips`, `app-threshold-explorer` and `app-reliability-diagram`. The training library supplies the evaluation numbers. See [Machine Learning Orchestrator](../machine-learning-orchestrator.md#stored-evaluation) and [workflow-steps §3.6](../workflow-steps.md#6-single-model-results).
 
+The [shared results presentation draft](../results-presentation.md) defines the proposed section, metric and visual rules for both results views. This component spec describes the current implementation.
+
 ## 2. Decision and rationale
 
 - **One render path for both protocols.** One-Shot is a single partition and Cross-Validation has one per fold. Components read the pooled report and the partitions, so only wording differs by protocol.

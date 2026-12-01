@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** draft | **Updated:** 2026-12-01T10:24:52Z
+**Status:** draft | **Updated:** 2026-12-01T10:30:30Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** — | **Verified:** — | **Verification:** pending
 **Verified hash:** —
@@ -37,13 +37,14 @@
 
 ## Required reading
 
+- [Results presentation](../results-presentation.md) §§ Results sections, Metrics, and Tables and figures — shared display contract. The open choices in this plan govern its route.
 - `specification/workflow-steps.md` §4 and `specification/components/results-comparison.md` §§2–9 — routes, contracts and current comparison behaviour.
 - `specification/COMPONENTS.md` §§3–10, `specification/charts.md` §§3–7 and `specification/visual-design.md` §§1, 4 and 6 — closed APIs, styles and accessibility.
 - `specification/state-and-storage.md` §5 — current project ownership, settings and hydration.
 
 ## Codebase context
 
-- **Relevant specifications:** `specification/components/results-comparison.md` covers the current fingerprint grouping, elements and preferences. The supplied `results-specification` package proposes a different selector and comparison rules. The accepted behaviour will be recorded here rather than requiring the implementation agent to consult the attachment.
+- **Relevant specifications:** `specification/components/results-comparison.md` covers the current fingerprint grouping, elements and preferences. The supplied `results-specification` package proposes a different selector and comparison rules. Their shared display rules are in [Results presentation](../results-presentation.md).
 - **Relevant implementation:** `src/features/results/app-results-view.ts:893–1178` composes the route. `src/features/results/comparison-model.ts:48–93` validates aligned cohorts, and `:103–153` projects pooled metrics. `src/stores/comparison.store.ts:28–137,205–248` handles selection and paired ROPE requests. `src/features/results/app-comparison-controls.ts:64–140` renders selector controls. `src/types/state.ts:362–389` defines existing persisted comparison settings.
 - **Tests and commands:** `tests/comparison-model.test.ts`, `tests/comparison.e2e.ts`, `tests/comparison-controls.e2e.ts`, `tests/comparison-rope.e2e.ts` and existing comparison stories cover alignment, reload, pairing, limits and resource handling. Baseline unit run is recorded in the handoff.
 - **Web guidance:** `responsive-table`, `html`, `accessibility` support native row/column headers, an accessible scroll region for wide tables, and labelled native selection controls.
@@ -65,10 +66,8 @@
 
 ### Interfaces and behaviour
 
-- Results sections appear directly under the page's `h1`. Every `.results-section-header` has an `h2.results-section-title` with a short section title and a `p.results-section-description` that states what the section shows and why. Each section's description is distinct from its title. Do not embed results sections inside other sections or inside the wizard.
-- The HTML previews keep sample details in the document so the maintainer can inspect every panel, including unavailable states. Their local buttons toggle visibility, visible labels and `aria-expanded`. Sample SVGs have named graphics and equivalent data tables.
-
-- Reuse the connected `app-results-view` and its closed route interface, `focusHeading(signal)` and `whenSettled()`. Compose independently disclosed section details in the existing host, using native buttons and conditional mounting. Focus, lifecycle, localised labels and chart alternatives follow the [numbered results plan](single-model-results-display.md#interfaces-and-behaviour).
+- Adopt the page-level section markup, metric presentation and preview rules in [Results presentation](../results-presentation.md).
+- Reuse the connected `app-results-view` and its closed route interface, `focusHeading(signal)` and `whenSettled()`. Compose independently disclosed section details in the existing host, using native buttons and conditional mounting. Apply the common disclosure lifecycle and figure alternatives in [Results presentation](../results-presentation.md).
 - Continue to use the current comparison state owner. If Q2 adopts a common selector, accept prior saved selections and the rest of the valid view preferences for the same project/target/epoch. Specify the exact migration of the group fingerprint and model-oriented sort before review. Resolve selection only after resource states permit a stable default. Keep unavailable runs identifiable with individual reasons. Revalidating a saved selection must preserve intentional selection of fewer than two runs.
 - Keep visible, stable numbered run identities even when algorithm names match. Table rows are ordered by declared metric and scope, and columns by model number. Give baseline columns explicit names and use a common baseline only where definition, provenance and value agree. Label mixed fit-only and fit-plus-scoring time separately. The pinned release does not provide independent fit/scoring durations for the current One-Shot and fixed Cross-Validation paths.
 - Use the existing saved alignment evidence as a conservative starting point. For a row highlight require known compatible dataset/target, class IDs, scope, aggregation, protocol, provenance and any prediction-score or threshold assumptions for the metric. Suppress highlights for incomplete, incompatible, neutral or tied rows; use visible text for an eligible highlight. Do not rank baselines or the whole model. A warning about mixed evaluation stays adjacent to the overview, with specific reasons where a joint analysis is unavailable.
@@ -77,6 +76,7 @@
 
 ## Specification changes
 
+- [ ] `specification/results-presentation.md` — reconcile shared requirements with accepted decisions and update the status and index when implementation evidence supports it.
 - [ ] `specification/workflow-steps.md` §4 — describe accepted selection/defaults, comparison semantics, order, notices and Analysis Details; status partial → partial.
 - [ ] `specification/components/results-comparison.md` §§2–9 — record closed API changes, data projection, controls, highlights, analysis gating and accessibility; status implemented → implemented after code and docs match.
 - [ ] `specification/state-and-storage.md` §5 — record comparison preference migration and selection ownership; status draft → draft.
@@ -117,7 +117,7 @@
 
 - **Depends on:** T2
 - **Risk:** routine
-- **Likely files:** `specification/workflow-steps.md`, `specification/components/results-comparison.md`, `specification/state-and-storage.md`, `specification/FUTURE.md`, `specification/HUMAN.md`, `specification/README.md`, `specification/visual-design.md`, `tests/visual-parity.e2e.ts`
+- **Likely files:** `specification/results-presentation.md`, `specification/workflow-steps.md`, `specification/components/results-comparison.md`, `specification/state-and-storage.md`, `specification/FUTURE.md`, `specification/HUMAN.md`, `specification/README.md`, `specification/visual-design.md`, `tests/visual-parity.e2e.ts`
 - **Must not touch:** `specification/mockups/mockups.css`, `vendor/`
 - **Implementation:** Update the listed specifications and visual references and verify the accepted paths. Add parity coverage following promotion of the corresponding styling reference.
 - **Acceptance criteria:**

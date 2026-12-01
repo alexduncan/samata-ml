@@ -1,6 +1,6 @@
 # Single-model results display
 
-**Status:** draft | **Updated:** 2026-12-01T10:24:52Z
+**Status:** draft | **Updated:** 2026-12-01T10:30:30Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** — | **Verified:** — | **Verification:** pending
 **Verified hash:** —
@@ -20,7 +20,7 @@
 
 **In scope**
 
-- The existing results presentation for One-Shot and Cross-Validation, binary and multiclass, including trained results reached from the training wizard.
+- The existing results presentation for One-Shot and Cross-Validation, binary and multiclass, including numbered results reached using the wizard's View Results action.
 - The training summary, score overview and terms, fold scores, confusion and class metrics, binary thresholds and calibration. Preserve useful saved outputs with explicit absence reasons.
 - HTML specimens for binary One-Shot and multiclass Cross-Validation with representative resource and observation states.
 
@@ -37,6 +37,7 @@
 
 ## Required reading
 
+- [Results presentation](../results-presentation.md) §§ Results sections, Metrics, and Tables and figures — shared display contract. The open choices in this plan govern its route.
 - `specification/workflow-steps.md` §3.6 and `specification/components/model-results.md` §§2–9 — existing results behaviour, ownership and tests.
 - `specification/COMPONENTS.md` §§3–10, `specification/charts.md` §§3–7 and `specification/visual-design.md` §§1, 4 and 6 — closed interfaces, visual rules and verification.
 - `specification/state-and-storage.md` §5 — persistence of existing results controls.
@@ -44,7 +45,8 @@
 
 ## Codebase context
 
-- **Relevant specifications:** `specification/components/model-results.md` defines the closed API, localisation and chart settlement. The supplied `results-specification` package is a draft proposal. Its single-model page, shared component contracts and confusion-matrix specialisation informed this draft. The plan will capture the accepted rules so downstream work has a repository-local contract.
+- **Relevant specifications:** `specification/components/model-results.md` defines the closed API, localisation and chart settlement. The supplied `results-specification` package is a draft proposal. Its single-model page, shared component contracts and confusion-matrix specialisation informed this draft. Their shared display rules are in [Results presentation](../results-presentation.md).
+- **Supported entry points:** View Results replaces the provisional visit with the numbered route. The builder still declares a fallback Step 6 template and the current component has a `headingLevel` API. The new page-level rules apply to supported results routes. Account for the fallback and any API retirement explicitly during plan review.
 - **Relevant implementation:** `src/features/results/app-model-results.ts:956,1052–1160` composes results; `src/features/results/results-view-model.ts:152–194` distinguishes pooled and fold values. `src/types/model-evaluation.ts:21–107,135–158` carries saved metrics, counts, curves and provenance. `src/features/models/training/evaluation-mapper.ts:183–199` already saves binary precision–recall data from ranking scores. The pinned release exposes classifier reports, curves and diagnostics through its public declarations and prose.
 - **Tests and commands:** `tests/results-view-model.test.ts`, `tests/model-results.e2e.ts`, `tests/results-probability.e2e.ts`, `tests/a11y.e2e.ts` and the existing results stories exercise formatting, availability, persistence, the router and keyboard use. Baseline unit run is recorded in the handoff.
 - **Web guidance:** `responsive-table`, `html`, `accessibility` support native row and column headers, named local overflow and controls with native labels. Use a button with conditional mounting for Section Details and native `details` for static terms/data alternatives.
@@ -64,9 +66,7 @@
 
 ### Interfaces and behaviour
 
-- Results sections appear directly under the page's `h1`. Every `.results-section-header` has an `h2.results-section-title` with a short section title and a `p.results-section-description` that states what the section shows and why. Each section's description is distinct from its title. Do not embed results sections inside other sections or inside the wizard.
-- The HTML previews keep sample details in the document so the maintainer can inspect every panel, including unavailable states. Their local buttons toggle visibility, visible labels and `aria-expanded`. Sample SVGs have named graphics and equivalent data tables.
-
+- Adopt the page-level section markup, metric presentation and preview rules in [Results presentation](../results-presentation.md).
 - Reuse the connected `app-model-results` host, its `modelNum`, `headingLevel` and `whenSettled()` API, and the existing concepts of presentational labels and data. Maintain closure of existing element APIs. Compose the sections with private Lit templates and local state. A proposed new shared helper, output interface or element requires an explicit API decision and concrete authorised call sites.
 - Give each section a stable Summary and an independent native Details button with a contextual name. Mount Details only on activation and set `aria-controls` while the target exists. On collapse, remove Details and dispose of chart resources. Keep focus on the button, restore it if a focused child is removed, and ignore late work from a superseded run. `whenSettled()` waits for the current visible presentation only. Terms and data-table disclosures may remain native `details`.
 - Training summary uses acknowledged dataset/run metadata, configuration, target/classes, evaluation strategy, duration label and row counts. Use the existing saved partition counts, label overlapping CV training rows as per fold and surface an explicit unavailable state for absent historical metadata.
@@ -76,8 +76,9 @@
 
 ## Specification changes
 
+- [ ] `specification/results-presentation.md` — reconcile shared requirements with accepted decisions and update the status and index when implementation evidence supports it.
 - [ ] `specification/workflow-steps.md` §3.6 — state the accepted section order, metric labels, applicability, resource states and disclosure behaviour; status partial → partial.
-- [ ] `specification/components/model-results.md` §§2–9 — document render ownership, accepted API and UI persistence, confusion presentation, named states and examples; status implemented → implemented after code and docs match.
+- [ ] `specification/components/model-results.md` §§2–9 — document render ownership, accepted API and UI persistence, the page-level heading contract, confusion presentation, named states and examples; status implemented → implemented after code and docs match.
 - [ ] `specification/state-and-storage.md` §5 — reconcile legacy More metrics and chosen persistence with the new disclosures; status draft → draft.
 - [ ] `specification/FUTURE.md` — reconcile deferred metrics, split configuration or new diagnostics with accepted scope.
 - [ ] `specification/README.md`, `specification/HUMAN.md` and affected visual references — align status and retire stale styling entries only after the new references supersede them.
@@ -116,7 +117,7 @@
 
 - **Depends on:** T2
 - **Risk:** routine
-- **Likely files:** `specification/workflow-steps.md`, `specification/components/model-results.md`, `specification/state-and-storage.md`, `specification/FUTURE.md`, `specification/HUMAN.md`, `specification/README.md`, `specification/visual-design.md`, `tests/visual-parity.e2e.ts`
+- **Likely files:** `specification/results-presentation.md`, `specification/workflow-steps.md`, `specification/components/model-results.md`, `specification/state-and-storage.md`, `specification/FUTURE.md`, `specification/HUMAN.md`, `specification/README.md`, `specification/visual-design.md`, `tests/visual-parity.e2e.ts`
 - **Must not touch:** `specification/mockups/mockups.css`, `vendor/`
 - **Implementation:** Reconcile all listed specification changes and validate the approved visual references. Add parity coverage following promotion of the corresponding styling reference.
 - **Acceptance criteria:**
