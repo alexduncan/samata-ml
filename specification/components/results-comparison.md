@@ -6,7 +6,7 @@
 
 The `/results` route compares classification evaluations of the same held-out rows and partitions. The connected view reads `$appState`, `$canCompare`, `$comparison`, `$ropeAnalysis` and `$format` through store controllers, owns translations and calls store actions. Presentational elements receive view models and labels and emit events. [Workflow steps §4](../workflow-steps.md#4-compare-results) defines the section order and learner-facing behaviour. The [04 draft](../mockups/04_compare-results.html) awaits human styling.
 
-The [shared results presentation draft](../results-presentation.md) defines the proposed section, metric and visual rules for both results views. This component spec describes the current implementation.
+The [shared results presentation draft](../results-presentation.md) defines the proposed section, metric and visual rules for both results views. This component spec describes the current implementation. The [T1 review draft](results-comparison-t1.md) contains the proposed Lit APIs and Storybook cases for the redesign.
 
 ## 2. Decision and rationale
 
