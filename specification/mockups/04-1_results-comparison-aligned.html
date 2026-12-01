@@ -191,7 +191,7 @@
 							class="compare-table"
 							id="compatible-overview-table"
 							aria-describedby="compatible-best-value-marks">
-							<caption id="compatible-overview-caption">
+							<caption id="compatible-overview-caption" class="visually-hidden">
 								Held-out scores by model
 							</caption>
 							<thead>
@@ -366,49 +366,6 @@
 					</div>
 				</div>
 			</section>
-
-			<details class="results-glossary">
-				<summary>What do these results terms mean?</summary>
-				<dl>
-					<dt>Pooled held-out scores</dt>
-					<dd>
-						Scores calculated from the combined held-out predictions from all folds.
-					</dd>
-					<dt>Balanced accuracy</dt>
-					<dd>The average recall across classes, giving each class equal weight.</dd>
-					<dt>Macro-F1</dt>
-					<dd>The average of the F1 scores for the individual classes.</dd>
-					<dt>MCC (Matthews correlation coefficient)</dt>
-					<dd>
-						A summary of how closely predicted and actual labels agree, ranging from −1
-						to 1.
-					</dd>
-					<dt>ROC-AUC</dt>
-					<dd>
-						The area under the receiver operating characteristic curve. It reflects how
-						well scores rank positive examples ahead of negative examples.
-					</dd>
-					<dt>Average precision</dt>
-					<dd>
-						A summary of precision across recall levels as the decision cutoff changes.
-					</dd>
-					<dt>Log loss</dt>
-					<dd>
-						A measure of the probability assigned to the correct class. Confident
-						mistakes incur a larger penalty.
-					</dd>
-					<dt>Brier score</dt>
-					<dd>
-						A measure of the squared difference between predicted probabilities and
-						observed outcomes.
-					</dd>
-					<dt>ECE (expected calibration error)</dt>
-					<dd>
-						A weighted average of the gaps between average predicted confidence and
-						observed frequency across calibration bins.
-					</dd>
-				</dl>
-			</details>
 
 			<section
 				id="compatible-folds"
@@ -1049,17 +1006,19 @@
 					</div>
 				</header>
 				<div class="results-section-summary">
-					<fieldset class="comparison-pair-controls" data-comparison-pair>
+					<fieldset
+						class="comparison-pair-controls results-control-group"
+						data-comparison-pair>
 						<legend>Models to compare</legend>
-						<div class="comparison-pair-fields">
-							<div class="comparison-pair-field">
+						<div class="results-control-fields">
+							<div class="results-control-field">
 								<label for="compatible-model-a">Model A</label
 								><select id="compatible-model-a" data-pair-a>
 									<option value="1" selected>1 · Logistic Regression</option>
 									<option value="2" disabled>2 · Decision Tree</option>
 								</select>
 							</div>
-							<div class="comparison-pair-field">
+							<div class="results-control-field">
 								<label for="compatible-model-b">Model B</label
 								><select id="compatible-model-b" data-pair-b>
 									<option value="1" disabled>1 · Logistic Regression</option>
@@ -1654,18 +1613,24 @@
 					</details>
 				</div>
 				<div id="compatible-importance-details" class="results-section-details" hidden>
-					<fieldset data-importance-controls>
+					<fieldset class="results-control-group" data-importance-controls>
 						<legend>Feature importance display</legend>
-						<label for="compatible-importance-sort">Order features by</label
-						><select id="compatible-importance-sort" data-importance-sort>
-							<option value="average">Average importance</option>
-							<option value="disagreement">Disagreement between models</option>
-							<option value="alphabetical">Name</option>
-						</select>
-						<label
-							><input type="checkbox" data-importance-share /> Show each feature as a
-							share of the model total</label
-						>
+						<div class="results-control-fields">
+							<div class="results-control-field">
+								<label for="compatible-importance-sort">Order features by</label
+								><select id="compatible-importance-sort" data-importance-sort>
+									<option value="average">Average importance</option>
+									<option value="disagreement">
+										Disagreement between models
+									</option>
+									<option value="alphabetical">Name</option>
+								</select>
+							</div>
+							<label class="results-control-choice"
+								><input type="checkbox" data-importance-share /> Show each feature
+								as a share of the model total</label
+							>
+						</div>
 						<p class="visually-hidden" data-importance-status role="status"></p>
 					</fieldset>
 					<p>

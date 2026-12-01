@@ -22,3 +22,4 @@
 | 2026-12-01T10:30:30Z | Harmonise results specifications        | Linked the common presentation specification and kept route-specific decisions with this plan.                                                                               |
 | 2026-12-01T11:59:10Z | Adopt styled chart and tile conventions | Record directly visible data tables, fixed-size named plots with solid axes and one Help link per tile.                                                                      |
 | 2026-12-01T13:43:58Z | Retain existing results in Details      | Place the complete saved results and explanatory charts under concise summaries. The mockups are for layout review before plan submission.                                   |
+| 2026-12-01T15:20:15Z | Update review previews and contracts    | Document the supplied confusion-matrix scale, chart sizing, Help ownership and the refined results placements.                                                               |

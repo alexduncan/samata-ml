@@ -83,7 +83,7 @@
 				<span class="project-name">New Project</span>
 				<button class="btn-icon project-settings" aria-label="Project settings">
 					<svg class="icon" aria-hidden="true" focusable="false">
-						<use href="#delete"></use>
+						<use href="#settings"></use>
 					</svg>
 				</button>
 			</section>
@@ -118,7 +118,7 @@
 								<li class="step-model">
 									<a href="/models/1" class="step-model-link step-trained-model"
 										><span class="swatch swatch-amber">1</span>
-										<span class="step-model-name">Logisitic Regression</span>
+										<span class="step-model-name">Logistic Regression</span>
 										<span class="chiclet">7 features</span></a
 									>
 								</li>
@@ -185,7 +185,7 @@
 							</tr>
 							<tr>
 								<th scope="row">Model</th>
-								<td>Support vector classifier (model 3)</td>
+								<td>Support vector classifier</td>
 							</tr>
 							<tr>
 								<th scope="row">Source records</th>
@@ -193,17 +193,30 @@
 							</tr>
 							<tr>
 								<th scope="row">Target</th>
-								<td>Sex (binary classification)</td>
+								<td>
+									<span class="chiclet chiclet-mono">sex</span>
+									<span class="chiclet">Binary categorical</span>
+								</td>
 							</tr>
 							<tr>
 								<th scope="row">Selected inputs</th>
 								<td>
 									4 inputs
 									<ul>
-										<li>Bill length</li>
-										<li>Bill depth</li>
-										<li>Flipper length</li>
-										<li>Body mass</li>
+										<li>
+											<code class="chiclet chiclet-mono">bill_length_mm</code>
+										</li>
+										<li>
+											<code class="chiclet chiclet-mono">bill_depth_mm</code>
+										</li>
+										<li>
+											<code class="chiclet chiclet-mono"
+												>flipper_length_mm</code
+											>
+										</li>
+										<li>
+											<code class="chiclet chiclet-mono">body_mass_g</code>
+										</li>
 									</ul>
 								</td>
 							</tr>
@@ -302,182 +315,115 @@
 				</div>
 				<div class="results-section-details" id="rank-overview-details" hidden>
 					<div
-						class="table-region"
+						class="compare-table-scroll"
 						role="region"
-						aria-labelledby="rank-overview-scores"
+						aria-labelledby="rank-overview-metrics"
 						tabindex="0">
-						<table class="table table-compact">
-							<caption id="rank-overview-scores">
-								Classification on the test split
+						<table class="compare-table">
+							<caption id="rank-overview-metrics" class="visually-hidden">
+								Model and reference scores on the test split
 							</caption>
 							<thead>
 								<tr>
 									<th scope="col">Measure</th>
 									<th scope="col">Model</th>
-									<th scope="col">Most-frequent baseline</th>
+									<th scope="col">Most frequent class baseline</th>
 								</tr>
 							</thead>
 							<tbody>
 								<tr>
-									<th scope="row">Accuracy</th>
-									<td>75%</td>
-									<td>50%</td>
+									<th class="cell-subheading" scope="rowgroup" colspan="3">
+										Classification performance
+									</th>
 								</tr>
 								<tr>
-									<th scope="row">Balanced accuracy</th>
-									<td>75%</td>
-									<td>50%</td>
+									<th scope="row" class="cell-label">Accuracy</th>
+									<td class="cell-float">75%</td>
+									<td class="cell-float">50%</td>
 								</tr>
 								<tr>
-									<th scope="row">Macro-F1</th>
-									<td>75%</td>
-									<td>33.3%</td>
+									<th scope="row" class="cell-label">Balanced accuracy</th>
+									<td class="cell-float">75%</td>
+									<td class="cell-float">50%</td>
 								</tr>
 								<tr>
-									<th scope="row">Matthews correlation coefficient (MCC)</th>
-									<td>0.500</td>
+									<th scope="row" class="cell-label">Macro-F1</th>
+									<td class="cell-float">75%</td>
+									<td class="cell-float">33.3%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Matthews correlation coefficient (MCC)
+									</th>
+									<td class="cell-float">0.500</td>
 									<td>Undefined · predicts a single class</td>
 								</tr>
 							</tbody>
-						</table>
-					</div>
-					<div
-						class="table-region"
-						role="region"
-						aria-labelledby="rank-overview-ranking"
-						tabindex="0">
-						<table class="table table-compact">
-							<caption id="rank-overview-ranking">
-								Ranking on the test split
-							</caption>
-							<thead>
-								<tr>
-									<th scope="col">Measure</th>
-									<th scope="col">Value</th>
-								</tr>
-							</thead>
 							<tbody>
 								<tr>
-									<th scope="row">ROC AUC</th>
-									<td>75%</td>
+									<th class="cell-subheading" scope="rowgroup" colspan="3">
+										Ranking performance
+									</th>
 								</tr>
 								<tr>
-									<th scope="row">Average precision</th>
-									<td>83%</td>
+									<th scope="row" class="cell-label">ROC AUC</th>
+									<td class="cell-float">75%</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Average precision</th>
+									<td class="cell-float">83%</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
 								</tr>
 							</tbody>
-						</table>
-					</div>
-					<div
-						class="table-region"
-						role="region"
-						aria-labelledby="rank-overview-probability-quality"
-						tabindex="0">
-						<table class="table table-compact">
-							<caption id="rank-overview-probability-quality">
-								Probability quality
-							</caption>
-							<thead>
-								<tr>
-									<th scope="col">Measure</th>
-									<th scope="col">Value</th>
-								</tr>
-							</thead>
 							<tbody>
 								<tr>
-									<th scope="row">Log loss</th>
-									<td>Unavailable · no probability estimates</td>
+									<th class="cell-subheading" scope="rowgroup" colspan="3">
+										Probability quality
+									</th>
 								</tr>
 								<tr>
-									<th scope="row">Brier score</th>
+									<th scope="row" class="cell-label">Log loss</th>
 									<td>Unavailable · no probability estimates</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
 								</tr>
 								<tr>
-									<th scope="row">Expected calibration error</th>
+									<th scope="row" class="cell-label">Brier score</th>
 									<td>Unavailable · no probability estimates</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Expected calibration error
+									</th>
+									<td>Unavailable · no probability estimates</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
 								</tr>
 							</tbody>
 						</table>
 					</div>
 				</div>
 			</section>
-			<details class="terms-disclosure">
-				<summary>What do these results terms mean?</summary>
-				<dl>
-					<dt><dfn>Held-out rows</dfn></dt>
-					<dd>
-						Rows reserved for checking predictions rather than fitting those
-						predictions.
-					</dd>
-					<dt><dfn>Accuracy</dfn></dt>
-					<dd>The share of held-out rows classified correctly.</dd>
-					<dt><dfn>Balanced accuracy</dfn></dt>
-					<dd>The mean of the recall values across classes.</dd>
-					<dt><dfn>Precision</dfn></dt>
-					<dd>
-						Of the rows predicted as a class, the share actually belonging to that
-						class.
-					</dd>
-					<dt><dfn>Recall (sensitivity)</dfn></dt>
-					<dd>
-						Of the rows belonging to a class, the share correctly classified as that
-						class.
-					</dd>
-					<dt><dfn>F1</dfn></dt>
-					<dd>A score combining precision and recall.</dd>
-					<dt><dfn>Macro-F1</dfn></dt>
-					<dd>The mean of the separately calculated F1 scores across classes.</dd>
-					<dt><dfn>Support</dfn></dt>
-					<dd>The number of held-out rows that actually belong to a class.</dd>
-					<dt><dfn>Most-frequent baseline</dfn></dt>
-					<dd>
-						A reference classifier that always predicts the most common class in the
-						training rows.
-					</dd>
-					<dt><dfn>Stratified baseline</dfn></dt>
-					<dd>
-						A reference classifier that predicts classes according to their frequencies
-						in the training rows.
-					</dd>
-					<dt><dfn>Matthews correlation coefficient (MCC)</dfn></dt>
-					<dd>
-						A measure of agreement between actual and predicted labels across the
-						confusion matrix.
-					</dd>
-					<dt><dfn>ROC AUC</dfn></dt>
-					<dd>
-						How well the model ranks members of a class above other rows across score
-						cutoffs.
-					</dd>
-					<dt><dfn>Average precision</dfn></dt>
-					<dd>A ranking score that weights precision by the gains in recall.</dd>
-					<dt><dfn>Log loss</dfn></dt>
-					<dd>
-						A score that penalises lower probability for the actual class, especially
-						confident mistakes.
-					</dd>
-					<dt><dfn>Brier score</dfn></dt>
-					<dd>
-						A score based on squared errors between predicted probabilities and actual
-						outcomes.
-					</dd>
-					<dt><dfn>Expected calibration error (ECE)</dfn></dt>
-					<dd>
-						The weighted average gap between mean predicted probability and observed
-						frequency across probability bins.
-					</dd>
-					<dt><dfn>Probability threshold</dfn></dt>
-					<dd>
-						The cutoff at which the explorer counts a row as a prediction of the
-						positive class.
-					</dd>
-					<dt><dfn>False-positive rate</dfn></dt>
-					<dd>
-						Of the rows belonging to the negative class, the share wrongly predicted as
-						positive.
-					</dd>
-				</dl>
-			</details>
 			<section class="results-section" aria-labelledby="rank-partition-heading">
 				<header class="results-section-header">
 					<h2 id="rank-partition-heading" class="results-section-title">
@@ -671,52 +617,88 @@
 					</div>
 				</header>
 				<div class="results-section-summary">
-					<p>The model correctly classified 6 of 8 held-out rows.</p>
+					<div class="confusion-matrix-component">
+						<div class="confusion-legend" id="rank-matrix-legend">
+							<strong>Prediction count</strong>
+							<span class="confusion-legend-gradient" aria-hidden="true"></span>
+							<span class="confusion-legend-ticks"
+								><span>0</span><span>1.5</span><span>3</span></span
+							>
+							<span class="confusion-legend-diagonal"
+								>Outlined cells: correct prediction category.</span
+							>
+						</div>
+						<div
+							class="confusion-matrix-scroll"
+							role="region"
+							aria-labelledby="rank-matrix"
+							tabindex="0">
+							<table class="confusion-matrix" aria-describedby="rank-matrix-legend">
+								<caption id="rank-matrix">
+									Confusion matrix · Test-split prediction counts
+								</caption>
+								<colgroup span="2"></colgroup>
+								<colgroup span="2"></colgroup>
+								<thead>
+									<tr>
+										<td rowspan="2" colspan="2"></td>
+										<th id="rank-matrix-predicted" scope="colgroup" colspan="2">
+											Predicted class
+										</th>
+									</tr>
+									<tr>
+										<th id="rank-matrix-col-0" scope="col">Male (positive)</th>
+										<th id="rank-matrix-col-1" scope="col">
+											Female (negative)
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<th id="rank-matrix-actual" scope="rowgroup" rowspan="2">
+											Actual class
+										</th>
+										<th id="rank-matrix-row-0" scope="row">Male (positive)</th>
+										<td
+											class="confusion-cell not-confused"
+											headers="rank-matrix-actual rank-matrix-row-0 rank-matrix-predicted rank-matrix-col-0"
+											style="background-color: #2563eb; color: #ffffff">
+											<span class="confusion-label">True positive</span
+											><strong class="confusion-value">3</strong>
+										</td>
+										<td
+											class="confusion-cell"
+											headers="rank-matrix-actual rank-matrix-row-0 rank-matrix-predicted rank-matrix-col-1"
+											style="background-color: #62d0c4; color: #000000">
+											<span class="confusion-label">False negative</span
+											><span class="confusion-value">1</span>
+										</td>
+									</tr>
+									<tr>
+										<th id="rank-matrix-row-1" scope="row">
+											Female (negative)
+										</th>
+										<td
+											class="confusion-cell"
+											headers="rank-matrix-actual rank-matrix-row-1 rank-matrix-predicted rank-matrix-col-0"
+											style="background-color: #62d0c4; color: #000000">
+											<span class="confusion-label">False positive</span
+											><span class="confusion-value">1</span>
+										</td>
+										<td
+											class="confusion-cell not-confused"
+											headers="rank-matrix-actual rank-matrix-row-1 rank-matrix-predicted rank-matrix-col-1"
+											style="background-color: #2563eb; color: #ffffff">
+											<span class="confusion-label">True negative</span
+											><strong class="confusion-value">3</strong>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
 				</div>
 				<div class="results-section-details" id="rank-errors-details" hidden>
-					<p>Rows show actual classes. Columns show predicted classes.</p>
-					<div
-						class="table-region"
-						role="region"
-						aria-labelledby="rank-matrix"
-						tabindex="0">
-						<table class="table table-compact">
-							<caption id="rank-matrix">
-								Confusion matrix on the test split
-							</caption>
-							<thead>
-								<tr>
-									<th scope="col">Actual / predicted</th>
-									<th scope="col">Male (positive)</th>
-									<th scope="col">Female (negative)</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr>
-									<th scope="row">Male (positive)</th>
-									<td>
-										<span class="confusion-label">True positive</span>
-										<strong class="confusion-value">3</strong>
-									</td>
-									<td>
-										<span class="confusion-label">False negative</span>
-										<strong class="confusion-value">1</strong>
-									</td>
-								</tr>
-								<tr>
-									<th scope="row">Female (negative)</th>
-									<td>
-										<span class="confusion-label">False positive</span>
-										<strong class="confusion-value">1</strong>
-									</td>
-									<td>
-										<span class="confusion-label">True negative</span>
-										<strong class="confusion-value">3</strong>
-									</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
 					<div
 						class="table-region"
 						role="region"
@@ -774,20 +756,12 @@
 						</button>
 					</div>
 				</header>
-				<div class="results-section-summary">
-					<p>Average precision was 83% on the test split.</p>
-				</div>
+
 				<div class="results-section-details" id="rank-analysis-details">
-					<p>Proposed precision–recall preview using the saved decision scores.</p>
-					<figure class="results-chart">
+					<figure class="results-chart results-chart--square">
 						<figcaption class="results-chart-title" id="rank-decision-score-pr-caption">
 							Precision–recall curve
 						</figcaption>
-						<p
-							class="results-chart-description"
-							id="rank-decision-score-pr-description">
-							The line traces the saved ranking across score cutoffs.
-						</p>
 						<div
 							class="results-chart-scroll"
 							role="region"
@@ -795,106 +769,140 @@
 							tabindex="0">
 							<svg
 								class="results-chart-plot"
-								viewBox="0 0 620 303"
-								width="620"
-								height="303"
+								viewBox="0 0 444 444"
+								width="444"
+								height="444"
 								role="img"
 								aria-labelledby="rank-decision-score-pr-caption"
 								aria-describedby="rank-decision-score-pr-description">
+								<desc id="rank-decision-score-pr-description">
+									Precision and recall across score cutoffs. The dashed line marks
+									the positive class’s 50% share of the test split.
+								</desc>
 								<g
 									aria-hidden="true"
 									font-family="system-ui, sans-serif"
-									font-size="15"
+									font-size="16"
 									fill="var(--chart-axis)">
 									<line
-										x1="90.00"
-										y1="242.00"
-										x2="90.00"
-										y2="47.00"
+										x1="86"
+										y1="33"
+										x2="86"
+										y2="345"
 										stroke="var(--chart-grid)" />
 									<line
-										x1="90.00"
-										y1="242.00"
-										x2="470.00"
-										y2="242.00"
+										x1="86"
+										y1="345"
+										x2="398"
+										y2="345"
 										stroke="var(--chart-grid)" />
-									<text x="90.00" y="264.00" text-anchor="middle">0%</text>
-									<text x="82.00" y="247.00" text-anchor="end">0%</text>
+									<text x="86" y="367" text-anchor="middle">0%</text>
+									<text x="78" y="350" text-anchor="end">0%</text>
 									<line
-										x1="185.00"
-										y1="242.00"
-										x2="185.00"
-										y2="47.00"
-										stroke="var(--chart-grid)" />
-									<line
-										x1="90.00"
-										y1="193.25"
-										x2="470.00"
-										y2="193.25"
-										stroke="var(--chart-grid)" />
-									<text x="185.00" y="264.00" text-anchor="middle">25%</text>
-									<text x="82.00" y="198.25" text-anchor="end">25%</text>
-									<line
-										x1="280.00"
-										y1="242.00"
-										x2="280.00"
-										y2="47.00"
+										x1="164"
+										y1="33"
+										x2="164"
+										y2="345"
 										stroke="var(--chart-grid)" />
 									<line
-										x1="90.00"
-										y1="144.50"
-										x2="470.00"
-										y2="144.50"
+										x1="86"
+										y1="267"
+										x2="398"
+										y2="267"
 										stroke="var(--chart-grid)" />
-									<text x="280.00" y="264.00" text-anchor="middle">50%</text>
-									<text x="82.00" y="149.50" text-anchor="end">50%</text>
+									<text x="164" y="367" text-anchor="middle">25%</text>
+									<text x="78" y="272" text-anchor="end">25%</text>
 									<line
-										x1="375.00"
-										y1="242.00"
-										x2="375.00"
-										y2="47.00"
-										stroke="var(--chart-grid)" />
-									<line
-										x1="90.00"
-										y1="95.75"
-										x2="470.00"
-										y2="95.75"
-										stroke="var(--chart-grid)" />
-									<text x="375.00" y="264.00" text-anchor="middle">75%</text>
-									<text x="82.00" y="100.75" text-anchor="end">75%</text>
-									<line
-										x1="470.00"
-										y1="242.00"
-										x2="470.00"
-										y2="47.00"
+										x1="242"
+										y1="33"
+										x2="242"
+										y2="345"
 										stroke="var(--chart-grid)" />
 									<line
-										x1="90.00"
-										y1="47.00"
-										x2="470.00"
-										y2="47.00"
+										x1="86"
+										y1="189"
+										x2="398"
+										y2="189"
 										stroke="var(--chart-grid)" />
-									<text x="470.00" y="264.00" text-anchor="middle">100%</text>
-									<text x="82.00" y="52.00" text-anchor="end">100%</text>
+									<text x="242" y="367" text-anchor="middle">50%</text>
+									<text x="78" y="194" text-anchor="end">50%</text>
 									<line
-										x1="90.00"
-										y1="242.00"
-										x2="470.00"
-										y2="242.00"
-										stroke="var(--chart-axis)" />
+										x1="320"
+										y1="33"
+										x2="320"
+										y2="345"
+										stroke="var(--chart-grid)" />
 									<line
-										x1="90.00"
-										y1="242.00"
-										x2="90.00"
-										y2="47.00"
-										stroke="var(--chart-axis)" />
-									<text x="280.00" y="287.00" text-anchor="middle">Recall</text>
-									<text x="90.00" y="34.00" text-anchor="start">Precision</text>
+										x1="86"
+										y1="111"
+										x2="398"
+										y2="111"
+										stroke="var(--chart-grid)" />
+									<text x="320" y="367" text-anchor="middle">75%</text>
+									<text x="78" y="116" text-anchor="end">75%</text>
+									<line
+										x1="398"
+										y1="33"
+										x2="398"
+										y2="345"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="86"
+										y1="33"
+										x2="398"
+										y2="33"
+										stroke="var(--chart-grid)" />
+									<text x="398" y="367" text-anchor="middle">100%</text>
+									<text x="78" y="38" text-anchor="end">100%</text>
+									<line
+										x1="86"
+										y1="345"
+										x2="398"
+										y2="345"
+										stroke="var(--stone-900)" />
+									<line
+										x1="86"
+										y1="33"
+										x2="86"
+										y2="345"
+										stroke="var(--stone-900)" />
+									<text
+										x="242"
+										y="397"
+										text-anchor="middle"
+										class="results-chart-axis-label">
+										Recall (%)
+									</text>
+									<text
+										x="23"
+										y="189"
+										text-anchor="middle"
+										transform="rotate(-90 23 189)"
+										class="results-chart-axis-label">
+										Precision (%)
+									</text>
+									<line
+										x1="86"
+										y1="189"
+										x2="398"
+										y2="189"
+										stroke="var(--chart-axis)"
+										stroke-dasharray="6 4" />
 									<polyline
-										points="90.00,47.00 90.00,47.00 185.00,47.00 185.00,47.00 280.00,47.00 280.00,112.00 280.00,112.00 280.00,95.75 375.00,95.75 375.00,125.00 375.00,125.00 375.00,144.50 375.00,144.50 375.00,130.57 470.00,130.57 470.00,144.50 470.00,144.50"
+										points="86,33 164,33 164,33 242,33 242,33 242,33 242,136.896 320,136.896 320,111 320,111 320,157.8 320,157.8 320,189 398,189 398,166.848 398,166.848 398,189"
 										fill="none"
 										stroke="var(--chart-1)"
 										stroke-width="3" />
+									<line
+										x1="86"
+										y1="418"
+										x2="108"
+										y2="418"
+										stroke="var(--chart-axis)"
+										stroke-dasharray="6 4" />
+									<text x="116" y="423" text-anchor="start">
+										Positive class share (50%)
+									</text>
 								</g>
 							</svg>
 						</div>
