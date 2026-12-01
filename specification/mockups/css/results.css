@@ -91,11 +91,12 @@
 	list-style: none;
 
 	.metric-tile {
+		position: relative;
 		flex: 1 1 10rem;
 		border: 3px solid var(--stone-200);
-		border-radius: 0.5rem;
+		border-radius: 0.75rem;
 		background-color: white;
-		padding: 1rem;
+		padding: 1.5rem 1rem;
 		max-width: 16rem;
 		text-align: center;
 
@@ -109,6 +110,48 @@
 			color: var(--stone-700);
 			font-size: 1rem;
 		}
+
+		.metric-tile-help-link {
+			display: flex;
+			position: absolute;
+			top: 0.25rem;
+			right: 0.25rem;
+			align-items: center;
+			border-radius: 0.5rem;
+			padding: 0.25rem 0.25rem 0.25rem 0.5rem;
+			color: transparent;
+			font-weight: 500;
+			font-size: 0.75rem;
+			text-decoration: none;
+
+			.icon {
+				margin-left: 0.25rem;
+				color: var(--stone-800);
+			}
+		}
+
+		&:hover .metric-tile-help-link {
+			background-color: var(--stone-100);
+			color: var(--stone-800);
+
+			&:hover {
+				background-color: var(--blue-100);
+				color: var(--blue-700);
+				text-decoration: underline;
+				.icon {
+					color: var(--blue-700);
+				}
+			}
+		}
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.metric-tile,
+	.metric-tile-help-link {
+		transition:
+			background-color 0.3s ease,
+			color 0.3s ease;
 	}
 }
 
