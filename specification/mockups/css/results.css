@@ -4,12 +4,12 @@
 	text-decoration: none;
 }
 
-.training-summary  {
+.training-summary {
+	margin: 0 2rem 2rem 2rem;
 	border: 1px solid var(--stone-300);
 	border-radius: 0.5rem;
 	background-color: var(--stone-100);
 	padding: 0.75rem;
-	margin: 0 2rem 2rem 2rem;
 
 	summary {
 		color: var(--stone-800);
@@ -26,12 +26,9 @@
 }
 
 .results-section {
-	border-bottom: 1px solid var(--stone-200);
-	margin: 0 2rem 2rem 2rem;
+	margin: 2rem;
 
 	.results-section-header {
-		border-bottom: 1px solid var(--stone-200);
-		padding-bottom: 0.5rem;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		grid-template-areas:
@@ -40,28 +37,30 @@
 		column-gap: 2rem;
 		row-gap: 0;
 		align-items: center;
+		border-bottom: 1px solid var(--stone-200);
+		padding-bottom: 0.5rem;
 
-		h2 {
+		.results-section-title {
 			grid-area: title;
+			margin: 0;
 			color: var(--stone-900);
 			font-weight: 500;
 			font-size: 1.25rem;
-			margin: 0;
 		}
 
-		p {
+		.results-section-description {
 			grid-area: description;
-			color: var(--stone-700);
 			margin: 0;
-			line-height: 1.5rem;
+			color: var(--stone-700);
 			font-size: 0.875rem;
+			line-height: 1.5rem;
 		}
 
 		.results-section-actions {
-			grid-area: action;
 			display: flex;
-			align-items: center;
+			grid-area: action;
 			justify-content: flex-end;
+			align-items: center;
 			gap: 1rem;
 		}
 	}
@@ -75,31 +74,60 @@
 	}
 }
 
+.training-summary,
+.results-section-summary,
+.results-section-details {
+	.table {
+		margin: 1rem 0 0 0;
+	}
+}
+
 .metric-tiles {
 	display: flex;
 	flex-wrap: wrap;
-	list-style: none;
 	gap: 0.75rem;
-	padding: 0;
 	margin: 0;
+	padding: 0;
+	list-style: none;
 
 	.metric-tile {
 		flex: 1 1 10rem;
-		max-width: 16rem;
 		border: 3px solid var(--stone-200);
 		border-radius: 0.5rem;
+		background-color: white;
 		padding: 1rem;
+		max-width: 16rem;
 		text-align: center;
 
 		.metric-tile-value {
-			font-size: 2rem;
-			font-weight: 500;
 			margin-bottom: 0.5rem;
+			font-weight: 500;
+			font-size: 2rem;
 			font-variant-numeric: tabular-nums;
 		}
 		.metric-tile-label {
-			font-size: 1rem;
 			color: var(--stone-700);
+			font-size: 1rem;
 		}
+	}
+}
+
+.results-chart {
+	display: block;
+	margin: 1rem 0;
+	border: 1px solid var(--stone-200);
+	border-radius: 0.5rem;
+	background-color: white;
+	padding: 1rem;
+
+	.results-chart-title {
+		margin-bottom: 0.5rem;
+		color: var(--stone-900);
+		font-weight: 500;
+		font-size: 1rem;
+	}
+
+	.results-chart-plot {
+		margin: 0;
 	}
 }
