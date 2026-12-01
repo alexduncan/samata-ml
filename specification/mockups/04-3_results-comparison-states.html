@@ -1,0 +1,990 @@
+<!doctype html>
+<!-- DRAFT: structure only, not normative for appearance. Source: plans/model-comparison-results-display.md. -->
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="name" content="Results draft · Comparison controls and states" />
+		<meta
+			name="description"
+			content="Additional comparison states for binary counts, many classes and saved-result availability." />
+		<meta name="status" content="draft" />
+		<link rel="stylesheet" href="./style.css" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>samatā.ml | Compare Results · Controls and states</title>
+	</head>
+	<body class="results-preview">
+		<svg style="display: none" aria-hidden="true" focusable="false">
+			<symbol
+				id="settings"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<path
+					d="M12 21.5c2 0 .8-2.3 2.7-3 1.8-.8 2.6 1.6 4 .2s-1-2.2-.2-4c.7-1.9 3-.7 3-2.7s-2.3-.8-3-2.7c-.8-1.8 1.6-2.6.2-4s-2.2 1-4 .2c-1.9-.7-.7-3-2.7-3s-.8 2.3-2.7 3c-1.8.8-2.6-1.6-4-.2s1 2.2.2 4c-.7 1.9-3 .7-3 2.7s2.3.8 3 2.7c.8 1.8-1.6 2.6-.2 4s2.2-1 4-.3c1.9.8.7 3.1 2.7 3.1Z" />
+				<circle cx="12" cy="12" r="3.5" />
+			</symbol>
+
+			<symbol
+				id="close"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<line x1="18" y1="6" x2="6" y2="18" />
+				<line x1="6" y1="6" x2="18" y2="18" />
+			</symbol>
+
+			<symbol id="check" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">
+				<path
+					d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m5.73 5.29a1 1 0 0 0-1.41 0L10 14.6l-2.31-2.32a1 1 0 1 0-1.42 1.42l3.02 3.02a1 1 0 0 0 1.42 0l7.02-7.03a1 1 0 0 0 0-1.41" />
+			</symbol>
+
+			<symbol id="question" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">
+				<path
+					d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m0 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2m0-10.2A3 3 0 0 0 8.8 9a.8.8 0 0 0 1.4 0q.2-1.6 1.8-1.7T13.8 9q0 .6-.8 1.5l-.3.3-1 1.2a4 4 0 0 0-.4 2 .7.7 0 1 0 1.4 0q0-1.2 1.1-2.2l.3-.3q1.2-1.2 1.2-2.5c0-2-1.4-3.2-3.3-3.2" />
+			</symbol>
+		</svg>
+
+		<div class="sidebar">
+			<h1>samat&amacr;.ml</h1>
+			<p class="tagline">Machine Learning in Your Browser</p>
+			<section class="project">
+				<span class="project-label">Project</span>
+				<span class="project-name">New Project</span>
+				<button class="btn-icon project-settings" aria-label="Project settings">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#settings"></use>
+					</svg>
+				</button>
+			</section>
+			<nav class="workflow" aria-label="Workflow">
+				<ol class="steps">
+					<li class="step">
+						<a href="/load-data" class="step-link">
+							<span class="step-num">1</span>
+							<span class="step-label-small">Dataset</span>
+							<span class="step-value">{Dataset Name}</span>
+							<span class="step-chiclets">
+								<span class="chiclet">999 rows</span>
+								<span class="chiclet">999 columns</span>
+							</span>
+						</a>
+					</li>
+					<li class="step">
+						<a href="/select-target" class="step-link">
+							<span class="step-num">2</span>
+							<span class="step-label-small">Target</span>
+							<span class="step-value">{Target Variable Column Name}</span>
+							<span class="step-chiclets">
+								<span class="chiclet">Categorical</span>
+							</span>
+						</a>
+					</li>
+					<li class="step">
+						<div class="step-link">
+							<span class="step-num">3</span>
+							<span class="step-label-small">Models</span>
+							<ul class="step-models">
+								<li class="step-model">
+									<a href="/models/1" class="step-model-link">
+										Logistic Regression
+									</a>
+								</li>
+								<li class="step-model">
+									<a href="/models/2" class="step-model-link">Decision Tree</a>
+								</li>
+								<li class="step-model">
+									<a href="/models/3" class="step-model-link">Train New Model </a>
+								</li>
+							</ul>
+						</div>
+					</li>
+					<li class="step" aria-current="step">
+						<div class="step-link">
+							<span class="step-num">4</span>
+							<span class="step-label">Compare Results</span>
+						</div>
+					</li>
+				</ol>
+			</nav>
+			<footer>
+				<a href="/about">about</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="/privacy">privacy</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="/help">help</a>
+			</footer>
+		</div>
+
+		<main>
+			<header class="page-header">
+				<h1>Compare Results</h1>
+				<p>Compare performance metrics across trained models.</p>
+			</header>
+
+			<!-- {Binary classification counts} -->
+			<!-- This will display when the selected runs have a binary target and Overview Details are open. -->
+			<section class="results-section" aria-labelledby="binary-counts-title">
+				<header class="results-section-header">
+					<h2 class="results-section-title" id="binary-counts-title">Overview</h2>
+					<p class="results-section-description">
+						Compare errors on the same held-out test split for a binary target.
+					</p>
+				</header>
+				<div class="results-section-summary">
+					<p>
+						Churn example · Positive class: Left. Both models classified the same 90
+						held-out rows.
+					</p>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="binary-comparison-counts"
+						tabindex="0">
+						<table class="compare-table">
+							<caption id="binary-comparison-counts">
+								Held-out classification counts
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col" class="cell-label">Metric</th>
+									<th scope="col" class="cell-model">1 · Logistic Regression</th>
+									<th scope="col" class="cell-model">2 · Decision Tree</th>
+									<th scope="col" class="cell-model">
+										Most frequent class baseline
+									</th>
+									<th scope="col" class="cell-model">
+										Random by class share baseline
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" colspan="5" class="cell-subheading">
+										Classification Counts
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Held-out errors</th>
+									<td class="cell-int">13</td>
+									<td class="cell-int">13</td>
+									<td class="cell-int">30</td>
+									<td class="cell-int">40</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										False positives · predicted Left
+									</th>
+									<td class="cell-int">8</td>
+									<td class="cell-int">6</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">20</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										False negatives · missed Left
+									</th>
+									<td class="cell-int">5</td>
+									<td class="cell-int">7</td>
+									<td class="cell-int">30</td>
+									<td class="cell-int">20</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+			<!-- / {Binary classification counts} -->
+
+			<!-- {Confusion difference with more than twenty classes} -->
+			<!-- This will display when the selected aligned pair has more than twenty classes. -->
+			<section class="results-section" aria-labelledby="many-classes-title">
+				<header class="results-section-header">
+					<h2 class="results-section-title" id="many-classes-title">
+						Pairwise Comparison
+					</h2>
+					<p class="results-section-description">
+						Inspect prediction count differences for a dataset with many actual classes.
+					</p>
+				</header>
+				<div class="results-section-summary">
+					<p>Land Cover example · 1 · Decision Tree minus 2 · Logistic Regression.</p>
+					<div>
+						<label for="comparison-actual-class">Actual class</label>
+						<select id="comparison-actual-class">
+							<option value="">20 largest actual classes</option>
+							<option value="0">Bare ground</option>
+							<option value="1">Broadleaf forest</option>
+							<option value="2">Conifer forest</option>
+							<option value="3">Cropland</option>
+							<option value="4">Deep water</option>
+							<option value="5">Dune</option>
+							<option value="6">Estuary</option>
+							<option value="7">Grassland</option>
+							<option value="8">Heath</option>
+							<option value="9">Industrial</option>
+							<option value="10">Marsh</option>
+							<option value="11">Meadow</option>
+							<option value="12">Mixed forest</option>
+							<option value="13">Mudflat</option>
+							<option value="14">Orchard</option>
+							<option value="15">Pasture</option>
+							<option value="16">Peatland</option>
+							<option value="17">Reedbed</option>
+							<option value="18">Residential</option>
+							<option value="19">Rock</option>
+							<option value="20">Saltmarsh</option>
+							<option value="21">Scrub</option>
+						</select>
+					</div>
+					<p id="actual-class-status" role="status">
+						Showing the 20 largest actual classes.
+					</p>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="many-classes-caption"
+						tabindex="0">
+						<table class="table table-compact">
+							<caption id="many-classes-caption">
+								Prediction count differences by class (Model A minus Model B)
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Actual / Predicted</th>
+									<th scope="col">Bare ground</th>
+									<th scope="col">Broadleaf forest</th>
+									<th scope="col">Conifer forest</th>
+									<th scope="col">Cropland</th>
+									<th scope="col">Deep water</th>
+									<th scope="col">Dune</th>
+									<th scope="col">Estuary</th>
+									<th scope="col">Grassland</th>
+									<th scope="col">Heath</th>
+									<th scope="col">Industrial</th>
+									<th scope="col">Marsh</th>
+									<th scope="col">Meadow</th>
+									<th scope="col">Mixed forest</th>
+									<th scope="col">Mudflat</th>
+									<th scope="col">Orchard</th>
+									<th scope="col">Pasture</th>
+									<th scope="col">Peatland</th>
+									<th scope="col">Reedbed</th>
+									<th scope="col">Residential</th>
+									<th scope="col">Rock</th>
+									<th scope="col">Saltmarsh</th>
+									<th scope="col">Scrub</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr data-actual-class="0">
+									<th scope="row">Bare ground</th>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="1">
+									<th scope="row">Broadleaf forest</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="2">
+									<th scope="row">Conifer forest</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="3">
+									<th scope="row">Cropland</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="4">
+									<th scope="row">Deep water</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="5">
+									<th scope="row">Dune</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="6">
+									<th scope="row">Estuary</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="7">
+									<th scope="row">Grassland</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="8">
+									<th scope="row">Heath</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="9">
+									<th scope="row">Industrial</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="10">
+									<th scope="row">Marsh</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="11">
+									<th scope="row">Meadow</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="12">
+									<th scope="row">Mixed forest</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="13">
+									<th scope="row">Mudflat</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="14">
+									<th scope="row">Orchard</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="15">
+									<th scope="row">Pasture</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="16">
+									<th scope="row">Peatland</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="17">
+									<th scope="row">Reedbed</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="18">
+									<th scope="row">Residential</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="19">
+									<th scope="row">Rock</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+								</tr>
+								<tr data-actual-class="20">
+									<th scope="row">Saltmarsh</th>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+									<td class="cell-int">−1</td>
+								</tr>
+								<tr data-actual-class="21">
+									<th scope="row">Scrub</th>
+									<td class="cell-int">−1</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">0</td>
+									<td class="cell-int">+1</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+			<!-- / {Confusion difference with more than twenty classes} -->
+
+			<!-- {Comparison saved-result states} -->
+			<!-- This will display when one or more trained runs have results that cannot be compared. -->
+			<section class="results-section" aria-labelledby="comparison-resource-title">
+				<header class="results-section-header">
+					<h2 class="results-section-title" id="comparison-resource-title">
+						Saved Results
+					</h2>
+					<p class="results-section-description">
+						Find out why a run is unavailable and how to recover its results.
+					</p>
+				</header>
+				<div class="results-section-summary">
+					<ul>
+						<li><strong>3 · Logistic Regression:</strong> Reading saved results…</li>
+						<li>
+							<strong>4 · Gaussian Naive Bayes:</strong> This model was trained before
+							detailed results were saved. Train it again to compare its results.
+						</li>
+						<li>
+							<strong>5 · Decision Tree:</strong> This browser no longer has the saved
+							result. Train the model again to compare it.
+						</li>
+						<li>
+							<strong>6 · Decision Tree:</strong> The saved result could not be read.
+							<button class="btn" type="button">Retry</button>
+						</li>
+					</ul>
+				</div>
+			</section>
+			<!-- / {Comparison saved-result states} -->
+
+			<!-- {Practical equivalence loading and failed states} -->
+			<!-- This will display while a matched pair is analysed or when that analysis fails. -->
+			<section class="results-section" aria-labelledby="comparison-equivalence-state-title">
+				<header class="results-section-header">
+					<h2 class="results-section-title" id="comparison-equivalence-state-title">
+						Practical Equivalence
+					</h2>
+					<p class="results-section-description">
+						Check whether matching fold scores suggest a meaningful difference for the
+						selected pair.
+					</p>
+				</header>
+				<div class="results-section-summary">
+					<p>Analysing paired folds…</p>
+					<p>
+						The paired analysis failed. Other results are still available.
+						<button class="btn" type="button">Retry analysis</button>
+					</p>
+				</div>
+			</section>
+			<!-- / {Practical equivalence loading and failed states} -->
+
+			<!-- {Baseline mismatch} -->
+			<!-- This will display when matched runs have different saved reports for one reference. -->
+			<section class="results-section" aria-labelledby="comparison-reference-mismatch">
+				<header class="results-section-header">
+					<h2 class="results-section-title" id="comparison-reference-mismatch">
+						Reference Scores
+					</h2>
+					<p class="results-section-description">
+						See which reference predictions can be compared on the selected held-out
+						rows.
+					</p>
+				</header>
+				<div class="results-section-summary">
+					<p>
+						The most-frequent-class baseline is available. The random-by-class-share
+						baseline is unavailable because its saved report differs across these
+						models.
+					</p>
+				</div>
+			</section>
+			<!-- / {Baseline mismatch} -->
+
+			<!-- {Feature importance availability and truncation} -->
+			<!-- This will display when selected runs differ in feature importance availability or a plot exceeds fifteen features. -->
+			<section class="results-section" aria-labelledby="comparison-importance-state-title">
+				<header class="results-section-header">
+					<h2 class="results-section-title" id="comparison-importance-state-title">
+						Feature Importance
+					</h2>
+					<p class="results-section-description">
+						See why each selected run can or cannot contribute held-out shuffle drops.
+					</p>
+				</header>
+				<div class="results-section-summary">
+					<ul>
+						<li><strong>1 · Logistic Regression:</strong> Eligible for comparison.</li>
+						<li>
+							<strong>2 · Decision Tree:</strong> The model did not beat the
+							most-frequent-class baseline.
+						</li>
+						<li>
+							<strong>3 · Gaussian Naive Bayes:</strong> The model was saved before
+							feature importance was recorded.
+						</li>
+						<li>
+							<strong>4 · Logistic Regression:</strong> Feature importance could not
+							be measured for this result.
+						</li>
+					</ul>
+					<p>
+						When no feature has a positive drop, share mode has no chart. The raw score
+						drops remain in the data table.
+					</p>
+					<p>Example with 16 available features and the plot showing the first 15.</p>
+					<button
+						class="btn"
+						type="button"
+						aria-expanded="false"
+						aria-controls="comparison-extra-importance"
+						id="comparison-show-extra-importance">
+						Show all 16 features
+					</button>
+					<p id="comparison-extra-importance" hidden>Feature 16 · Annual rainfall.</p>
+				</div>
+			</section>
+			<!-- / {Feature importance availability and truncation} -->
+		</main>
+		<script>
+			const actualClass = document.querySelector("#comparison-actual-class");
+			const actualStatus = document.querySelector("#actual-class-status");
+			const actualRows = document.querySelectorAll("[data-actual-class]");
+			const updateActualClass = () => {
+				const all = actualClass.value === "";
+				for (const row of actualRows) {
+					row.hidden = all
+						? Number(row.dataset.actualClass) >= 20
+						: row.dataset.actualClass !== actualClass.value;
+				}
+				actualStatus.textContent = all
+					? "Showing the 20 largest actual classes."
+					: "Showing " + actualClass.selectedOptions[0].textContent + ".";
+			};
+			actualClass.addEventListener("change", updateActualClass);
+			updateActualClass();
+
+			const showExtra = document.querySelector("#comparison-show-extra-importance");
+			const extra = document.querySelector("#comparison-extra-importance");
+			showExtra.addEventListener("click", () => {
+				const opening = extra.hidden;
+				extra.hidden = !opening;
+				showExtra.setAttribute("aria-expanded", String(opening));
+				showExtra.textContent = opening ? "Show first 15 features" : "Show all 16 features";
+			});
+		</script>
+	</body>
+</html>

@@ -33,9 +33,11 @@ The production view mounts Details on activation and removes it on collapse. The
 
 The interactive HTML mockups keep sample Details in the document so contributors can inspect and style every panel. Their scripts toggle visibility, labels and expansion state.
 
+For a results redesign, map every existing metric, figure and user control to its destination. Keep the summary to the primary observation, essential context and any control needed by more than one section. Put the full evidence and section-specific controls in Details. Retain the saved measure, its aggregation and its unavailable states when changing its placement. A draft figure should illustrate the same evidence and control states as the existing figure.
+
 ### Comparison tables
 
-An aligned or mixed Overview uses one native table with a stable caption, column headers and scroll region. Its section disclosure reveals individual rows and whole row groups within that same table. In this case, the expanded rows are the Details content. The heading and summary rows stay mounted, and the section retains its usual button state and focus behaviour. Other sections reuse the same comparison table when presenting metrics across model runs. [Comparison plan](plans/model-comparison-results-display.md#interfaces-and-behaviour)
+An aligned or mixed Overview uses one native table with a stable caption, column headers and scroll region. Its section disclosure reveals individual rows and whole row groups within that same table. The expanded rows are the Details content. Group related measurements in their own `tbody`, with a visible scoped heading such as **Probability Quality**. Ranking scores such as average precision belong alongside ROC-AUC. Log loss, Brier score and expected calibration error describe probability quality, with the calibration plot and bin evidence kept together in the single-model Calibration section. The heading and summary rows stay mounted, and the section retains its usual button state and focus behaviour. Other sections reuse the same comparison table when presenting metrics across model runs. [Comparison plan](plans/model-comparison-results-display.md#interfaces-and-behaviour)
 
 ## Metrics, formats and evaluation context
 

@@ -21,3 +21,4 @@
 | 2026-12-01T10:24:52Z | Specify results section headers         | Confirmed page-level h2 titles, separate purpose descriptions and populated interactive mockup panels.                                                                       |
 | 2026-12-01T10:30:30Z | Harmonise results specifications        | Linked the common presentation specification and kept route-specific decisions with this plan.                                                                               |
 | 2026-12-01T11:59:10Z | Adopt styled chart and tile conventions | Record directly visible data tables, fixed-size named plots with solid axes and one Help link per tile.                                                                      |
+| 2026-12-01T13:43:58Z | Retain existing results in Details      | Place the complete saved results and explanatory charts under concise summaries. The mockups are for layout review before plan submission.                                   |

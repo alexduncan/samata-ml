@@ -26,7 +26,7 @@ Items the specifications mark as _future_, _later_ or _deferred_. They are **not
   - **Selectable positive class** for the threshold explorer and binary metrics; Phase 4 fixes the second class as positive.
   - **Prediction latency** alongside fit time.
   - **Hand-built SVG charts** that replace Observable Plot where a bespoke chart is clearer, such as a Sankey-style confusion flow.
-- **Detailed comparison durations:** Specify comparable elapsed, fit and inference measurements, including per-fold or per-sample values where supported. Confirm measurement scope and units through the public `web-ml` contract before planning the display. [Comparison plan](plans/model-comparison-results-display.md)
+- **Detailed comparison durations:** Specify new comparable elapsed, fit and inference measurements, including per-sample inference and more granular per-fold timing where supported. Current saved aggregate and fold timings remain in Fold Scores Details. Confirm measurement scope and units through the public `web-ml` contract before planning the display. [Comparison plan](plans/model-comparison-results-display.md)
 - **Richer model comparison:** Superimposed ROC and precision–recall curves, multi-model reliability plots, a Pareto scatter, a decision-boundary gallery and normalised expected cost with a cost-ratio slider remain future work.
 - **Richer feature importance** (deferred from [compare-feature-importance](plans/archive/compare-feature-importance.md) and Phase 6; source [requirements](notes/feature-importance-requirements.md)):
   - Correlation warnings (I8): Spearman, bias-corrected Cramér's V and η between raw columns; requested from `web-ml` as `2026-11-26-pairwise-feature-association`.
