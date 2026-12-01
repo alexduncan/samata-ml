@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** draft | **Updated:** 2026-12-01T16:07:31Z
+**Status:** draft | **Updated:** 2026-12-01T16:47:30Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** — | **Verified:** — | **Verification:** pending
 **Verified hash:** —
@@ -51,7 +51,7 @@
 - **Table migration:** `app-comparison-table.ts:71–159` currently renders model rows, metric columns and header sort controls. `comparison-model.ts:130–170` supplies the metric values and the current sort projection. `comparison-preferences.ts:94–98` validates the persisted sort. Reuse the comparison projections and formatters when revising the table's closed API to group rows by metric and take model columns.
 - **Tests and commands:** `tests/comparison-model.test.ts`, `tests/comparison.e2e.ts`, `tests/comparison-controls.e2e.ts`, `tests/comparison-rope.e2e.ts` and existing comparison stories cover alignment, reload, pairing, limits and resource handling. Baseline unit run is recorded in the handoff.
 - **Web guidance:** `responsive-table`, `html`, `accessibility` support native row/column headers, an accessible scroll region for wide tables, and labelled native selection controls.
-- **Visual reference:** [Aligned comparison](../mockups/04-1_results-comparison-aligned.html) and [mixed-protocol comparison](../mockups/04-2_results-comparison-mixed.html), interactive HTML drafts with sample charts and populated details. [Comparison states](../mockups/04-3_results-comparison-states.html) adds binary counts, the many-class filter and unavailable, retry and baseline mismatch examples. `04_compare-results.html` still covers the current layout and states. The existing text contrast findings are tracked in the human queue for after V1.
+- **Visual review:** Run `bun run storybook` and open **Results → Compare Results review**. Review Aligned, Mixed Protocols and Comparison States in the [review stories](../../src/features/results/app-compare-results-review.stories.ts). They compose the production sidebar and shared styles with the [aligned](../mockups/04-1_results-comparison-aligned.html), [mixed](../mockups/04-2_results-comparison-mixed.html) and [states](../mockups/04-3_results-comparison-states.html) design fixtures. Use Storybook for design feedback and interaction checks. The existing **Results → Compare results** stories cover the current application. Promotion and parity of implemented references continue to follow [Visual design](../visual-design.md). The existing text contrast findings are tracked in the human queue for after V1.
 - **Domain skills:** `lit-component-implementer` for T1–T3.
 - **Data evidence:** `src/types/model-evaluation.ts:5–32,74` defines the persisted MCC and ROC-AUC availability and ranking source. `evaluation-mapper.ts:56–72,231–265,289–294` maps the upstream report and partitions. `comparison-model.ts:130–155,174–207` supplies the scores, gap, spread and baselines. Reuse these existing projections and `fold-statistics.ts:13–40` without changing the saved evaluation or worker contracts. The scout verified the public declarations and prose in the pinned `vendor/web-ml/web-ml-0.3.0.tgz` (`training/classifier-evaluation.d.ts`, `metrics/types.d.ts`, `metrics/model-comparison.d.ts` and `specification/public-api/metrics.md`).
 
