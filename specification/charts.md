@@ -32,6 +32,8 @@ The general fixed per-classifier reference palette is: Bernoulli Naive Bayes ora
 
 ## 5. Accessible HTML and interaction
 
+The [results presentation draft](results-presentation.md#tables-and-figures) defines the proposed figure markup, axes, plot sizing and directly visible data tables for the updated results views. The rules below describe the current implementation.
+
 Wrap each chart in a `figure` with a `figcaption` and a heading at the page's correct level. Each chart SVG is one `role="img"` with a short `aria-label` and an `aria-describedby` reference to a nonempty visible or visually hidden description. The description covers chart type, axes and units, comparison, key numbers and lesson, derived from the displayed data. Hide data mark groups from assistive technology; the accompanying native table in a `details` element has a caption, scoped headers, plotted values, folds and baselines. Information is never tooltip-only.
 
 Text contrast is at least 4.5:1 (3:1 for large text); marks, separators, controls and focus rings are at least 3:1 against adjacent colours. Do not refer to a series by colour alone. Controls use native semantics, accessible names and visible focus and are at least 24 × 24 CSS pixels. Charts remain usable at 200% text and 400% zoom without two-dimensional chart scrolling; data tables may scroll within a named region. Everything available by pointer is available by keyboard. Hover or focus content is dismissible, hoverable and persistent and is also available in the table or description. Announce committed interactive changes in a polite live region. Respect reduced motion and provide a static equivalent; animations over five seconds need pause or stop.

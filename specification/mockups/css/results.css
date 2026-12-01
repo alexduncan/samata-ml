@@ -120,6 +120,10 @@
 			border-radius: 0.5rem;
 			padding: 0.25rem 0.25rem 0.25rem 0.5rem;
 			color: transparent;
+
+			@media (hover: none) {
+				color: var(--stone-800);
+			}
 			font-weight: 500;
 			font-size: 0.75rem;
 			text-decoration: none;
@@ -130,11 +134,11 @@
 			}
 		}
 
-		&:hover .metric-tile-help-link {
+		&:is(:hover, :focus-within) .metric-tile-help-link {
 			background-color: var(--stone-100);
 			color: var(--stone-800);
 
-			&:hover {
+			&:is(:hover, :focus-visible) {
 				background-color: var(--blue-100);
 				color: var(--blue-700);
 				text-decoration: underline;
@@ -170,7 +174,14 @@
 		font-size: 1rem;
 	}
 
+	.results-chart-scroll {
+		min-inline-size: 0;
+		overflow-x: auto;
+	}
+
 	.results-chart-plot {
+		display: block;
 		margin: 0;
+		max-inline-size: none;
 	}
 }

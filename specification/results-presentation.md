@@ -39,7 +39,7 @@ A **metric definition** states its meaning, calculation authority and version, r
 
 The evaluation context identifies the dataset and target, saved class mapping, run and configuration, and evaluation strategy. Include held-out row and fold identities, prediction rule, capabilities and other provenance when the operation depends on them. Label a One-Shot test score, a pooled held-out score and a fold mean distinctly. A fold spread describes variation across folds. A confidence interval requires its own defined method.
 
-Render the same observation with the same locale-aware units and precision in tiles, tables and chart data alternatives. Axis tick formatting may differ for readability. Interpret stored units explicitly before unit conversion. A proportion can display as a percentage, score differences can display in percentage points, and durations can display in seconds. A duration label identifies what was timed, such as **Fit time** or **Fit and scoring time across folds**. Use raw values for ordering, plotting and comparison.
+Use the [Metric Tile](components/metric-tile.md) for headline metrics shown as tiles. Render the same observation with the same locale-aware units and precision in tiles, tables and chart data alternatives. Axis tick formatting may differ for readability. Interpret stored units explicitly before unit conversion. A proportion can display as a percentage, score differences can display in percentage points, and durations can display in seconds. A duration label identifies what was timed, such as **Fit time** or **Fit and scoring time across folds**. Use raw values for ordering, plotting and comparison.
 
 | Question                                       | Display rule                                                                                                                                                                                                                             |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,8 +52,10 @@ Methodological notices are visible, concise and non-blocking. Place a caveat alo
 ## Tables and figures
 
 - Use native data tables with a caption and scoped row and column headers. Keep distinct run identities visible when algorithm names repeat. Use a named, keyboard-scrollable region when the table needs local overflow.
+- Place the plotted data table directly in `.results-section-details`. It is visible as soon as the section Details open. If a separate chart data table is unnecessary because the visual is already a semantic data table, keep the values in that table.
 - In a confusion matrix, rows are actual classes and columns are predicted classes. Carry the saved class order and positive-class mapping. Label explicitly whether cells show counts or shares of an actual class. An actual class with zero held-out rows has an undefined row share. Follow the single-model component spec for the chosen presentation and filters.
-- Give figures a meaningful caption and a keyboard-accessible data alternative with the same values and units. A semantic table used as the visual, such as a confusion matrix, already supplies its values. Follow [Chart design](charts.md) for encodings and alternatives.
+- Wrap each SVG chart in `figure.results-chart`. Its visible title is `figcaption.results-chart-title`. Reference the caption from the SVG's `aria-labelledby` and provide an accessible description of what is plotted. The SVG has no separate title.
+- Give every SVG plot solid horizontal and vertical axes in `--stone-900`. Label the quantitative axis with its measure and unit. Label both axes when both show quantitative measures. Use explicit SVG width and height at the intended size. Keep local keyboard-accessible scrolling when the plot is wider than its container. Follow [Chart design](charts.md) for encodings, scales and alternatives.
 
 ## Adding a result or metric
 

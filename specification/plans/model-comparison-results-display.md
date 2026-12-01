@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** draft | **Updated:** 2026-12-01T10:30:30Z
+**Status:** draft | **Updated:** 2026-12-01T11:59:10Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** — | **Verified:** — | **Verification:** pending
 **Verified hash:** —
@@ -37,6 +37,7 @@
 
 ## Required reading
 
+- [Metric Tile](../components/metric-tile.md) — require a Help article for every metric shown as a tile.
 - [Results presentation](../results-presentation.md) §§ Results sections, Metrics, and Tables and figures — shared display contract. The open choices in this plan govern its route.
 - `specification/workflow-steps.md` §4 and `specification/components/results-comparison.md` §§2–9 — routes, contracts and current comparison behaviour.
 - `specification/COMPONENTS.md` §§3–10, `specification/charts.md` §§3–7 and `specification/visual-design.md` §§1, 4 and 6 — closed APIs, styles and accessibility.
@@ -66,7 +67,7 @@
 
 ### Interfaces and behaviour
 
-- Adopt the page-level section markup, metric presentation and preview rules in [Results presentation](../results-presentation.md).
+- Adopt the page-level section markup, metric presentation and preview rules in [Results presentation](../results-presentation.md). Apply its figure, axis, sizing and data-table rules. For each tile, use the [Metric Tile](../components/metric-tile.md) contract and verify its article is available through the Help route.
 - Reuse the connected `app-results-view` and its closed route interface, `focusHeading(signal)` and `whenSettled()`. Compose independently disclosed section details in the existing host, using native buttons and conditional mounting. Apply the common disclosure lifecycle and figure alternatives in [Results presentation](../results-presentation.md).
 - Continue to use the current comparison state owner. If Q2 adopts a common selector, accept prior saved selections and the rest of the valid view preferences for the same project/target/epoch. Specify the exact migration of the group fingerprint and model-oriented sort before review. Resolve selection only after resource states permit a stable default. Keep unavailable runs identifiable with individual reasons. Revalidating a saved selection must preserve intentional selection of fewer than two runs.
 - Keep visible, stable numbered run identities even when algorithm names match. Table rows are ordered by declared metric and scope, and columns by model number. Give baseline columns explicit names and use a common baseline only where definition, provenance and value agree. Label mixed fit-only and fit-plus-scoring time separately. The pinned release does not provide independent fit/scoring durations for the current One-Shot and fixed Cross-Validation paths.
@@ -77,6 +78,7 @@
 ## Specification changes
 
 - [ ] `specification/results-presentation.md` — reconcile shared requirements with accepted decisions and update the status and index when implementation evidence supports it.
+- [ ] `specification/charts.md` and `specification/components/metric-tile.md` — record the adopted results chart structure and the Help links for the implemented tiles.
 - [ ] `specification/workflow-steps.md` §4 — describe accepted selection/defaults, comparison semantics, order, notices and Analysis Details; status partial → partial.
 - [ ] `specification/components/results-comparison.md` §§2–9 — record closed API changes, data projection, controls, highlights, analysis gating and accessibility; status implemented → implemented after code and docs match.
 - [ ] `specification/state-and-storage.md` §5 — record comparison preference migration and selection ownership; status draft → draft.
@@ -117,7 +119,7 @@
 
 - **Depends on:** T2
 - **Risk:** routine
-- **Likely files:** `specification/results-presentation.md`, `specification/workflow-steps.md`, `specification/components/results-comparison.md`, `specification/state-and-storage.md`, `specification/FUTURE.md`, `specification/HUMAN.md`, `specification/README.md`, `specification/visual-design.md`, `tests/visual-parity.e2e.ts`
+- **Likely files:** `specification/results-presentation.md`, `specification/charts.md`, `specification/components/metric-tile.md`, `specification/workflow-steps.md`, `specification/components/results-comparison.md`, `specification/state-and-storage.md`, `specification/FUTURE.md`, `specification/HUMAN.md`, `specification/README.md`, `specification/visual-design.md`, `tests/visual-parity.e2e.ts`
 - **Must not touch:** `specification/mockups/mockups.css`, `vendor/`
 - **Implementation:** Update the listed specifications and visual references and verify the accepted paths. Add parity coverage following promotion of the corresponding styling reference.
 - **Acceptance criteria:**

@@ -1,0 +1,18 @@
+# Metric Tile
+
+**Status:** draft · Tier: **Style primitive**
+
+A Metric Tile shows one named result, its value or availability state, and a Help link. Use it for headline metrics in the [results presentation](../results-presentation.md#metrics-formats-and-evaluation-context).
+
+## Markup and behaviour
+
+- Group tiles in a list with `.metric-tiles` and use one `li.metric-tile` per observation.
+- Render the value or named state in `.metric-tile-value` and its label in `.metric-tile-label`. Use the shared result formatter and retain the metric's scope in the label where needed.
+- Every tile includes a separate native `a.metric-tile-help-link` to the Help article for that metric. Use a valid registered article path for each production tile, including tiles whose value is unavailable. The link opens through the existing Help route and modal.
+- Keep a visible Help affordance on mouse, keyboard and touch. The visible label is **Understand metric** where displayed. The accessible name includes that label and the metric name. If an icon is used, it is decorative. Show the label on keyboard focus and on devices without hover.
+
+The first references are the [binary results draft](../mockups/03-7a_results-binary-one-shot.html) and the [multiclass results draft](../mockups/03-7b_results-multiclass-cross-validation.html). The implementation plan identifies the published Help article before a tile is ported.
+
+## Verification
+
+Check that every tile has a metric-specific Help destination and accessible name. Verify link activation by keyboard and touch, focus return from Help, and legibility of the label with long names, narrow layouts and forced colours.

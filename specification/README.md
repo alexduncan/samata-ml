@@ -64,6 +64,7 @@ Read [COMPONENTS.md](COMPONENTS.md) first; a component spec overrides it only wh
 | [content-modal.md](components/content-modal.md)             | implemented | Connected `app-content-modal` and presentational `app-content-dialog`; prose styling pending |
 | [training-progress.md](components/training-progress.md)     | implemented | Native progress, stopped-run recovery, log, live milestones and acknowledged elapsed time    |
 | [training-setup.md](components/training-setup.md)           | implemented | Training strategy definitions, paired fold inputs and accessible fold matrix                 |
+| [metric-tile.md](components/metric-tile.md)                 | draft       | Style primitive for a headline value, label and metric Help link                             |
 | [model-results.md](components/model-results.md)             | implemented | Numbered result, Training Details, terms and shared result elements                          |
 | [results-comparison.md](components/results-comparison.md)   | implemented | Connected comparison route, terms disclosure and presentational comparison elements          |
 | [card.md](components/card.md)                               | implemented | Presentational `app-dataset-card`, `app-model-card`                                          |
