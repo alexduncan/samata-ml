@@ -4,7 +4,9 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="name" content="Results draft · Binary One-Shot" />
-		<meta name="description" content="A binary classifier with saved probabilities and an expanded threshold explorer." />
+		<meta
+			name="description"
+			content="A binary classifier with saved probabilities and an expanded threshold explorer." />
 		<meta name="status" content="draft" />
 		<link rel="stylesheet" href="./style.css" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -175,11 +177,13 @@
 			<details class="training-summary" aria-labelledby="binary-training-heading">
 				<summary id="binary-training-heading">Model Training Configuration</summary>
 				<table class="table table-compact">
-					<caption>Dataset and training setup</caption>
+					<caption>
+						Dataset and training setup
+					</caption>
 
 					<tbody>
 						<tr>
-							<th scope="row" style="width: 12rem;">Dataset</th>
+							<th scope="row" style="width: 12rem">Dataset</th>
 							<td>Palmer Penguins</td>
 						</tr>
 						<tr>
@@ -210,61 +214,123 @@
 				</table>
 
 				<table class="table table-compact">
-					<caption><a href="/help/concepts/held-out" class="help-tip" aria-describedby="tip-held-out">Held-out class</a> distribution</caption>
-						<thead>
-							<tr>
-								<th scope="col" style="width: 12rem;">Actual class</th>
-								<th scope="col">Rows</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<th scope="row">Male</th>
-								<td>25</td>
-							</tr>
-							<tr>
-								<th scope="row">Female</th>
-								<td>35</td>
-							</tr>
+					<caption>
+						<a
+							href="/help/concepts/held-out"
+							class="help-tip"
+							aria-describedby="tip-held-out"
+							>Held-out class</a
+						>
+						distribution
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col" style="width: 12rem">Actual class</th>
+							<th scope="col">Rows</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Male</th>
+							<td>25</td>
+						</tr>
+						<tr>
+							<th scope="row">Female</th>
+							<td>35</td>
+						</tr>
 					</tbody>
 				</table>
 			</details>
 
-			<section id="{instanceId}" class="results-section" aria-labelledby="binary-overview-heading">
-	
+			<section
+				id="{instanceId}"
+				class="results-section"
+				aria-labelledby="binary-overview-heading">
 				<header class="results-section-header">
-    				<!-- Use h3 instead of h2 where embedding requires it. -->
+					<!-- Use h3 instead of h2 where embedding requires it. -->
 					<h2 id="binary-overview-heading">Overview</h2>
-					<p class="results-section-description">Summary of the model's performance on the <a href="/help/concepts/held-out" class="help-tip" aria-describedby="tip-held-out">Held-out</a> <a href="/help/concepts/test-split" class="help-tip" aria-describedby="tip-test-split">test split</a>.</p>	
-					
+					<p class="results-section-description">
+						Summary of the model's performance on the
+						<a
+							href="/help/concepts/held-out"
+							class="help-tip"
+							aria-describedby="tip-held-out"
+							>Held-out</a
+						>
+						<a
+							href="/help/concepts/test-split"
+							class="help-tip"
+							aria-describedby="tip-test-split"
+							>test split</a
+						>.
+					</p>
+
 					<div class="results-section-actions">
 						<a class="help-link" href="{section.helpLink}">
 							Learn more<span class="visually-hidden"> about {section.name}</span>
 						</a>
 						<!--{{/if}}-->
-						<button class="btn" type="button" aria-expanded="true" aria-controls="binary-overview-details" aria-label="Hide detailed results for Overview">{Hide/Show} Details</button>
+						<button
+							class="btn"
+							type="button"
+							aria-expanded="true"
+							aria-controls="binary-overview-details"
+							aria-label="Hide detailed results for Overview">
+							{Hide/Show} Details
+						</button>
 					</div>
-								
 				</header>
-			
-  				<div class="results-section-summary">
 
+				<div class="results-section-summary">
 					<ul class="metric-tiles">
 						<li class="metric-tile">
 							<div class="metric-tile-value">86.9%</div>
-							<div class="metric-tile-label"><a href="/help/concepts/held-out" class="help-tip" aria-describedby="tip-held-out">Held-out</a> <a href="/help/concepts/balanced-accuracy" class="help-tip" aria-describedby="tip-balanced-accuracy">Balanced Accuracy</a></div>
+							<div class="metric-tile-label">
+								<a
+									href="/help/concepts/held-out"
+									class="help-tip"
+									aria-describedby="tip-held-out"
+									>Held-out</a
+								>
+								<a
+									href="/help/concepts/balanced-accuracy"
+									class="help-tip"
+									aria-describedby="tip-balanced-accuracy"
+									>Balanced Accuracy</a
+								>
+							</div>
 						</li>
 						<li class="metric-tile">
 							<div class="metric-tile-value">86.4%</div>
-							<div class="metric-tile-label"><a href="/help/concepts/held-out" class="help-tip" aria-describedby="tip-held-out">Held-out</a> <a href="/help/concepts/macro-f1" class="help-tip" aria-describedby="tip-macro-f1">Macro-F1</a></div>
+							<div class="metric-tile-label">
+								<a
+									href="/help/concepts/held-out"
+									class="help-tip"
+									aria-describedby="tip-held-out"
+									>Held-out</a
+								>
+								<a
+									href="/help/concepts/macro-f1"
+									class="help-tip"
+									aria-describedby="tip-macro-f1"
+									>Macro-F1</a
+								>
+							</div>
 						</li>
 					</ul>
-
 				</div>
 
 				<div id="binary-overview-details" class="results-section-details">
 					<table class="table table-compact">
-						<caption>Scores on the <a href="/help/concepts/test-split" class="help-tip" aria-describedby="tip-test-split">test split</a></caption>
+						<caption>
+							Scores on the
+							<a
+								href="/help/concepts/test-split"
+								class="help-tip"
+								aria-describedby="tip-test-split"
+								>test split</a
+							>
+						</caption>
 						<thead>
 							<tr>
 								<th scope="col">Metric</th>
@@ -272,7 +338,7 @@
 								<th scope="col">Majority-class baseline</th>
 							</tr>
 						</thead>
-						
+
 						<tbody>
 							<tr>
 								<th scope="row">Accuracy</th>
@@ -297,7 +363,6 @@
 						</tbody>
 					</table>
 				</div>
-
 			</section>
 
 			<!-- 
@@ -306,119 +371,167 @@
 			<dl><dt>Balanced accuracy</dt><dd>The average of the shares correctly predicted for each class.</dd></dl>
 			</details> -->
 
-
-			<section  class="results-section" aria-labelledby="binary-errors-heading">
-
+			<section class="results-section" aria-labelledby="binary-errors-heading">
 				<header class="results-section-header">
 					<h2 id="binary-errors-heading">Where the model makes mistakes</h2>
-				
 				</header>
-				
-				<h2 id="binary-errors-heading">Where the model makes mistakes</h2>
-			<p id="binary-matrix-orientation">Rows show actual classes. Columns show predicted classes.</p>
-			<div role="region" aria-labelledby="binary-matrix-caption" tabindex="0">
-			<table aria-describedby="binary-matrix-orientation">
-			<caption id="binary-matrix-caption">Prediction counts on the test split</caption>
-			<thead><tr><th scope="col">Actual / Predicted</th><th scope="col">Male (positive)</th><th scope="col">Female (negative)</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Male (positive)</th>
-			<td><strong>22 rows</strong> · True positive (TP)</td>
-			<td>3 rows · False negative (FN)</td>
-			</tr>
-			<tr>
-			<th scope="row">Female (negative)</th>
-			<td>5 rows · False positive (FP)</td>
-			<td><strong>30 rows</strong> · True negative (TN)</td>
-			</tr>
-			</tbody>
-			</table>
-			</div>
-			<p>Prediction count scale · 0, 15, 30</p>
-			<button type="button" aria-expanded="false" aria-label="View detailed results for Where the model makes mistakes">View detailed results</button>
-			<!-- When expanded, mount Where the model makes mistakes Details here. -->
+
+				<p id="binary-matrix-orientation">
+					Rows show actual classes. Columns show predicted classes.
+				</p>
+				<div role="region" aria-labelledby="binary-matrix-caption" tabindex="0">
+					<table aria-describedby="binary-matrix-orientation">
+						<caption id="binary-matrix-caption">
+							Prediction counts on the test split
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Actual / Predicted</th>
+								<th scope="col">Male (positive)</th>
+								<th scope="col">Female (negative)</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">Male (positive)</th>
+								<td><strong>22 rows</strong> · True positive (TP)</td>
+								<td>3 rows · False negative (FN)</td>
+							</tr>
+							<tr>
+								<th scope="row">Female (negative)</th>
+								<td>5 rows · False positive (FP)</td>
+								<td><strong>30 rows</strong> · True negative (TN)</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p>Prediction count scale · 0, 15, 30</p>
+				<button
+					type="button"
+					aria-expanded="false"
+					aria-label="View detailed results for Where the model makes mistakes">
+					View detailed results
+				</button>
+				<!-- When expanded, mount Where the model makes mistakes Details here. -->
 			</section>
 
 			<section aria-labelledby="binary-probability-heading">
-			<h2 id="binary-probability-heading">Probabilities and threshold</h2>
-			<figure>
-			<figcaption>Predicted probability of the positive class</figcaption>
-			<!-- Chart position: histogram of predicted probability by actual class. -->
-			<details>
-			<summary>Show data table</summary>
-			<table>
-			<caption>Prediction counts by probability range</caption>
-			<thead><tr><th scope="col">Probability of Male</th><th scope="col">Actual Male</th><th scope="col">Actual Female</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Below 50%</th>
-			<td>3</td>
-			<td>30</td>
-			</tr>
-			<tr>
-			<th scope="row">50% and above</th>
-			<td>22</td>
-			<td>5</td>
-			</tr>
-			</tbody>
-			</table>
-			</details>
-			</figure>
-			<button type="button" aria-expanded="true" aria-controls="binary-probability-details" aria-label="Hide detailed results for Probabilities and threshold">Hide detailed results</button>
-			<div id="binary-probability-details">
-			<p><label for="binary-threshold-value">Probability threshold for Male</label>
-			<input type="range" id="binary-threshold-value" min="0" max="100" step="1" value="50" />
-			<output for="binary-threshold-value">50%</output></p>
-			<p>Exploring a different threshold leaves the saved scores unchanged.</p>
-			<table>
-			<caption>Predictions at a threshold of 50%</caption>
-			<thead><tr><th scope="col">Outcome</th><th scope="col">Rows</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">True positive</th>
-			<td>22</td>
-			</tr>
-			<tr>
-			<th scope="row">False negative</th>
-			<td>3</td>
-			</tr>
-			<tr>
-			<th scope="row">False positive</th>
-			<td>5</td>
-			</tr>
-			<tr>
-			<th scope="row">True negative</th>
-			<td>30</td>
-			</tr>
-			</tbody>
-			</table>
-			</div>
+				<h2 id="binary-probability-heading">Probabilities and threshold</h2>
+				<figure>
+					<figcaption>Predicted probability of the positive class</figcaption>
+					<!-- Chart position: histogram of predicted probability by actual class. -->
+					<details>
+						<summary>Show data table</summary>
+						<table>
+							<caption>
+								Prediction counts by probability range
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Probability of Male</th>
+									<th scope="col">Actual Male</th>
+									<th scope="col">Actual Female</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Below 50%</th>
+									<td>3</td>
+									<td>30</td>
+								</tr>
+								<tr>
+									<th scope="row">50% and above</th>
+									<td>22</td>
+									<td>5</td>
+								</tr>
+							</tbody>
+						</table>
+					</details>
+				</figure>
+				<button
+					type="button"
+					aria-expanded="true"
+					aria-controls="binary-probability-details"
+					aria-label="Hide detailed results for Probabilities and threshold">
+					Hide detailed results
+				</button>
+				<div id="binary-probability-details">
+					<p>
+						<label for="binary-threshold-value">Probability threshold for Male</label>
+						<input
+							type="range"
+							id="binary-threshold-value"
+							min="0"
+							max="100"
+							step="1"
+							value="50" />
+						<output for="binary-threshold-value">50%</output>
+					</p>
+					<p>Exploring a different threshold leaves the saved scores unchanged.</p>
+					<table>
+						<caption>
+							Predictions at a threshold of 50%
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Outcome</th>
+								<th scope="col">Rows</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">True positive</th>
+								<td>22</td>
+							</tr>
+							<tr>
+								<th scope="row">False negative</th>
+								<td>3</td>
+							</tr>
+							<tr>
+								<th scope="row">False positive</th>
+								<td>5</td>
+							</tr>
+							<tr>
+								<th scope="row">True negative</th>
+								<td>30</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 
 			<section aria-labelledby="binary-calibration-heading">
-			<h2 id="binary-calibration-heading">Calibration</h2>
-			<dl>
-			<dt>Expected calibration error</dt>
-			<dd>4.5%</dd>
-			</dl>
-			<button type="button" aria-expanded="false" aria-label="View detailed results for Calibration">View detailed results</button>
-			<!-- When expanded, mount Calibration Details here. -->
+				<h2 id="binary-calibration-heading">Calibration</h2>
+				<dl>
+					<dt>Expected calibration error</dt>
+					<dd>4.5%</dd>
+				</dl>
+				<button
+					type="button"
+					aria-expanded="false"
+					aria-label="View detailed results for Calibration">
+					View detailed results
+				</button>
+				<!-- When expanded, mount Calibration Details here. -->
 			</section>
 			<!-- / {Populated binary result} -->
 
 			<!-- {Loading} -->
 			<!-- This will display when the app reads the saved result. -->
 			<section>
-			<h2>Loading results</h2>
-			<p><span role="status">Loading saved model results…</span></p>
+				<h2>Loading results</h2>
+				<p><span role="status">Loading saved model results…</span></p>
 			</section>
 			<!-- / {Loading} -->
 
 			<!-- {Legacy} -->
 			<!-- This will display when the model was trained before detailed results were saved. -->
 			<section>
-			<h2>Detailed results unavailable</h2>
-			<p>Train the model again to see detailed results. <a href="/models">Go to Models</a></p>
+				<h2>Detailed results unavailable</h2>
+				<p>
+					Train the model again to see detailed results.
+					<a href="/models">Go to Models</a>
+				</p>
 			</section>
 			<!-- / {Legacy} -->
 		</main>

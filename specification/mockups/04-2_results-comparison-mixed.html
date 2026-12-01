@@ -4,7 +4,9 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="name" content="Results draft · Mixed evaluation protocols" />
-		<meta name="description" content="One-Shot and Cross-Validation runs are shown together, with unavailable paired analyses." />
+		<meta
+			name="description"
+			content="One-Shot and Cross-Validation runs are shown together, with unavailable paired analyses." />
 		<meta name="status" content="draft" />
 		<link rel="stylesheet" href="./style.css" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -128,139 +130,238 @@
 			<!-- {Mixed selected runs} -->
 			<!-- This will display when the learner selects runs with different evaluation protocols or held-out rows. -->
 			<fieldset aria-describedby="mixed-selection-limit">
-			<legend>Runs to compare</legend>
-			<p id="mixed-selection-limit">Choose up to eight trained models.</p>
-			<ul>
-			<li><label><input type="checkbox" name="mixed-run" value="1" checked /> 1 · Logistic Regression (Cross-Validation)</label></li>
-			<li><label><input type="checkbox" name="mixed-run" value="2" checked /> 2 · Decision Tree (One-Shot)</label></li>
-			<li><label><input type="checkbox" name="mixed-run" value="3" /> 3 · Decision Tree (One-Shot)</label></li>
-			</ul>
-			<p role="status">2 models selected</p>
+				<legend>Runs to compare</legend>
+				<p id="mixed-selection-limit">Choose up to eight trained models.</p>
+				<ul>
+					<li>
+						<label
+							><input type="checkbox" name="mixed-run" value="1" checked /> 1 ·
+							Logistic Regression (Cross-Validation)</label
+						>
+					</li>
+					<li>
+						<label
+							><input type="checkbox" name="mixed-run" value="2" checked /> 2 ·
+							Decision Tree (One-Shot)</label
+						>
+					</li>
+					<li>
+						<label
+							><input type="checkbox" name="mixed-run" value="3" /> 3 · Decision Tree
+							(One-Shot)</label
+						>
+					</li>
+				</ul>
+				<p role="status">2 models selected</p>
 			</fieldset>
 
-			<p class="notification"><strong>Note</strong> Models are not directly comparable because they used different evaluation protocols.</p>
+			<p class="notification">
+				<strong>Note</strong> Models are not directly comparable because they used different
+				evaluation protocols.
+			</p>
 
-			<section aria-labelledby="mixed-overview-heading">
-			<h2 id="mixed-overview-heading">Overview</h2>
-			<div role="region" aria-labelledby="mixed-headline-caption" tabindex="0">
-			<table>
-			<caption id="mixed-headline-caption">Held-out scores by evaluation protocol</caption>
-			<thead><tr><th scope="col">Metric</th><th scope="col">1 · Logistic Regression</th><th scope="col">2 · Decision Tree</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Evaluation</th>
-			<td>Cross-Validation · pooled across folds</td>
-			<td>One-Shot · test split</td>
-			</tr>
-			<tr>
-			<th scope="row">Balanced accuracy</th>
-			<td>85.2%</td>
-			<td>82.7%</td>
-			</tr>
-			<tr>
-			<th scope="row">Macro-F1</th>
-			<td>88.6%</td>
-			<td>81.4%</td>
-			</tr>
-			</tbody>
-			</table>
-			</div>
-			<button type="button" aria-expanded="true" aria-controls="mixed-overview-details" aria-label="Hide detailed results for Overview">Hide detailed results</button>
-			<div id="mixed-overview-details">
-			<div role="region" aria-labelledby="mixed-details-table-caption" tabindex="0">
-			<table>
-			<caption id="mixed-details-table-caption">Additional saved scores</caption>
-			<thead><tr><th scope="col">Metric</th><th scope="col">1 · Logistic Regression</th><th scope="col">2 · Decision Tree</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Accuracy</th>
-			<td>87.5%</td>
-			<td>83.3%</td>
-			</tr>
-			<tr>
-			<th scope="row">ROC-AUC</th>
-			<td>93.1%</td>
-			<td>Unavailable · No saved probability estimates</td>
-			</tr>
-			<tr>
-			<th scope="row">Fit and scoring time across folds</th>
-			<td>0.28 s</td>
-			<td>Not applicable</td>
-			</tr>
-			<tr>
-			<th scope="row">Fit time on the training split</th>
-			<td>Not applicable</td>
-			<td>0.12 s</td>
-			</tr>
-			</tbody>
-			</table>
-			</div>
-			</div>
+			<section class="results-section" aria-labelledby="mixed-overview-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-overview-heading">Overview</h2>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="true"
+							aria-controls="mixed-overview-details"
+							aria-label="Hide details for Overview">
+							Hide details
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<div role="region" aria-labelledby="mixed-headline-caption" tabindex="0">
+						<table class="table table-compact">
+							<caption id="mixed-headline-caption">
+								Held-out scores by evaluation protocol
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Metric</th>
+									<th scope="col">1 · Logistic Regression</th>
+									<th scope="col">2 · Decision Tree</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Evaluation</th>
+									<td>Cross-Validation · pooled across folds</td>
+									<td>One-Shot · test split</td>
+								</tr>
+								<tr>
+									<th scope="row">Balanced accuracy</th>
+									<td class="cell-percentage">85.2%</td>
+									<td class="cell-percentage">82.7%</td>
+								</tr>
+								<tr>
+									<th scope="row">Macro-F1</th>
+									<td class="cell-percentage">88.6%</td>
+									<td class="cell-percentage">81.4%</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+				<div id="mixed-overview-details" class="results-section-details">
+					<div role="region" aria-labelledby="mixed-details-table-caption" tabindex="0">
+						<table class="table table-compact">
+							<caption id="mixed-details-table-caption">
+								Additional saved scores
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Metric</th>
+									<th scope="col">1 · Logistic Regression</th>
+									<th scope="col">2 · Decision Tree</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Accuracy</th>
+									<td class="cell-percentage">87.5%</td>
+									<td class="cell-percentage">83.3%</td>
+								</tr>
+								<tr>
+									<th scope="row">ROC-AUC</th>
+									<td class="cell-percentage">93.1%</td>
+									<td class="cell-note">
+										Unavailable · No saved probability estimates
+									</td>
+								</tr>
+								<tr>
+									<th scope="row">Fit and scoring time across folds</th>
+									<td class="cell-duration">0.28 s</td>
+									<td class="cell-note">Not applicable</td>
+								</tr>
+								<tr>
+									<th scope="row">Fit time on the training split</th>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-duration">0.12 s</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
 			</section>
 
-			<section aria-labelledby="mixed-folds-heading">
-			<h2 id="mixed-folds-heading">Scores across folds</h2>
-			<table>
-			<caption>Fold data by selected run</caption>
-			<thead><tr><th scope="col">Model</th><th scope="col">Fold scores</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">1 · Logistic Regression</th>
-			<td>Four Cross-Validation folds</td>
-			</tr>
-			<tr>
-			<th scope="row">2 · Decision Tree</th>
-			<td>Not applicable · One-Shot uses one test split</td>
-			</tr>
-			</tbody>
-			</table>
-			<button type="button" aria-expanded="false" aria-label="View detailed results for Scores across folds">View detailed results</button>
-			<!-- When expanded, mount Scores across folds Details here. -->
+			<section class="results-section" aria-labelledby="mixed-folds-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-folds-heading">Scores across folds</h2>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-label="Show details for Scores across folds">
+							Show details
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<table class="table table-compact">
+						<caption>
+							Fold data by selected run
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Model</th>
+								<th scope="col">Fold scores</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">1 · Logistic Regression</th>
+								<td>Four Cross-Validation folds</td>
+							</tr>
+							<tr>
+								<th scope="row">2 · Decision Tree</th>
+								<td class="cell-note">
+									Not applicable · One-Shot uses one test split
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<!-- When expanded, mount Scores across folds Details here. -->
 			</section>
 
-			<section aria-labelledby="mixed-pair-heading">
-			<h2 id="mixed-pair-heading">Pairwise comparison</h2>
-			<fieldset>
-			<legend>Models to compare</legend>
-			<label for="mixed-model-a">Model A</label>
-			<select id="mixed-model-a">
-			<option>1 · Logistic Regression</option>
-			<option>2 · Decision Tree</option>
-			</select>
-			<label for="mixed-model-b">Model B</label>
-			<select id="mixed-model-b">
-			<option>1 · Logistic Regression</option>
-			<option selected>2 · Decision Tree</option>
-			</select>
-			<button type="button">Swap models</button>
-			</fieldset>
-			<p>Unavailable · A confusion-matrix difference requires predictions on the same held-out rows.</p>
+			<section class="results-section" aria-labelledby="mixed-pair-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-pair-heading">Pairwise comparison</h2>
+				</header>
+				<div class="results-section-summary">
+					<fieldset>
+						<legend>Models to compare</legend>
+						<label for="mixed-model-a">Model A</label>
+						<select id="mixed-model-a">
+							<option>1 · Logistic Regression</option>
+							<option>2 · Decision Tree</option>
+						</select>
+						<label for="mixed-model-b">Model B</label>
+						<select id="mixed-model-b">
+							<option>1 · Logistic Regression</option>
+							<option selected>2 · Decision Tree</option>
+						</select>
+						<button type="button">Swap models</button>
+					</fieldset>
+					<p>
+						Unavailable · A confusion-matrix difference requires predictions on the same
+						held-out rows.
+					</p>
+				</div>
 			</section>
 
-			<section aria-labelledby="mixed-equivalence-heading">
-			<h2 id="mixed-equivalence-heading">Practical equivalence</h2>
-			<p>Unavailable · This analysis needs matching Cross-Validation folds.</p>
+			<section class="results-section" aria-labelledby="mixed-equivalence-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-equivalence-heading">Practical equivalence</h2>
+				</header>
+				<div class="results-section-summary">
+					<p>Unavailable · This analysis needs matching Cross-Validation folds.</p>
+				</div>
 			</section>
 
-			<section aria-labelledby="mixed-agreement-heading">
-			<h2 id="mixed-agreement-heading">Instance agreement</h2>
-			<p>Unavailable · The selected runs did not score the same held-out rows.</p>
+			<section class="results-section" aria-labelledby="mixed-agreement-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-agreement-heading">Instance agreement</h2>
+				</header>
+				<div class="results-section-summary">
+					<p>Unavailable · The selected runs did not score the same held-out rows.</p>
+				</div>
 			</section>
 			<!-- / {Mixed selected runs} -->
 
 			<!-- {Comparison blocked} -->
 			<!-- This will display when fewer than two models have been trained. -->
-			<section>
-			<h2>Train models to compare</h2>
-			<p>Train at least two models to compare their results. <a href="/models">Go to Models</a></p>
+			<section class="results-section">
+				<header class="results-section-header">
+					<h2>Train models to compare</h2>
+				</header>
+				<div class="results-section-summary">
+					<p>
+						Train at least two models to compare their results.
+						<a href="/models">Go to Models</a>
+					</p>
+				</div>
 			</section>
 			<!-- / {Comparison blocked} -->
 
 			<!-- {Comparison read error} -->
 			<!-- This will display when a selected result cannot be read. -->
-			<section>
-			<h2>Could not load a saved result</h2>
-			<p>Model 2’s saved result could not be read. <button type="button">Retry</button></p>
+			<section class="results-section">
+				<header class="results-section-header">
+					<h2>Could not load a saved result</h2>
+				</header>
+				<div class="results-section-summary">
+					<p>
+						Model 2’s saved result could not be read.
+						<button type="button">Retry</button>
+					</p>
+				</div>
 			</section>
 			<!-- / {Comparison read error} -->
 		</main>

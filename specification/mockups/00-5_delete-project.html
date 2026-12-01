@@ -16,16 +16,16 @@
 		<div hidden>
 			<svg aria-hidden="true" focusable="false">
 				<symbol
-				id="delete"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				stroke-width="1.5">
-				<path
-					d="M4 7h16M10 11v6M14 11v6M5 7l1 12q.2 1.8 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4q0-1 1-1h4q1 0 1 1v3" />
-			</symbol>
+					id="delete"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-width="1.5">
+					<path
+						d="M4 7h16M10 11v6M14 11v6M5 7l1 12q.2 1.8 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4q0-1 1-1h4q1 0 1 1v3" />
+				</symbol>
 			</svg>
 		</div>
 
@@ -114,10 +114,17 @@
 
 		<!-- Idle -->
 		<!-- This will display when the learner opens Delete Project before confirming. -->
-		<dialog open class="confirm-dialog" aria-labelledby="delete-project-1-title" aria-describedby="delete-project-1-warning">
+		<dialog
+			open
+			class="confirm-dialog"
+			aria-labelledby="delete-project-1-title"
+			aria-describedby="delete-project-1-warning">
 			<div class="confirm-header"><h2 id="delete-project-1-title">Delete Project</h2></div>
 			<div class="confirm-body">
-				<p id="delete-project-1-warning">This permanently deletes your dataset, target selection and trained models. This cannot be undone.</p>
+				<p id="delete-project-1-warning">
+					This permanently deletes your dataset, target selection and trained models. This
+					cannot be undone.
+				</p>
 			</div>
 			<div class="confirm-footer">
 				<button type="button" autofocus>Cancel</button>
@@ -128,10 +135,17 @@
 
 		<!-- Deleting -->
 		<!-- This will display when the project reset is in progress. -->
-		<dialog class="confirm-dialog" aria-labelledby="delete-project-2-title" aria-describedby="delete-project-2-warning" closedby="none">
+		<dialog
+			class="confirm-dialog"
+			aria-labelledby="delete-project-2-title"
+			aria-describedby="delete-project-2-warning"
+			closedby="none">
 			<div class="confirm-header"><h2 id="delete-project-2-title">Delete Project</h2></div>
 			<div class="confirm-body">
-				<p id="delete-project-2-warning">This permanently deletes your dataset, target selection and trained models. This cannot be undone.</p>
+				<p id="delete-project-2-warning">
+					This permanently deletes your dataset, target selection and trained models. This
+					cannot be undone.
+				</p>
 				<p id="delete-project-2-status" role="status">Deleting project…</p>
 			</div>
 			<div class="confirm-footer">
@@ -143,46 +157,90 @@
 
 		<!-- Retryable -->
 		<!-- This will display when the project is busy or a pre-commit storage write fails. -->
-		<dialog class="confirm-dialog" aria-labelledby="delete-project-3-title" aria-describedby="delete-project-3-warning">
+		<dialog
+			class="confirm-dialog"
+			aria-labelledby="delete-project-3-title"
+			aria-describedby="delete-project-3-warning">
 			<div class="confirm-header"><h2 id="delete-project-3-title">Delete Project</h2></div>
 			<div class="confirm-body">
-				<p id="delete-project-3-warning">This permanently deletes your dataset, target selection and trained models. This cannot be undone.</p>
-				<p id="delete-project-3-status" role="alert">The project could not be deleted. Try again.</p>
+				<p id="delete-project-3-warning">
+					This permanently deletes your dataset, target selection and trained models. This
+					cannot be undone.
+				</p>
+				<p id="delete-project-3-status" role="alert">
+					The project could not be deleted. Try again.
+				</p>
 			</div>
 			<div class="confirm-footer">
 				<button type="button" autofocus>Cancel</button>
-				<button type="button" class="btn btn-red" aria-describedby="delete-project-3-status">Delete Project</button>
+				<button
+					type="button"
+					class="btn btn-red"
+					aria-describedby="delete-project-3-status">
+					Delete Project
+				</button>
 			</div>
 		</dialog>
 		<!-- / Retryable -->
 
 		<!-- Committed pending -->
 		<!-- This will display when resources are deleted and saving needs a retry. -->
-		<dialog class="confirm-dialog" aria-labelledby="delete-project-4-title" aria-describedby="delete-project-4-warning" closedby="none">
+		<dialog
+			class="confirm-dialog"
+			aria-labelledby="delete-project-4-title"
+			aria-describedby="delete-project-4-warning"
+			closedby="none">
 			<div class="confirm-header"><h2 id="delete-project-4-title">Delete Project</h2></div>
 			<div class="confirm-body">
-				<p id="delete-project-4-warning">This permanently deletes your dataset, target selection and trained models. This cannot be undone.</p>
-				<p id="delete-project-4-status" role="alert">The project was deleted. Finish saving to continue.</p>
+				<p id="delete-project-4-warning">
+					This permanently deletes your dataset, target selection and trained models. This
+					cannot be undone.
+				</p>
+				<p id="delete-project-4-status" role="alert">
+					The project was deleted. Finish saving to continue.
+				</p>
 			</div>
 			<div class="confirm-footer">
 				<button type="button" disabled>Cancel</button>
-				<button type="button" class="btn btn-primary" aria-describedby="delete-project-4-status">Retry saving</button>
+				<button
+					type="button"
+					class="btn btn-primary"
+					aria-describedby="delete-project-4-status">
+					Retry saving
+				</button>
 			</div>
 		</dialog>
 		<!-- / Committed pending -->
 
 		<!-- Reload required -->
 		<!-- This will display when the project was deleted and a newer scroll format requires reloading. -->
-		<dialog class="confirm-dialog" aria-labelledby="delete-project-5-title" aria-describedby="delete-project-5-warning" closedby="none">
+		<dialog
+			class="confirm-dialog"
+			aria-labelledby="delete-project-5-title"
+			aria-describedby="delete-project-5-warning"
+			closedby="none">
 			<div class="confirm-header"><h2 id="delete-project-5-title">Delete Project</h2></div>
 			<div class="confirm-body">
-				<p id="delete-project-5-warning">This permanently deletes your dataset, target selection and trained models. This cannot be undone.</p>
-				<p id="delete-project-5-status" role="alert">Reload to continue. If this problem remains, use a version of samatā.ml compatible with your saved data.</p>
+				<p id="delete-project-5-warning">
+					This permanently deletes your dataset, target selection and trained models. This
+					cannot be undone.
+				</p>
+				<p id="delete-project-5-status" role="alert">
+					Reload to continue. If this problem remains, use a version of samatā.ml
+					compatible with your saved data.
+				</p>
 			</div>
 			<div class="confirm-footer">
 				<button type="button" disabled>Cancel</button>
-				<button type="button" class="btn btn-primary" aria-describedby="delete-project-5-status">Reload</button>
-				<button type="button" class="btn" aria-describedby="delete-project-5-status">Check save status</button>
+				<button
+					type="button"
+					class="btn btn-primary"
+					aria-describedby="delete-project-5-status">
+					Reload
+				</button>
+				<button type="button" class="btn" aria-describedby="delete-project-5-status">
+					Check save status
+				</button>
 			</div>
 		</dialog>
 		<!-- / Reload required -->

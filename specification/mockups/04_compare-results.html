@@ -543,17 +543,19 @@
 				<h2>Feature importance</h2>
 				<p>Computed on held-out data</p>
 				<p>
-					Each dot shows how much a model’s balanced accuracy dropped when one column’s values
-					were shuffled in rows the model never trained on.
+					Each dot shows how much a model’s balanced accuracy dropped when one column’s
+					values were shuffled in rows the model never trained on.
 				</p>
 				<details>
 					<summary>What this does and does not tell you</summary>
 					<ul>
 						<li>
-							It describes how each model behaves, not cause and effect in the real world.
+							It describes how each model behaves, not cause and effect in the real
+							world.
 						</li>
 						<li>
-							A column that matters little to one model could matter more to a better model.
+							A column that matters little to one model could matter more to a better
+							model.
 						</li>
 						<li>Columns that move together share credit unpredictably.</li>
 					</ul>
@@ -576,8 +578,8 @@
 				</label>
 				<figure>
 					<figcaption>
-						How much shuffling each column hurt the model. Whiskers show variation across
-						folds. Features with overlapping spread are not reliably ordered.
+						How much shuffling each column hurt the model. Whiskers show variation
+						across folds. Features with overlapping spread are not reliably ordered.
 					</figcaption>
 					<p>[Dot chart: one dot per model for each column, with a bold zero line.]</p>
 					<!-- A "Show all N features" button follows here when there are more than 15 features. -->
@@ -662,11 +664,12 @@
 				<p>Computed on held-out data</p>
 				<ul aria-label="Models in the importance comparison">
 					<li>
-						1 Logistic Regression Trained before feature importance was saved, so not compared.
-						Train it again to compare it.
+						1 Logistic Regression Trained before feature importance was saved, so not
+						compared. Train it again to compare it.
 					</li>
 					<li>
-						2 Logistic Regression Feature importance could not be measured, so not compared.
+						2 Logistic Regression Feature importance could not be measured, so not
+						compared.
 					</li>
 				</ul>
 				<p>No selected model has feature importance to compare.</p>

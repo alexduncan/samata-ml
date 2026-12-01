@@ -4,7 +4,9 @@
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="name" content="Results draft · Multiclass Cross-Validation" />
-		<meta name="description" content="A multiclass classifier showing a row-normalised matrix, optional scores and class metrics." />
+		<meta
+			name="description"
+			content="A multiclass classifier showing a row-normalised matrix, optional scores and class metrics." />
 		<meta name="status" content="draft" />
 		<link rel="stylesheet" href="./style.css" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -172,204 +174,307 @@
 
 			<!-- {Populated multiclass result} -->
 			<!-- This will display when a Cross-Validation run has saved scores for a multiclass target. -->
-			<section aria-labelledby="multiclass-training-heading">
-			<h2 id="multiclass-training-heading">Training summary</h2>
-			<table>
-			<caption>Dataset and training setup</caption>
-			<thead><tr><th scope="col">Item</th><th scope="col">Saved value</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Dataset</th>
-			<td>Palmer Penguins</td>
-			</tr>
-			<tr>
-			<th scope="row">Source records</th>
-			<td>344</td>
-			</tr>
-			<tr>
-			<th scope="row">Target</th>
-			<td>Species (multiclass classification)</td>
-			</tr>
-			<tr>
-			<th scope="row">Held-out rows</th>
-			<td>80</td>
-			</tr>
-			<tr>
-			<th scope="row">Strategy</th>
-			<td>4-fold Cross-Validation</td>
-			</tr>
-			<tr>
-			<th scope="row">Maximum tree depth</th>
-			<td>3</td>
-			</tr>
-			<tr>
-			<th scope="row">Fit and scoring time across folds</th>
-			<td>0.39 s</td>
-			</tr>
-			</tbody>
-			</table>
-			<table>
-			<caption>Held-out class distribution</caption>
-			<thead><tr><th scope="col">Actual class</th><th scope="col">Rows</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Adelie</th>
-			<td>30</td>
-			</tr>
-			<tr>
-			<th scope="row">Chinstrap</th>
-			<td>20</td>
-			</tr>
-			<tr>
-			<th scope="row">Gentoo</th>
-			<td>30</td>
-			</tr>
-			</tbody>
-			</table>
-			</section>
-
-			<section aria-labelledby="multiclass-overview-heading">
-			<h2 id="multiclass-overview-heading">Overview</h2>
-			<dl>
-			<dt>Pooled held-out balanced accuracy</dt>
-			<dd>88.3%</dd>
-			<dt>Pooled held-out macro-F1</dt>
-			<dd>88.6%</dd>
-			</dl>
-			<button type="button" aria-expanded="false" aria-label="View detailed results for Overview">View detailed results</button>
-			<!-- When expanded, mount Overview Details here. -->
-			</section>
-
-			<section aria-labelledby="multiclass-folds-heading">
-			<h2 id="multiclass-folds-heading">Scores across folds</h2>
-			<figure>
-			<figcaption>Held-out balanced accuracy by fold</figcaption>
-			<!-- Chart position: fold-score dot strip. -->
-			<details>
-			<summary>Show data table</summary>
-			<table>
-			<caption>Cross-Validation fold scores</caption>
-			<thead><tr><th scope="col">Fold</th><th scope="col">Balanced accuracy</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">1</th>
-			<td>86%</td>
-			</tr>
-			<tr>
-			<th scope="row">2</th>
-			<td>88%</td>
-			</tr>
-			<tr>
-			<th scope="row">3</th>
-			<td>89%</td>
-			</tr>
-			<tr>
-			<th scope="row">4</th>
-			<td>90%</td>
-			</tr>
-			</tbody>
-			</table>
+			<details class="training-summary" aria-labelledby="multiclass-training-heading">
+				<summary id="multiclass-training-heading">Model Training Configuration</summary>
+				<table class="table table-compact">
+					<caption>
+						Dataset and training setup
+					</caption>
+					<tbody>
+						<tr>
+							<th scope="row">Dataset</th>
+							<td>Palmer Penguins</td>
+						</tr>
+						<tr>
+							<th scope="row">Source records</th>
+							<td>344</td>
+						</tr>
+						<tr>
+							<th scope="row">Target</th>
+							<td>Species (multiclass classification)</td>
+						</tr>
+						<tr>
+							<th scope="row">Held-out rows</th>
+							<td>80</td>
+						</tr>
+						<tr>
+							<th scope="row">Strategy</th>
+							<td>4-fold Cross-Validation</td>
+						</tr>
+						<tr>
+							<th scope="row">Maximum tree depth</th>
+							<td>3</td>
+						</tr>
+						<tr>
+							<th scope="row">Fit and scoring time across folds</th>
+							<td class="cell-duration">0.39 s</td>
+						</tr>
+					</tbody>
+				</table>
+				<table class="table table-compact">
+					<caption>
+						Held-out class distribution
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">Actual class</th>
+							<th scope="col">Rows</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Adelie</th>
+							<td>30</td>
+						</tr>
+						<tr>
+							<th scope="row">Chinstrap</th>
+							<td>20</td>
+						</tr>
+						<tr>
+							<th scope="row">Gentoo</th>
+							<td>30</td>
+						</tr>
+					</tbody>
+				</table>
 			</details>
-			</figure>
-			<button type="button" aria-expanded="false" aria-label="View detailed results for Scores across folds">View detailed results</button>
-			<!-- When expanded, mount Scores across folds Details here. -->
+
+			<section class="results-section" aria-labelledby="multiclass-overview-heading">
+				<header class="results-section-header">
+					<h2 id="multiclass-overview-heading">Overview</h2>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-label="Show details for Overview">
+							Show details
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<ul class="metric-tiles">
+						<li class="metric-tile">
+							<div class="metric-tile-value">88.3%</div>
+							<div class="metric-tile-label">Pooled held-out balanced accuracy</div>
+						</li>
+						<li class="metric-tile">
+							<div class="metric-tile-value">88.6%</div>
+							<div class="metric-tile-label">Pooled held-out macro-F1</div>
+						</li>
+					</ul>
+				</div>
+				<!-- When expanded, mount Overview Details here. -->
 			</section>
 
-			<section aria-labelledby="multi-errors-heading">
-			<h2 id="multi-errors-heading">Where the model makes mistakes</h2>
-			<p id="multi-matrix-orientation">Rows show actual classes. Columns show predicted classes. Percentages are calculated within each actual class.</p>
-			<div role="region" aria-labelledby="multi-matrix-caption" tabindex="0">
-			<table aria-describedby="multi-matrix-orientation">
-			<caption id="multi-matrix-caption">Pooled held-out predictions</caption>
-			<thead><tr><th scope="col">Actual / Predicted</th><th scope="col">Adelie</th><th scope="col">Chinstrap</th><th scope="col">Gentoo</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Adelie (30 rows)</th>
-			<td><strong>93.3%</strong> (28 rows) · Correct</td>
-			<td>6.7% (2 rows)</td>
-			<td>0% (0 rows)</td>
-			</tr>
-			<tr>
-			<th scope="row">Chinstrap (20 rows)</th>
-			<td>15% (3 rows)</td>
-			<td><strong>75%</strong> (15 rows) · Correct</td>
-			<td>10% (2 rows)</td>
-			</tr>
-			<tr>
-			<th scope="row">Gentoo (30 rows)</th>
-			<td>0% (0 rows)</td>
-			<td>3.3% (1 row)</td>
-			<td><strong>96.7%</strong> (29 rows) · Correct</td>
-			</tr>
-			</tbody>
-			</table>
-			</div>
-			<p>Share of actual class scale · 0%, 50%, 100%</p>
-			<button type="button" aria-expanded="true" aria-controls="multi-errors-details" aria-label="Hide detailed results for Where the model makes mistakes">Hide detailed results</button>
-			<div id="multi-errors-details">
-			<div role="region" aria-labelledby="multi-class-scores-caption" tabindex="0">
-			<table>
-			<caption id="multi-class-scores-caption">Pooled held-out scores by class</caption>
-			<thead><tr><th scope="col">Class</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th><th scope="col">Rows</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Adelie</th>
-			<td>90.3%</td>
-			<td>93.3%</td>
-			<td>91.8%</td>
-			<td>30</td>
-			</tr>
-			<tr>
-			<th scope="row">Chinstrap</th>
-			<td>83.3%</td>
-			<td>75%</td>
-			<td>78.9%</td>
-			<td>20</td>
-			</tr>
-			<tr>
-			<th scope="row">Gentoo</th>
-			<td>93.5%</td>
-			<td>96.7%</td>
-			<td>95.1%</td>
-			<td>30</td>
-			</tr>
-			</tbody>
-			</table>
-			</div>
-			</div>
+			<section class="results-section" aria-labelledby="multiclass-folds-heading">
+				<header class="results-section-header">
+					<h2 id="multiclass-folds-heading">Scores across folds</h2>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-label="Show details for Scores across folds">
+							Show details
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<figure>
+						<figcaption>Held-out balanced accuracy by fold</figcaption>
+						<!-- Chart position: fold-score dot strip. -->
+						<details>
+							<summary>Show data table</summary>
+							<table class="table table-compact">
+								<caption>
+									Cross-Validation fold scores
+								</caption>
+								<thead>
+									<tr>
+										<th scope="col">Fold</th>
+										<th scope="col">Balanced accuracy</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<th scope="row">1</th>
+										<td class="cell-percentage">86%</td>
+									</tr>
+									<tr>
+										<th scope="row">2</th>
+										<td class="cell-percentage">88%</td>
+									</tr>
+									<tr>
+										<th scope="row">3</th>
+										<td class="cell-percentage">89%</td>
+									</tr>
+									<tr>
+										<th scope="row">4</th>
+										<td class="cell-percentage">90%</td>
+									</tr>
+								</tbody>
+							</table>
+						</details>
+					</figure>
+				</div>
+				<!-- When expanded, mount Scores across folds Details here. -->
 			</section>
 
-			<section aria-labelledby="multi-calibration-heading">
-			<h2 id="multi-calibration-heading">Calibration</h2>
-			<p>Unavailable · This run has no saved probability estimates.</p>
+			<section class="results-section" aria-labelledby="multi-errors-heading">
+				<header class="results-section-header">
+					<h2 id="multi-errors-heading">Where the model makes mistakes</h2>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="true"
+							aria-controls="multi-errors-details"
+							aria-label="Hide details for Where the model makes mistakes">
+							Hide details
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<p id="multi-matrix-orientation">
+						Rows show actual classes. Columns show predicted classes. Percentages are
+						calculated within each actual class.
+					</p>
+					<div role="region" aria-labelledby="multi-matrix-caption" tabindex="0">
+						<table
+							class="table table-compact"
+							aria-describedby="multi-matrix-orientation">
+							<caption id="multi-matrix-caption">
+								Pooled held-out predictions
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Actual / Predicted</th>
+									<th scope="col">Adelie</th>
+									<th scope="col">Chinstrap</th>
+									<th scope="col">Gentoo</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Adelie (30 rows)</th>
+									<td><strong>93.3%</strong> (28 rows) · Correct</td>
+									<td>6.7% (2 rows)</td>
+									<td>0% (0 rows)</td>
+								</tr>
+								<tr>
+									<th scope="row">Chinstrap (20 rows)</th>
+									<td>15% (3 rows)</td>
+									<td><strong>75%</strong> (15 rows) · Correct</td>
+									<td>10% (2 rows)</td>
+								</tr>
+								<tr>
+									<th scope="row">Gentoo (30 rows)</th>
+									<td>0% (0 rows)</td>
+									<td>3.3% (1 row)</td>
+									<td><strong>96.7%</strong> (29 rows) · Correct</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<p>Share of actual class scale · 0%, 50%, 100%</p>
+				</div>
+				<div id="multi-errors-details" class="results-section-details">
+					<div role="region" aria-labelledby="multi-class-scores-caption" tabindex="0">
+						<table class="table table-compact">
+							<caption id="multi-class-scores-caption">
+								Pooled held-out scores by class
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Class</th>
+									<th scope="col">Precision</th>
+									<th scope="col">Recall</th>
+									<th scope="col">F1</th>
+									<th scope="col">Rows</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Adelie</th>
+									<td class="cell-percentage">90.3%</td>
+									<td class="cell-percentage">93.3%</td>
+									<td class="cell-percentage">91.8%</td>
+									<td>30</td>
+								</tr>
+								<tr>
+									<th scope="row">Chinstrap</th>
+									<td class="cell-percentage">83.3%</td>
+									<td class="cell-percentage">75%</td>
+									<td class="cell-percentage">78.9%</td>
+									<td>20</td>
+								</tr>
+								<tr>
+									<th scope="row">Gentoo</th>
+									<td class="cell-percentage">93.5%</td>
+									<td class="cell-percentage">96.7%</td>
+									<td class="cell-percentage">95.1%</td>
+									<td>30</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<section class="results-section" aria-labelledby="multi-calibration-heading">
+				<header class="results-section-header">
+					<h2 id="multi-calibration-heading">Calibration</h2>
+				</header>
+				<div class="results-section-summary">
+					<p>Unavailable · This run has no saved probability estimates.</p>
+				</div>
 			</section>
 			<!-- / {Populated multiclass result} -->
 
 			<!-- {Zero support for a saved class} -->
 			<!-- This will display when the selected actual class has no held-out rows. -->
-			<section aria-labelledby="zero-class-heading">
-			<h2 id="zero-class-heading">Where the model makes mistakes</h2>
-			<p class="notification"><strong>Note</strong> No held-out rows for this class.</p>
-			<table>
-			<caption>Predictions for the selected actual class</caption>
-			<thead><tr><th scope="col">Actual / Predicted</th><th scope="col">Adelie</th><th scope="col">Chinstrap</th><th scope="col">Gentoo</th></tr></thead>
-			<tbody>
-			<tr>
-			<th scope="row">Gentoo (0 rows)</th>
-			<td>Undefined (0 rows)</td>
-			<td>Undefined (0 rows)</td>
-			<td>Undefined (0 rows)</td>
-			</tr>
-			</tbody>
-			</table>
+			<section class="results-section" aria-labelledby="zero-class-heading">
+				<header class="results-section-header">
+					<h2 id="zero-class-heading">Where the model makes mistakes</h2>
+				</header>
+				<div class="results-section-summary">
+					<p class="notification">
+						<strong>Note</strong> No held-out rows for this class.
+					</p>
+					<table class="table table-compact">
+						<caption>
+							Predictions for the selected actual class
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Actual / Predicted</th>
+								<th scope="col">Adelie</th>
+								<th scope="col">Chinstrap</th>
+								<th scope="col">Gentoo</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">Gentoo (0 rows)</th>
+								<td class="cell-note">Undefined (0 rows)</td>
+								<td class="cell-note">Undefined (0 rows)</td>
+								<td class="cell-note">Undefined (0 rows)</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 			<!-- / {Zero support for a saved class} -->
 
 			<!-- {Result read error} -->
 			<!-- This will display when reading the saved result fails and retry is available. -->
-			<section>
-			<h2>Could not load results</h2>
-			<p>The saved result could not be read. <button type="button">Retry</button></p>
+			<section class="results-section">
+				<header class="results-section-header">
+					<h2>Could not load results</h2>
+				</header>
+				<div class="results-section-summary">
+					<p>The saved result could not be read. <button type="button">Retry</button></p>
+				</div>
 			</section>
 			<!-- / {Result read error} -->
 		</main>
