@@ -33,6 +33,10 @@ The production view mounts Details on activation and removes it on collapse. The
 
 The interactive HTML mockups keep sample Details in the document so contributors can inspect and style every panel. Their scripts toggle visibility, labels and expansion state.
 
+### Comparison tables
+
+An aligned or mixed Overview uses one native table with a stable caption, column headers and scroll region. Its section disclosure reveals individual rows and whole row groups within that same table. In this case, the expanded rows are the Details content. The heading and summary rows stay mounted, and the section retains its usual button state and focus behaviour. Other sections reuse the same comparison table when presenting metrics across model runs. [Comparison plan](plans/model-comparison-results-display.md#interfaces-and-behaviour)
+
 ## Metrics, formats and evaluation context
 
 A **metric definition** states its meaning, calculation authority and version, raw unit, valid domain, display format, applicability and preferred comparison direction, where one exists. An **observation** ties a metric definition to a saved run or baseline and an evaluation context. Its dimensions identify any class, fold, feature or threshold it describes.

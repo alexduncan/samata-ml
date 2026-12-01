@@ -21,3 +21,4 @@
 | 2026-12-01T10:24:52Z | Specify results section headers         | Confirmed page-level h2 titles, separate purpose descriptions and populated interactive mockup panels.                                                                    |
 | 2026-12-01T10:30:30Z | Harmonise results specifications        | Linked the common presentation specification and kept route-specific decisions with this plan.                                                                            |
 | 2026-12-01T11:59:10Z | Adopt styled chart and tile conventions | Record directly visible data tables, fixed-size named plots with solid axes and one Help link per tile.                                                                   |
+| 2026-12-01T12:58:33Z | Confirm comparison table and details    | Use one table in aligned and mixed views, reuse it for cross-model metrics, settle the expanded rows and record detailed durations as future work.                        |
