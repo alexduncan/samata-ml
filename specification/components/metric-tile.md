@@ -11,7 +11,7 @@ A Metric Tile shows one named result, its value or availability state, and a Hel
 - Every tile includes a separate native `a.metric-tile-help-link` to the Help article for that metric. Use a valid registered article path for each production tile, including tiles whose value is unavailable. The link opens through the existing Help route and modal.
 - Keep a visible Help affordance on mouse, keyboard and touch. The visible label is **Understand metric** where displayed. The accessible name includes that label and the metric name. If an icon is used, it is decorative. Show the label on keyboard focus and on devices without hover.
 
-The first references are the [binary results draft](../mockups/03-7a_results-binary-one-shot.html) and the [multiclass results draft](../mockups/03-7b_results-multiclass-cross-validation.html). The implementation plan identifies the published Help article before a tile is ported.
+The visual references are the [binary results draft](../mockups/03-7a_results-binary-one-shot.html), the [multiclass results draft](../mockups/03-7b_results-multiclass-cross-validation.html) and [Instance Agreement in the Aligned comparison draft](../mockups/04-1_results-comparison-aligned.html#compatible-agreement). The [Compare Results plan](../plans/model-comparison-results-display.md#metric-tile-in-instance-agreement) proposes the shared Storybook style and fixture. A production tile requires a registered Help article for the named metric.
 
 ## Verification
 

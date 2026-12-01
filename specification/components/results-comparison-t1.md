@@ -1,6 +1,6 @@
 # Compare Results component contracts for T1
 
-**Status:** draft for maintainer review · [Comparison plan T1](../plans/model-comparison-results-display.md#t1--specify-build-and-test-the-lit-components-in-storybook)
+**Status:** draft · Both table API decisions approved, Storybook cases for review · [Comparison plan T1](../plans/model-comparison-results-display.md#t1--specify-build-and-test-the-lit-components-in-storybook)
 
 ## 1. Summary and responsibility
 
@@ -136,6 +136,10 @@ html`<app-comparison-metric-table
 - Keep the transient selection through label-only rerenders and equivalent confirmed selections. If the confirmed selection or set of eligible model numbers materially changes, discard the transient draft and render the supplied state. Route remount and owner replacement also discard it.
 - The native Model A and Model B selectors disable the other model's active option. When either value is missing, unlisted or equal to the other, disable Swap. A valid Swap emits one event and retains focus. The caller supplies the committed order announcement.
 
+### Instance Agreement headline
+
+Use the shared [Metric Tile](metric-tile.md) style primitive in the Aligned review canvas for the percentage of matched rows all selected models classified correctly. Keep the hard-case count alongside it and the chart and supporting table in Details. The tile uses a fixture Help destination in T1. The plan records how the live route shows the headline before the Help article is registered.
+
 ## 5. Visual specification
 
 T1 uses the three [Compare Results review canvases](../plans/model-comparison-results-display.md#t1--specify-build-and-test-the-lit-components-in-storybook) and shared production styles. Formal visual parity follows review-reference promotion.
@@ -167,6 +171,7 @@ Use caller-supplied translated labels, captions, notices and accessible names. D
 2. **MCR-C02:** Overview retains its table, caption, Summary rows, headers and scroll region through expansion and collapse. Fixtures cover the approved groups, best-value states, baselines, keyboard scrolling, long labels and RTL.
 3. **MCR-C03:** The selector announces the transition above eight, keeps the last valid selection applied and emits at most one selection change when corrected. The changed checkbox keeps focus.
 4. **MCR-C04:** Swap commits one ordered pair and retains focus. Ineligible analyses offer a reason with disabled Details. Charts and direct tables use the same projected observations. Run the existing connected-route and numbered fold-strip regressions alongside Storybook.
+5. **MCR-C05:** The Aligned Instance Agreement canvas renders the native Metric Tile primitive with a metric-specific fixture link. The standalone story covers a value, a named unavailable state, a long label and RTL.
 
 Each Storybook scenario uses fixture data and runs without saved-run stores or workers. The interaction tests check the accessible names, the live-region content and focus. Confirm spoken table headers and announcements manually when the components are available.
 
@@ -186,7 +191,11 @@ Each Storybook scenario uses fixture data and runs without saved-run stores or w
 | **Class errors / Direct and default data**       | Same class with different support across runs, a zero error count and a missing value. Compare the labels and counts to the plotted fixture. Verify per-model support, canonical class order and the default disclosure.                                                                                                                                                                                          |
 | **Feature importance / Direct and default data** | Sixteen features with positive, zero, negative and unavailable entries. Check rank and applicable uncertainty labels. Initial chart is truncated and the table keeps all features. Change order and share mode, verify the plot and supplied table update together, then use an eligible no-positive-share view to check table evidence remains visible. Verify the default disclosure with its existing fixture. |
 
+**Metric Tile / Value and unavailable.** Check list markup, value or named state, and a link named “Understand metric for instance agreement”. Tab to the link and press Enter to reach the fixture destination. Check focus and legibility with long labels, RTL, narrow widths and forced colours.
+
 ### Page review canvases
+
+Check that the Aligned Instance Agreement tile and hard-case count remain visible with Details closed. In Comparison States, open the relevant Details before exercising the actual-class filter or Practical Equivalence retry.
 
 | Canvas                | Review and test                                                                                                                                                                                                       |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -206,4 +215,4 @@ T1 covers the component contracts, fixture rendering, controls and interaction c
 
 ## 12. Open questions for review
 
-Confirm `rowHeading` as the table's supplied localisable leading-header label, and the typed `comparisonTable` payload as the opt-in table input for all three chart components. Confirm the Storybook cases above before building. The plan tracks placement decisions for the advanced metric groups and chart controls separately.
+Confirm the Storybook cases, including the Instance Agreement tile fixture. The remaining layout and Help sequencing decisions are in the [comparison plan](../plans/model-comparison-results-display.md#risks-and-open-questions).
