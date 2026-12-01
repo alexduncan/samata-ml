@@ -19,6 +19,7 @@
 @import url("./css/log.css");
 @import url("./css/results.css");
 @import url("./css/confusion-matrix.css");
+@import url("./css/compare-table.css");
 
 .icon {
 	display: block;

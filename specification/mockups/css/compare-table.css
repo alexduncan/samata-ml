@@ -1,0 +1,110 @@
+.compare-table {
+	border-collapse: collapse;
+	width: 100%;
+
+	thead th {
+		border-bottom: none;
+	}
+
+	th,
+	td {
+		border-right: 1px solid var(--stone-300);
+		border-bottom: 1px solid var(--stone-300);
+		padding: 0.5rem 0;
+		font-size: 0.875rem;
+		text-align: left;
+
+		&:has(input) {
+			text-align: center;
+		}
+
+		&:last-child {
+			border-right: none;
+		}
+	}
+
+	.evaluation-method {
+		border-top: 1px solid var(--stone-300);
+
+		th {
+			padding-left: 0.5rem;
+			color: var(--stone-900);
+			font-weight: 500;
+		}
+
+		td {
+			text-align: center;
+		}
+	}
+
+	tr:last-child td {
+		border-bottom: none;
+	}
+
+	th {
+		font-weight: 600;
+	}
+
+	th .cell-model-grid {
+		display: grid;
+		grid-template-columns: min-content auto;
+		grid-template-areas:
+			"num       name"
+			"num features";
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+		margin-left: 0.75rem;
+
+		.swatch {
+			grid-area: num;
+			justify-self: center;
+		}
+
+		.name {
+			grid-area: name;
+		}
+
+		.chiclet {
+			grid-area: features;
+			justify-self: left;
+		}
+	}
+
+	th.cell-subheading {
+		border: none;
+		background-color: var(--stone-800);
+		padding: 0.5rem 0.75rem;
+		color: white;
+	}
+
+	td.cell-label {
+		padding-left: 0.5rem;
+		color: var(--stone-900);
+		font-weight: 500;
+	}
+
+	td.cell-float,
+	td.cell-int,
+	td.cell-time {
+		padding-right: 0.5rem;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+
+	td.best {
+		color: var(--green-600);
+		font-weight: 500;
+	}
+
+	tr:nth-child(even) {
+		background-color: var(--stone-100);
+	}
+
+	&.table-compact {
+		th,
+		td {
+			padding: 0.25rem 0.375rem;
+			font-size: 0.875rem;
+		}
+	}
+}

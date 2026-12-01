@@ -129,36 +129,50 @@
 
 			<!-- {Mixed selected runs} -->
 			<!-- This will display when the learner selects runs with different evaluation protocols or held-out rows. -->
-			<fieldset aria-describedby="mixed-selection-limit">
-				<legend>Runs to compare</legend>
-				<p id="mixed-selection-limit">Choose up to eight trained models.</p>
-				<ul>
-					<li>
-						<label
-							><input type="checkbox" name="mixed-run" value="1" checked /> 1 ·
-							Logistic Regression (Cross-Validation)</label
-						>
-					</li>
-					<li>
-						<label
-							><input type="checkbox" name="mixed-run" value="2" checked /> 2 ·
-							Decision Tree (One-Shot)</label
-						>
-					</li>
-					<li>
-						<label
-							><input type="checkbox" name="mixed-run" value="3" /> 3 · Decision Tree
-							(One-Shot)</label
-						>
-					</li>
-				</ul>
-				<p role="status">2 models selected</p>
+			<fieldset class="model-fieldset" aria-describedby="limit">
+				<legend>Select Models to Compare</legend>
+				<div class="model-toggles">
+					<label class="model-toggle" for="model-1">
+						<input
+							type="checkbox"
+							aria-describedby="limit"
+							id="model-1"
+							value="1"
+							checked />
+						<span class="swatch swatch-amber">1</span>
+						<span class="model-name">Logistic Regression</span>
+					</label>
+					<label class="model-toggle" for="model-2">
+						<input
+							type="checkbox"
+							aria-describedby="limit"
+							id="model-2"
+							value="2"
+							checked />
+						<span class="swatch swatch-blue">2</span>
+						<span class="model-name"> Multi-layer Perceptron Classifier </span>
+					</label>
+					<label class="model-toggle" for="model-3">
+						<input type="checkbox" aria-describedby="limit" id="model-3" value="3" />
+						<span class="swatch swatch-teal">3</span>
+						<span class="model-name">Decision Tree Classifier</span>
+					</label>
+					<label class="model-toggle" for="model-4">
+						<input type="checkbox" aria-describedby="limit" id="model-4" value="4" />
+						<span class="swatch swatch-purple">4</span>
+						<span class="model-name">Random Forest Classifier</span>
+					</label>
+					<label class="model-toggle" for="model-5">
+						<input type="checkbox" aria-describedby="limit" id="model-5" value="5" />
+						<span class="swatch swatch-red">5</span>
+						<span class="model-name"> Gradient Boosting Classifier </span>
+					</label>
+				</div>
+				<p class="notification notification-info" style="margin-top: 0.75rem">
+					<strong>Note:</strong>&nbsp;Models are not directly comparable because they used
+					different evaluation protocols.
+				</p>
 			</fieldset>
-
-			<p class="notification">
-				<strong>Note</strong> Models are not directly comparable because they used different
-				evaluation protocols.
-			</p>
 
 			<section
 				id="mixed-overview"
@@ -183,6 +197,233 @@
 					</div>
 				</header>
 				<div class="results-section-summary">
+					<!-- Proposed Model Comparison Table Layout -->
+					<table class="compare-table">
+						<thead>
+							<tr>
+								<th></th>
+								<th class="cell-model">
+									<div class="cell-model-grid">
+										<span class="swatch swatch-amber">1</span>
+										<span class="name">{ModelName}</span>
+										<span class="chiclet"># features</span>
+									</div>
+								</th>
+								<th class="cell-model">
+									<div class="cell-model-grid">
+										<span class="swatch swatch-blue">2</span>
+										<span class="name">{ModelName}</span>
+										<span class="chiclet"># features</span>
+									</div>
+								</th>
+								<th class="cell-model">
+									<div class="cell-model-grid">
+										<span class="swatch swatch-teal">3</span>
+										<span class="name">{ModelName}</span>
+										<span class="chiclet"># features</span>
+									</div>
+								</th>
+								<th class="cell-model">
+									<div class="cell-model-grid">
+										<span class="swatch swatch-purple">4</span>
+										<span class="name">{ModelName}</span>
+										<span class="chiclet"># features</span>
+									</div>
+								</th>
+								<th class="cell-model">
+									<div class="cell-model-grid">
+										<span class="swatch swatch-red">5</span>
+										<span class="name">{ModelName}</span>
+										<span class="chiclet"># features</span>
+									</div>
+								</th>
+							</tr>
+							<tr class="evaluation-method">
+								<th>Evaluation Method</th>
+								<td>Cross Validation</td>
+								<td>One-shot</td>
+								<td>Cross Validation</td>
+								<td>Cross Validation</td>
+								<td>Cross Validation</td>
+							</tr>
+						</thead>
+
+						<tbody>
+							<tr>
+								<th colspan="6" class="cell-subheading">
+									Classification Performance
+								</th>
+							</tr>
+							<tr>
+								<td class="cell-label">Balance Accuracy</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+							</tr>
+							<tr>
+								<td class="cell-label">Macro-F1</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+							</tr>
+							<tr>
+								<td class="cell-label">MCC</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+							</tr>
+						</tbody>
+
+						<tbody>
+							<tr>
+								<th colspan="6" class="cell-subheading">
+									Additional Performance Metrics
+								</th>
+							</tr>
+							<tr>
+								<td class="cell-label">Accuracy</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+							</tr>
+							<tr>
+								<td class="cell-label">ROC-AUC</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+							</tr>
+							<tr>
+								<td class="cell-label">Average precision</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+								<td class="cell-float">0.000</td>
+							</tr>
+						</tbody>
+
+						<tbody>
+							<tr>
+								<th colspan="6" class="cell-subheading">Probability Quality</th>
+							</tr>
+							<tr>
+								<td class="cell-label">Log Loss</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+							</tr>
+							<tr>
+								<td class="cell-label">Brier Score</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+							</tr>
+							<tr>
+								<td class="cell-label">ECE</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+							</tr>
+						</tbody>
+
+						<tbody>
+							<tr>
+								<th colspan="6" class="cell-subheading">
+									Generalisation &amp; Stability
+								</th>
+							</tr>
+							<tr>
+								<td class="cell-label">Train Test Gap</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+							</tr>
+							<tr>
+								<td class="cell-label">Standard Deviation</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+							</tr>
+							<tr>
+								<td class="cell-label">Interquartile Range</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+								<td class="cell-int">#,###</td>
+							</tr>
+						</tbody>
+
+						<tbody>
+							<tr>
+								<th colspan="6" class="cell-subheading">
+									Computational Performance
+								</th>
+							</tr>
+							<tr>
+								<td class="cell-label">Total Elapsed Time</td>
+								<td class="cell-time best">#.# s</td>
+								<td class="cell-time">#.# s</td>
+								<td class="cell-time">#.# s</td>
+								<td class="cell-time">#.# s</td>
+								<td class="cell-time">#.# s</td>
+							</tr>
+							<tr>
+								<td class="cell-label">Total Training Time</td>
+								<td class="cell-time best">### ms</td>
+								<td class="cell-time">#.# s</td>
+								<td class="cell-time">### ms</td>
+								<td class="cell-time">#.# s</td>
+								<td class="cell-time">#.# s</td>
+							</tr>
+							<tr>
+								<td class="cell-label">Training Time per Fold</td>
+								<td class="cell-time">### ms</td>
+								<td class="cell-time">### ms</td>
+								<td class="cell-time best">### ms</td>
+								<td class="cell-time">### ms</td>
+								<td class="cell-time">### ms</td>
+							</tr>
+							<tr>
+								<td class="cell-label">Total Inference Time</td>
+								<td class="cell-time">### ms</td>
+								<td class="cell-time">### ms</td>
+								<td class="cell-time">### ms</td>
+								<td class="cell-time best">### ms</td>
+								<td class="cell-time">### ms</td>
+							</tr>
+							<tr>
+								<td class="cell-label">Inference Time per Sample</td>
+								<td class="cell-time">### &mu;s</td>
+								<td class="cell-time best">### &mu;s</td>
+								<td class="cell-time">### &mu;s</td>
+								<td class="cell-time">### &mu;s</td>
+								<td class="cell-time">### &mu;s</td>
+							</tr>
+						</tbody>
+					</table>
+
+					<!-- Previous Layout -->
 					<div role="region" aria-labelledby="mixed-headline-caption" tabindex="0">
 						<table class="table table-compact">
 							<caption id="mixed-headline-caption">
