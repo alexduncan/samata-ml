@@ -16,6 +16,7 @@
 
 ## Change log
 
-| When (UTC)           | Change        | Reason                            |
-| -------------------- | ------------- | --------------------------------- |
-| 2026-12-02T10:07:16Z | Initial draft | Compare Results Storybook review. |
+| When (UTC)           | Change                                   | Reason                                                                                                                                                                   |
+| -------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-02T10:07:16Z | Initial draft                            | Compare Results Storybook review.                                                                                                                                        |
+| 2026-12-02T11:45:14Z | Visual reference and provisional styling | Addressed independent review with a named structure draft, styling queue and existing shared styles. Updated the exact-value baseline and documented positioning limits. |
