@@ -861,9 +861,8 @@ test('WML-P5-STATE-2: a stale ordinary write cannot overwrite a reused context',
 	initPersister(storage, { trainingPersistence: guardedPersistence() });
 	const owner = comparisonOwner(initial)!;
 	setComparisonUi(owner, {
-		fingerprint: 'a'.repeat(64),
+		seenModelNums: [1, 2],
 		selected: [1, 2],
-		sort: { column: 'accuracy', direction: 'descending' },
 		pairA: 2,
 		pairB: 1,
 		ropeWidth: 0.02,
@@ -877,7 +876,7 @@ test('WML-P5-STATE-2: a stale ordinary write cannot overwrite a reused context',
 			owner: { ...owner, epoch: initial.comparisonContextEpoch + 2 },
 			ui: {
 				...initial.results.ui,
-				fingerprint: 'b'.repeat(64),
+				seenModelNums: [1, 2],
 				selected: [1],
 				ropeWidth: 0.03
 			}
@@ -966,16 +965,19 @@ test('WML-P5-MODEL-1: comparison loads current runs and reports unavailable resu
 	secondWorker.succeed();
 	expect(await second).toMatchObject({ ok: true });
 	await loadComparisonResults();
-	expect($comparison.get().groups[0]?.models.map((model) => model.num)).toEqual([1, 2]);
-	expect($comparison.get().selected).toEqual([1, 2]);
+	expect($comparison.get()?.selectedModels.map(({ num }) => num)).toEqual([1, 2]);
+	expect($appState.get().results.ui.selected).toEqual([1, 2]);
 	const resource = $modelResults.get()[2]!;
 	$modelResults.setKey(2, { ...resource, status: 'lost', evaluation: null });
-	expect($comparison.get().unavailableModels).toContainEqual({ num: 2, reason: 'lost' });
-	expect($comparison.get().groups[0]?.reason).toBe('single-model');
+	expect($comparison.get()?.candidates).toContainEqual(
+		expect.objectContaining({ num: 2, status: 'lost', recovery: 'retry' })
+	);
+	expect($comparison.get()?.selectedModels.map(({ num }) => num)).toEqual([1]);
+	expect($appState.get().results.ui.selected).toEqual([1, 2]);
 	$modelResults.set({});
 });
 
-test('WML-P5-MODEL-1 and WML-P5-STATE-2: wait for terminal groups and retain default-group selections', () => {
+test('MCR-09: waits for all candidates, preserves an empty selection and ignores stale actions', async () => {
 	const initial = seed(5);
 	$appState.set({
 		...initial,
@@ -997,19 +999,23 @@ test('WML-P5-MODEL-1 and WML-P5-STATE-2: wait for terminal groups and retain def
 	};
 	publish(1, 'a'.repeat(64));
 	publish(2, 'a'.repeat(64));
-	expect($comparison.get().activeGroup).toBeNull();
-	expect($comparison.get().selected).toEqual([]);
+	expect($comparison.get()?.preferences.ui.selected).toEqual([]);
 	for (const num of [3, 4, 5]) publish(num, 'b'.repeat(64));
-	expect($comparison.get().activeGroup?.fingerprint).toBe('b'.repeat(64));
+	expect($appState.get().results.ui.seenModelNums).toBeNull();
+	await loadComparisonResults();
+	expect($appState.get().results.ui.selected).toEqual([1, 2, 3, 4, 5]);
+	expect($comparison.get()?.operations.mixedEvaluation).toBe('different-partitions');
 	const owner = comparisonOwner($appState.get())!;
 	selectComparisonModels(owner, [4]);
-	expect($appState.get().results.ui.fingerprint).toBe('b'.repeat(64));
-	expect($comparison.get().selected).toEqual([4]);
-	expect([$comparison.get().pairA, $comparison.get().pairB]).toEqual([null, null]);
+	expect($appState.get().results.ui.seenModelNums).toEqual([1, 2, 3, 4, 5]);
+	expect($comparison.get()?.preferences.ui.selected).toEqual([4]);
+	expect($comparison.get()?.pair).toBeNull();
 	selectComparisonModels(owner, []);
-	expect($comparison.get().selected).toEqual([]);
+	expect($comparison.get()?.preferences.ui.selected).toEqual([]);
+	await loadComparisonResults();
+	expect($appState.get().results.ui.selected).toEqual([]);
 	selectComparisonModels({ ...owner, epoch: owner.epoch + 1 }, [3, 4]);
-	expect($comparison.get().selected).toEqual([]);
+	expect($comparison.get()?.preferences.ui.selected).toEqual([]);
 	$modelResults.set({});
 });
 
@@ -1140,7 +1146,9 @@ test('WML-P4-EVAL-6: a valid version 1 result stays trained with no metrics thro
 	expect(await reconcileProtectedStartup({ storage }, locks)).toMatchObject({ ok: true });
 	expect($appState.get().models[0]).toMatchObject({ status: 'trained', metrics: null });
 	await loadComparisonResults();
-	expect($comparison.get().unavailableModels).toContainEqual({ num: 1, reason: 'legacy' });
+	expect($comparison.get()?.candidates).toContainEqual(
+		expect.objectContaining({ num: 1, status: 'legacy', recovery: 'retrain' })
+	);
 });
 
 test('WML-P4-EVAL-6: a corrupt result envelope follows result-loss recovery with its configuration intact', async () => {

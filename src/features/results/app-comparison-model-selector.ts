@@ -6,7 +6,19 @@ import { repeat } from 'lit/directives/repeat.js';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { resultsStyles } from '../../styles/results.styles';
-import type { ComparisonSelectionChangeDetail, ModelOptionView } from './app-comparison-controls';
+import type { ModelColor } from '../../types/state';
+
+/** A labelled model choice and its assigned swatch. */
+export interface ModelOptionView {
+	num: number;
+	label: string;
+	readonly color: ModelColor;
+}
+
+/** Detail of a valid model-selection change. */
+export interface ComparisonSelectionChangeDetail {
+	selected: number[];
+}
 
 /** One numbered model choice and, when disabled, its visible reason. */
 export interface ComparisonControlModelOption extends ModelOptionView {

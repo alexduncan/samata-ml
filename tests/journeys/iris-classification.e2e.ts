@@ -49,7 +49,9 @@ test('DOT-AC-3 / JOURNEY-IRIS-COMPARE: train two cross-validation models and con
 	await expect(compare.locator('.dot')).toBeVisible();
 	await compare.click();
 	await expect(sidebar.locator('.dot')).toHaveCount(0);
-	await expect(page.locator('app-results-view app-comparison-table')).toBeVisible();
+	await expect(
+		page.locator('app-results-view #overview app-comparison-metric-table')
+	).toBeVisible();
 	await expect(page.locator('app-rope-bar figure')).toBeVisible({ timeout: 45_000 });
 	await page.goBack();
 	await expect(page).toHaveURL('/models/2');

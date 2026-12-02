@@ -1,7 +1,8 @@
 import { describe, expect, it, beforeEach } from 'bun:test';
 import {
 	comparisonOwner,
-	ownedSavedRunComparisonResults,
+	migrateComparisonResults,
+	ownedComparisonResults,
 	reconcileSavedRunComparisonUi,
 	ropeFractionToPoints,
 	ropePointsToFraction
@@ -139,8 +140,9 @@ describe('comparison preference ownership', () => {
 			modelId: 'logistic-regression'
 		}));
 		const owner = comparisonOwner(state)!;
+		const { seenModelNums: _seenModelNums, ...legacyDefaults } = state.results.ui;
 		const ui = {
-			...state.results.ui,
+			...legacyDefaults,
 			fingerprint: 'a'.repeat(64),
 			sort: { column: 'accuracy' as const, direction: 'ascending' as const },
 			ropeWidth: 0.02,
@@ -150,8 +152,7 @@ describe('comparison preference ownership', () => {
 			importanceShowAll: true
 		};
 		const owned = { ...state, models, results: { owner, ui } };
-		const trained = [1, 2];
-		const migrated = ownedSavedRunComparisonResults(owned, owned, trained);
+		const migrated = migrateComparisonResults(owned);
 		expect(migrated.ui).toEqual({
 			selected: [],
 			seenModelNums: [1, 2],
@@ -167,12 +168,12 @@ describe('comparison preference ownership', () => {
 			...owned,
 			results: { owner, ui: { ...ui, fingerprint: null, selected: [2, 99, 2] } }
 		};
-		expect(ownedSavedRunComparisonResults(partial, owned, trained).ui).toMatchObject({
+		expect(migrateComparisonResults(partial).ui).toMatchObject({
 			selected: [2],
 			seenModelNums: [1, 2]
 		});
 		const untouched = { ...owned, results: { owner, ui: { ...ui, fingerprint: null } } };
-		const pending = ownedSavedRunComparisonResults(untouched, owned, trained);
+		const pending = migrateComparisonResults(untouched);
 		expect(pending.ui).toMatchObject({ seenModelNums: null, ropeWidth: 0.02, classFilter: 2 });
 		const candidates = [
 			{ num: 2, status: 'ready' },
@@ -181,19 +182,18 @@ describe('comparison preference ownership', () => {
 		expect(reconcileSavedRunComparisonUi(pending.ui, candidates).selected).toEqual([2]);
 		expect(reconcileSavedRunComparisonUi(migrated.ui, candidates)).toBe(migrated.ui);
 		expect(
-			ownedSavedRunComparisonResults(owned, { ...owned, target: 'notes' }, trained)
+			ownedComparisonResults({ ...owned, results: migrated }, { ...owned, target: 'notes' })
 		).toMatchObject({
 			owner: null,
 			ui: { seenModelNums: null, selected: [], ropeWidth: 0.01, classFilter: null }
 		});
 		expect(
-			ownedSavedRunComparisonResults(
-				owned,
+			ownedComparisonResults(
+				{ ...owned, results: migrated },
 				{
 					...owned,
 					comparisonContextEpoch: owner.epoch + 1
-				},
-				trained
+				}
 			).owner
 		).toBeNull();
 	});
@@ -201,7 +201,7 @@ describe('comparison preference ownership', () => {
 	it('MCR-01: fills slots after a batch settles, remembers capacity and prunes deleted numbers on reload', () => {
 		const state = $appState.get();
 		const owner = comparisonOwner(state)!;
-		const initial = ownedSavedRunComparisonResults(state, state, []).ui;
+		const initial = ownedComparisonResults(state, state).ui;
 		const candidates = Array.from({ length: 10 }, (_, index) => ({
 			num: 10 - index,
 			status: 'ready' as const
@@ -216,11 +216,7 @@ describe('comparison preference ownership', () => {
 		const deselected = { ...full, selected: [1, 2, 3, 4, 5, 6, 8], pairA: 8, pairB: 1 };
 		const models = Array.from({ length: 11 }, (_, i) => ({ ...state.models[0]!, num: i + 1 }));
 		const snapshot = { ...state, models, results: { owner, ui: deselected } };
-		const restored = ownedSavedRunComparisonResults(
-			JSON.parse(JSON.stringify(snapshot)),
-			snapshot,
-			[]
-		);
+		const restored = migrateComparisonResults(JSON.parse(JSON.stringify(snapshot)));
 		expect(restored.ui).toEqual(deselected);
 		expect(reconcileSavedRunComparisonUi(restored.ui, candidates)).toBe(restored.ui);
 		const grown = reconcileSavedRunComparisonUi(restored.ui, [
@@ -228,14 +224,10 @@ describe('comparison preference ownership', () => {
 			{ num: 11, status: 'ready' }
 		]);
 		expect(grown.selected).toEqual([1, 2, 3, 4, 5, 6, 8, 11]);
-		const afterDeletion = ownedSavedRunComparisonResults(
-			snapshot,
-			{
-				...snapshot,
-				models: models.filter(({ num }) => num !== 8)
-			},
-			[]
-		);
+		const afterDeletion = ownedComparisonResults(snapshot, {
+			...snapshot,
+			models: models.filter(({ num }) => num !== 8)
+		});
 		expect(afterDeletion.ui.selected).toEqual([1, 2, 3, 4, 5, 6]);
 		expect(afterDeletion.ui.seenModelNums).toEqual([1, 2, 3, 4, 5, 6, 7, 9, 10]);
 		expect(afterDeletion.ui.pairA).toBeNull();
@@ -387,7 +379,7 @@ describe('comparison preference ownership', () => {
 		initPersister(storage);
 		const owner = comparisonOwner($appState.get())!;
 		setComparisonUi(owner, {
-			fingerprint: 'a'.repeat(64),
+			seenModelNums: [2, 1, 99],
 			selected: [2, 1, 2, 99],
 			ropeWidth: 0.5
 		});
@@ -395,6 +387,7 @@ describe('comparison preference ownership', () => {
 		const read = await reconcileStartupState(storage);
 		expect(read.results.owner).toEqual(owner);
 		expect(read.results.ui.selected).toEqual([1, 2]);
+		expect(read.results.ui.seenModelNums).toEqual([1, 2]);
 		expect(read.results.ui.ropeWidth).toBe(0.01);
 		stopPersister();
 	});
@@ -430,6 +423,55 @@ describe('comparison preference ownership', () => {
 		stopPersister();
 	});
 
+	it('MCR-09: migrates an intentional empty choice on read and drops obsolete v1 fields on write', () => {
+		const storage = new MemoryStorage();
+		const state = $appState.get();
+		const owner = comparisonOwner(state)!;
+		const models = state.models.map((model) => ({
+			...model,
+			status: 'trained',
+			modelId: model.num === 1 ? 'logistic-regression' : 'retired-model'
+		}));
+		const legacy = JSON.stringify({
+			...state,
+			models,
+			results: {
+				owner,
+				ui: {
+					fingerprint: 'a'.repeat(64),
+					sort: { column: 'accuracy', direction: 'descending' },
+					selected: [],
+					ropeWidth: 0.02
+				}
+			}
+		});
+		storage.setItem(STATE_STORAGE_KEY, legacy);
+		const snapshot = readAppSnapshot(storage);
+		if (!snapshot.ok || !snapshot.state) throw new Error('Expected the v1 snapshot to decode');
+		expect(snapshot.state.results).toMatchObject({
+			owner,
+			ui: { selected: [], seenModelNums: [1], ropeWidth: 0.02 }
+		});
+		expect(storage.getItem(STATE_STORAGE_KEY)).toBe(legacy);
+		$appState.set(snapshot.state);
+		initPersister(storage);
+		setComparisonUi(owner, { ropeWidth: 0.025 });
+		flushNow();
+		const written = JSON.parse(storage.getItem(STATE_STORAGE_KEY)!);
+		expect(written.version).toBe(STORAGE_VERSION);
+		expect(written.results.ui).toMatchObject({
+			selected: [],
+			seenModelNums: [1],
+			ropeWidth: 0.025
+		});
+		expect(written.results.ui).not.toHaveProperty('fingerprint');
+		expect(written.results.ui).not.toHaveProperty('sort');
+		expect(readAppSnapshot(storage)).toMatchObject({
+			ok: true,
+			state: { results: { ui: { selected: [], seenModelNums: [1] } } }
+		});
+	});
+
 	it('WML-P5-STATE-1: legacy preferences and invalid epochs recover without discarding the domain', () => {
 		const storage = new MemoryStorage();
 		const state = $appState.get();
@@ -438,7 +480,7 @@ describe('comparison preference ownership', () => {
 		expect(read.ok && read.state).toMatchObject({
 			dataset: { id: sampleDataset.id },
 			models: [{ num: 1 }, { num: 2 }],
-			results: { owner: null, ui: { fingerprint: null } }
+			results: { owner: null, ui: { seenModelNums: null } }
 		});
 		storage.setItem(
 			STATE_STORAGE_KEY,
@@ -455,7 +497,7 @@ describe('comparison preference ownership', () => {
 	it('WML-P5-STATE-2: rejects delayed choices after A to B to A', () => {
 		const original = comparisonOwner($appState.get())!;
 		setComparisonUi(original, {
-			fingerprint: 'a'.repeat(64),
+			seenModelNums: [1, 2],
 			selected: [1, 2],
 			ropeWidth: 0.02
 		});
@@ -466,28 +508,30 @@ describe('comparison preference ownership', () => {
 		createModel();
 		createModel();
 		setComparisonUi(original, {
-			fingerprint: 'a'.repeat(64),
+			seenModelNums: [1, 2],
 			selected: [1, 2],
 			ropeWidth: 0.02
 		});
 		expect($appState.get().results.owner).toBeNull();
-		expect($appState.get().results.ui.fingerprint).toBeNull();
+		expect($appState.get().results.ui.seenModelNums).toBeNull();
 	});
 
 	it('WML-P5-STATE-1: limits selections and keeps an intentional empty selection', () => {
 		for (let i = 0; i < 8; i++) createModel();
 		const owner = comparisonOwner($appState.get())!;
 		setComparisonUi(owner, {
-			fingerprint: 'b'.repeat(64),
-			selected: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+			seenModelNums: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+			selected: [10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+			pairA: 2,
+			pairB: 1
 		});
 		expect($appState.get().results.ui.selected).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 		expect([$appState.get().results.ui.pairA, $appState.get().results.ui.pairB]).toEqual([
-			1, 2
+			2, 1
 		]);
 		setComparisonUi(owner, { selected: [] });
 		expect($appState.get().results.ui).toMatchObject({
-			fingerprint: 'b'.repeat(64),
+			seenModelNums: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 			selected: [],
 			pairA: null,
 			pairB: null
@@ -497,7 +541,7 @@ describe('comparison preference ownership', () => {
 	it('WML-P5-STATE-3: a newer same-context publication preserves a dirty empty selection in memory', () => {
 		const storage = new MemoryStorage();
 		const owner = comparisonOwner($appState.get())!;
-		setComparisonUi(owner, { fingerprint: 'a'.repeat(64), selected: [1, 2] });
+		setComparisonUi(owner, { seenModelNums: [1, 2], selected: [1, 2] });
 		initPersister(storage);
 		const saved = $appState.get();
 		setComparisonUi(owner, { selected: [] });
@@ -506,7 +550,7 @@ describe('comparison preference ownership', () => {
 			trainingDomainGeneration: saved.trainingDomainGeneration + 1
 		});
 		expect($appState.get().results.ui.selected).toEqual([]);
-		expect($appState.get().results.ui.fingerprint).toBe('a'.repeat(64));
+		expect($appState.get().results.ui.seenModelNums).toEqual([1, 2]);
 		stopPersister();
 	});
 });

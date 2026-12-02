@@ -152,7 +152,7 @@ test('WML-P5-ROPE-2: width debounce and invalidation suppress late worker replie
 				error: ''
 			});
 		}
-		expect($comparison.get().selected).toEqual([1, 2]);
+		expect($comparison.get()?.preferences.ui.selected).toEqual([1, 2]);
 		requestComparisonAnalysis();
 		const owner = comparisonOwner($appState.get())!;
 		for (const width of [0.011, 0.012, 0.013, 0.014, 0.015])
@@ -165,7 +165,7 @@ test('WML-P5-ROPE-2: width debounce and invalidation suppress late worker replie
 		if (!isRopeRequest(firstRequest)) throw new Error('Expected a ROPE request');
 		const requestId = firstRequest.id;
 		setComparisonUi(owner, {
-			fingerprint: 'a'.repeat(64),
+			seenModelNums: [1, 2],
 			selected: [1, 2],
 			pairA: 2,
 			pairB: 1

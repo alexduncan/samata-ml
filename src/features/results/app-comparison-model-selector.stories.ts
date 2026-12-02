@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, fn, userEvent } from 'storybook/test';
-import type { ComparisonSelectionChangeDetail } from './app-comparison-controls';
+import type { ComparisonSelectionChangeDetail } from './app-comparison-model-selector';
 import type {
 	AppComparisonModelSelector,
 	ComparisonControlModelOption

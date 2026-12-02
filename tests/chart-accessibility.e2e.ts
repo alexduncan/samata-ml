@@ -82,7 +82,9 @@ test('CHT-A11Y-1: comparison exposes described charts and open tables without ax
 }, testInfo) => {
 	await seedComparableFour(page);
 	await page.goto('/results');
-	await expect(page.locator('app-results-view app-comparison-table')).toBeVisible();
+	await expect(
+		page.locator('app-results-view #overview app-comparison-metric-table')
+	).toBeVisible();
 	await page.evaluate(() => {
 		const store = window.__appState!;
 		const state = store.get();
@@ -97,25 +99,19 @@ test('CHT-A11Y-1: comparison exposes described charts and open tables without ax
 	});
 	const view = page.locator('app-results-view');
 	for (const colour of ['amber', 'sky', 'olive', 'neutral']) {
-		await expect(view.locator(`app-comparison-controls .swatch-${colour}`)).toHaveCount(1);
+		await expect(view.locator(`app-comparison-model-selector .swatch-${colour}`)).toHaveCount(
+			1
+		);
 		await expect(
 			view.locator(`app-class-error-bars .chart-legend .swatch-${colour}`)
 		).toHaveCount(1);
 	}
-	const symbols = view.locator('app-fold-strip .chart-legend li svg path');
-	await expect(symbols).toHaveCount(4);
-	const encodings = await symbols.evaluateAll((paths) =>
-		paths.map((path) => ({
-			shape: path.getAttribute('d'),
-			fill: path.getAttribute('fill'),
-			stroke: path.getAttribute('stroke'),
-			width: path.getAttribute('stroke-width')
-		}))
-	);
-	expect(new Set(encodings.map(({ shape }) => shape)).size).toBe(4);
-	expect(encodings[0]).toMatchObject({ stroke: 'var(--stone-900)', width: '1.5' });
-	expect(encodings[2]).toMatchObject({ fill: 'none', stroke: 'var(--olive-700)', width: '2' });
-	expect(encodings[3]).toMatchObject({ fill: 'none', stroke: 'var(--neutral-600)', width: '2' });
+	const foldStrip = view.locator('app-fold-strip');
+	await expect(foldStrip.locator('.chart-legend')).toHaveCount(0);
+	await expect(foldStrip.locator('.fold-model-label .swatch')).toHaveText(['1', '2', '3', '4']);
+	for (const colour of ['amber', 'sky', 'olive', 'neutral']) {
+		await expect(foldStrip.locator(`.fold-model-label .swatch-${colour}`)).toHaveCount(1);
+	}
 	const importance = view.locator('app-importance-comparison');
 	for (const colour of ['amber', 'sky', 'olive', 'neutral'])
 		await expect(importance.locator(`.chart-legend .swatch-${colour}`)).toHaveCount(1);
@@ -132,7 +128,14 @@ test('CHT-A11Y-1: comparison exposes described charts and open tables without ax
 		(element as unknown as { whenSettled(): Promise<void> }).whenSettled()
 	);
 	await expect(importance.locator('svg[role="img"]')).toHaveCount(1);
-	await openTables(page);
+	for (const button of await view
+		.locator('section.results-section > header button[aria-expanded]')
+		.all()) {
+		if (await button.isEnabled()) await button.click();
+	}
+	await expect(
+		view.locator('#fold-scores .results-section-details > app-comparison-metric-table')
+	).toBeVisible();
 	await checkCharts(page, 'app-results-view');
 	await runAdvisoryAxe(
 		testInfo,
@@ -155,7 +158,9 @@ for (const route of ['binary', 'multiclass', 'comparison'] as const) {
 		if (route === 'comparison') {
 			await seedComparablePair(page);
 			await page.goto('/results');
-			await expect(page.locator('app-results-view app-comparison-table')).toBeVisible();
+			await expect(
+				page.locator('app-results-view #overview app-comparison-metric-table')
+			).toBeVisible();
 		} else {
 			await seedTrainedModel(page, route === 'binary' ? 'breast-cancer' : 'iris');
 		}
@@ -288,6 +293,7 @@ test('CHT-A11Y-1: comparison class filter updates a polite announcement', async 
 	await seedComparablePair(page, 'many-classes');
 	await page.goto('/results');
 	const view = page.locator('app-results-view');
+	await view.getByRole('button', { name: 'Show details for Pairwise Comparison' }).click();
 	const delta = view.locator('app-confusion-delta');
 	await delta.locator('select').selectOption('3');
 	await expect(delta.locator('[aria-live="polite"]')).not.toBeEmpty();
@@ -297,12 +303,18 @@ test('CHT-A11Y-1: comparison ROPE and selection update polite announcements', as
 	await seedComparablePair(page);
 	await page.goto('/results');
 	const view = page.locator('app-results-view');
-	const rope = view.locator('app-rope-bar');
-	await expect(rope.getByRole('spinbutton')).toBeVisible();
+	const section = view.getByRole('region', { name: 'Practical Equivalence', exact: true });
+	const rope = section.locator('app-rope-bar');
+	await expect(rope.locator('figure')).toBeVisible({ timeout: 45_000 });
+	await section.getByRole('button', { name: /Show details/ }).click();
+	const width = section.getByRole('spinbutton', { name: /Equivalence width/ });
+	await expect(width).toBeVisible();
 	const ropeStatus = rope.locator('[aria-live="polite"]');
 	const previous = await ropeStatus.textContent();
-	await rope.getByRole('spinbutton').fill('2');
+	await width.fill('2');
 	await expect.poll(() => ropeStatus.textContent()).not.toBe(previous);
-	await view.locator('app-comparison-controls input[type="checkbox"]').first().uncheck();
-	await expect(view.locator('section.page-body > [aria-live="polite"]')).not.toBeEmpty();
+	await view.locator('app-comparison-model-selector input[type="checkbox"]').first().uncheck();
+	await expect(view.locator('.page-body > [aria-live="polite"]')).toContainText(
+		'Comparison selection updated'
+	);
 });

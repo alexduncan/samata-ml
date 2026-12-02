@@ -34,10 +34,14 @@ test('JOURNEY-PENGUINS-COMPARE: train two One-Shot models and explain unavailabl
 		).toBeVisible();
 	}
 	await page.locator('app-sidebar a[href="/results"]').click();
-	await expect(page.locator('app-results-view app-comparison-table')).toBeVisible();
-	await expect(page.locator('app-rope-bar')).toContainText(
-		'At least two cross-validation folds are required.'
+	await expect(
+		page.locator('app-results-view #overview app-comparison-metric-table')
+	).toBeVisible();
+	const equivalence = page.getByRole('region', { name: 'Practical Equivalence', exact: true });
+	await expect(equivalence.locator('.notification-alert')).toContainText(
+		'This analysis needs matching Cross-Validation folds.'
 	);
+	await expect(equivalence.getByRole('button', { name: /Show details/ })).toBeDisabled();
 });
 
 test.describe('Reference Journey: Palmer Penguins Classification (JOURNEY-PENGUINS-DATA)', () => {

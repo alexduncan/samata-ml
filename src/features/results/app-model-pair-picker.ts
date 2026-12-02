@@ -4,7 +4,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { buttonStyles } from '../../styles/button.styles';
 import { resultsStyles } from '../../styles/results.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
-import type { ModelOptionView } from './app-comparison-controls';
+import type { ModelOptionView } from './app-comparison-model-selector';
 
 /** Text supplied by the connected comparison view. */
 export interface ModelPairPickerLabels {

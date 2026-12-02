@@ -23,13 +23,23 @@ test('DOT-AC-7: a static suggested link keeps its name, description and accessib
 	expect(violations).toEqual([]);
 });
 
-test('TERM-AC-9: WML-P5-UI-12 populated comparison and open terms have no unexpected findings', async ({
+test('MCR-06 / TERM-AC-9: expanded comparison evidence and terms have no unexpected findings', async ({
 	page
 }) => {
 	await seedComparablePair(page);
 	await page.goto('/results');
-	await expect(page.locator('app-results-view app-comparison-table')).toBeVisible();
-	const terms = page.locator('app-results-view app-comparison-table + details.terms-disclosure');
+	const view = page.locator('app-results-view');
+	await expect(view.locator('#overview app-comparison-metric-table')).toBeVisible();
+	const disclosures = view.locator('section.results-section > header button[aria-expanded]');
+	for (const button of await disclosures.all()) {
+		if (await button.isEnabled()) await button.click();
+	}
+	await expect(
+		view.locator('#instance-agreement .results-section-details > app-comparison-metric-table')
+	).toBeVisible();
+	const terms = view.locator('details.terms-disclosure').filter({
+		has: page.getByText('What do these results terms mean?', { exact: true })
+	});
 	await terms.locator('summary').press('Enter');
 	await expect(terms.locator('dl')).toBeVisible();
 	await assertNoUnexpectedViolations(page);

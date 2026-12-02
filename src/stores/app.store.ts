@@ -166,17 +166,16 @@ export function setComparisonUi(
 ): void {
 	updateState((state) => {
 		const owner = comparisonOwner(state);
-		if (!sameComparisonOwner(expectedOwner, owner)) return state;
+		if (!owner || !sameComparisonOwner(expectedOwner, owner)) return state;
 		const previous = ownedComparisonResults(state, state);
+		const ui = sanitiseComparisonUi(
+			{ ...previous.ui, ...patch },
+			state.models.map(({ num }) => num)
+		);
+		if (previous.owner && JSON.stringify(ui) === JSON.stringify(state.results.ui)) return state;
 		return {
 			...state,
-			results: {
-				owner,
-				ui: sanitiseComparisonUi(
-					{ ...previous.ui, ...patch },
-					state.models.map((model) => model.num)
-				)
-			}
+			results: { owner, ui }
 		};
 	});
 }

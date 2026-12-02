@@ -329,7 +329,7 @@ export function sanitiseModelResultsUi(value: unknown): Partial<ModelResultsUi> 
 /** Result-store dataset ID reserved for the training domain checkpoint. */
 export const TRAINING_DOMAIN_DATASET_ID = 'samata-ml:training-domain';
 
-/** Measures available for sorting the comparison table. */
+/** Metric identifiers used by comparison tables. */
 export type ComparisonColumn =
 	| 'balancedAccuracy'
 	| 'macroF1'
@@ -360,9 +360,9 @@ export type ImportanceSort = 'average' | 'disagreement' | 'alphabetical';
 
 /** Persisted comparison display choices. */
 export interface ComparisonUi {
-	fingerprint: string | null;
+	/** Model numbers already considered for default selection, or null until first selection. */
+	seenModelNums: number[] | null;
 	selected: number[];
-	sort: { column: ComparisonColumn; direction: 'ascending' | 'descending' } | null;
 	pairA: number | null;
 	pairB: number | null;
 	ropeWidth: number;
@@ -372,23 +372,10 @@ export interface ComparisonUi {
 	importanceShowAll: boolean;
 }
 
-/** Selection preferences prepared for the saved-run comparison route. */
-export interface SavedRunComparisonUi extends Omit<ComparisonUi, 'fingerprint' | 'sort'> {
-	/** Model numbers already considered for default selection, or null until first selection. */
-	seenModelNums: number[] | null;
-}
-
-/** Owned saved-run preferences within the existing v1 snapshot. */
-export interface SavedRunComparisonResults {
-	owner: ComparisonOwner | null;
-	ui: SavedRunComparisonUi;
-}
-
-/** Default comparison choices before a group is selected. */
+/** Default comparison choices before saved runs are considered for selection. */
 export const DEFAULT_COMPARISON_UI: Readonly<ComparisonUi> = {
-	fingerprint: null,
+	seenModelNums: null,
 	selected: [],
-	sort: null,
 	pairA: null,
 	pairB: null,
 	ropeWidth: 0.01,

@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** ready | **Updated:** 2026-12-02T12:14:20Z
+**Status:** ready | **Updated:** 2026-12-02T12:59:53Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T11:13:24Z | **Verification:** approved
 **Verified hash:** sha256:ad5dcbd8c48d21ef730057e2d8d65a24cc69b5e3289734a4c7f47e784720c479
@@ -293,13 +293,13 @@ The completed T1 task below records the first preview. T5 supersedes its baselin
 - **Must not touch:** `src/features/results/analysis.worker.ts`, `src/features/models/training/`, `vendor/`
 - **Implementation:** Connect the Storybook-verified components from T6 and T7 to the saved-run and eligibility projections from T2. Switch the owned selection actions and persistence migration together with the route. Remove legacy picker and table adapters once the route and test fixtures use their replacements. Keep plotted data and text alternatives synchronised. Use the existing agreement buckets and formatter for the all-correct Summary share and the zero-correct Details bucket.
 - **Acceptance criteria:**
-  - [ ] MCR-09. With real saved runs, verify first visit, reload, intentional deselection, legacy preferences, owner replacement and missing-result recovery. Eligible pair work follows its own gates and stale replies cannot update the view.
-  - [ ] MCR-04. Every comparison results section has an h2 title and purpose description. The native table names each run and metric, and displays the same units as numbered results. The model-only table, exact-value access and green Best marks follow the revised table contract.
-  - [ ] MCR-05. Aligned and mixed Overview each have one table. Show Details adds the supplementary score rows and named metric groups while preserving the original table, headers, column identities and local scroll. Hide Details removes the extra rows and returns focus if needed. Other sections dispose their Details resources normally.
-  - [ ] MCR-06. Keyboard, RTL, long labels, forced colours and narrow widths preserve readable values and context; supporting Details tables match their charts. Every existing result and control has an available or named unavailable presentation, including old Overview measures and saved timing. The four Summary charts remain visible with Details collapsed. Supporting tables mount directly inside their section Details. The eighth, ninth and tenth checkbox selections exercise the error threshold and recovery without truncating the saved selection. Cover each changed block in co-located stories, including aligned and mixed, unavailable values, ties, long labels and RTL.
-  - [ ] MCR-10. The Instance Agreement Summary and Details display the same share for the all-correct bucket with usable matched rows, including a finite zero. Details retains the hard-case count. An unavailable analysis retains its existing reason. The live route uses the Summary text while the linked tile is pending.
+  - [x] MCR-09. With real saved runs, verify first visit, reload, intentional deselection, legacy preferences, owner replacement and missing-result recovery. Eligible pair work follows its own gates and stale replies cannot update the view.
+  - [x] MCR-04. Every comparison results section has an h2 title and purpose description. The native table names each run and metric, and displays the same units as numbered results. The model-only table, exact-value access and green Best marks follow the revised table contract.
+  - [x] MCR-05. Aligned and mixed Overview each have one table. Show Details adds the supplementary score rows and named metric groups while preserving the original table, headers, column identities and local scroll. Hide Details removes the extra rows and returns focus if needed. Other sections dispose their Details resources normally.
+  - [x] MCR-06. Keyboard, RTL, long labels, forced colours and narrow widths preserve readable values and context; supporting Details tables match their charts. Every existing result and control has an available or named unavailable presentation, including old Overview measures and saved timing. The four Summary charts remain visible with Details collapsed. Supporting tables mount directly inside their section Details. The eighth, ninth and tenth checkbox selections exercise the error threshold and recovery without truncating the saved selection. Cover each changed block in co-located stories, including aligned and mixed, unavailable values, ties, long labels and RTL.
+  - [x] MCR-10. The Instance Agreement Summary and Details display the same share for the all-correct bucket with usable matched rows, including a finite zero. Details retains the hard-case count. An unavailable analysis retains its existing reason. The live route uses the Summary text while the linked tile is pending.
 - **Verification:** `bun run test:e2e tests/comparison-controls.e2e.ts`, `bun run test:e2e tests/comparison.e2e.ts`, `bun run test:e2e tests/comparison-rope.e2e.ts`, `bun run test:e2e tests/a11y.e2e.ts`, `bun test tests/style-tokens.test.ts`, `bun run test:stories`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-02T12:59:53Z)
 
 ### T4 — Sync specification and verify the comparison route
 

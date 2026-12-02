@@ -1,188 +1,130 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+	interceptResultReads,
 	downgradeEvaluationToV1,
 	seedComparableFour,
 	seedComparableGroups,
 	seedComparablePair
 } from './helpers/seed-results';
+import type { StoredEvaluation } from '../src/types/model-evaluation';
 
-// These journeys train two models before exercising comparison; allow for slower browser workers.
+// Each journey publishes model results through the training UI and reads them from storage.
 test.setTimeout(60_000);
 
-test('CHT-SINGLE-1A: comparison owner supplies the fold chart labels and data description', async ({
-	page
-}) => {
-	await seedComparablePair(page);
-	await page.goto('/results');
-	const fold = page.locator('app-results-view app-fold-strip');
-	await expect(fold.locator('.chart > svg:not([data-plot-probe])')).toBeVisible();
-	await expect(fold).toContainText('Balanced accuracy (%, higher is better)');
-	await expect(fold.locator('.chart > svg:not([data-plot-probe])')).toContainText('Mean ± 1 SD');
-	await expect(fold.locator('figcaption')).toContainText('unconnected dot');
-	const description = await fold.evaluate((host) => {
-		const svg = host.shadowRoot!.querySelector('.chart > svg')!;
-		return host.shadowRoot!.getElementById(svg.getAttribute('aria-describedby')!)?.textContent;
-	});
-	expect(description?.match(/Logistic Regression/g)).toHaveLength(2);
-	expect(description).toContain('Most frequent class');
-	expect(description).toContain('33.3%');
-	expect(description).toMatch(/\d+\.\d%/);
-});
+function comparison(page: Page): Locator {
+	return page.locator('app-results-view');
+}
 
-test('CHT-COMP-1: comparison sections and model identities are exposed', async ({ page }) => {
-	await seedComparablePair(page);
-	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	await expect(view.getByRole('heading', { level: 2 })).toHaveCount(7);
-	await expect(view.locator('app-comparison-controls .swatch')).toHaveCount(2);
-	await expect(view.locator('app-comparison-table .swatch')).toHaveCount(2);
-	await expect(view.locator('app-model-pair-picker .swatch')).toHaveCount(2);
-	await expect(view.locator('app-comparison-table .bar')).toHaveCount(0);
-	await expect(view.locator('p[aria-live="polite"]').first()).toBeAttached();
-});
+function section(view: Locator, name: string): Locator {
+	return view.getByRole('region', { name, exact: true });
+}
 
-test('CHT-COMP-1: charts distinguish two models with the same label', async ({ page }) => {
-	await seedComparablePair(page);
-	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	const fold = view.locator('app-fold-strip');
-	const classErrors = view.locator('app-class-error-bars');
-	const rope = view.locator('app-rope-bar');
-	const delta = view.locator('app-confusion-delta');
-	const pairStatus = view.locator('app-model-pair-picker').getByRole('status');
-	const modelName = 'Logistic Regression';
-	const modelA = `1 ${modelName}`;
-	const modelB = `2 ${modelName}`;
-	const bothModels = new RegExp(`${modelA}.*${modelB}`);
-	const initialCaption = `Confusion differences: ${modelA} minus ${modelB}`;
-	await expect(delta.getByRole('region', { name: initialCaption })).toBeVisible();
-	await expect(delta.getByRole('table', { name: initialCaption })).toBeVisible();
+function toggleDetails(region: Locator): Locator {
+	return region.locator('header .results-section-actions button[aria-expanded]');
+}
 
-	for (const chart of [fold, classErrors, rope]) {
-		const legend = chart.locator('.chart-legend');
-		await expect(legend.locator('.swatch')).toHaveText(['1', '2']);
-		await expect(legend.getByRole('listitem').first()).toMatchAriaSnapshot(
-			`- listitem: /1 ${modelName}/`
-		);
-		await expect(legend.getByRole('listitem').last()).toMatchAriaSnapshot(
-			`- listitem: /2 ${modelName}/`
-		);
-		await expect(chart.getByRole('img')).toHaveAccessibleDescription(bothModels);
-		await chart.getByText('Show data table', { exact: true }).click();
-	}
+function modelChoice(view: Locator, num: number): Locator {
+	return view.locator(`app-comparison-model-selector input[value="${num}"]`);
+}
 
-	const foldImage = fold.locator('.chart > svg[role="img"]');
-	for (const num of [1, 2]) {
-		await expect(foldImage.getByText(new RegExp(`^${num} Logistic`))).toBeVisible();
-		await expect(
-			fold.getByRole('rowheader', { name: `${num} ${modelName}: Mean`, exact: true })
-		).toBeVisible();
-		await expect(
-			classErrors.getByRole('cell', { name: `${num} ${modelName}`, exact: true }).first()
-		).toBeVisible();
-		await expect(
-			rope.getByRole('rowheader', { name: `${num} ${modelName} higher`, exact: true })
-		).toBeVisible();
-	}
+function overviewTable(view: Locator): Locator {
+	return section(view, 'Overview').locator('app-comparison-metric-table');
+}
 
-	await view.getByRole('button', { name: 'Swap models A and B' }).click();
-	await expect(pairStatus).toHaveText(`Model A is ${modelB}; Model B is ${modelA}.`);
-	const swappedCaption = `Confusion differences: ${modelB} minus ${modelA}`;
-	await expect(delta.getByRole('region', { name: swappedCaption })).toBeVisible();
-	await expect(delta.getByRole('table', { name: swappedCaption })).toBeVisible();
-	await expect(rope.locator('.chart-legend .swatch')).toHaveText(['2', '1']);
-	await expect(rope.getByRole('img')).toHaveAccessibleDescription(
-		new RegExp(`${modelB}.*${modelA}`)
-	);
-	await rope.getByText('Show data table', { exact: true }).click();
-	await expect(rope.getByRole('rowheader').first()).toHaveAccessibleName(`${modelB} higher`);
-});
+function metricRow(table: Locator, name: string): Locator {
+	return table
+		.getByRole('row')
+		.filter({ has: table.page().getByRole('rowheader', { name, exact: true }) });
+}
 
-test('CHT-COMP-2: comparison values update on a reused row without truncated bars', async ({
-	page
-}) => {
-	await seedComparablePair(page);
-	await page.goto('/results');
-	await expect(page.locator('app-results-view app-comparison-table')).toBeVisible();
-	await page.evaluate(async () => {
-		const table = document.createElement('app-comparison-table');
-		table.id = 'comparison-bar-fixture';
-		table.labels = {
-			caption: 'Bar dimensions',
-			model: 'Model',
-			baseline: 'Baseline',
-			unavailable: 'Unavailable'
-		};
-		table.columns = [
-			{ id: 'balancedAccuracy', label: 'Balanced accuracy', lowerIsBetter: false }
-		];
-		table.rows = [
-			{
-				id: 'minimum',
-				label: 'Minimum',
-				kind: 'model',
-				metrics: { balancedAccuracy: { value: 0, text: '0%' } }
-			},
-			{
-				id: 'middle',
-				label: 'Middle',
-				kind: 'model',
-				metrics: { balancedAccuracy: { value: 0.5, text: '50%' } }
-			},
-			{
-				id: 'maximum',
-				label: 'Maximum',
-				kind: 'model',
-				metrics: { balancedAccuracy: { value: 1, text: '100%' } }
-			}
-		];
-		document.body.append(table);
-		await table.updateComplete;
-	});
-	const table = page.locator('app-comparison-table#comparison-bar-fixture');
-	const row = table.getByRole('row').filter({ hasText: 'Middle' });
-	await expect(row).toContainText('50%');
-	await expect(table.locator('.bar')).toHaveCount(0);
-	await table.evaluate(async (element) => {
-		const table = element as HTMLElementTagNameMap['app-comparison-table'];
-		table.rows = table.rows.map((row) =>
-			row.id === 'middle'
-				? { ...row, metrics: { balancedAccuracy: { value: 0.75, text: '75%' } } }
-				: row
-		);
-		await table.updateComplete;
-	});
-	await expect(row).toContainText('75%');
-	await expect(table.locator('.bar')).toHaveCount(0);
-});
+function publishedPreferences(page: Page) {
+	return page.evaluate(() => JSON.parse(localStorage.getItem('samata-ml:state')!).results.ui);
+}
 
-test('TERM-AC-7: comparison terms explain pooled scores and the paired fold gap', async ({
+test('MCR-04 / MCR-05: named sections keep the same native Overview table through disclosure', async ({
 	page
 }) => {
 	await seedComparablePair(page, 'divergent-binary-cv');
+	await page.setViewportSize({ width: 320, height: 900 });
 	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	const table = view.locator('app-comparison-table');
-	const disclosure = view.locator('app-comparison-table + details.terms-disclosure');
-	const summary = disclosure.locator('summary');
-	await expect(disclosure).toHaveCount(1);
-	await expect(disclosure).toHaveJSProperty('open', false);
-
-	const model = table.getByRole('row').filter({
-		has: page.getByRole('rowheader', { name: '1 Logistic Regression', exact: true })
+	const view = comparison(page);
+	const overview = section(view, 'Overview');
+	const table = overviewTable(view);
+	await expect(table).toBeVisible();
+	await expect(view.locator('section.results-section > header h2')).toHaveText([
+		'Overview',
+		'Fold Scores',
+		'Class Errors',
+		'Pairwise Comparison',
+		'Practical Equivalence',
+		'Instance Agreement',
+		'Feature Importance'
+	]);
+	await expect(
+		view.locator('section.results-section > header .results-section-description')
+	).toHaveCount(7);
+	await expect(view.locator('section.results-section section.results-section')).toHaveCount(0);
+	await expect(view.locator('app-comparison-model-selector .swatch')).toHaveText(['1', '2']);
+	for (const num of [1, 2]) {
+		await expect(
+			table.getByRole('columnheader', { name: new RegExp(`^${num} Logistic Regression`) })
+		).toBeVisible();
+	}
+	await expect(table.getByRole('columnheader', { name: /baseline/i })).toHaveCount(0);
+	await expect(table.locator('.bar')).toHaveCount(0);
+	await expect(table.locator('td.best')).toHaveCount(0);
+	const score = metricRow(table, 'Balanced accuracy').locator('.exact-value').first();
+	await expect(score).toHaveText('83.3%');
+	await expect(score).toHaveAccessibleDescription(/^Balanced accuracy: 83\.3\d+%$/i);
+	await expect(metricRow(table, 'Train–test balanced-accuracy gap')).toHaveCount(0);
+	const button = toggleDetails(overview);
+	await expect(button).toHaveAttribute('aria-expanded', 'false');
+	const tableId = await table.getAttribute('id');
+	expect(tableId).toBeTruthy();
+	await expect(button).toHaveAttribute('aria-controls', tableId!);
+	const tableIdentity = await table.elementHandle();
+	const firstColumn = await table
+		.getByRole('columnheader', { name: /^1 Logistic Regression/ })
+		.elementHandle();
+	const region = table.getByRole('region');
+	const scrollPosition = await region.evaluate((el) => {
+		el.scrollLeft = 32;
+		return el.scrollLeft;
 	});
-	const balancedAccuracy = table.getByRole('columnheader', {
-		name: 'Balanced accuracy',
-		exact: true
-	});
-	const gap = table.getByRole('columnheader', { name: 'Train–test gap', exact: true });
-	const indexOf = (header: typeof gap) =>
-		header.evaluate((cell) => (cell as HTMLTableCellElement).cellIndex - 1);
-	await expect(model.getByRole('cell').nth(await indexOf(balancedAccuracy))).toHaveText('83.3%');
-	await expect(model.getByRole('cell').nth(await indexOf(gap))).toHaveText('25%');
+	expect(scrollPosition).toBeGreaterThan(0);
+	await button.press('Enter');
+	await expect(button).toHaveAttribute('aria-expanded', 'true');
+	await expect(overview.locator('app-comparison-metric-table')).toHaveCount(1);
+	await expect(
+		metricRow(table, 'Train–test balanced-accuracy gap').locator('.exact-value').first()
+	).toHaveAccessibleDescription(/^Train–test balanced-accuracy gap: \+?25 percentage points$/i);
+	for (const label of [
+		'Ranking Performance',
+		'Probability Quality',
+		'Classification Counts',
+		'Generalisation & Stability'
+	]) {
+		await expect(table.getByText(label, { exact: true })).toBeVisible();
+	}
+	await button.press('Enter');
+	await expect(button).toBeFocused();
+	await expect(metricRow(table, 'Train–test balanced-accuracy gap')).toHaveCount(0);
+	await expect
+		.poll(() => table.evaluate((element, original) => element === original, tableIdentity))
+		.toBe(true);
+	await expect.poll(() => firstColumn!.evaluate((element) => element.isConnected)).toBe(true);
+	await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBe(scrollPosition);
+});
 
-	await summary.press('Enter');
-	await expect(summary).toBeFocused();
+test('TERM-AC-7: interim glossary retains definitions until Help replaces it', async ({ page }) => {
+	await seedComparablePair(page);
+	await page.goto('/results');
+	const view = comparison(page);
+	const disclosure = view
+		.locator('details.terms-disclosure')
+		.filter({ has: page.getByText('What do these results terms mean?', { exact: true }) });
+	await disclosure.locator('summary').press('Enter');
+	await expect(disclosure.locator('summary')).toBeFocused();
 	await expect(
 		disclosure.getByText(
 			'Put the held-out predictions together, then calculate one score from the combined predictions.',
@@ -195,9 +137,6 @@ test('TERM-AC-7: comparison terms explain pooled scores and the paired fold gap'
 			{ exact: true }
 		)
 	).toBeVisible();
-	await expect(disclosure.getByText('Equivalence width', { exact: true })).toBeVisible();
-	await expect(disclosure.getByText('Mean across folds', { exact: true })).toHaveCount(0);
-	await expect(disclosure.locator('abbr')).toHaveCount(3);
 	for (const [acronym, expansion] of [
 		['MCC', 'Matthews correlation coefficient'],
 		['ROC-AUC', 'Area under the receiver operating characteristic curve'],
@@ -208,103 +147,206 @@ test('TERM-AC-7: comparison terms explain pooled scores and the paired fold gap'
 		await term.evaluate((element) => element.removeAttribute('title'));
 		await expect(disclosure.locator('dd').filter({ hasText: expansion })).toBeVisible();
 	}
-
-	await balancedAccuracy.getByRole('button', { name: 'Balanced accuracy' }).click();
-	await expect(balancedAccuracy).toHaveAttribute('aria-sort', 'ascending');
-	await view.getByRole('spinbutton', { name: 'Equivalence width' }).fill('0.02');
-	await expect(view.getByRole('spinbutton', { name: 'Equivalence width' })).toHaveValue('0.02');
-	await expect(disclosure).toHaveJSProperty('open', true);
-
-	const modelTwo = view
-		.locator('app-comparison-controls')
-		.getByRole('checkbox', { name: 'Logistic Regression' })
-		.nth(1);
-	await modelTwo.uncheck();
-	await expect(disclosure).toHaveCount(0);
-	await modelTwo.check();
-	await expect(disclosure).toHaveJSProperty('open', false);
 });
 
 for (const [fixture, label] of [
-	['iris', 'Fit + score across folds (lower is better)'],
-	['breast-cancer', 'Fit time (lower is better)']
+	['iris', 'Fit and scoring time across folds'],
+	['breast-cancer', 'One-Shot fit time']
 ] as const) {
-	test(`WML-P5-UI-10: ${fixture} timing header identifies lower as better`, async ({ page }) => {
+	test(`MCR-06: ${fixture} saved duration is available in Fold Scores Details`, async ({
+		page
+	}) => {
 		await seedComparablePair(page, fixture);
 		await page.goto('/results');
-		await expect(
-			page.locator('app-comparison-table').getByRole('columnheader', { name: label })
-		).toBeVisible();
+		const folds = section(comparison(page), 'Fold Scores');
+		await expect(folds.locator('.results-section-details')).toHaveCount(0);
+		await toggleDetails(folds).click();
+		const timing = metricRow(
+			folds.locator('.results-section-details > app-comparison-metric-table'),
+			label
+		);
+		await expect(timing).toBeVisible();
+		await expect(timing.locator('.exact-value').first()).toHaveAccessibleDescription(
+			/seconds?$/i
+		);
 	});
 }
 
-test('WML-P5-UI-10 / WML-P5-UI-11: compare saved models and retain the pair on reload', async ({
+test('MCR-09: default saved selection, pair, width and deliberate empty selection survive reload', async ({
 	page
 }) => {
 	await seedComparablePair(page);
 	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	await expect(view.locator('app-comparison-table')).toBeVisible();
-	await expect(view.locator('app-fold-strip')).toBeVisible();
-	await expect(view.locator('app-class-error-bars')).toBeVisible();
-	await expect(view.locator('app-confusion-delta')).toBeVisible();
-	await expect(view.locator('app-instance-agreement')).toBeVisible();
-	const picker = view.locator('app-model-pair-picker');
-	await expect(picker.getByLabel('Model A')).toHaveValue('1');
-	await picker.getByRole('button', { name: 'Swap models A and B' }).click();
-	await expect(picker.getByLabel('Model A')).toHaveValue('2');
-	await expect(
-		view
-			.locator('app-comparison-controls')
-			.getByRole('checkbox', { name: 'Logistic Regression' })
-			.nth(0)
-	).toBeChecked();
-	await expect(
-		view
-			.locator('app-comparison-controls')
-			.getByRole('checkbox', { name: 'Logistic Regression' })
-			.nth(1)
-	).toBeChecked();
+	const view = comparison(page);
+	await expect(overviewTable(view)).toBeVisible();
+	await expect(modelChoice(view, 1)).toBeChecked();
+	await expect(modelChoice(view, 2)).toBeChecked();
+	await expect.poll(async () => (await publishedPreferences(page)).seenModelNums).toEqual([1, 2]);
+	const pair = view.locator('app-model-pair-picker');
+	await expect(pair.getByLabel('Model A')).toHaveValue('1');
+	await pair.getByRole('button', { name: /Swap/ }).click();
+	await expect(pair.getByLabel('Model A')).toHaveValue('2');
+	const rope = section(view, 'Practical Equivalence');
+	await toggleDetails(rope).click();
+	const width = rope.getByRole('spinbutton', { name: /Equivalence width/i });
+	await width.fill('2');
+	await width.blur();
 	await expect
-		.poll(() =>
-			page.evaluate(
-				() => JSON.parse(localStorage.getItem('samata-ml:state')!).results.ui.pairA
-			)
-		)
-		.toBe(2);
+		.poll(async () => {
+			const { pairA, ropeWidth } = await publishedPreferences(page);
+			return [pairA, ropeWidth];
+		})
+		.toEqual([2, 0.02]);
 	await page.reload();
-	await expect(picker.getByLabel('Model A')).toHaveValue('2');
-	await expect(picker.getByLabel('Model B')).toHaveValue('1');
+	await expect(pair.getByLabel('Model A')).toHaveValue('2');
+	await expect(pair.getByLabel('Model B')).toHaveValue('1');
+	await expect(toggleDetails(rope)).toHaveAttribute('aria-expanded', 'false');
+	await toggleDetails(rope).click();
+	await expect(width).toHaveValue('2');
+	await modelChoice(view, 1).uncheck();
+	await modelChoice(view, 2).uncheck();
+	await expect.poll(async () => (await publishedPreferences(page)).selected).toEqual([]);
+	await page.reload();
+	await expect(modelChoice(view, 1)).not.toBeChecked();
+	await expect(modelChoice(view, 2)).not.toBeChecked();
+	await expect(overviewTable(view)).toHaveCount(0);
 });
 
-test('WML-P5-UI-12: comparison controls reflow and remain keyboard accessible at 320 px', async ({
-	page,
-	browserName
+test('MCR-09: legacy choices migrate, and a new context discards the obsolete owner', async ({
+	page
 }) => {
-	await seedComparablePair(page);
-	await page.setViewportSize({ width: 320, height: 800 });
+	await seedComparableFour(page);
 	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	const controls = view.locator('app-comparison-controls');
-	const first = controls.getByRole('checkbox', { name: 'Logistic Regression' }).nth(0);
-	const second = controls.getByRole('checkbox', { name: 'Logistic Regression' }).nth(1);
-	await expect(first).toBeChecked();
-	await first.focus();
-	await first.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-	await expect(second).toBeFocused();
-	await second.press('Space');
-	await expect(view).toContainText('Select at least two models to compare.');
-	await second.press('Space');
-	await expect(view.locator('app-comparison-table')).toBeVisible();
-	const disclosure = view.locator('app-comparison-table + details.terms-disclosure');
-	await disclosure.locator('summary').press('Enter');
-	await expect(disclosure.locator('dl')).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-		true
+	const view = comparison(page);
+	await expect
+		.poll(async () => (await publishedPreferences(page)).selected)
+		.toEqual([1, 2, 3, 4]);
+	await page.evaluate(() => {
+		const key = 'samata-ml:state';
+		const state = JSON.parse(localStorage.getItem(key)!);
+		delete state.results.ui.seenModelNums;
+		state.results.ui = {
+			...state.results.ui,
+			fingerprint: 'a'.repeat(64),
+			sort: { column: 'accuracy', direction: 'descending' },
+			selected: [4, 2]
+		};
+		localStorage.setItem(key, JSON.stringify(state));
+	});
+	await page.reload();
+	await expect(overviewTable(view).locator('.swatch')).toHaveText(['2', '4']);
+	const hydrated = await page.evaluate(() => window.__appState!.get().results.ui);
+	expect(hydrated.seenModelNums).toEqual([1, 2, 3, 4]);
+	expect(hydrated).not.toHaveProperty('fingerprint');
+	expect(hydrated).not.toHaveProperty('sort');
+	await modelChoice(view, 3).check();
+	await expect.poll(async () => (await publishedPreferences(page)).selected).toEqual([2, 3, 4]);
+	await expect
+		.poll(async () => (await publishedPreferences(page)).seenModelNums)
+		.toEqual([1, 2, 3, 4]);
+	const preferences = await publishedPreferences(page);
+	expect(preferences).not.toHaveProperty('fingerprint');
+	expect(preferences).not.toHaveProperty('sort');
+	await toggleDetails(section(view, 'Overview')).click();
+	await page.evaluate(() => {
+		const store = window.__appState!;
+		const state = store.get();
+		store.set({ ...state, comparisonContextEpoch: state.comparisonContextEpoch + 1 });
+	});
+	await expect(overviewTable(view).locator('.swatch')).toHaveText(['1', '2', '3', '4']);
+	await expect(toggleDetails(section(view, 'Overview'))).toHaveAttribute(
+		'aria-expanded',
+		'false'
 	);
 });
 
-test('TERM-AC-9: WML-P5-UI-12 comparison reflows at simulated 200% zoom with terms open', async ({
+test('MCR-09: a selected missing result is identified and can be restored by retry', async ({
+	page
+}) => {
+	await seedComparablePair(page);
+	await page.goto('/results');
+	const view = comparison(page);
+	await expect.poll(async () => (await publishedPreferences(page)).selected).toEqual([1, 2]);
+	// Boot on the model list so startup validation finishes before the comparison read fails.
+	await page.goto('/models');
+	await expect(page.locator('app-models-view')).toBeVisible();
+	await interceptResultReads(page, { outcome: 'missing', after: 0 });
+	await page.locator('app-sidebar a[href="/results"]').click();
+	await expect(modelChoice(view, 1)).toBeDisabled();
+	await expect(modelChoice(view, 1)).toBeChecked();
+	await expect(modelChoice(view, 2)).toBeChecked();
+	await expect.poll(async () => (await publishedPreferences(page)).selected).toEqual([1, 2]);
+	await view.getByRole('button', { name: /Retry/i }).first().click();
+	await expect(modelChoice(view, 1)).toBeEnabled();
+	await expect(modelChoice(view, 1)).toBeChecked();
+	await expect(overviewTable(view).locator('.swatch')).toHaveText(['1', '2']);
+});
+
+test('MCR-05 / MCR-06: mixed selections retain individual values and expose disabled joint work', async ({
+	page
+}) => {
+	await seedComparableGroups(page);
+	await page.goto('/results');
+	const view = comparison(page);
+	const overview = section(view, 'Overview');
+	const table = overviewTable(view);
+	await expect(table.locator('.swatch')).toHaveText(['1', '2', '3', '4']);
+	await expect(overview.locator('.results-section-summary > .notification-info')).toBeVisible();
+	await expect(table.locator('td.best')).toHaveCount(0);
+	await toggleDetails(overview).click();
+	await expect(overview.locator('app-comparison-metric-table')).toHaveCount(1);
+	await expect(metricRow(table, 'Accuracy')).toBeVisible();
+	const pair = section(view, 'Pairwise Comparison');
+	const picker = pair.locator('app-model-pair-picker');
+	await picker.getByLabel('Model B').selectOption('3');
+	const equivalence = section(view, 'Practical Equivalence');
+	await expect(toggleDetails(equivalence)).toBeDisabled();
+	await expect(equivalence.locator('.notification-alert')).toBeVisible();
+	await picker.getByLabel('Model B').selectOption('2');
+	await expect(toggleDetails(pair)).toBeEnabled();
+	await expect(section(view, 'Practical Equivalence').locator('app-rope-bar figure')).toBeVisible(
+		{ timeout: 45_000 }
+	);
+});
+
+test('MCR-06: charts and evidence follow the seven section disclosures', async ({ page }) => {
+	await seedComparablePair(page);
+	await page.goto('/results');
+	const view = comparison(page);
+	await expect(view.locator('app-rope-bar svg[role="img"]')).toBeVisible({ timeout: 45_000 });
+	for (const [name, tag] of [
+		['Fold Scores', 'app-fold-strip'],
+		['Class Errors', 'app-class-error-bars'],
+		['Practical Equivalence', 'app-rope-bar'],
+		['Feature Importance', 'app-importance-comparison']
+	] as const) {
+		const region = section(view, name);
+		const summary = region.locator('.results-section-summary');
+		const chart = summary.locator(tag).getByRole('img');
+		await expect(chart).toBeVisible();
+		await expect(chart).toHaveAccessibleDescription(/.+/);
+		await expect(region.locator('.results-section-details')).toHaveCount(0);
+		await toggleDetails(region).click();
+		await expect(
+			region.locator('.results-section-details > app-comparison-metric-table').first()
+		).toBeVisible();
+		await expect(region.locator('.results-section-details details')).toHaveCount(0);
+		await toggleDetails(region).click();
+		await expect(chart).toBeVisible();
+		await expect(region.locator('.results-section-details')).toHaveCount(0);
+	}
+	await expect(section(view, 'Fold Scores').locator('app-fold-strip .chart-legend')).toHaveCount(
+		0
+	);
+	const models = section(view, 'Class Errors').locator('app-class-error-bars .chart-legend');
+	await expect(models.locator('.swatch')).toHaveText(['1', '2']);
+	const pair = section(view, 'Pairwise Comparison');
+	await expect(pair.locator('.results-section-summary > app-model-pair-picker')).toBeVisible();
+	await toggleDetails(pair).click();
+	await expect(pair.locator('.results-section-details > app-confusion-delta')).toBeVisible();
+});
+
+test('MCR-06: comparison reflows with 200% zoom, RTL, forced colours and keyboard operation', async ({
 	page,
 	browserName
 }) => {
@@ -316,18 +358,18 @@ test('TERM-AC-9: WML-P5-UI-12 comparison reflows at simulated 200% zoom with ter
 		document.documentElement.style.zoom = '2';
 	});
 	if (browserName !== 'webkit') await page.emulateMedia({ forcedColors: 'active' });
-	const disclosure = page.locator(
-		'app-results-view app-comparison-table + details.terms-disclosure'
-	);
-	const summary = disclosure.locator('summary');
-	await summary.press('Enter');
-	if (browserName === 'firefox') {
-		await page.keyboard.press('Shift+Tab');
-		await page.keyboard.press('Tab');
-	}
-	await expect(summary).toBeFocused();
-	await expect(disclosure.locator('dl')).toBeVisible();
-	const size = await summary.evaluate((element) => ({
+	const view = comparison(page);
+	const first = modelChoice(view, 1);
+	await expect(first).toBeChecked();
+	await first.focus();
+	await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+	await expect(modelChoice(view, 2)).toBeFocused();
+	const button = toggleDetails(section(view, 'Overview'));
+	await button.press('Enter');
+	await expect(button).toBeFocused();
+	await expect(button).toHaveAttribute('aria-expanded', 'true');
+	await expect(overviewTable(view).getByRole('region')).toBeVisible();
+	const size = await button.evaluate((element) => ({
 		width: element.clientWidth,
 		height: element.clientHeight,
 		outline: getComputedStyle(element).outlineStyle
@@ -335,65 +377,71 @@ test('TERM-AC-9: WML-P5-UI-12 comparison reflows at simulated 200% zoom with ter
 	expect(size.width).toBeGreaterThanOrEqual(24);
 	expect(size.height).toBeGreaterThanOrEqual(24);
 	expect(size.outline).toBe('solid');
-	await expect(page.locator('app-results-view app-comparison-table')).toBeVisible();
-	await expect(
-		page
-			.locator('app-comparison-controls')
-			.getByRole('checkbox', { name: 'Logistic Regression' })
-			.nth(0)
-	).toBeVisible();
-	expect(
-		await page.evaluate(
-			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+			)
 		)
-	).toBe(true);
+		.toBe(true);
 });
 
-test('WML-P5-UI-12: keyboard reaches comparison controls in visual order', async ({
-	page,
-	browserName
+test('MCR-10: agreement shows the same all-correct share in Summary and Details, including zero', async ({
+	page
 }) => {
 	await seedComparablePair(page);
 	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	await expect(view.locator('app-rope-bar figure')).toBeVisible({ timeout: 45_000 });
-	await view
-		.locator('app-comparison-controls')
-		.getByRole('checkbox', { name: 'Logistic Regression' })
-		.nth(0)
-		.focus();
-	const visited: string[] = [];
-	for (let i = 0; i < 50; i++) {
-		const focus = await page.evaluate(() => {
-			let active: Element | null = document.activeElement;
-			while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
-			if (!active) return '';
-			return (
-				active.id || (active as HTMLButtonElement).value || active.textContent?.trim() || ''
-			);
+	const view = comparison(page);
+	const agreement = section(view, 'Instance Agreement');
+	const summary = agreement.locator('.results-section-summary');
+	const table = agreement.locator('.results-section-details > app-comparison-metric-table');
+	await expect(summary).toContainText(/\d(?:\.\d+)?%/);
+	await toggleDetails(agreement).click();
+	const all = metricRow(table, '2').locator('td').last().locator('.exact-value');
+	await expect(all).toHaveText(/^\d+(?:\.\d+)?%$/);
+	const share = await all.innerText();
+	await expect(summary).toContainText(share);
+	await expect(metricRow(table, '0').locator('td').first().locator('.exact-value')).toHaveText(
+		/^\d+$/
+	);
+	await page.evaluate(async () => {
+		const { dataset } = window.__appState!.get();
+		const db = await new Promise<IDBDatabase>((resolve, reject) => {
+			const request = indexedDB.open('samata-db');
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => reject(request.error);
 		});
-		visited.push(focus);
-		if (focus === 'width') break;
-		await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-	}
-	const expected = [
-		'model-1',
-		'model-2',
-		'balancedAccuracy',
-		'pair-a',
-		'pair-b',
-		'Swap models A and B',
-		'width'
-	];
-	const positions = expected.map((item) => visited.indexOf(item));
-	expect(positions, visited.join(' → ')).toEqual([...positions].sort((a, b) => a - b));
-	expect(
-		positions.every((position) => position >= 0),
-		visited.join(' → ')
-	).toBe(true);
+		try {
+			await new Promise<void>((resolve, reject) => {
+				const transaction = db.transaction('model_results', 'readwrite');
+				const store = transaction.objectStore('model_results');
+				const request = store.get([dataset!.id, 1]);
+				request.onsuccess = () => {
+					const envelope = request.result as { evaluation: StoredEvaluation };
+					const { evaluation } = envelope;
+					const { outputs } = evaluation;
+					const predictedIndex = Uint16Array.from(
+						outputs.trueIndex,
+						(index) => (index + 1) % evaluation.classLabels.length
+					);
+					store.put({
+						...envelope,
+						evaluation: { ...evaluation, outputs: { ...outputs, predictedIndex } }
+					});
+				};
+				transaction.oncomplete = () => resolve();
+				transaction.onerror = () => reject(transaction.error);
+			});
+		} finally {
+			db.close();
+		}
+	});
+	await page.reload();
+	await expect(summary).toContainText(/^\s*0%(?:\s|$)/);
+	await toggleDetails(agreement).click();
+	await expect(all).toHaveText('0%');
 });
-
-test('WML-P5-UI-10: swapping reverses nonzero confusion differences and refreshes analysis', async ({
+test('MCR-09: swapping reverses confusion differences and ignores superseded analysis replies', async ({
 	page
 }) => {
 	await seedComparablePair(page, 'iris', 'different-confusion');
@@ -423,11 +471,13 @@ test('WML-P5-UI-10: swapping reverses nonzero confusion differences and refreshe
 									}
 								})
 							);
+						const pending = window as Window & {
+							releaseSwapAnalysis?: () => void;
+							releaseLatestAnalysis?: () => void;
+						};
 						if (++requests === 1) setTimeout(deliver, 0);
-						else
-							(
-								window as Window & { releaseSwapAnalysis?: () => void }
-							).releaseSwapAnalysis = deliver;
+						else if (requests === 2) pending.releaseSwapAnalysis = deliver;
+						else pending.releaseLatestAnalysis = deliver;
 					},
 					terminate() {}
 				};
@@ -437,14 +487,17 @@ test('WML-P5-UI-10: swapping reverses nonzero confusion differences and refreshe
 	});
 	await page.goto('/results');
 	const view = page.locator('app-results-view');
+	await toggleDetails(section(view, 'Pairwise Comparison')).click();
 	const matrix = view.locator('app-confusion-delta tbody td');
 	await expect(matrix.first()).toContainText('+1');
+	const best = metricRow(overviewTable(view), 'Balanced accuracy').locator('td.best');
+	await expect(best).toHaveCount(1);
+	await expect(best).toHaveAccessibleDescription('Highest comparable value');
+	await expect(best).toHaveCSS('font-weight', '500');
 	const rope = view.locator('app-rope-bar');
 	await expect(rope.locator('figure')).toBeVisible({ timeout: 45_000 });
-	await view
-		.locator('app-model-pair-picker')
-		.getByRole('button', { name: 'Swap models A and B' })
-		.click();
+	const swap = view.locator('app-model-pair-picker').getByRole('button', { name: /Swap/ });
+	await swap.click();
 	await expect(matrix.first()).toContainText('-1');
 	await expect(rope).toHaveJSProperty('status', 'loading');
 	await expect
@@ -456,105 +509,39 @@ test('WML-P5-UI-10: swapping reverses nonzero confusion differences and refreshe
 			)
 		)
 		.toBe('function');
+	await swap.click();
+	await expect(matrix.first()).toContainText('+1');
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					typeof (window as Window & { releaseLatestAnalysis?: () => void })
+						.releaseLatestAnalysis
+			)
+		)
+		.toBe('function');
 	await page.evaluate(() =>
 		(window as Window & { releaseSwapAnalysis?: () => void }).releaseSwapAnalysis!()
+	);
+	await expect(rope).toHaveJSProperty('status', 'loading');
+	await expect(rope.locator('figure')).toHaveCount(0);
+	await page.evaluate(() =>
+		(window as Window & { releaseLatestAnalysis?: () => void }).releaseLatestAnalysis!()
 	);
 	await expect(rope).toHaveJSProperty('status', 'ready');
 	await expect(rope.locator('figure')).toBeVisible({ timeout: 45_000 });
 	await expect(
 		view
-			.locator('app-comparison-controls')
+			.locator('app-comparison-model-selector')
 			.getByRole('checkbox', { name: 'Logistic Regression' })
 			.nth(0)
 	).toBeChecked();
 	await expect(
 		view
-			.locator('app-comparison-controls')
+			.locator('app-comparison-model-selector')
 			.getByRole('checkbox', { name: 'Logistic Regression' })
 			.nth(1)
 	).toBeChecked();
-});
-
-test('WML-P5-UI-11: a many-class confusion filter survives reload', async ({ page }) => {
-	await seedComparablePair(page, 'many-classes');
-	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	const filter = view.locator('app-confusion-delta').getByLabel('True class');
-	await filter.selectOption('3');
-	await expect
-		.poll(() =>
-			page.evaluate(
-				() => JSON.parse(localStorage.getItem('samata-ml:state')!).results.ui.classFilter
-			)
-		)
-		.toBe(3);
-	await page.reload();
-	await expect(filter).toHaveValue('3');
-	await expect(view.locator('app-confusion-delta tbody tr')).toHaveCount(1);
-});
-
-test('WML-P5-UI-10: incompatible evaluation groups are listed separately', async ({ page }) => {
-	await seedComparablePair(page, 'iris', 'different-group');
-	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	await expect(view).toContainText('These models were evaluated on different rows');
-	await expect(view.locator('ul li')).toHaveCount(2);
-	await expect(view.locator('app-comparison-table')).toHaveCount(0);
-});
-
-test('WML-P5-UI-11: sorting and equivalence width survive reload', async ({ page }) => {
-	await seedComparablePair(page);
-	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	const table = view.locator('app-comparison-table');
-	await table.getByRole('button', { name: 'Balanced accuracy' }).click();
-	const sortedHeader = table.locator('th:has(button[value="balancedAccuracy"])');
-	await expect(sortedHeader).toHaveAttribute('aria-sort', 'ascending');
-	const width = view.locator('app-rope-bar').getByLabel('Equivalence width');
-	await width.fill('2');
-	await expect
-		.poll(() =>
-			page.evaluate(
-				() => JSON.parse(localStorage.getItem('samata-ml:state')!).results.ui.ropeWidth
-			)
-		)
-		.toBe(0.02);
-	await page.reload();
-	await expect(width).toHaveValue('2');
-	await expect(sortedHeader).toHaveAttribute('aria-sort', 'ascending');
-});
-
-test('WML-P5-UI-11: the chosen group and single-model selection survive reload', async ({
-	page
-}) => {
-	test.setTimeout(60_000);
-	await seedComparableGroups(page);
-	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	const controls = view.locator('app-comparison-controls');
-	const group = controls.getByLabel('Evaluation group');
-	await group.selectOption('b'.repeat(64));
-	await expect(
-		controls.getByRole('checkbox', { name: 'Logistic Regression' }).nth(0)
-	).toBeChecked();
-	await controls.getByRole('checkbox', { name: 'Logistic Regression' }).nth(1).uncheck();
-	await expect(view).toContainText('Select at least two models to compare.');
-	await expect
-		.poll(() =>
-			page.evaluate(
-				() => JSON.parse(localStorage.getItem('samata-ml:state')!).results.ui.selected
-			)
-		)
-		.toEqual([3]);
-	await page.reload();
-	await expect(group).toHaveValue('b'.repeat(64));
-	await expect(
-		controls.getByRole('checkbox', { name: 'Logistic Regression' }).nth(0)
-	).toBeChecked();
-	await expect(
-		controls.getByRole('checkbox', { name: 'Logistic Regression' }).nth(1)
-	).not.toBeChecked();
-	await expect(view.locator('app-comparison-table')).toHaveCount(0);
 });
 
 test('WML-P5-UI-11: settlement waits for visible charts and releases on disconnection', async ({
@@ -696,107 +683,55 @@ test('WML-P5-UI-11: comparison scroll position returns after navigation', async 
 		.toBeLessThanOrEqual(2);
 });
 
-test('CFI-UI-4: feature importance is the seventh section with its held-out note and chart', async ({
-	page
-}) => {
-	await seedComparablePair(page);
+test('MCR-09: the selected true class survives reload with Details collapsed', async ({ page }) => {
+	await seedComparablePair(page, 'many-classes');
 	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	const headings = view.getByRole('heading', { level: 2 });
-	await expect(headings).toHaveCount(7);
-	await expect(headings.nth(5)).toHaveText('Instance agreement');
-	await expect(headings.nth(6)).toHaveText('Feature importance');
-	const section = view.locator('section:has(app-importance-comparison)');
-	await expect(section.getByText('Computed on held-out data')).toBeVisible();
-	await expect(
-		section.getByText('Each dot shows how much a model’s balanced accuracy dropped', {
-			exact: false
-		})
-	).toBeVisible();
-	const caveats = section.locator('> details.terms-disclosure');
-	await expect(caveats).not.toHaveAttribute('open', '');
-	await caveats.locator('summary').click();
-	await expect(
-		caveats.getByText('not cause and effect in the real world', { exact: false })
-	).toBeVisible();
-	await expect(caveats.getByText('matters little to one model', { exact: false })).toBeVisible();
-	await expect(caveats.getByText('share credit unpredictably', { exact: false })).toBeVisible();
-	const importance = section.locator('app-importance-comparison');
-	await importance.evaluate((element) =>
-		(element as unknown as { whenSettled(): Promise<void> }).whenSettled()
-	);
-	await expect(importance.locator('svg[role="img"]')).toHaveCount(1);
-	await expect(importance.locator('figcaption')).toContainText(
-		'Features with overlapping spread are not reliably ordered.'
-	);
-	await expect(importance.locator('.chart-legend li')).toHaveCount(2);
-	// The noWinner sentence follows the new section.
-	await expect(view.getByText('There is no automatic winner.', { exact: false })).toBeVisible();
+	const pair = section(comparison(page), 'Pairwise Comparison');
+	const filter = pair.locator('app-confusion-delta').getByLabel('True class');
+	await toggleDetails(pair).click();
+	await filter.selectOption('3');
+	await expect.poll(async () => (await publishedPreferences(page)).classFilter).toBe(3);
+	await page.reload();
+	await expect(filter).toHaveCount(0);
+	await toggleDetails(pair).click();
+	await expect(filter).toHaveValue('3');
+	await expect(pair.locator('app-confusion-delta tbody tr')).toHaveCount(1);
 });
 
-test('CFI-UI-4: deselecting a model updates the importance legend', async ({ page }) => {
+test('MCR-06: feature importance preferences persist and old saved evaluations keep their scores', async ({
+	page
+}) => {
 	await seedComparableFour(page);
 	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	const legend = view.locator('app-importance-comparison .chart-legend li');
+	const view = comparison(page);
+	const importance = section(view, 'Feature Importance');
+	const legend = importance.locator('app-importance-comparison .chart-legend li');
 	await expect(legend).toHaveCount(4);
-	await view
-		.locator('app-comparison-controls')
-		.getByRole('checkbox', { name: 'Logistic Regression' })
-		.nth(3)
-		.uncheck();
+	await toggleDetails(importance).click();
+	const order = importance.getByLabel('Order features by');
+	const share = importance.getByLabel('Show each feature as a share of the model total');
+	await order.selectOption('alphabetical');
+	await share.check();
+	await modelChoice(view, 4).uncheck();
 	await expect(legend).toHaveCount(3);
-});
-
-test('CFI-UI-5: importance choices survive reload and legacy models stay in the comparison', async ({
-	page
-}) => {
-	await seedComparablePair(page);
-	await page.goto('/results');
-	const view = page.locator('app-results-view');
-	const importance = view.locator('app-importance-comparison');
-	await importance.getByLabel('Order features by').selectOption('alphabetical');
-	await importance.getByLabel('Show each feature as a share of the model total').check();
+	await expect(toggleDetails(importance)).toHaveAttribute('aria-expanded', 'true');
 	await expect
-		.poll(() =>
-			page.evaluate(() => {
-				const ui = JSON.parse(localStorage.getItem('samata-ml:state')!).results.ui;
-				return [ui.importanceSort, ui.importanceShare, ui.importanceShowAll];
-			})
-		)
-		.toEqual(['alphabetical', true, false]);
-	await page.reload();
-	await expect(importance.getByLabel('Order features by')).toHaveValue('alphabetical');
-	await expect(
-		importance.getByLabel('Show each feature as a share of the model total')
-	).toBeChecked();
-
+		.poll(async () => {
+			const { importanceSort, importanceShare } = await publishedPreferences(page);
+			return [importanceSort, importanceShare];
+		})
+		.toEqual(['alphabetical', true]);
 	await downgradeEvaluationToV1(page, 2);
 	await page.reload();
-	await expect(view.locator('app-comparison-table')).toBeVisible();
-	await expect(view.locator('app-comparison-table .swatch')).toHaveCount(2);
-	await expect(importance.locator('.chart-legend li')).toHaveCount(2);
-	await expect(importance.getByText('Trained before feature importance was saved')).toBeVisible();
-	await expect(importance.locator('svg[role="img"]')).toHaveCount(1);
-
-	await downgradeEvaluationToV1(page, 1);
-	await page.reload();
-	await expect(importance.getByText('Trained before feature importance was saved')).toHaveCount(
-		2
-	);
+	await expect(toggleDetails(importance)).toHaveAttribute('aria-expanded', 'false');
+	await toggleDetails(importance).click();
+	await expect(order).toHaveValue('alphabetical');
+	await expect(share).toBeChecked();
+	await expect(overviewTable(view).locator('.swatch')).toHaveText(['1', '2', '3']);
 	await expect(
-		importance.getByText('No selected model has feature importance to compare.')
+		importance
+			.getByText('Trained before feature importance was saved', { exact: false })
+			.first()
 	).toBeVisible();
-	await expect(importance.locator('svg[role="img"]')).toHaveCount(0);
-});
-
-test('CFI-UI-5: whenSettled waits for the importance chart', async ({ page }) => {
-	await seedComparablePair(page);
-	await page.goto('/results');
-	await page
-		.locator('app-results-view')
-		.evaluate((element) =>
-			(element as unknown as { whenSettled(): Promise<void> }).whenSettled()
-		);
-	await expect(page.locator('app-importance-comparison svg[role="img"]')).toHaveCount(1);
+	await expect(importance.locator('svg[role="img"]')).toBeVisible();
 });

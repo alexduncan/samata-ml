@@ -456,7 +456,7 @@ test('WML-P5-STATE-3: replacement replay clears stale choices without advancing 
 			owner,
 			ui: {
 				...INITIAL_APP_STATE.results.ui,
-				fingerprint: 'a'.repeat(64),
+				seenModelNums: [1],
 				selected: [1],
 				ropeWidth: 0.02
 			}
@@ -492,7 +492,7 @@ test('WML-P5-STATE-3: replacement replay clears stale choices without advancing 
 	expect(saved.ok && saved.state).toMatchObject({
 		comparisonContextEpoch: 1,
 		onboarding: { welcomeDismissed: true },
-		results: { owner: null, ui: { fingerprint: null, selected: [], ropeWidth: 0.01 } }
+		results: { owner: null, ui: { seenModelNums: null, selected: [], ropeWidth: 0.01 } }
 	});
 	expect(await retryTrainingPublication(options(storage))).toEqual({ ok: true, generation: 1 });
 	expect($appState.get().comparisonContextEpoch).toBe(1);

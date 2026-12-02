@@ -311,22 +311,6 @@ export function comparisonTableRow(model: ComparisonModel): ComparisonTableRow {
 	};
 }
 
-/** Sorts model rows by raw values, keeping unavailable entries last and ties in model order. */
-export function sortComparisonRows(
-	rows: readonly ComparisonTableRow[],
-	sort: { column: ComparisonColumn; direction: 'ascending' | 'descending' } | null
-): ComparisonTableRow[] {
-	return [...rows].sort((a, b) => {
-		const tie = Number(a.id) - Number(b.id);
-		if (!sort) return tie;
-		const left = a.metrics[sort.column]?.value ?? null;
-		const right = b.metrics[sort.column]?.value ?? null;
-		if (left === null) return right === null ? tie : 1;
-		if (right === null) return -1;
-		return (sort.direction === 'ascending' ? left - right : right - left) || tie;
-	});
-}
-
 function reportEqual(a: StoredReport, b: StoredReport): boolean {
 	return Object.keys(a).every((key) => {
 		const x = a[key as keyof StoredReport],

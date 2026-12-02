@@ -161,17 +161,22 @@ test('BETA-ERR-5: production data, training, results and dialogs stay clean unde
 
 	await overview.getByRole('link', { name: 'Compare Results' }).click();
 	await expect(page).toHaveURL('/results');
-	const comparison = page.locator('app-comparison-table');
+	const comparison = page.locator('#overview app-comparison-metric-table');
 	await expect(comparison).toBeVisible();
 	await expect(comparison.locator('.bar')).toHaveCount(0);
-	const modelRows = comparison.locator('tbody').first().locator('tr');
-	await expect(modelRows).toHaveCount(2);
+	const score = comparison.getByRole('row').filter({
+		has: page.getByRole('rowheader', { name: 'Balanced accuracy', exact: true })
+	});
+	await expect(score.locator('.exact-value')).toHaveCount(2);
 	for (const [index, name] of ['Logistic Regression', 'Gaussian Naive Bayes'].entries()) {
-		const modelRow = modelRows.filter({ hasText: name });
-		await expect(modelRow).toHaveCount(1);
-		await expect(modelRow.locator('.swatch')).toHaveText(String(modelNumbers[index]));
-		await expect(modelRow.locator('td.number').first()).toHaveText(/^\s*\d+(?:\.\d+)?%\s*$/);
+		const modelColumn = comparison.getByRole('columnheader', { name: new RegExp(name) });
+		await expect(modelColumn).toHaveCount(1);
+		await expect(modelColumn.locator('.swatch')).toHaveText(String(modelNumbers[index]));
 	}
+	const exact = score.locator('.exact-value').first();
+	await expect(exact).toHaveText(/^\d+(?:\.\d+)?%$/);
+	await exact.hover();
+	await expect(comparison.getByRole('tooltip')).toHaveText(/^Balanced accuracy: \d+(?:\.\d+)?%$/);
 
 	await page.evaluate(
 		() =>

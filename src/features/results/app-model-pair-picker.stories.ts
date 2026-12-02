@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, fn, userEvent } from 'storybook/test';
-import type { ModelOptionView } from './app-comparison-controls';
+import type { ModelOptionView } from './app-comparison-model-selector';
 import type { AppModelPairPicker, ModelPairChangeDetail } from './app-model-pair-picker';
 import './app-model-pair-picker';
 

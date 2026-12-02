@@ -6,6 +6,7 @@ import {
 	irisCrossValidation
 } from '../../../tests/fixtures/results/evaluations';
 import { withLongLabels } from '../../../tests/fixtures/results/variants';
+import { germanCreditModels } from '../../../.storybook/fixtures/compare-results-evidence';
 import { $appState } from '../../stores/app.store';
 import {
 	$modelResults,
@@ -24,6 +25,7 @@ type StoryState =
 	| 'lost'
 	| 'error'
 	| 'incompatible'
+	| 'mixed'
 	| 'long';
 
 function seed(state: StoryState): () => void {
@@ -65,8 +67,8 @@ function seed(state: StoryState): () => void {
 		...structuredClone(INITIAL_APP_STATE),
 		onboarding: { welcomeDismissed: true, betaTelemetryAccepted: false },
 		dataset: {
-			id: 'iris',
-			name: 'Iris',
+			id: state === 'mixed' ? 'german-credit' : 'iris',
+			name: state === 'mixed' ? 'German Credit Risk' : 'Iris',
 			source: 'sample',
 			rowCount: 150,
 			columns: [
@@ -87,16 +89,18 @@ function seed(state: StoryState): () => void {
 					status: resourceStatus,
 					evaluation: ['loading', 'legacy', 'lost', 'error'].includes(state)
 						? null
-						: state === 'one-shot'
-							? breastCancerOneShot()
-							: state === 'long'
-								? withLongLabels(irisCrossValidation())
-								: state === 'incompatible' && num === 2
-									? {
-											...irisCrossValidation(),
-											partitionFingerprint: 'b'.repeat(64)
-										}
-									: irisCrossValidation(),
+						: state === 'mixed'
+							? germanCreditModels[num === 1 ? 5 : 1]!.evaluation
+							: state === 'one-shot'
+								? breastCancerOneShot()
+								: state === 'long'
+									? withLongLabels(irisCrossValidation())
+									: state === 'incompatible' && num === 2
+										? {
+												...irisCrossValidation(),
+												partitionFingerprint: 'b'.repeat(64)
+											}
+										: irisCrossValidation(),
 					error: state === 'error' ? 'Read failed' : ''
 				}
 			])
@@ -113,7 +117,7 @@ const meta = {
 	component: 'app-results-view',
 	tags: ['autodocs'],
 	parameters: {
-		a11y: { test: 'error' },
+		a11y: { test: __SAMATA_STORYBOOK_A11Y_TEST__ },
 		docs: {
 			description: {
 				component:
@@ -143,7 +147,16 @@ export const Populated: Story = {
 	beforeEach: () => seed('ready'),
 	play: async ({ canvasElement }) => {
 		const disclosure = await comparisonTerms(canvasElement);
-		expect(disclosure.previousElementSibling?.localName).toBe('app-comparison-table');
+		const view = canvasElement.querySelector('app-results-view')!;
+		const overview = view.shadowRoot!.querySelector('#overview')!;
+		const table = overview.querySelector('app-comparison-metric-table')!;
+		const toggle = overview.querySelector('button')!;
+		await userEvent.click(toggle);
+		expect(toggle).toHaveAttribute('aria-expanded', 'true');
+		expect(table.shadowRoot!.textContent).toContain('Probability Quality');
+		await userEvent.click(toggle);
+		expect(overview.querySelector('app-comparison-metric-table')).toBe(table);
+		expect(table.shadowRoot!.textContent).not.toContain('Probability Quality');
 		expect(disclosure.open).toBe(false);
 		const summary = disclosure.querySelector('summary')!;
 		await userEvent.click(summary);
@@ -151,10 +164,9 @@ export const Populated: Story = {
 		expect(disclosure.querySelector('dl')?.textContent).toContain('Pooled held-out score');
 		await userEvent.click(summary);
 		expect(disclosure.open).toBe(false);
-		const view = canvasElement.querySelector('app-results-view')!;
 		const importance = view.shadowRoot!.querySelector('app-importance-comparison')!;
 		expect(importance.closest('section')?.querySelector('h2')?.textContent).toBe(
-			'Feature importance'
+			'Feature Importance'
 		);
 		await importance.whenSettled();
 		expect(importance.shadowRoot!.querySelector('svg[role="img"]')).not.toBeNull();
@@ -172,10 +184,22 @@ export const Legacy: Story = { beforeEach: () => seed('legacy'), play: expectTer
 export const Lost: Story = { beforeEach: () => seed('lost'), play: expectTermsAbsent };
 /** An evaluation could not be read. */
 export const ReadError: Story = { beforeEach: () => seed('error'), play: expectTermsAbsent };
-/** Different evaluation rows cannot form a comparison. */
+/** Distinct saved partition fingerprints leave the held-out model scores visible. */
 export const Incompatible: Story = {
-	beforeEach: () => seed('incompatible'),
-	play: expectTermsAbsent
+	beforeEach: () => seed('incompatible')
+};
+/** Mixed protocols retain individual scores and withhold best-value marks. */
+export const MixedProtocols: Story = {
+	beforeEach: () => seed('mixed'),
+	play: async ({ canvasElement }) => {
+		const view = canvasElement.querySelector('app-results-view')!;
+		await waitFor(() => {
+			const table = view.shadowRoot?.querySelector('#overview app-comparison-metric-table');
+			expect(table?.shadowRoot?.textContent).toContain('One-Shot · test split');
+			expect(table?.shadowRoot?.textContent).toContain('Cross-Validation · pooled held-out');
+			expect(table?.shadowRoot?.querySelector('.best')).toBeNull();
+		});
+	}
 };
 /** Long class labels remain available in tables. */
 export const LongLabels: Story = {
