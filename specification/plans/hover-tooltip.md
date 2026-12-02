@@ -1,6 +1,6 @@
 # Shared hover tooltip
 
-**Status:** ready | **Updated:** 2026-12-02T11:46:45Z
+**Status:** implemented | **Updated:** 2026-12-02T12:37:21Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-02T10:07:16Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T11:46:45Z | **Verification:** approved
 **Verified hash:** sha256:e1a883fd91c2d5cddff0e813c6b1603fce9c9c08c1119e1009bc78321d86f5f2
@@ -79,17 +79,17 @@
 - **Must not touch:** `src/router/`, `src/features/results/`, `content/`, `vendor/`, `bun.lock`, `specification/mockups/mockups.css`
 - **Implementation:** Document the API and build the tooltip element. Add co-located native-link, read-only value, long-label, RTL, scroll and edge-position stories. Exercise both slot states, including a missing trigger or text. Document Do / Don't usage and use Manifest-generated API documentation. Document how fixed positioning depends on the containing block, including use in a native scrolling comparison table and avoidance of ancestors that establish a fixed containing block or clip its paint. Add the semantic HTML draft and queue styling for review in Storybook. Keep the fixture and component styling within the draft scope of Visual Design §1.1.
 - **Acceptance criteria:**
-  - [ ] TIP-01. Hover opens after 500ms, quick departure cancels, pointer travel onto the tooltip keeps it open and Escape dismisses it without moving focus or reopening under the same interaction.
-  - [ ] TIP-02. Keyboard focus opens the tooltip and reads its description while preserving the trigger's name and prior descriptions. Tab leaves as expected. Enter or tap on a Help link keeps its native activation. Touch can open and dismiss a read-only value.
-  - [ ] TIP-03. Check clipping, collision, scrolling, 320 CSS px, 200% zoom, long text, RTL, forced colours and reduced motion. A tooltip remains visible on hover long enough to read. A hidden or removed trigger leaves no stray tooltip, timer or listener. A second trigger replaces the first tooltip.
-  - [ ] TIP-04. The documented Lit API, stories and generated manifest agree. An invalid or empty slot configuration leaves the trigger operable without displaying an empty overlay.
-  - [ ] TIP-05. The two trigger examples have an unstyled draft and a human styling queue item. The provisional tooltip uses the existing informational notification styles. Storybook is the review surface for the interaction.
+  - [x] TIP-01. Hover opens after 500ms, quick departure cancels, pointer travel onto the tooltip keeps it open and Escape dismisses it without moving focus or reopening under the same interaction.
+  - [x] TIP-02. Keyboard focus opens the tooltip and reads its description while preserving the trigger's name and prior descriptions. Tab leaves as expected. Enter or tap on a Help link keeps its native activation. Touch can open and dismiss a read-only value.
+  - [x] TIP-03. Check clipping, collision, scrolling, 320 CSS px, 200% zoom, long text, RTL, forced colours and reduced motion. A tooltip remains visible on hover long enough to read. A hidden or removed trigger leaves no stray tooltip, timer or listener. A second trigger replaces the first tooltip.
+  - [x] TIP-04. The documented Lit API, stories and generated manifest agree. An invalid or empty slot configuration leaves the trigger operable without displaying an empty overlay.
+  - [x] TIP-05. The two trigger examples have an unstyled draft and a human styling queue item. The provisional tooltip uses the existing informational notification styles. Storybook is the review surface for the interaction.
 - **Verification:** `bun run storybook:manifest`, `bun run test:stories`, `bun run test:e2e tests/tooltip.e2e.ts`, `bun test tests/style-tokens.test.ts`, `bun run lint`, `bun run build` and `bun run check`. Manually check keyboard, touch and one screen reader in the table and Help-link stories. Check the draft metadata and human queue link.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-02T12:37:21Z)
 
 ## Verification and definition of done
 
-- [ ] All task acceptance criteria pass across the supported browsers. Complete the manual focus, zoom, touch and assistive-technology checks.
+- [x] All task acceptance criteria pass across the supported browsers. Complete the manual focus, zoom, touch and assistive-technology checks.
 - [x] The component specification matches the implemented API and examples.
 - [x] Type-check, lint and build checks pass. The staged-file hook and landing gate enforce formatting.
 
