@@ -139,7 +139,7 @@ export const RTL: Story = { args: { evaluation: irisCrossValidation(), dir: 'rtl
 
 /** In comparison Summary, the section host owns the separate evidence table. */
 export const ComparisonSummary: Story = {
-	name: 'MCR-C08 Fold scores in comparison Summary',
+	name: 'MCR-C12 Fold scores in comparison Summary',
 	args: { evaluation: irisCrossValidation(), summary: true },
 	play: async ({ canvasElement }) => {
 		const element = canvasElement.querySelector('app-fold-strip')!;
@@ -155,6 +155,21 @@ export const ComparisonSummary: Story = {
 		expect(graphic?.style.color).toBe('var(--stone-800)');
 		expect(graphic).toHaveAttribute('aria-describedby', 'description');
 		expect(graphic).toHaveTextContent('Decision Tree');
+		expect(graphic).toHaveTextContent(englishFoldStripLabels.xAxis);
+		const swatches = graphic!.querySelectorAll('foreignObject .swatch');
+		expect([...swatches].map((swatch) => swatch.textContent)).toEqual(['1', '2']);
+		expect(
+			getComputedStyle(graphic!.querySelector('.fold-model-label .name')!).fontWeight
+		).toBe('600');
+		const gridLines = [...graphic!.querySelectorAll('g[stroke-opacity="0.1"] line')];
+		expect(
+			gridLines.filter((line) => line.getAttribute('y1') === line.getAttribute('y2'))
+		).toHaveLength(1);
+		expect(shadow.querySelector('.chart-legend, .chart-axis-label')).toBeNull();
+		expect(shadow.querySelector('figure')).not.toHaveTextContent('Most frequent class:');
+		for (const point of graphic!.querySelectorAll('circle, g[fill] path')) {
+			expect(getComputedStyle(point).stroke).toBe('none');
+		}
 		const axes = [...graphic!.children].filter((child) => child.localName === 'line');
 		expect(axes).toHaveLength(2);
 		for (const axis of axes) {

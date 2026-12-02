@@ -1,4 +1,4 @@
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { resultsStyles } from '../../styles/results.styles';
@@ -59,7 +59,28 @@ export const DEFAULT_FOLD_STRIP_LABELS: FoldStripLabels = {
  */
 @customElement('app-fold-strip')
 export class AppFoldStrip extends LitElement {
-	static override styles = [tableStyles, resultsStyles, modelSwatchStyles];
+	static override styles = [
+		tableStyles,
+		resultsStyles,
+		modelSwatchStyles,
+		css`
+			.fold-model-label {
+				display: flex;
+				justify-content: flex-end;
+				align-items: center;
+				gap: 0.5rem;
+				block-size: 100%;
+				color: var(--stone-800);
+				font: 600 0.875rem var(--font-sans);
+			}
+
+			.fold-model-label .name {
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+		`
+	];
 
 	/** Rows of dots, one per model. */
 	@property({ attribute: false }) accessor series: readonly FoldSeries[] = [];
@@ -111,7 +132,7 @@ export class AppFoldStrip extends LitElement {
 		}));
 		const spread = indexed.filter(({ row }) => row.sd !== null);
 		const needsOutline = ({ row }: (typeof indexed)[number]) =>
-			row.color !== undefined && MODEL_COLOR_ENCODING[row.color].outlineRequired;
+			!summary && row.color !== undefined && MODEL_COLOR_ENCODING[row.color].outlineRequired;
 		const outlinedSpread = spread.filter(needsOutline);
 		const outlinedMeans = indexed.filter(needsOutline);
 		const spreadRule = {
@@ -129,11 +150,12 @@ export class AppFoldStrip extends LitElement {
 		const outlineWidth = 1.5;
 		const sorted = [...this.baselines].sort((a, b) => a.value - b.value);
 		const top = count - 0.4;
+		const summaryLabelWidth = (label: string) => measureText(label) * 1.15;
 		const { margin, labelWidth } = computeAxisMargin(
 			rows.map((row) => this.seriesLabel(row)),
 			fontSize,
 			width,
-			measureText
+			summary ? summaryLabelWidth : measureText
 		);
 		const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1];
 		const tickLabelWidth = (tick: number) => measureText(this.formatPercent(tick));
@@ -161,8 +183,9 @@ export class AppFoldStrip extends LitElement {
 						)
 					)
 				: [];
-		const marginBottom = labelRows > 1 ? 9 + labelRows * rowHeight : 34;
-		return chart.plot({
+		const marginBottom =
+			(labelRows > 1 ? 9 + labelRows * rowHeight : 34) + (summary ? rowHeight : 0);
+		const graphic = chart.plot({
 			width,
 			height: 30 + count * 52 + marginBottom,
 			marginTop: sorted.length > 0 ? 34 : 14,
@@ -171,15 +194,19 @@ export class AppFoldStrip extends LitElement {
 			marginRight,
 			x: {
 				domain: [0, 1],
-				label: null,
+				label: summary ? this.labels.xAxis : null,
+				labelAnchor: summary ? 'center' : undefined,
+				labelArrow: summary ? 'none' : undefined,
+				labelOffset: summary ? marginBottom - fontSize / 2 : undefined,
 				tickFormat: labelRows > 1 ? () => '' : this.formatPercent,
 				ticks,
 				grid: true,
-				line: summary
+				line: summary,
+				tickSize: summary ? 0 : undefined
 			},
 			y: {
-				domain: [-0.6, top],
-				ticks: indexed.map(({ index }) => index),
+				domain: summary ? [top, -0.6] : [-0.6, top],
+				ticks: summary ? [] : indexed.map(({ index }) => index),
 				tickFormat: (index: number) =>
 					truncateLabel(this.seriesLabel(rows[index]!), labelWidth, measureText),
 				label: null,
@@ -195,6 +222,17 @@ export class AppFoldStrip extends LitElement {
 			},
 			marks: [
 				...tickLabels,
+				...(summary
+					? [
+							chart.ruleY(
+								indexed.slice(1).map(({ index }) => index - 0.5),
+								{
+									stroke: 'currentColor',
+									strokeOpacity: 0.1
+								}
+							)
+						]
+					: []),
 				chart.ruleX(sorted, {
 					x: 'value',
 					stroke: tokens['--chart-neutral'],
@@ -231,7 +269,7 @@ export class AppFoldStrip extends LitElement {
 						r: 5,
 						symbol: style?.symbol ?? 'circle',
 						fill: style?.dotFill ?? tokens['--chart-1'],
-						stroke: style?.dotStroke ?? 'none',
+						stroke: summary && !style?.stroked ? 'none' : (style?.dotStroke ?? 'none'),
 						strokeWidth: style?.dotStrokeWidth ?? 1
 					});
 				}),
@@ -242,6 +280,39 @@ export class AppFoldStrip extends LitElement {
 				})
 			]
 		});
+		if (summary) {
+			const scale = graphic.scale('y');
+			const root = graphic instanceof SVGSVGElement ? graphic : graphic.querySelector('svg');
+			if (root && scale) {
+				for (const { row, index } of indexed) {
+					const document = root.ownerDocument;
+					const label = document.createElementNS(
+						'http://www.w3.org/2000/svg',
+						'foreignObject'
+					);
+					label.setAttribute('y', String(Number(scale.apply(index)) - fontSize));
+					label.setAttribute('width', String(margin - 6));
+					label.setAttribute('height', String(fontSize * 2));
+					label.setAttribute('aria-hidden', 'true');
+					const content = document.createElement('div');
+					content.className = 'fold-model-label';
+					if (row.num !== undefined && row.color) {
+						const swatch = document.createElement('span');
+						swatch.className = `swatch swatch-${row.color}`;
+						swatch.textContent = String(row.num);
+						content.append(swatch);
+					}
+					const name = document.createElement('span');
+					name.className = 'name';
+					name.textContent =
+						row.num !== undefined && row.color ? row.label : this.seriesLabel(row);
+					content.append(name);
+					label.append(content);
+					root.append(label);
+				}
+			}
+		}
+		return graphic;
 	}
 
 	override render() {
@@ -257,7 +328,7 @@ export class AppFoldStrip extends LitElement {
 				<p class="visually-hidden" id="description">
 					${labels.description(this.series, this.baselines)}
 				</p>
-				${this.series.some((row) => row.color)
+				${!summary && this.series.some((row) => row.color)
 					? html`<ul class="chart-legend" aria-label=${labels.legendLabel}>
 							${repeat(
 								this.series.filter((row) => row.color),
@@ -319,10 +390,12 @@ export class AppFoldStrip extends LitElement {
 							<div class="chart"></div>
 						</div>`
 					: html`<div class="chart"></div>`}
-				<p class="chart-axis-label">${labels.xAxis}</p>
-				${this.baselines.map(
-					(mark) => html`<p>${mark.label}: ${formatPercent(mark.value)}</p>`
-				)}
+				${summary
+					? nothing
+					: html`<p class="chart-axis-label">${labels.xAxis}</p>
+							${this.baselines.map(
+								(mark) => html`<p>${mark.label}: ${formatPercent(mark.value)}</p>`
+							)}`}
 				${summary
 					? nothing
 					: html`<details>

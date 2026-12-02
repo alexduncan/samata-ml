@@ -67,11 +67,8 @@ const capturedOptions: readonly ComparisonControlModelOption[] = germanCreditMod
 );
 const edgeOptions: readonly ComparisonControlModelOption[] = [
 	...capturedOptions,
-	{ num: 4, label: 'Random Forest Classifier', color: 'purple' },
-	{ num: 5, label: 'Gradient Boosting Classifier', color: 'red' },
-	{ num: 6, label: 'Support Vector Classifier', color: 'green' },
 	{ num: 7, label: 'K-Nearest Neighbors', color: 'pink' },
-	{ num: 8, label: 'Gaussian Naive Bayes', color: 'sky' },
+	{ num: 8, label: 'Linear SVC', color: 'sky' },
 	{ num: 9, label: 'Bernoulli Naive Bayes', color: 'olive' },
 	{ num: 10, label: 'Multinomial Naive Bayes', color: 'neutral' }
 ];
@@ -83,7 +80,8 @@ const initialWidth = 0.01;
 const matchingFolds = 'Unavailable · This analysis needs matching Cross-Validation folds.';
 const matchingRows = 'Unavailable · The selected runs did not score the same held-out rows.';
 const missingResult = 'Unavailable · No captured evaluation for this model';
-const unavailableWidth = 'Unavailable · This preview has no captured result for this width.';
+const unavailablePair =
+	'Unavailable · This preview has no captured result for this pair and width.';
 const notApplicable = 'Not applicable';
 
 const number = (value: number, options?: Intl.NumberFormatOptions) =>
@@ -94,7 +92,7 @@ const signed = new Intl.NumberFormat('en-GB', {
 	maximumFractionDigits: 1
 }).format;
 
-type MetricUnit = 'percent' | 'decimal' | 'count' | 'seconds' | 'points' | 'signedPoints';
+type MetricUnit = 'percent' | 'decimal' | 'count' | 'rank' | 'seconds' | 'points' | 'signedPoints';
 
 function numeric(
 	value: number | null | undefined,
@@ -115,8 +113,10 @@ function numeric(
 			? number(value, { ...opts, style: 'percent' })
 			: unit === 'seconds'
 				? number(value / 1_000, { ...opts, style: 'unit', unit: 'second' })
-				: number(value, opts);
-	return { text: format[unit](value), kind: 'number', exactText };
+				: unit === 'count'
+					? `${number(value, opts)} ${value === 1 ? 'row' : 'rows'}`
+					: `${number(value, opts)} (no units)`;
+	return { text: format[unit === 'rank' ? 'count' : unit](value), kind: 'number', exactText };
 }
 
 function copy(text: string): ComparisonMetricCell {
@@ -242,7 +242,12 @@ function overview(
 	const captured = records.filter((model) => model !== undefined);
 	const projected = records.map((model) => model && comparisonTableRow(model));
 	const canMark = captured.length === selected.length && comparable(captured);
-	const measurement = (key: ComparisonColumn, label: string, unit: MetricUnit, rank = false) => {
+	const measurement = (
+		key: ComparisonColumn,
+		label: string,
+		unit: Exclude<MetricUnit, 'rank'>,
+		rank = false
+	) => {
 		const cells = projected.map((model) => model?.metrics[key]);
 		const complete = canMark && cells.every((cell) => cell?.value != null);
 		const sameRankingSource =
@@ -293,7 +298,7 @@ function overview(
 		]),
 		group(
 			'classification',
-			expanded ? 'Classification Performance' : null,
+			'Classification Performance',
 			expanded
 				? [
 						...headline,
@@ -339,8 +344,7 @@ function renderTable(table: ComparisonMetricTableData, id?: string) {
 		.columns=${table.columns}
 		.groups=${table.groups}
 		.caption=${table.caption}
-		.rowHeading=${table.rowHeading}
-		.exactValuesLabel=${'Show exact values'}></app-comparison-metric-table>`;
+		.rowHeading=${table.rowHeading}></app-comparison-metric-table>`;
 }
 
 function alertIcon() {
@@ -384,10 +388,6 @@ export class AppCompareResultsReview extends LitElement {
 			app-comparison-model-selector {
 				margin: 1.5rem clamp(1rem, 3vw, 2rem);
 			}
-			.review-context {
-				margin: 1rem clamp(1rem, 3vw, 2rem);
-				color: var(--stone-800);
-			}
 			.feature-limit,
 			.results-section-details > app-comparison-metric-table,
 			.results-section-details > h3 {
@@ -430,9 +430,11 @@ export class AppCompareResultsReview extends LitElement {
 	}
 
 	private reset(): void {
-		const initial: readonly [number, number] = this.scenario === 'mixed' ? [2, 3] : [1, 2];
-		this.selected = initial;
-		this.pair = initial;
+		this.pair = this.scenario === 'mixed' ? [2, 6] : [1, 2];
+		this.selected =
+			this.scenario === 'aligned'
+				? capturedOptions.slice(0, 5).map(({ num }) => num)
+				: this.pair;
 		this.opened = new Set();
 		this.classFilter = null;
 		this.sort = 'average';
@@ -768,7 +770,10 @@ export class AppCompareResultsReview extends LitElement {
 		const eligible = Boolean(
 			a && b && a.evaluation.protocol.kind === 'cross_validation' && comparable([a, b])
 		);
-		const captured = eligible ? germanCreditRope.get(this.ropeWidth) : undefined;
+		const [first, second] = [...this.pair].sort((a, b) => a - b);
+		const captured = eligible
+			? germanCreditRope.get(`${first}:${second}:${this.ropeWidth}`)
+			: undefined;
 		const result =
 			!captured || recovery
 				? null
@@ -790,7 +795,7 @@ export class AppCompareResultsReview extends LitElement {
 						.ropeWidth=${this.ropeWidth}
 						.modelA=${a ?? null}
 						.modelB=${b ?? null}
-						.labels=${{ ...ropeLabels, unavailable: unavailableWidth }}
+						.labels=${{ ...ropeLabels, unavailable: unavailablePair }}
 						.formatPercent=${format.percent}
 						.caption=${{ title, takeaway: '' }}></app-rope-bar>`
 				: html``;
@@ -1017,7 +1022,7 @@ export class AppCompareResultsReview extends LitElement {
 							const oneShot = view.evaluatedOn === 'single-holdout';
 							return group(feature.feature, feature.feature, [
 								metric('Rank', (cell) =>
-									numeric(cell.rank, 'count', labels.unavailableCell)
+									numeric(cell.rank, 'rank', labels.unavailableCell)
 								),
 								metric('Mean drop', (cell) =>
 									numeric(cell.meanImportance, 'signedPoints')
@@ -1198,16 +1203,13 @@ export class AppCompareResultsReview extends LitElement {
 
 	protected override render() {
 		const states = this.scenario === 'states';
-		const context = states
-			? 'German Credit Risk with synthetic edge states'
-			: 'German Credit Risk · Target: class';
 		const options = states
 			? this.resultRecovered
 				? edgeOptions
 				: [...edgeOptions.slice(0, -1), unavailableModel]
 			: this.scenario === 'mixed'
 				? capturedOptions
-				: capturedOptions.slice(0, 2);
+				: capturedOptions.slice(0, 5);
 		const selected = options.filter((model) => this.selected.includes(model.num));
 		const records = germanCreditModels.filter(({ num }) => this.selected.includes(num));
 		const pairRecords = this.pair.map(saved).filter((model) => model !== undefined);
@@ -1222,7 +1224,6 @@ export class AppCompareResultsReview extends LitElement {
 					<h1 tabindex="-1">Compare Results</h1>
 					<p>Compare performance metrics across trained models.</p>
 				</header>
-				<p class="review-context">${context}</p>
 				<app-comparison-model-selector
 					.models=${options}
 					.selected=${this.selected}

@@ -76,25 +76,40 @@ export class AppInstanceAgreement extends LitElement {
 			label: this.labels.bucket(index)
 		}));
 		const ticks = integerTicks(0, Math.max(0, ...rows.map((row) => row.count)));
+		const marginLeft = Math.ceil(
+			Math.max(
+				fontSize * 2,
+				...ticks.map((tick) => measureText(this.formatCount(tick)) + fontSize)
+			) + (summary ? fontSize * 1.5 : 0)
+		);
+		const marginBottom = summary ? Math.ceil(fontSize * 3.25) : undefined;
 		return chart.plot({
 			width,
 			height: 220 + fontSize,
-			marginLeft: Math.ceil(
-				Math.max(
-					fontSize * 2,
-					...ticks.map((tick) => measureText(this.formatCount(tick)) + fontSize)
-				)
-			),
+			marginLeft,
+			marginBottom,
 			marginTop: Math.ceil(fontSize * 1.5),
-			x: { domain: rows.map((row) => row.index), label: null, line: summary },
+			x: {
+				domain: rows.map((row) => row.index),
+				label: summary ? this.labels.xAxis(rows.length - 1) : null,
+				labelAnchor: summary ? 'center' : undefined,
+				labelArrow: summary ? 'none' : undefined,
+				labelOffset: marginBottom === undefined ? undefined : marginBottom - fontSize / 2,
+				line: summary,
+				tickSize: summary ? 0 : undefined
+			},
 			y: {
-				label: null,
+				label: summary ? this.labels.yAxis : null,
+				labelAnchor: summary ? 'center' : undefined,
+				labelArrow: summary ? 'none' : undefined,
+				labelOffset: summary ? marginLeft - fontSize / 2 : undefined,
 				zero: true,
 				nice: true,
 				ticks,
 				grid: true,
 				tickFormat: this.formatCount,
-				line: summary
+				line: summary,
+				tickSize: summary ? 0 : undefined
 			},
 			ariaLabel: this.caption.title,
 			ariaDescription: this.caption.takeaway,
@@ -133,7 +148,7 @@ export class AppInstanceAgreement extends LitElement {
 			<p id="description" class="visually-hidden">
 				${this.labels.description(this.counts.counts)}
 			</p>
-			<p class="chart-axis-label">${this.labels.yAxis}</p>
+			${summary ? nothing : html`<p class="chart-axis-label">${this.labels.yAxis}</p>`}
 			${summary
 				? html`<div
 						class="comparison-chart-scroll"
@@ -143,7 +158,11 @@ export class AppInstanceAgreement extends LitElement {
 						<div class="chart"></div>
 					</div>`
 				: html`<div class="chart"></div>`}
-			<p class="chart-axis-label">${this.labels.xAxis(this.counts.counts.length - 1)}</p>
+			${summary
+				? nothing
+				: html`<p class="chart-axis-label">
+						${this.labels.xAxis(this.counts.counts.length - 1)}
+					</p>`}
 			${summary
 				? nothing
 				: html`<details>

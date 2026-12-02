@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** ready | **Updated:** 2026-12-02T10:13:09Z
+**Status:** ready | **Updated:** 2026-12-02T10:24:37Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T10:13:09Z | **Verification:** approved
 **Verified hash:** sha256:604f6f9891f8367a6bd5a65603a86a9a7e5d645990d0d9de3348d29172e9bcb2
@@ -219,12 +219,12 @@ The completed T1 task below records the first preview. T5 supersedes its baselin
 - **Must not touch:** `src/features/results/app-results-view.ts`, `src/features/results/analysis.worker.ts`, `src/stores/`, `src/types/model-evaluation.ts`, `vendor/`, `specification/mockups/`
 - **Implementation:** Apply the revised table and chart contracts in Storybook. Capture the five models through the application with the same German Credit Risk training context, using all 20 predictors, the same target and positive class, and the same four-fold split and seed. Check the saved fingerprint and held-out row IDs, labels and fold assignments before using them in Aligned. Keep the existing mixed-protocol example, with its One-Shot model under a distinct number. Use paired results for the matching ordered model pair and width only. An uncaptured pair or width shows the preview's named unavailable state. Keep fixture numbers and the application sidebar consistent with the training order.
 - **Acceptance criteria:**
-  - [ ] MCR-C10. Remove the exact-value toggle and its public label prop. Use the existing native title for stored precision including explicit units in Storybook, with a dimensionless case and a finite zero. Unavailable cells carry no numeric exact-value title.
-  - [ ] MCR-C11. Set model-name weight to 600 and `.cell-model-grid` margin to `0.25rem 0.5rem`. Remove the generic cell `border-block-end`, and match the reference override for header cells and all final-row header and data cells. Keep Classification Performance visible while Overview Details is hidden. Remove `p.review-context` in all three previews.
-  - [ ] MCR-C12. See horizontal guides between Fold Scores models and Actual class groups, the specified SVG axis-title placement, Fold Scores numbered model labels without a separate legend, and Class Errors class-only y-axis labels. Remove the Fold Scores reference sentences and contrasting bar and dot outlines. Compare at narrow and wide widths and verify the default presentation modes remain intact.
-  - [ ] MCR-C13. Aligned initially shows Logistic Regression, Decision Tree, Support Vector Classifier, Gaussian Naive Bayes and Multi-layer Perceptron in that order. With the saved common partitions, verify the displayed scores and chart/table data agree. In Mixed Protocols retain the One-Shot evidence and compare labels. Verify changing to an uncaptured pair cannot reuse another pair's Practical Equivalence output.
+  - [x] MCR-C10. Remove the exact-value toggle and its public label prop. Use the existing native title for stored precision including explicit units in Storybook, with a dimensionless case and a finite zero. Unavailable cells carry no numeric exact-value title.
+  - [x] MCR-C11. Set model-name weight to 600 and `.cell-model-grid` margin to `0.25rem 0.5rem`. Remove the generic cell `border-block-end`, and match the reference override for header cells and all final-row header and data cells. Keep Classification Performance visible while Overview Details is hidden. Remove `p.review-context` in all three previews.
+  - [x] MCR-C12. See horizontal guides between Fold Scores models and Actual class groups, the specified SVG axis-title placement, Fold Scores numbered model labels without a separate legend, and Class Errors class-only y-axis labels. Remove the Fold Scores reference sentences and contrasting bar and dot outlines. Compare at narrow and wide widths and verify the default presentation modes remain intact.
+  - [x] MCR-C13. Aligned initially shows Logistic Regression, Decision Tree, Support Vector Classifier, Gaussian Naive Bayes and Multi-layer Perceptron in that order. With the saved common partitions, verify the displayed scores and chart/table data agree. In Mixed Protocols retain the One-Shot evidence and compare labels. Verify changing to an uncaptured pair cannot reuse another pair's Practical Equivalence output.
 - **Verification:** `bun run storybook:manifest`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`, `bun run test:e2e tests/comparison-controls.e2e.ts`, `bun run test:e2e tests/results-summary.e2e.ts` and `bun run check`. Review the three canvases at narrow and wide sizes.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-02T10:24:37Z)
 
 ### T2 — Prepare saved-run selection and operation eligibility
 

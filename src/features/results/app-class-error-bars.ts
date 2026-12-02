@@ -94,9 +94,16 @@ export class AppClassErrorBars extends LitElement {
 		if (!this.caption || this.rows.length === 0) return null;
 		const summary = this.presentation === 'comparison-summary';
 		const axisColour = summary ? 'var(--stone-800)' : tokens['--chart-axis'];
-		const values = this.rows.flatMap((row) =>
-			row.models.map((model) => ({
+		let nextIndex = 0;
+		const groups = this.rows.map((row) => {
+			const start = nextIndex;
+			nextIndex += row.models.length;
+			return { start, centre: (start + nextIndex - 1) / 2, label: row.label };
+		});
+		const values = this.rows.flatMap((row, groupIndex) =>
+			row.models.map((model, modelIndex) => ({
 				key: `${row.classIndex}:${model.num}`,
+				index: groups[groupIndex]!.start + modelIndex,
 				label: `${model.num} · ${row.label} · ${model.label}`,
 				value: model.errorRate,
 				style: resolveModelMarkStyle(model.modelColor, tokens)
@@ -104,15 +111,21 @@ export class AppClassErrorBars extends LitElement {
 		);
 		const available = values.filter((value) => value.value !== null);
 		const { margin, labelWidth } = computeAxisMargin(
-			values.map((value) => value.label),
+			summary ? groups.map((group) => group.label) : values.map((value) => value.label),
 			fontSize,
 			width,
 			measureText
 		);
+		const axisMarginLeft = margin + (summary ? Math.ceil(fontSize * 1.5) : 0);
+		const axisMarginBottom = summary ? Math.ceil(fontSize * 3.25) : undefined;
 		return chart.plot({
 			width,
-			height: Math.max(100, values.length * Math.ceil(fontSize * 2.5) + 50),
-			marginLeft: margin,
+			height: Math.max(
+				100,
+				values.length * Math.ceil(fontSize * (summary ? 1.85 : 2.5)) + 50
+			),
+			marginLeft: axisMarginLeft,
+			marginBottom: axisMarginBottom,
 			marginRight: Math.ceil(
 				Math.max(fontSize * 2, measureText(this.formatPercent(1)) + fontSize)
 			),
@@ -121,22 +134,43 @@ export class AppClassErrorBars extends LitElement {
 				zero: true,
 				ticks: [0, 0.2, 0.4, 0.6, 0.8, 1],
 				grid: true,
-				label: null,
+				label: summary ? this.labels.xAxis : null,
+				labelAnchor: summary ? 'center' : undefined,
+				labelArrow: summary ? 'none' : undefined,
+				labelOffset:
+					axisMarginBottom === undefined ? undefined : axisMarginBottom - fontSize / 2,
 				tickFormat: this.formatPercent,
-				line: summary
-			},
-			y: {
-				domain: values.map((value) => value.key),
-				label: null,
 				line: summary,
-				tickSize: summary ? 0 : undefined,
-				tickFormat: (key: string) =>
-					truncateLabel(
-						values.find((value) => value.key === key)?.label ?? '',
-						labelWidth,
-						measureText
-					)
+				tickSize: summary ? 0 : undefined
 			},
+			y: summary
+				? {
+						domain: [values.length - 0.5, -0.5],
+						ticks: groups.map((group) => group.centre),
+						tickFormat: (centre: number) =>
+							truncateLabel(
+								groups.find((group) => group.centre === centre)?.label ?? '',
+								labelWidth,
+								measureText
+							),
+						tickSize: 0,
+						tickPadding: 6,
+						line: true,
+						label: this.labels.yAxis,
+						labelAnchor: 'center',
+						labelArrow: 'none',
+						labelOffset: axisMarginLeft - fontSize / 2
+					}
+				: {
+						domain: values.map((value) => value.key),
+						label: null,
+						tickFormat: (key: string) =>
+							truncateLabel(
+								values.find((value) => value.key === key)?.label ?? '',
+								labelWidth,
+								measureText
+							)
+					},
 			ariaLabel: this.caption.title,
 			ariaDescription: this.caption.takeaway,
 			style: {
@@ -145,16 +179,35 @@ export class AppClassErrorBars extends LitElement {
 				fontSize: '0.8125rem'
 			},
 			marks: [
-				chart.barX(available, {
-					x: 'value',
-					y: 'key',
-					fill: (value) => value.style.fill,
-					stroke: (value) => value.style.barStroke,
-					strokeWidth: (value) => value.style.barStrokeWidth
-				}),
+				...(summary
+					? [
+							chart.ruleY(
+								groups.slice(1).map((group) => group.start - 0.5),
+								{
+									stroke: 'currentColor',
+									strokeOpacity: 0.1
+								}
+							),
+							chart.rectX(available, {
+								x1: 0,
+								x2: 'value',
+								y1: (value) => value.index - 0.35,
+								y2: (value) => value.index + 0.35,
+								fill: (value) => value.style.fill
+							})
+						]
+					: [
+							chart.barX(available, {
+								x: 'value',
+								y: 'key',
+								fill: (value) => value.style.fill,
+								stroke: (value) => value.style.barStroke,
+								strokeWidth: (value) => value.style.barStrokeWidth
+							})
+						]),
 				chart.text(available, {
 					x: 'value',
-					y: 'key',
+					y: summary ? 'index' : 'key',
 					text: (value: { value: number | null }) => this.formatPercent(value.value!),
 					textAnchor: 'start',
 					dx: 4,
@@ -196,7 +249,7 @@ export class AppClassErrorBars extends LitElement {
 					</li>`;
 				})}
 			</ul>
-			<p class="chart-axis-label">${this.labels.yAxis}</p>
+			${summary ? nothing : html`<p class="chart-axis-label">${this.labels.yAxis}</p>`}
 			${summary
 				? html`<div
 						class="comparison-chart-scroll"
@@ -206,7 +259,7 @@ export class AppClassErrorBars extends LitElement {
 						<div class="chart"></div>
 					</div>`
 				: html`<div class="chart"></div>`}
-			<p class="chart-axis-label">${this.labels.xAxis}</p>
+			${summary ? nothing : html`<p class="chart-axis-label">${this.labels.xAxis}</p>`}
 			${summary
 				? nothing
 				: html`<details>

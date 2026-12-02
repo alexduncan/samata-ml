@@ -23,7 +23,7 @@ const meta = {
 		const previous = { state: $appState.get(), route: $route.get() };
 		const state = createSidebarFixture('models');
 		const records =
-			args.scenario === 'mixed' ? germanCreditModels : germanCreditModels.slice(0, 2);
+			args.scenario === 'aligned' ? germanCreditModels.slice(0, 5) : germanCreditModels;
 		state.dataset = {
 			id: 'sidebar-german-credit',
 			source: 'sample',
@@ -41,7 +41,7 @@ const meta = {
 			...state.models[0]!,
 			num: record.num,
 			modelLabel: record.label,
-			modelId: record.num === 2 ? 'decision-tree-classifier' : 'logistic-regression',
+			modelId: record.modelId,
 			modelColor: record.modelColor,
 			features: [...(record.evaluation.featureImportance?.features ?? [])]
 		}));
@@ -77,15 +77,28 @@ function componentRoot(parent: ParentNode, tag: string) {
 
 /** Matched German Credit Risk evaluations saved by the training workflow. */
 export const Aligned: Story = {
-	name: 'MCR-C06–C09 · Aligned',
+	name: 'MCR-C10–C13 · Aligned',
 	play: async ({ canvasElement }) => {
 		const root = await reviewRoot(canvasElement);
 		const page = within(root.querySelector('main')!);
-		await expect(page.getByText('German Credit Risk · Target: class')).toBeVisible();
+		await expect(root.querySelector('.review-context')).toBeNull();
 		const overview = page.getByRole('region', { name: 'Overview' });
 		const toggle = within(overview).getByRole('button', { name: 'Show details for Overview' });
 		const overviewTable = componentRoot(overview, 'app-comparison-metric-table');
 		const table = within(overviewTable).getByRole('table');
+		await expect(
+			Array.from(table.querySelectorAll('thead th .name'), (name) => name.textContent)
+		).toEqual([
+			'Logistic Regression',
+			'Decision Tree',
+			'Support Vector Classifier',
+			'Gaussian Naive Bayes',
+			'Multi-layer Perceptron'
+		]);
+		const classification = within(table).getByRole('rowheader', {
+			name: 'Classification Performance'
+		});
+		await expect(classification).toBeVisible();
 		const balancedAccuracy = within(table).getByRole('rowheader', {
 			name: 'Balanced accuracy'
 		});
@@ -94,20 +107,25 @@ export const Aligned: Story = {
 		const highlighted = table.querySelector('td.best')!;
 		await expect(highlighted).not.toHaveTextContent(/Best/i);
 		await expect(highlighted).toHaveAccessibleDescription('Highest comparable value');
-		const exact = within(overviewTable).getByRole('button', { name: 'Show exact values' });
-		await userEvent.click(exact);
-		await expect(exact).toHaveAttribute('aria-pressed', 'true');
-		await expect(table.querySelector('td.best')).toBe(highlighted);
-		await userEvent.click(exact);
+		await expect(highlighted.getAttribute('title')).toMatch(/\d+\.\d+%$/);
+		await expect(
+			within(overviewTable).queryByRole('button', { name: 'Show exact values' })
+		).toBeNull();
 
 		await expect(within(table).queryByText('Probability Quality')).toBeNull();
 		await userEvent.click(toggle);
 		await expect(within(table).getByText('Probability Quality')).toBeVisible();
+		const logLoss = within(table).getByRole('rowheader', { name: 'Log loss' }).parentElement!;
+		await expect(logLoss.querySelector('td.cell-float')?.getAttribute('title')).toMatch(
+			/\(no units\)$/
+		);
+		await expect(logLoss.querySelector('td.cell-note')).not.toHaveAttribute('title');
 		await expect(within(table).getByRole('rowheader', { name: 'Balanced accuracy' })).toBe(
 			balancedAccuracy
 		);
 		await userEvent.click(toggle);
 		await expect(within(overviewTable).getByRole('table')).toBe(table);
+		await expect(classification).toBeVisible();
 
 		const picker = componentRoot(root, 'app-model-pair-picker');
 		const swap = within(picker).getByRole('button', { name: 'Swap' });
@@ -119,6 +137,8 @@ export const Aligned: Story = {
 		const fold = page.getByRole('region', { name: 'Fold Scores' });
 		const chart = fold.querySelector('app-fold-strip');
 		await expect(chart?.parentElement).toHaveClass('results-section-summary');
+		await expect(chart?.series).toHaveLength(5);
+		await expect(chart?.series[2]?.values).toHaveLength(4);
 		const folds = within(fold).getByRole('button', { name: 'Show details for Fold Scores' });
 		await userEvent.click(folds);
 		const foldDetails = fold.querySelector('.results-section-details')!;
@@ -152,6 +172,14 @@ export const Aligned: Story = {
 			ropeDetails.querySelector(':scope > app-comparison-metric-table')
 		).toBeTruthy();
 		await userEvent.click(openRope);
+
+		const modelB = within(picker).getByRole('combobox', { name: 'Model B' });
+		await userEvent.selectOptions(modelB, '3');
+		const rope = equivalence.querySelector('app-rope-bar')!;
+		await expect(rope.result).toBeNull();
+		await expect(rope.status).toBe('unavailable');
+		await userEvent.selectOptions(modelB, '2');
+		await expect(rope.status).toBe('ready');
 
 		const agreement = page.getByRole('region', { name: 'Instance Agreement' });
 		await expect(agreement.querySelector('.metric-tile-value')).toHaveTextContent(/%/);

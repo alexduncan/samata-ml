@@ -82,7 +82,7 @@ const meta = {
 			unavailable: 'Unavailable',
 			showData: 'Show data table',
 			xAxis: 'Error rate (%, lower is better)',
-			yAxis: 'Class and model',
+			yAxis: args.summary ? 'Actual class' : 'Class and model',
 			errorCountHeading: 'Errors',
 			errorCountCell: (errors, total) => `${errors} of ${total}`,
 			legendLabel: 'Models',
@@ -115,7 +115,7 @@ export const Comparison: Story = {
 
 /** In comparison Summary, zero values appear in the chart without a nested disclosure. */
 export const ComparisonSummary: Story = {
-	name: 'MCR-C08 Class errors in comparison Summary',
+	name: 'MCR-C12 Class errors in comparison Summary',
 	args: { rows, summary: true },
 	play: async ({ canvasElement }) => {
 		const element = canvasElement.querySelector('app-class-error-bars')!;
@@ -127,6 +127,25 @@ export const ComparisonSummary: Story = {
 		expect(graphic?.style.color).toBe('var(--stone-800)');
 		expect(graphic).toHaveAttribute('aria-describedby', 'description');
 		expect(graphic).toHaveTextContent('0%');
+		const ticks = [...graphic!.querySelectorAll('text')];
+		expect(ticks.filter((tick) => tick.textContent === 'Adélie')).toHaveLength(1);
+		expect(ticks.filter((tick) => tick.textContent === 'Gentoo')).toHaveLength(1);
+		expect(graphic).not.toHaveTextContent('Logistic Regression');
+		const yTitle = ticks.find((tick) => tick.textContent === element.labels.yAxis)!;
+		const xTitle = ticks.find((tick) => tick.textContent === element.labels.xAxis)!;
+		expect(yTitle.getBoundingClientRect().height).toBeGreaterThan(
+			yTitle.getBoundingClientRect().width
+		);
+		expect(xTitle.getBoundingClientRect().width).toBeGreaterThan(
+			xTitle.getBoundingClientRect().height
+		);
+		const gridLines = [...graphic!.querySelectorAll('g[stroke-opacity="0.1"] line')];
+		expect(
+			gridLines.filter((line) => line.getAttribute('y1') === line.getAttribute('y2'))
+		).toHaveLength(1);
+		for (const bar of graphic!.querySelectorAll('rect')) {
+			expect(getComputedStyle(bar).stroke).toBe('none');
+		}
 		expect(shadow.querySelector('details, table')).toBeNull();
 	}
 };

@@ -124,7 +124,7 @@ export class AppRopeBar extends LitElement {
 	private readonly plot = new PlotController(
 		this,
 		() => this.renderRoot.querySelector<HTMLElement>('.chart'),
-		(chart, tokens, width) => this.draw(chart, tokens, width),
+		(chart, tokens, width, fontSize) => this.draw(chart, tokens, width, fontSize),
 		() => 'description'
 	);
 
@@ -157,7 +157,7 @@ export class AppRopeBar extends LitElement {
 		});
 	}
 
-	private draw(chart: ChartLibrary, tokens: ChartTokens, width: number) {
+	private draw(chart: ChartLibrary, tokens: ChartTokens, width: number, fontSize: number) {
 		if (this.status !== 'ready' || !this.result || !this.caption) return null;
 		const summary = this.presentation === 'comparison-summary';
 		const axisColour = summary ? 'var(--stone-800)' : tokens['--chart-axis'];
@@ -170,20 +170,26 @@ export class AppRopeBar extends LitElement {
 			...item,
 			colour: styles[item.id]?.fill ?? tokens['--chart-neutral'],
 			ink: styles[item.id]?.ink ?? tokens['--model-swatch-ink'],
-			stroke: styles[item.id]?.barStroke ?? tokens['--surface'],
+			stroke: summary ? 'none' : (styles[item.id]?.barStroke ?? tokens['--surface']),
 			strokeWidth: styles[item.id]?.barStrokeWidth ?? 1
 		}));
+		const marginBottom = summary ? Math.ceil(fontSize * 3.25) : undefined;
 		return chart.plot({
 			width,
 			height: 120,
 			marginLeft: 40,
 			marginRight: 40,
+			marginBottom,
 			x: {
 				domain: [0, 1],
 				ticks: [0, 0.25, 0.5, 0.75, 1],
-				label: null,
+				label: summary ? this.labels.xAxis : null,
+				labelAnchor: summary ? 'center' : undefined,
+				labelArrow: summary ? 'none' : undefined,
+				labelOffset: marginBottom === undefined ? undefined : marginBottom - fontSize / 2,
 				tickFormat: this.formatPercent,
-				line: summary
+				line: summary,
+				tickSize: summary ? 0 : undefined
 			},
 			y: { axis: null },
 			ariaLabel: this.caption.title,
@@ -202,8 +208,8 @@ export class AppRopeBar extends LitElement {
 					fill: 'colour',
 					stroke: 'stroke',
 					strokeWidth: 'strokeWidth',
-					insetLeft: 1,
-					insetRight: 1
+					insetLeft: summary ? 0 : 1,
+					insetRight: summary ? 0 : 1
 				}),
 				chart.text(
 					values.filter((item) => item.end - item.start >= 0.18),
@@ -334,7 +340,9 @@ export class AppRopeBar extends LitElement {
 									<div class="chart"></div>
 								</div>`
 							: html`<div class="chart"></div>`}
-						<p class="chart-axis-label">${this.labels.xAxis}</p>
+						${summary
+							? nothing
+							: html`<p class="chart-axis-label">${this.labels.xAxis}</p>`}
 						${summary
 							? nothing
 							: html`<details>

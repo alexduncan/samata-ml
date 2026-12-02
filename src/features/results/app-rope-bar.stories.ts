@@ -136,7 +136,7 @@ export const LongLabelRTL: Story = {
 
 /** The comparison Summary keeps the chart and its probabilities without duplicating controls. */
 export const ComparisonSummary: Story = {
-	name: 'MCR-C08 Practical Equivalence in comparison Summary',
+	name: 'MCR-C12 Practical Equivalence in comparison Summary',
 	args: {
 		result: { probabilityLower: 0.333, probabilityEquivalent: 0.333, probabilityHigher: 0.334 },
 		status: 'ready',
@@ -151,6 +151,10 @@ export const ComparisonSummary: Story = {
 		);
 		expect(graphic?.style.color).toBe('var(--stone-800)');
 		expect(graphic).toHaveAttribute('aria-describedby', 'description');
+		expect(graphic).toHaveTextContent(element.labels.xAxis);
+		for (const bar of graphic!.querySelectorAll('rect')) {
+			expect(getComputedStyle(bar).stroke).toBe('none');
+		}
 		expect(shadow.querySelector('details, table, input, button')).toBeNull();
 		const frequencies = roundRopeFrequencies(element.result!);
 		expect(frequencies).toEqual([34, 33, 33]);

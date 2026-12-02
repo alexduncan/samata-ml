@@ -12,7 +12,6 @@ import './app-comparison-metric-table';
 
 interface Args extends ComparisonMetricTableData {
 	details?: readonly ComparisonTableGroup[];
-	exactValuesLabel?: string;
 	dir?: 'ltr' | 'rtl';
 	narrow?: boolean;
 }
@@ -80,8 +79,7 @@ const alignedArgs: Args = {
 	columns,
 	groups: [summary],
 	caption: 'Overview of comparison measures',
-	rowHeading: 'Measure',
-	exactValuesLabel: 'Show exact values'
+	rowHeading: 'Measure'
 };
 
 const meta = {
@@ -107,7 +105,6 @@ const meta = {
 		element.groups = args.groups;
 		element.caption = args.caption;
 		element.rowHeading = args.rowHeading;
-		element.exactValuesLabel = args.exactValuesLabel ?? '';
 		const detailGroups = args.details;
 		if (detailGroups?.length) {
 			const button = document.createElement('button');
@@ -169,16 +166,13 @@ export const AlignedOverview: Story = {
 		await expect(getComputedStyle(winner).color).toBe('rgb(22, 163, 74)');
 		await expect(getComputedStyle(winner).fontWeight).toBe('500');
 		await expect(firstRows[2]!.querySelector('td.best')).toBeNull();
-		const precision = root.querySelector<HTMLButtonElement>('.exact-values-toggle')!;
-		await expect(precision).toHaveAccessibleName('Show exact values');
-		precision.focus({ preventScroll: true });
-		await userEvent.keyboard('{Enter}');
-		await expect(precision).toHaveAttribute('aria-pressed', 'true');
-		await expect(winner).toHaveTextContent(/^89\.1234%$/);
-		await expect(firstRows[2]!.querySelector('td.best')).toBeNull();
-		await userEvent.keyboard('{Enter}');
-		await expect(precision).toHaveAttribute('aria-pressed', 'false');
+		await expect(root.querySelector('.exact-values-toggle')).toBeNull();
 		await expect(winner).toHaveTextContent(/^89%$/);
+		await expect(getComputedStyle(headers[1]!.querySelector('.name')!).fontWeight).toBe('600');
+		await expect(getComputedStyle(headers[1]!.querySelector('.cell-model-grid')!).margin).toBe(
+			'4px 8px'
+		);
+		await expect(getComputedStyle(firstRows[2]!.cells[0]!).borderBlockEndWidth).toBe('0px');
 		const button = within(canvasElement).getByRole('button', {
 			name: 'Show Details for Overview'
 		});
@@ -214,7 +208,7 @@ export const AlignedOverview: Story = {
 
 /** Descriptive mixed values retain zero and an unavailable reason without ranking. */
 export const MixedAndUnavailable: Story = {
-	name: 'MCR-C02 Mixed and unavailable',
+	name: 'MCR-C10 Mixed and unavailable',
 	args: {
 		...alignedArgs,
 		groups: [
@@ -346,8 +340,7 @@ export const NonModelEvidence: Story = {
 			}
 		],
 		caption: 'Instance Agreement outcomes',
-		rowHeading: 'Outcome',
-		exactValuesLabel: 'Show exact values'
+		rowHeading: 'Outcome'
 	},
 	play: async ({ canvasElement }) => {
 		const root = await renderedTable(canvasElement);

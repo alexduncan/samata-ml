@@ -378,9 +378,10 @@ export class AppImportanceComparison extends LitElement {
 				? []
 				: eligible.flatMap(({ model, index }) => {
 						const style = resolveModelMarkStyle(model.modelColor, tokens);
-						const stroke = MODEL_COLOR_ENCODING[model.modelColor].outlineRequired
-							? tokens['--stone-900']
-							: style.fill;
+						const stroke =
+							!summary && MODEL_COLOR_ENCODING[model.modelColor].outlineRequired
+								? tokens['--stone-900']
+								: style.fill;
 						const data = points(index).flatMap(({ feature, value, cell }) => {
 							const reach = this.whisker(cell);
 							return reach > 0
@@ -405,16 +406,17 @@ export class AppImportanceComparison extends LitElement {
 					r: 5,
 					symbol: style.symbol,
 					fill: style.dotFill,
-					stroke: style.dotStroke,
+					stroke: summary && !style.stroked ? 'none' : style.dotStroke,
 					strokeWidth: style.dotStrokeWidth
 				});
 			})
 		];
+		const marginBottom = summary ? Math.ceil(fontSize * 3.25) : 52;
 		return chart.plot({
 			width,
 			height: 60 + rows.length * 34,
 			marginTop: showBand ? 26 : 10,
-			marginBottom: 52,
+			marginBottom,
 			marginLeft: margin,
 			marginRight,
 			x: {
@@ -426,7 +428,9 @@ export class AppImportanceComparison extends LitElement {
 				labelAnchor: 'center',
 				labelArrow: 'none',
 				tickFormat: share ? this.formatShare : this.formatDrop,
-				line: summary
+				line: summary,
+				tickSize: summary ? 0 : undefined,
+				labelOffset: summary ? marginBottom - fontSize / 2 : undefined
 			},
 			y: {
 				domain: rows.map((row) => row.feature),
@@ -471,6 +475,7 @@ export class AppImportanceComparison extends LitElement {
 	private renderLegendItem(model: ImportanceModel) {
 		const { labels, share } = this;
 		const encoding = MODEL_COLOR_ENCODING[model.modelColor];
+		const outlined = this.presentation === 'default' && encoding.outlineRequired;
 		const fewer =
 			model.nRepeatsUsed !== null &&
 			model.nRepeatsRequested !== null &&
@@ -484,14 +489,10 @@ export class AppImportanceComparison extends LitElement {
 							fill=${encoding.stroked ? 'none' : `var(${encoding.token})`}
 							stroke=${encoding.stroked
 								? `var(${encoding.token})`
-								: encoding.outlineRequired
+								: outlined
 									? 'var(--stone-900)'
 									: 'none'}
-							stroke-width=${encoding.stroked
-								? 2
-								: encoding.outlineRequired
-									? 1.5
-									: 0}></path>
+							stroke-width=${encoding.stroked ? 2 : outlined ? 1.5 : 0}></path>
 					</svg>`
 				: nothing}
 			<span>${model.label}</span>

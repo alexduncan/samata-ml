@@ -70,7 +70,7 @@ export const LongLabelRTL: Story = { args: { counts: [4, 70, 120, 270], long: tr
 
 /** The comparison host puts the count/share table directly inside Details. */
 export const ComparisonSummary: Story = {
-	name: 'MCR-C08 Instance agreement comparison figure',
+	name: 'MCR-C12 Instance agreement comparison figure',
 	args: { counts: [4, 7, 12, 27], summary: true },
 	play: async ({ canvasElement }) => {
 		const element = canvasElement.querySelector('app-instance-agreement')!;
@@ -81,6 +81,8 @@ export const ComparisonSummary: Story = {
 		);
 		expect(graphic?.style.color).toBe('var(--stone-800)');
 		expect(graphic).toHaveAttribute('aria-describedby', 'description');
+		expect(graphic).toHaveTextContent(element.labels.xAxis(3));
+		expect(graphic).toHaveTextContent(element.labels.yAxis);
 		expect(shadow.querySelector('details, table')).toBeNull();
 	}
 };

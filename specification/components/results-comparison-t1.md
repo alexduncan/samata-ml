@@ -30,13 +30,12 @@ New properties are reactive, property-only (`attribute: false`) and unreflected.
 
 **Element:** `app-comparison-metric-table` · **Source:** `src/features/results/app-comparison-metric-table.ts`
 
-| Property           | Type                               | Default |
-| ------------------ | ---------------------------------- | ------- |
-| `columns`          | `readonly ComparisonTableColumn[]` | `[]`    |
-| `groups`           | `readonly ComparisonTableGroup[]`  | `[]`    |
-| `caption`          | `string`                           | `''`    |
-| `rowHeading`       | `string`                           | `''`    |
-| `exactValuesLabel` | `string`                           | `''`    |
+| Property     | Type                               | Default |
+| ------------ | ---------------------------------- | ------- |
+| `columns`    | `readonly ComparisonTableColumn[]` | `[]`    |
+| `groups`     | `readonly ComparisonTableGroup[]`  | `[]`    |
+| `caption`    | `string`                           | `''`    |
+| `rowHeading` | `string`                           | `''`    |
 
 Export these shapes from the table module:
 
@@ -76,6 +75,8 @@ interface ComparisonMetricTableData {
 ```
 
 Use the existing `ModelColor` type from `src/types/state.ts` and stable `model:<num>` keys for model columns. The caller supplies columns and groups in display order, one cell per declared column, and a translated caption and row heading. Supporting evidence tables can use plain column IDs with no model swatches. The host supplies a mark as an accessible description only for eligible model cells. Valid input has a non-empty caption and row heading, at least one value column and at least one row. Empty defaults render no table. A supporting table may describe one model. The Overview host applies its two-model rule. The caller owns the surrounding empty, loading and failure states.
+
+The Overview host supplies its Classification Performance heading in both disclosure states. The table shows rounded numeric values. Its Storybook preview uses a native hover title for the full stored precision and unit, including `(no units)` for a dimensionless measure. Named unavailable cells have no numeric title. The shared [tooltip milestone](../plans/model-comparison-results-display.md#t7--adopt-shared-exact-value-tooltips) adds keyboard and touch access before route integration.
 
 ### Model selector
 
@@ -117,14 +118,13 @@ html`<app-comparison-metric-table
 	.columns=${columns}
 	.groups=${overviewGroups}
 	.caption=${labels.overviewTableCaption}
-	.rowHeading=${labels.measure}
-	.exactValuesLabel=${labels.exactValues}></app-comparison-metric-table>`;
+	.rowHeading=${labels.measure}></app-comparison-metric-table>`;
 ```
 
 - Keep the heading, short purpose description and native table mounted. Summary shows Evaluation method, Balanced accuracy and Macro-F1. Show Details updates the table's supplied groups to add the approved supplementary rows and groups, including Probability Quality and Generalisation & Stability. Omit the button when the supplied table has no additional rows.
 - The Overview canvas owns expansion. Its native button uses a section-specific accessible name, `aria-expanded` and `aria-controls` pointing to `overview-table`. Fresh canvas visits start collapsed. Selection changes preserve the open state. Closing preserves the table and scroll container. Return focus to the button when collapsing a focused detail control.
 - Supporting Details mount their component content on opening and release it on closing. Show a visible alert and disable Show Details where the analysis is unavailable. Keep controls for choosing an eligible pair usable. The reason is supplied per operation.
-- Keep valid observations visible for mixed evaluations. The host supplies a best-value mark only for a unique best value among fully comparable model cells at the shared display precision. Use green-600 and weight 500 without a visible badge or label. The evidence retains finite zero, unavailable reasons and exact numeric values. Use the same supplied caption and table semantics for both precision modes.
+- Keep valid observations visible for mixed evaluations. The host supplies a best-value mark only for a unique best value among fully comparable model cells at the shared display precision. Use green-600 and weight 500 without a visible badge or label. The evidence retains finite zero, unavailable reasons and exact numeric values. Keep the rounded cell content, native table semantics and caption when a user checks the full precision.
 
 ### Selection and pair state
 
@@ -149,7 +149,9 @@ T1 uses the three [Compare Results review canvases](../plans/model-comparison-re
 | `.page-header`, `.notification.notification-alert` and `.btn-small`    | Reuse the page header and app sidebar. Use the alert icon and operation-specific text for unavailable analyses. Feature Importance uses the small button for Show all 16 features.                                                                                                                                                                                                       |
 | Figures and tables                                                     | Reuse the figure, axis, sizing and evidence rules in [Results presentation](../results-presentation.md#tables-and-figures). Direct comparison tables are visible when their parent Details opens. Keep native table semantics and the relevant caption.                                                                                                                                  |
 
-Use the tokens from `css/root.css` and existing shared styles. Record any new visual deviation and retain the existing deferred contrast item in [HUMAN.md](../HUMAN.md).
+Use the tokens from `css/root.css` and existing shared styles. Set table model names to weight 600 and the model grid margin to `0.25rem 0.5rem`. Apply shared table borders and remove the end border on header cells and final-row header and data cells.
+
+The comparison charts position each axis title inside the SVG, centred on its axis. The y-axis title is vertical at the left and the x-axis title is horizontal at the bottom. Fold Scores separates models with horizontal gridlines and shows a numbered model label beside each row. Class Errors separates actual classes with horizontal gridlines and labels each class once. Fold Scores keeps the reference marks and omits the separate legend and reference paragraphs. The maintainer deferred contrasting mark outlines. See [HUMAN.md](../HUMAN.md).
 
 ## 6. Accessibility
 
@@ -180,7 +182,7 @@ Each Storybook scenario uses fixture data and runs without saved-run stores or w
 - **Model selector and pair picker.** Verify over-limit recovery, unavailable options and stable focus. Verify atomic Swap and the current order announcement.
 - **Charts.** Exercise the Summary mode with named plot regions, solid axes and categorical labels without tick strokes. Exercise the original chart data disclosures through the default mode.
 - **Metric Tile.** Verify the caption, corner Help link, native activation and visibility on keyboard focus, touch, long labels and RTL.
-- **Aligned and Mixed Protocols.** The charts and tables use captured German Credit Risk evaluations from the public sample workflow. The aligned pair shares four folds and held-out row identities. The mixed story also includes a One-Shot observation.
+- **Aligned and Mixed Protocols.** The charts and tables use captured German Credit Risk evaluations from the public sample workflow. Logistic Regression, Decision Tree, Support Vector Classifier, Gaussian Naive Bayes and Multi-layer Perceptron share four folds and 1,000 held-out row identities. The mixed story combines the Decision Tree Cross-Validation and Logistic Regression One-Shot observations. Paired probabilities are currently captured for Logistic Regression versus Decision Tree at 1 and 2 percentage points.
 - **Comparison States.** Use synthetic selection and error states, the large-class filter, and the five-to-15-to-all importance disclosure.
 
 Open **Results → Compare Results review** after running `bun run storybook` in the plan worktree. [Page review stories](../../src/features/results/app-compare-results-review.stories.ts) · [Captured German Credit Risk evidence](../../.storybook/fixtures/compare-results-evidence.ts)

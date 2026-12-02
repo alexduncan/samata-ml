@@ -158,7 +158,7 @@ export const RTL: Story = { args: { scenario: 'cross-validation', dir: 'rtl' } }
 
 /** The host can expand the chart without replacing its mounted figure or dismissing the Summary. */
 export const ComparisonSummary: Story = {
-	name: 'MCR-C08 Feature importance in comparison Summary',
+	name: 'MCR-C12 Feature importance in comparison Summary',
 	args: { scenario: 'many-features', summary: true, showAll: true, featureLimit: 5 },
 	play: async ({ canvasElement }) => {
 		const element = await settled(canvasElement);
@@ -167,6 +167,10 @@ export const ComparisonSummary: Story = {
 		const graphic = figure?.querySelector<SVGSVGElement>('.chart svg[role="img"]');
 		expect(graphic?.style.color).toBe('var(--stone-800)');
 		expect(graphic).toHaveAttribute('aria-describedby', 'chart-desc');
+		expect(graphic).toHaveTextContent(element.labels.axisDrop);
+		for (const point of graphic!.querySelectorAll('circle, g[fill] path')) {
+			expect(getComputedStyle(point).stroke).toBe('none');
+		}
 		expect(element.view?.shownRowCount).toBe(5);
 		expect(element.view?.rows).toHaveLength(18);
 		expect(shadow.querySelector('details, table, select, input, button')).toBeNull();
