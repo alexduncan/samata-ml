@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** draft | **Updated:** 2026-12-01T20:17:40Z
+**Status:** ready-for-review | **Updated:** 2026-12-02T08:01:58Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** — | **Verified:** — | **Verification:** pending
 **Verified hash:** —
@@ -67,6 +67,8 @@
 | Q6. Highlights        | Always show the Best-value marks legend with the Overview table. Mark only a unique best value in a complete, fully comparable row with a preference direction. Leave ties at displayed precision, mixed or incompatible rows, and incomplete rows unmarked.                         | Omit highlights in all contexts.                                                                                                      |
 | Q7. Existing outputs  | Preserve every existing result. Add Accuracy, MCC, ROC-AUC, average precision, Probability Quality, Classification Counts, and Generalisation & Stability in Overview Details. Retain saved timing in Fold Scores Details. Keep the existing standalone analyses and their evidence. | New timing measurements need an upstream contract.                                                                                    |
 | Q8. Disclosure state  | Start collapsed on route entry and reload. Keep expansion when selection changes during the mounted visit and retain applicable saved control preferences.                                                                                                                           | Save the overview's expanded state across reload.                                                                                     |
+
+The maintainer approved the [T1 Storybook cases](../components/results-comparison-t1.md#9-storybook-cases-to-review), the [Overview Details group order](#overview-table-projection) and the [Instance Agreement Metric Tile rollout](#metric-tile-in-instance-agreement) on 2 December 2026. A/B and Swap stay in Pairwise Comparison Summary. The actual-class filter stays in Pairwise Comparison Details. Equivalence width, loading and Retry stay in Practical Equivalence Details. Ordering, share and Show all features stay in Feature Importance Details. The supplemental [Comparison States mockup](../mockups/04-3_results-comparison-states.html) exposes the filter and Retry in Summary. Its Storybook cases exercise them in Details, matching the full page.
 
 ### Interfaces and behaviour
 
@@ -234,10 +236,7 @@ Record adoption choices in these repo documents so contributors can work from th
 
 ## Risks and open questions
 
-- **Blocking:** Confirm the [T1 Storybook cases](../components/results-comparison-t1.md#9-storybook-cases-to-review), including the proposed Instance Agreement tile and its Summary text while Help is pending. Confirm the [Overview Details group order](#overview-table-projection) and the following control placements for the full review canvases:
-  - Keep A/B and Swap in Pairwise Comparison Summary.
-  - Keep the actual-class filter in Pairwise Comparison Details, and the equivalence width, loading state and Retry in Practical Equivalence Details. The supplemental [Comparison States mockup](../mockups/04-3_results-comparison-states.html) exposes the filter and Retry in Summary. The proposed Storybook cases place them in Details so the state examples exercise the same layout as the full page.
-  - Keep ordering, share and Show all features in Feature Importance Details.
+- **Blocking:** None
 - **Non-blocking:** The production Instance Agreement tile depends on a registered metric article. The Storybook fixture and production Summary text cover the interval before the article is available.
 - **Non-blocking:** The comparison specimens are draft styling references. Their dataset sizes and values are illustrative and the model selectors represent a prior saved choice. Confirm styling and record the parity reference when promoted. Address the existing text contrast findings after V1, as agreed by the maintainer. Detailed durations remain in FUTURE.md.
 

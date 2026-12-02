@@ -1,6 +1,6 @@
 # Compare Results component contracts for T1
 
-**Status:** draft · Both table API decisions approved, Storybook cases for review · [Comparison plan T1](../plans/model-comparison-results-display.md#t1--specify-build-and-test-the-lit-components-in-storybook)
+**Status:** draft · Table APIs and Storybook cases approved by the maintainer · [Comparison plan T1](../plans/model-comparison-results-display.md#t1--specify-build-and-test-the-lit-components-in-storybook)
 
 ## 1. Summary and responsibility
 
@@ -213,6 +213,6 @@ Use one `*.stories.ts` beside each new or changed element. Keep composition-only
 
 T1 covers the component contracts, fixture rendering, controls and interaction checks. Saved-run projection, owner changes, persistence, worker gates and route acceptance are later milestones. Metric definitions and statistical computations stay with the existing saved-result and library contracts.
 
-## 12. Open questions for review
+## 12. Open questions
 
-Confirm the Storybook cases, including the Instance Agreement tile fixture. The remaining layout and Help sequencing decisions are in the [comparison plan](../plans/model-comparison-results-display.md#risks-and-open-questions).
+The maintainer approved the Storybook cases, including the Instance Agreement tile fixture, on 2 December 2026. The [comparison plan](../plans/model-comparison-results-display.md#technical-decisions) records the approved layout and Help sequencing.

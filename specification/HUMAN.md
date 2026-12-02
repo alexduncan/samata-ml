@@ -1,6 +1,6 @@
 # Human tasks
 
-**Updated:** 2026-11-30
+**Updated:** 2026-12-02
 
 This is the human's work queue: decisions, plan review, missing content and mockup styling. Detail lives in the linked plan/spec. TODO IDs refer to [TODO.md](TODO.md); Known gaps refer to [the index](README.md#known-gaps).
 
@@ -20,7 +20,6 @@ This is the human's work queue: decisions, plan review, missing content and mock
 
 ## 1. Workflow and plan review
 
-- [ ] **Review the Compare Results Storybook cases and layout:** The table heading and chart data APIs are approved. Confirm the test cases, Overview groups, control placements and Instance Agreement tile sequencing before independent plan verification. → [Storybook cases](components/results-comparison-t1.md#9-storybook-cases-to-review) · [remaining decisions](plans/model-comparison-results-display.md#risks-and-open-questions)
 - [ ] **Assign the Help articles for results tiles before linking them in production:** Identify the corpus owner and registered destinations for Instance Agreement and each numbered metric tile, including expected calibration error. The core corpus stub excludes individual metric articles. → [Metric Tile spec](components/metric-tile.md) · [Help entry points](plans/help-entry-points.md)
 - [ ] **Verify the documentation quick-wins plan (spec-context-quick-wins):** Run `/verify-plan` in a fresh session, then approve the ready plan. Non-blocking for other work. Recommended: implement after `beta-release-and-ci-cd` closes. → [plan](plans/spec-context-quick-wins.md#scope)
 - [ ] **Land or reconcile `plan/workflow-records-adoption`:** The branch is 7 commits ahead of `main`, including closure commit `8e8df18` (2026-11-25), but `main` still indexes the plan as `ready` and has no `specification/plans/BACKLOG.md`. Decide whether to land it (merging against `spec-context-quick-wins` T8, which creates `BACKLOG.md`) or retire it. Non-blocking. Recommended: have a fresh session reconcile and land it. → [risks](plans/spec-context-quick-wins.md#risks-and-open-questions)
@@ -99,7 +98,7 @@ The obsolete preview spec (TODO-48/Gap 16) is owned by Step 1 T7. The remaining 
 
 ## 6. Style or fix mockups
 
-- [ ] **Review the expanded results drafts before independent plan review:** Check the compact summaries and retained metrics, visual evidence and controls in [binary One-Shot](mockups/03-7a_results-binary-one-shot.html), [multiclass Cross-Validation](mockups/03-7b_results-multiclass-cross-validation.html), [binary ranking-only](mockups/03-7c_results-binary-ranking-only.html), [aligned comparison](mockups/04-1_results-comparison-aligned.html), [mixed comparison](mockups/04-2_results-comparison-mixed.html) and [comparison states](mockups/04-3_results-comparison-states.html). Review Compare Results in Storybook under **Results → Compare Results review**, including Probability Quality and the styled Model A/B controls. Review the responsive plots, confusion-matrix scales and directly visible chart tables. Values are illustrative. Then resolve the remaining [single-model decisions](plans/single-model-results-display.md#risks-and-open-questions) and [comparison placements](plans/model-comparison-results-display.md#risks-and-open-questions). Confirm the required Help articles before porting metric tiles. Inherited contrast and manual chart checks stay on the queue below.
+- [ ] **Review the numbered results drafts before independent plan review:** Check the compact summaries and retained metrics, visual evidence and controls in [binary One-Shot](mockups/03-7a_results-binary-one-shot.html), [multiclass Cross-Validation](mockups/03-7b_results-multiclass-cross-validation.html) and [binary ranking-only](mockups/03-7c_results-binary-ranking-only.html). Review the responsive plots, confusion-matrix scales and directly visible chart tables. Values are illustrative. Then resolve the remaining [single-model decisions](plans/single-model-results-display.md#risks-and-open-questions). Confirm the required Help articles before porting metric tiles. Inherited contrast and manual chart checks stay on the queue below.
 
 - [ ] **Manually check chart accessibility:** Simulate protanopia, deuteranopia and tritanopia, and use native Safari with VoiceOver to hear chart descriptions and live updates on numbered results and `/results`. Record observations; automated checks do not replace these checks. Non-blocking. → [chart checklist](charts.md#7-pre-merge-checklist)
 
