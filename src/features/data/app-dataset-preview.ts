@@ -3,6 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { buttonStyles } from '../../styles/button.styles';
 import { headingFocusStyles } from '../../styles/heading-focus.styles';
+import { pageHeaderAppearance } from '../../styles/page-header.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import '../../components/ui-virtual-table';
 import type {
@@ -95,14 +96,12 @@ export class AppDatasetPreview extends LitElement {
 				grid-template-areas:
 					'title       action'
 					'description action';
-				column-gap: 2rem;
-				row-gap: 0.5rem;
 				align-items: center;
 				z-index: 10;
 				box-sizing: border-box;
 				inset-block-start: 0;
 				inset-inline-start: var(--sidebar-width);
-				background-color: var(--stone-50);
+				${pageHeaderAppearance}
 				padding: 1.5rem 2rem;
 				inline-size: 100%;
 				max-inline-size: calc(100vw - var(--sidebar-width));

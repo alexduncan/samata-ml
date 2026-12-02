@@ -117,6 +117,7 @@
 /* App additions (specification/visual-design.md §2) */
 :root {
 	--surface: #fff;
+	--page-header-background: rgb(252 251 250 / 80%);
 	--pink-700: #be185d;
 	--sky-600: #0284c7;
 	--olive-700: #717a16;

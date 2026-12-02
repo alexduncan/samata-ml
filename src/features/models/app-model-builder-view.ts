@@ -53,6 +53,7 @@ import { notificationStyles } from '../../styles/notification.styles';
 import { tableStyles } from '../../styles/table.styles';
 import { trainModelStyles } from '../../styles/train-model.styles';
 import { headingFocusStyles } from '../../styles/heading-focus.styles';
+import { pageHeaderAppearance } from '../../styles/page-header.styles';
 import { helpLinkStyles } from '../../styles/help-link.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import type { ColumnStats } from '../../types/dataset';
@@ -424,7 +425,7 @@ export class AppModelBuilderView extends LitElement {
 				z-index: 10;
 				box-sizing: border-box;
 				inset-block-start: 0;
-				background-color: var(--stone-50);
+				${pageHeaderAppearance}
 				padding: 1.5rem 2rem;
 				inline-size: 100%;
 

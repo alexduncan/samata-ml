@@ -10,6 +10,7 @@ import { buttonStyles } from '../../styles/button.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { tableStyles } from '../../styles/table.styles';
 import { headingFocusStyles } from '../../styles/heading-focus.styles';
+import { pageHeaderAppearance } from '../../styles/page-header.styles';
 import { provisionalModelIn, type ModelRecord } from '../../types/state';
 import { savedModelName } from './model-catalogue';
 import { formatTrainingSetupSummary } from './training-setup';
@@ -56,13 +57,11 @@ export class AppModelsView extends LitElement {
 				grid-template-areas:
 					'title       action'
 					'description action';
-				column-gap: 2rem;
-				row-gap: 0.5rem;
 				align-items: center;
 				z-index: 10;
 				box-sizing: border-box;
 				inset-block-start: 0;
-				background-color: var(--stone-50);
+				${pageHeaderAppearance}
 				padding: 1.5rem 2rem;
 				inline-size: 100%;
 
