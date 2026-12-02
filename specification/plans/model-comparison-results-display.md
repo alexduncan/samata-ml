@@ -1,9 +1,9 @@
 # Model comparison results display
 
-**Status:** ready | **Updated:** 2026-12-02T10:24:37Z
+**Status:** ready-for-review | **Updated:** 2026-12-02T10:46:11Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
-**Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T10:13:09Z | **Verification:** approved
-**Verified hash:** sha256:604f6f9891f8367a6bd5a65603a86a9a7e5d645990d0d9de3348d29172e9bcb2
+**Verified by:** — | **Verified:** — | **Verification:** pending
+**Verified hash:** —
 **Implementation verified by:** — | **Implementation verified:** —
 
 **History:** [history/model-comparison-results-display.md](history/model-comparison-results-display.md)
@@ -54,7 +54,7 @@
 - **Tests and commands:** `tests/comparison-model.test.ts`, `tests/comparison.e2e.ts`, `tests/comparison-controls.e2e.ts`, `tests/comparison-rope.e2e.ts` and existing comparison stories cover alignment, reload, pairing, limits and resource handling. Baseline unit run is recorded in the handoff.
 - **Web guidance:** `responsive-table`, `html`, `accessibility` support native row/column headers, an accessible scroll region for wide tables, and labelled native selection controls.
 - **Visual review:** Run `bun run storybook` and open **Results → Compare Results review**. Review Aligned, Mixed Protocols and Comparison States in the [review stories](../../src/features/results/app-compare-results-review.stories.ts). They compose the production sidebar and shared styles with the [aligned](../mockups/04-1_results-comparison-aligned.html), [mixed](../mockups/04-2_results-comparison-mixed.html) and [states](../mockups/04-3_results-comparison-states.html) design fixtures. Use Storybook for design feedback and interaction checks. The existing **Results → Compare results** stories cover the current application. Promotion and parity of implemented references continue to follow [Visual design](../visual-design.md). The existing text contrast findings are tracked in the human queue for after V1.
-- **Domain skills:** `lit-component-implementer` for T1, T3, T5, T6 and T7.
+- **Domain skills:** `lit-component-implementer` for T1, T3, T5, T6, T7 and T8.
 - **Data evidence:** `src/types/model-evaluation.ts:5–32,74` defines the persisted MCC and ROC-AUC availability and ranking source. `evaluation-mapper.ts:56–72,231–265,289–294` maps the upstream report and partitions. `comparison-model.ts:130–155,174–207` supplies the scores, gap, spread and baselines. Reuse these existing projections and `fold-statistics.ts:13–40` without changing the saved evaluation or worker contracts. The scout verified the public declarations and prose in the pinned `vendor/web-ml/web-ml-0.3.0.tgz` (`training/classifier-evaluation.d.ts`, `metrics/types.d.ts`, `metrics/model-comparison.d.ts` and `specification/public-api/metrics.md`).
 
 ## Technical decisions
@@ -72,6 +72,8 @@
 The maintainer approved the Overview Details group order and the Instance Agreement Metric Tile rollout on 2 December 2026. The subsequent Storybook review changes the chart and table placements. [T5](#t5--revise-the-storybook-comparison-before-integration) updates the preview and contracts before T2. A/B and Swap stay in Pairwise Comparison Summary. The actual-class filter, equivalence width and Retry, and importance ordering and share stay in their respective Details panels.
 
 The second Storybook review refines the chart and table layout in [T6](#t6--refine-the-storybook-preview) and replaces the exact-value toggle with the shared [hover tooltip](hover-tooltip.md) in T7. Storybook's measured preview root and body both resolve to 16 CSS px at 100%. Use the isolation view to review responsive layout without the Storybook navigation and add-on panels.
+
+[T8](#t8--polish-narrow-tables-and-chart-labels) refines the narrow table and chart presentation after T6. It restores the table body row dividers requested in the third Storybook review.
 
 ### Interfaces and behaviour
 
@@ -102,6 +104,7 @@ The second Storybook review refines the chart and table layout in [T6](#t6--refi
   - Keep `ComparisonTableColumn { id: string; label: string; featureCountLabel?: string; swatch?: { num: number; color: ModelColor } }`. Model columns use `model:<num>` keys. Evidence tables may use plain value headings, such as Count and Share. Expand the table to fill the available space up to its combined column caps. Keep model columns equal, cap the measure column at 20 rem and each model column at 15 rem, wrap content and scroll locally below its usable width. Centre unavailable notes at 0.75 rem.
   - Keep `ComparisonTableGroup`, `ComparisonMetricRow` and the optional `ComparisonMetricCell.exactText`. For available numeric cells, the host formats the original stored value at full precision in the displayed unit. Examples include percentages, percentage points, seconds, rows and features. Append the localised phrase `(no units)` for dimensionless scores and probabilities displayed as fractions. Keep finite zero distinct from a named unavailable value. Keep the rounded cell text and eligible marks stable. T6 removes the Show exact values button and uses the existing native hover title in the preview. T7 replaces that title with a shared tooltip that also opens on keyboard focus and touch. Each tooltip describes its value and has no effect on row order, ranking or scroll.
   - Use stable group/row/column keys to patch the table as selection and details change. Render each group as one `tbody`, with a scoped group heading when named. A caption labels the scroll region, native headers associate cell values, and the focusable scroll region has visible focus. The host button controls the mounted table element via its stable component ID and names the section. Detail-only rows are passed to the same groups prop when expanded, along with the additional named group. Reuse shared table, control and notification styles. T1 verifies the preview CSS using the real Lit components in Storybook. These references use the draft styling rules in [Visual design](../visual-design.md#11-draft-mockups). Only the recorded existing contrast findings carry into the post-V1 follow-up.
+  - Centre column headers and use `1px solid var(--stone-300)` for cell end borders, with the existing header, group heading and last-row overrides. Model names use a single line with an ellipsis. Below 6rem of available space in the model grid, show only the centred numbered swatch. Retain the full model name and feature count in the accessible header. Clamp evaluation-method and unavailable-note text to two lines inside native cells and retain the complete source text.
 
 - **Presentational `app-model-pair-picker`** (`app-model-pair-picker.ts`): retain the existing `models`, `pairA`, `pairB`, `labels` and bubbling, composed `app-model-pair-change` event with `{ pairA: number; pairB: number }`. Add the optional `legend?: string` field to `ModelPairPickerLabels`. Supply it for the named fieldset in T1’s review fixtures and in the redesigned route. The default retains the current layout until the route switches. Keep the existing public defaults and scope.
 - **Rollout:** T1 mounts the new table and selector only in fixtures with local state. The live route keeps its existing elements until T3 switches their call sites and removes the superseded table and group-picker implementations. Keep the existing component and route contract tests passing through the preview milestone.
@@ -132,7 +135,7 @@ The second Storybook review refines the chart and table layout in [T6](#t6--refi
 - **Instance Agreement:** Keep the existing Metric Tile in Summary. Details holds the correctness-count histogram and direct correctness-bucket Count/Share table. The chart and table derive from the same existing buckets, including the zero-correct bucket.
 - Keep section titles, purpose descriptions, chart labels and evidence, plus necessary context, availability and recovery notices. Remove prose interpreting the data, including the fold-share sentence, class-error takeaway, largest pairwise difference and hard-case narrative. Preserve the underlying values in their evidence tables. Help owns definitions and interpretation guidance.
 
-In the comparison Summary charts, put the x-axis title inside the SVG at the bottom, centred on the horizontal plotting span. Rotate the y-axis title and place it at the left of the SVG, centred on the vertical plotting span. Apply these rules wherever a chart has the corresponding axis title. Keep axis text at the chart's responsive text size, axis lines solid, and both in `--stone-800`. Leave room for titles, tick labels and long translated category names. In Fold Scores and Class Errors add a horizontal guide between model rows or actual-class groups, using the vertical grid style. Fold Scores uses numbered colour swatches alongside model names at the y-axis, with names at 0.875rem, weight 600 and `--stone-800`. Class Errors shows one categorical label per actual class, with model colours on the bars. Remove contrasting outlines from bars and dots in comparison Summary mode only. Keep markers' fills, identifying shapes where applicable, keyboard data alternatives and forced-colours support. Record the maintainer's contrast deferral in the human queue.
+In the comparison Summary charts, put the x-axis title inside the SVG at the bottom, centred on the horizontal plotting span. Rotate the y-axis title and place it at the left of the SVG, centred on the vertical plotting span. Apply these rules wherever a chart has the corresponding axis title. Use 0.875rem for axis and legend labels, and 0.75rem for data annotations. Keep solid axes and axis text in `--stone-800`. Leave room for titles, tick labels and long translated category names. In Fold Scores and Class Errors add a horizontal guide between model rows or actual-class groups, using the vertical grid style. Fold Scores uses single-line, left-aligned model names and numbered swatches at the y-axis, with names at 0.875rem, weight 600 and `--stone-800`. Extend its dividers across the label gutter to the left edge of the labels. Class Errors shows one categorical label per actual class, with model colours on the bars and numbered swatches and names in its legend. Practical Equivalence shows percentages in the legend and retains frequency in Details. Remove contrasting outlines from bars and dots in comparison Summary mode only. Keep markers' fills, identifying shapes where applicable, keyboard data alternatives and forced-colours support. Record the maintainer's contrast deferral in the human queue.
 
 The white–teal–blue magnitude palette is for the [single-model confusion matrix](single-model-results-display.md#confusion-matrix). Pairwise confusion differences keep the signed diverging scale around zero. Any future comparison of individual heatmaps uses the single-model orientation, supported contexts and scale rules.
 
@@ -226,9 +229,22 @@ The completed T1 task below records the first preview. T5 supersedes its baselin
 - **Verification:** `bun run storybook:manifest`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`, `bun run test:e2e tests/comparison-controls.e2e.ts`, `bun run test:e2e tests/results-summary.e2e.ts` and `bun run check`. Review the three canvases at narrow and wide sizes.
 - **Progress:** [x] Completed (2026-12-02T10:24:37Z)
 
+### T8 — Polish narrow tables and chart labels
+
+- **Depends on:** T6
+- **Risk:** routine
+- **Likely files:** `src/features/results/app-comparison-metric-table.ts`, `src/features/results/app-comparison-metric-table.stories.ts`, `src/features/results/app-fold-strip.ts`, `src/features/results/app-fold-strip.stories.ts`, `src/features/results/app-class-error-bars.ts`, `src/features/results/app-class-error-bars.stories.ts`, `src/features/results/app-rope-bar.ts`, `src/features/results/app-rope-bar.stories.ts`, `src/features/results/charts/plot-controller.ts`, `src/styles/results.styles.ts`, `specification/components/results-comparison-t1.md`
+- **Must not touch:** `src/features/results/app-results-view.ts`, `src/features/results/analysis.worker.ts`, `src/stores/`, `vendor/`, `specification/mockups/`
+- **Implementation:** Use the existing fixed table layout and a size query on an inner header wrapper. Visually hide the name and chiclet at the agreed width while preserving both in the accessibility tree. Clamp an inner text element for notes and evaluation methods, leaving cell semantics and borders intact. For the shared PlotController, distinguish built-in axis label and tick groups before clearing their ARIA labels. Style axis text and its measurement probe in the comparison Summary, and size custom Fold tick labels to match. Keep other chart modes and the Storybook-only Help target intact. Browser guidance: `single-line-overflow`.
+- **Acceptance criteria:**
+  - [ ] MCR-C16. At narrow and wide table widths, verify the single-line ellipsis, compact numbered swatch, complete accessible column name, two-line notes and method cells, centred column headers and restored row dividers. Retain native table semantics and column caps.
+  - [ ] MCR-C17. In the comparison Summary, Fold Scores swatches share a starting edge and its dividers extend through the gutter. Class Errors uses swatches and names in its legend, and Practical Equivalence renders percentages without the frequency phrase in its legend while preserving Details. Axes and legends render at 0.875rem and data annotations at 0.75rem. Cover narrow widths and keep existing default presentation modes.
+- **Verification:** `bun run storybook:manifest`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`, `bun run test:e2e tests/comparison-controls.e2e.ts tests/results-summary.e2e.ts` and `bun run check`. Review the comparison canvases at narrow and wide sizes.
+- **Progress:** [ ] Not started
+
 ### T2 — Prepare saved-run selection and operation eligibility
 
-- **Depends on:** T1, T5, T6
+- **Depends on:** T1, T5, T6, T8
 - **Risk:** needs care — legacy persistence, alignment and mixed evaluation need separate outcomes.
 - **Likely files:** `src/features/results/comparison-model.ts`, `src/stores/comparison.store.ts`, `src/stores/comparison-preferences.ts`, `src/stores/app.store.ts`, `src/stores/persister.ts`, `src/types/state.ts`, `tests/state-and-storage.test.ts`, `tests/comparison-model.test.ts`
 - **Must not touch:** `src/features/results/app-results-view.ts`, `src/features/models/training/`, `src/features/results/analysis.worker.ts`, `src/types/model-evaluation.ts`, `vendor/`
@@ -242,7 +258,7 @@ The completed T1 task below records the first preview. T5 supersedes its baselin
 
 ### T7 — Adopt shared exact-value tooltips
 
-- **Depends on:** T6
+- **Depends on:** T6, T8
 - **Risk:** needs care — preserve native table headers and access to values as rows are disclosed and models change.
 - **Likely files:** `src/features/results/app-comparison-metric-table.ts`, `src/features/results/app-comparison-metric-table.stories.ts`, `src/features/results/app-compare-results-review.stories.ts`, `.storybook/fixtures/compare-results-review.ts`, `specification/components/results-comparison-t1.md`, `tests/comparison-tooltips.e2e.ts`, `tests/fixtures/results/`
 - **Must not touch:** `src/stores/`, `src/features/results/analysis.worker.ts`, `src/types/model-evaluation.ts`, `vendor/`
