@@ -1,6 +1,6 @@
 # Results presentation
 
-**Status:** draft — the page-level section structure is agreed. The two results display plans track the remaining decisions on metrics, layout and comparison behaviour.
+**Status:** partial — the section, disclosure and comparison-table contracts are implemented on Compare Results. The numbered results redesign and shared formatting extensions remain proposed.
 
 Applies to numbered model results at `/models/{num}` and Compare Results at `/results`. The training wizard's **View Results** action opens the numbered page.
 
@@ -14,7 +14,7 @@ Applies to numbered model results at `/models/{num}` and Compare Results at `/re
 | [Chart design](charts.md) and [Visual design](visual-design.md)                                               | Chart encodings, tokens, responsive layout and visual parity.                                   |
 | [ML Orchestrator](machine-learning-orchestrator.md#stored-evaluation) and the pinned `web-ml` public contract | Saved evaluation shape and the meaning, inputs and provenance of computed results.              |
 
-The workflow and component specs describe the current app. The [single-model plan](plans/single-model-results-display.md) and [comparison plan](plans/model-comparison-results-display.md) track how each view adopts this draft and when to update the implemented specs.
+The workflow and component specs describe the current app. The [single-model plan](plans/single-model-results-display.md) tracks adoption on numbered results. [Results Comparison](components/results-comparison.md) specifies how the live comparison route applies these rules.
 
 ## Results sections
 
@@ -39,6 +39,8 @@ For a results redesign, map every existing metric, figure and user control to it
 
 An aligned or mixed Overview uses one native table with a stable visually hidden caption, column headers and scroll region. Its section disclosure reveals individual rows and whole row groups within that same table. The expanded rows are the Details content. Group related measurements in their own `tbody`, with a visible scoped heading such as **Probability Quality**. Ranking scores such as average precision belong alongside ROC-AUC. Log loss, Brier score and expected calibration error describe probability quality, with the calibration plot and bin evidence kept together in the single-model Calibration section. The heading and summary rows stay mounted, and the section retains its usual button state and focus behaviour. Other sections reuse the same comparison table when presenting metrics across model runs. [Comparison plan](plans/model-comparison-results-display.md#interfaces-and-behaviour)
 
+Comparison tables show rounded numeric values. The shared [Tooltip](components/tooltip.md) supplies the metric name, full precision and unit on hover, focus and touch. Provide one Tab stop among values per table and use the arrow keys to reach the other values. Keep the table's native headers, the separate keyboard stop for its scroll region and the accessible description for an eligible best-value mark.
+
 ## Metrics, formats and evaluation context
 
 A **metric definition** states its meaning, calculation authority and version, raw unit, valid domain, display format, applicability and preferred comparison direction, where one exists. An **observation** ties a metric definition to a saved run or baseline and an evaluation context. Its dimensions identify any class, fold, feature or threshold it describes.
@@ -60,9 +62,9 @@ Methodological notices are visible, concise and non-blocking. Place a caveat alo
 - Use native data tables with a caption and scoped row and column headers. Keep distinct run identities visible when algorithm names repeat. Use a named, keyboard-scrollable region when the table needs local overflow.
 - Place the plotted data table directly in `.results-section-details`. It is visible as soon as the section Details open. If a separate chart data table is unnecessary because the visual is already a semantic data table, keep the values in that table.
 - In a confusion matrix, rows are actual classes and columns are predicted classes. Carry the saved class order and positive-class mapping. Label explicitly whether cells show counts or shares of an actual class. An actual class with zero held-out rows has an undefined row share. Use the [single-model confusion-matrix contract](plans/single-model-results-display.md#confusion-matrix) for the grouped headers, precise sRGB scale, visible values, contrast and filters. Keep a diverging scale for signed pairwise differences.
-- Wrap each SVG chart in `figure.results-chart`. Its visible title is `figcaption.results-chart-title`. Reference the caption from the SVG's `aria-labelledby` and provide an accessible description of what is plotted. The SVG has no separate title.
-- Give every SVG plot solid horizontal and vertical axes in `--stone-900`. Label the quantitative axis with its measure and unit, and label both quantitative axes where present. Retain the labelled tick guides and reference lines used by the chart. Put chart interpretation in the linked Help article and keep each SVG's accessible description observational.
-- Size plots from the available content width, with a 960 px cap for wide plots and a 720 px cap for square plots. Use an SVG `viewBox` with proportional height and preserve its aspect ratio as it grows. Reliability and precision–recall use a square plotting domain. Histograms use a wider frame (typically about 2:1, including labels); horizontal bars and dot strips reserve height for labels, marks and the number of categories. Use a minimum render width of 34 rem for wide plots and 28 rem for square plots to protect labels. At narrower widths, use a named keyboard-scrollable plot region and keep the data table usable. Never stretch one axis independently of the other. Keep plot labels at the interface’s 0.875 rem size as the figure grows. In a static SVG preview, compensate for the viewBox scale when sizing text. Follow [Chart design](charts.md) for encodings, scales and alternatives.
+- Give each chart a native figure, visible caption and accessible SVG name and description. The comparison components use `figure.comparison-summary-chart` and name the SVG from the caption text. The numbered results redesign specifies `figure.results-chart`, `figcaption.results-chart-title` and `aria-labelledby` to associate the caption.
+- Label the quantitative axis with its measure and unit, and label both quantitative axes where present. Retain the labelled guides and reference lines. In Compare Results use the solid plot edges and `--stone-800` axis ink in [Chart design](charts.md#comparison-presentation). The numbered results redesign specifies solid horizontal and vertical axes in `--stone-900`. Put interpretation in the linked Help article and keep the accessible description observational.
+- Size plots from the available content width while preserving readable labels and proportions. Compare Results caps plot width at 60rem and re-renders as the available width changes. For the numbered results redesign, use an SVG `viewBox`, a 960px cap for wide plots and a 720px cap for square plots. Use a square domain for reliability and precision–recall, a wider frame for histograms, and enough height for each labelled row in horizontal plots. Below a render width of 34rem for wide plots or 28rem for square plots, keep the plot in a named keyboard-scrollable region and retain access to its data table. Keep plot labels at 0.875rem as the figure grows. In a static SVG preview, compensate for the `viewBox` scale when sizing text. [Chart design](charts.md)
 
 ## Adding a result or metric
 
@@ -70,4 +72,4 @@ Specify the learner question, the public computation source or saved field, eval
 
 ### Follow-up decisions
 
-The two display plans own headline metrics, comparison selection, best-value marks and first-release analyses. The proposed named percentage and duration formats belong in a formatting plan. That plan can specify compact rounding and unit changes, semantic `data` and `time` markup, and one keyboard- and touch-accessible exact-value disclosure per table or group. Verify zero, signed values, rounding and unit boundaries against the stored value. New computation or diagnostics go through the `web-ml` request workflow.
+The display plans own headline metrics and first-release analyses. The proposed named percentage and duration formats belong in a formatting plan. That plan can specify compact rounding, unit changes and semantic `data` and `time` markup. Verify zero, signed values, rounding and unit boundaries against the stored observation. New computation or diagnostics go through the `web-ml` request workflow.

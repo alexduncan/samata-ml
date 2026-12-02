@@ -343,12 +343,11 @@ export class AppResultsView extends LitElement {
 				display: none;
 			}
 			.page-body {
-				margin-block-end: 2rem;
+				margin: 0 2rem 2rem;
 			}
 
-			.comparison-selection,
-			.comparison-terms {
-				margin-inline: clamp(1rem, 3vw, 2rem);
+			.results-section {
+				margin-inline: 0;
 			}
 			.notification .icon {
 				flex: none;

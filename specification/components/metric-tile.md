@@ -1,6 +1,6 @@
 # Metric Tile
 
-**Status:** draft · Tier: **Style primitive**
+**Status:** partial · Tier: **Style primitive**. The shared style and stories are implemented. The live Instance Agreement tile awaits its Help article.
 
 A Metric Tile shows one named result, its value or availability state, and a Help link. Use it for headline metrics in the [results presentation](../results-presentation.md#metrics-formats-and-evaluation-context).
 
@@ -12,6 +12,8 @@ A Metric Tile shows one named result, its value or availability state, and a Hel
 - Keep a visible Help affordance on mouse, keyboard and touch. The visible label is **Understand metric** where displayed. The accessible name includes that label and the metric name. If an icon is used, it is decorative. Show the label on keyboard focus and on devices without hover.
 
 The visual references are the [binary results draft](../mockups/03-7a_results-binary-one-shot.html), the [multiclass results draft](../mockups/03-7b_results-multiclass-cross-validation.html) and [Instance Agreement in the Aligned comparison draft](../mockups/04-1_results-comparison-aligned.html#compatible-agreement). The [shared style](../../src/styles/metric-tile.styles.ts) is exercised under **Primitives → Metric Tile** and in the Aligned comparison canvas. The Help link sits at the tile corner. Its text appears on hover or keyboard focus and remains visible on devices without hover. It wraps when space is limited. A production tile requires a registered Help article for the named metric. [Metric Tile stories](../../src/styles/metric-tile.stories.ts)
+
+The Aligned canvas uses the proposed `/help/metrics/instance-agreement` destination as a fixture. The live route displays the same formatted share in Summary text. Publish and register the article before enabling the live tile link. [Help entry points](../plans/help-entry-points.md)
 
 ## Verification
 

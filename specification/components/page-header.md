@@ -14,13 +14,14 @@ Semantic header markup needs styling only. A new custom element would obscure ro
 
 | Item                     | Contract                                                                                                                                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pageHeaderStyles`       | Sole CSSResult export from `src/styles/page-header.styles.ts`.                                                                                                                                  |
+| `pageHeaderStyles`       | Shared grid, sticky positioning and heading focus styles from `src/styles/page-header.styles.ts`.                                                                                               |
+| `pageHeaderAppearance`   | Surface, backdrop blur and gap rules composed into the shared grid and the route-owned header layouts.                                                                                          |
 | `.page-header`           | Header layout hook; direct h1, p and optional button/a action.                                                                                                                                  |
 | `headingFocusStyles`     | Implementation helper, sole export of `src/styles/heading-focus.styles.ts`; only `.page-header > h1:focus-visible`. Composed into pageHeaderStyles and adopted by five existing heading owners. |
 | `observeStickyHeader`    | Framework-free core, `src/common/sticky-header.ts`: measures a sticky `.page-header` and owns the root `--page-header-block-size` property (§5).                                                |
 | `StickyHeaderController` | Shared reactive controller, `src/features/shell/sticky-header-controller.ts`, wrapping `observeStickyHeader` for the six route views.                                                           |
 
-No element, events, properties, variants or parts. The only custom property is the root `--page-header-block-size` written by the sticky-header helper. `main` owns no padding. Route methods are documented in COMPONENTS §5, not introduced by the style primitive.
+The style primitive supplies `.page-header` and consumes the shared `--page-header-background` token. The sticky-header helper writes `--page-header-block-size` on the root. `main` has zero padding. [Component rules](../COMPONENTS.md#5-state-nanostores) specify route methods.
 
 ## 4. Usage
 
@@ -54,20 +55,20 @@ Owns no strings. Headings/descriptions/actions are consumer content; long LTR/RT
 
 ## 8. Acceptance criteria
 
-| ID           | Criterion and evidence                                                                                                                                                                                     |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PH-AC-1      | Route-owned heading focus, native action and long LTR/RTL reflow.                                                                                                                                          |
-| PH-AC-2      | Main/header reference geometry and semantic markup.                                                                                                                                                        |
-| PH-AC-3      | Data/target controls remain usable at 375px without sidebar offset.                                                                                                                                        |
-| STICKY-HDR-1 | `observeStickyHeader` writes the observed size, writes `0px` while short, and resets only when still the owner (`tests/sticky-header.test.ts`).                                                            |
-| STICKY-AC-1  | At 1280×800 the document (not `main`) scrolls on `/data`, `/target`, `/models`, `/models/new` (bound wizard) and `/results` (and `/models/1`); each header sticks at 0 with `--stone-50` and `z-index` 10. |
-| STICKY-AC-2  | At 1280×400 headers are static and the property is `0px`.                                                                                                                                                  |
-| STICKY-AC-3  | Shift+Tab to an element above the scroll position leaves it below the header; the property equals the header's block size within 1px, also when it wraps.                                                  |
-| STICKY-AC-4  | The property follows route changes and never keeps an unmounted view's value; RTL with a long title wraps without overflow.                                                                                |
-| STICKY-AC-5  | The unbound placeholder and startup-recovery headers publish their size and keep Retry clear of the header at 320×640 with 200% text.                                                                      |
-| STICKY-AC-6  | A content modal opened at 600px applies the scroll lock and keeps `scrollY`; closing it restores scrolling.                                                                                                |
-| MAIN-AC-1    | `main` has zero padding; headers are `24px 32px` border-box spanning `main`; the first content wrapper is inset 32px (1440px and 375px, LTR and RTL); no horizontal overflow.                              |
-| MAIN-AC-2    | PH-AC-2 and `PARITY-main` pass without known-failure entries; the target alerts start 32px in; no `.page-body` is nested.                                                                                  |
+| ID           | Criterion and evidence                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PH-AC-1      | Route-owned heading focus, native action and long LTR/RTL reflow.                                                                                                                                                         |
+| PH-AC-2      | Main/header reference geometry and semantic markup.                                                                                                                                                                       |
+| PH-AC-3      | Data/target controls remain usable at 375px without sidebar offset.                                                                                                                                                       |
+| STICKY-HDR-1 | `observeStickyHeader` writes the observed size, writes `0px` while short, and resets only when still the owner (`tests/sticky-header.test.ts`).                                                                           |
+| STICKY-AC-1  | At 1280×800 the document scrolls on `/data`, `/target`, `/models`, `/models/new` (bound wizard), `/results` and `/models/1`. Each header sticks at 0 with the shared translucent surface, backdrop blur and `z-index` 10. |
+| STICKY-AC-2  | At 1280×400 headers are static and the property is `0px`.                                                                                                                                                                 |
+| STICKY-AC-3  | Shift+Tab to an element above the scroll position leaves it below the header; the property equals the header's block size within 1px, also when it wraps.                                                                 |
+| STICKY-AC-4  | The property follows route changes and never keeps an unmounted view's value; RTL with a long title wraps without overflow.                                                                                               |
+| STICKY-AC-5  | The unbound placeholder and startup-recovery headers publish their size and keep Retry clear of the header at 320×640 with 200% text.                                                                                     |
+| STICKY-AC-6  | A content modal opened at 600px applies the scroll lock and keeps `scrollY`; closing it restores scrolling.                                                                                                               |
+| MAIN-AC-1    | `main` has zero padding; headers are `24px 32px` border-box spanning `main`; the first content wrapper is inset 32px (1440px and 375px, LTR and RTL); no horizontal overflow.                                             |
+| MAIN-AC-2    | PH-AC-2 and `PARITY-main` pass without known-failure entries; the target alerts start 32px in; no `.page-body` is nested.                                                                                                 |
 
 PH-AC-1..3 run in `tests/app-shell.e2e.ts`; STICKY-AC-1..6 in `tests/sticky-page-header.e2e.ts`; MAIN-AC-1..2 in `tests/main-spacing.e2e.ts`. FOCUS-AC-1–6 there independently cover owner boundaries, nested delegation, cancellation, async readiness and preserved scroll/normal geometry; existing header parity mappings remain blocking.
 

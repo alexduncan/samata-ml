@@ -717,10 +717,10 @@ test('MCR-06: feature importance preferences persist and old saved evaluations k
 	await expect(toggleDetails(importance)).toHaveAttribute('aria-expanded', 'true');
 	await expect
 		.poll(async () => {
-			const { importanceSort, importanceShare } = await publishedPreferences(page);
-			return [importanceSort, importanceShare];
+			const { importanceSort, importanceShare, selected } = await publishedPreferences(page);
+			return { importanceSort, importanceShare, selected };
 		})
-		.toEqual(['alphabetical', true]);
+		.toEqual({ importanceSort: 'alphabetical', importanceShare: true, selected: [1, 2, 3] });
 	await downgradeEvaluationToV1(page, 2);
 	await page.reload();
 	await expect(toggleDetails(importance)).toHaveAttribute('aria-expanded', 'false');

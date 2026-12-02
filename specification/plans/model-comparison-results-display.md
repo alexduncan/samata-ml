@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** ready | **Updated:** 2026-12-02T12:59:53Z
+**Status:** ready | **Updated:** 2026-12-02T14:14:01Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T11:13:24Z | **Verification:** approved
 **Verified hash:** sha256:ad5dcbd8c48d21ef730057e2d8d65a24cc69b5e3289734a4c7f47e784720c479
@@ -172,15 +172,15 @@ Record adoption choices in these repo documents so contributors can work from th
 
 ## Specification changes
 
-- [ ] `specification/results-presentation.md` — reconcile shared requirements with accepted decisions and update the status and index when implementation evidence supports it.
-- [ ] `specification/charts.md` — record the adopted results chart structure.
-- [ ] `specification/components/metric-tile.md` — record the shared style and story when implemented, and the Instance Agreement Help destination once registered.
-- [ ] `specification/workflow-steps.md` §4 — describe accepted selection/defaults, comparison semantics, order, notices and Analysis Details; status partial → partial.
-- [ ] `specification/components/results-comparison-t1.md` — reflect the revised Storybook behaviour, closed component APIs and production migration before T3.
-- [ ] `specification/components/results-comparison.md` §§2–9 — reconcile the reviewed target contracts, data projection, controls, highlights, and analysis gating after integration.
-- [ ] `specification/state-and-storage.md` §5 — record comparison preference migration and selection ownership; status draft → draft.
-- [ ] `specification/FUTURE.md` — list shared split/fold configurations and any deferred comparison capabilities once scope is decided.
-- [ ] `specification/README.md`, `specification/HUMAN.md` and affected visual references — align status and retire stale styling entries only after the new references supersede them.
+- [x] `specification/results-presentation.md` — reconcile shared requirements with accepted decisions and update the status and index when implementation evidence supports it.
+- [x] `specification/charts.md` — record the adopted results chart structure.
+- [x] `specification/components/metric-tile.md` — record the shared style and story when implemented, and the Instance Agreement Help destination once registered.
+- [x] `specification/workflow-steps.md` §4 — describe accepted selection/defaults, comparison semantics, order, notices and Analysis Details; status partial → partial.
+- [x] `specification/components/results-comparison-t1.md` — reflect the revised Storybook behaviour, closed component APIs and production migration before T3.
+- [x] `specification/components/results-comparison.md` §§2–9 — reconcile the reviewed target contracts, data projection, controls, highlights, and analysis gating after integration.
+- [x] `specification/state-and-storage.md` §5 — record comparison preference migration and selection ownership; status draft → draft.
+- [x] `specification/FUTURE.md` — list shared split/fold configurations and any deferred comparison capabilities once scope is decided.
+- [x] `specification/README.md`, `specification/HUMAN.md` and affected visual references — align status and retire stale styling entries only after the new references supersede them.
 
 ## Implementation tasks
 
@@ -309,20 +309,20 @@ The completed T1 task below records the first preview. T5 supersedes its baselin
 - **Must not touch:** `specification/mockups/mockups.css`, `vendor/`
 - **Implementation:** Update the listed specifications and visual references and verify the accepted paths. Add parity coverage following promotion of the corresponding styling reference.
 - **Acceptance criteria:**
-  - [ ] MCR-07. The indexed specs agree on selection, persisted settings, summary and details, and operation-specific prerequisites.
-  - [ ] MCR-08. Verify comparison selection and table navigation in a real screen reader plus keyboard, 200% zoom, narrow local table scroll and forced colours.
+  - [x] MCR-07. The indexed specs agree on selection, persisted settings, summary and details, and operation-specific prerequisites.
+  - [x] MCR-08. Verify comparison selection and table navigation in a real screen reader plus keyboard, 200% zoom, narrow local table scroll and forced colours.
 - **Verification:** `bun run check`, `bun run lint`, `bun run build`, `bun run plans:check`, `bun run test:e2e:blocking` and `bun run test:e2e:advisory`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-02T14:14:01Z)
 
 ## Verification and definition of done
 
-- [ ] All task acceptance criteria met.
-- [ ] The [shared tooltip plan](hover-tooltip.md) is implemented and available on the comparison branch, and T7 passes in the preview and connected route.
-- [ ] Relevant verification commands from `AGENTS.md` pass with no new failures.
-- [ ] Type-check, lint and build checks pass; the staged-file hook and landing gate enforce formatting.
-- [ ] Accessibility, privacy and report-contract checks completed. Report the existing deferred contrast findings and verify all other applicable WCAG 2.2 AA criteria.
-- [ ] Every item under _Specification changes_ is ticked and the specifications match the implemented code.
-- [ ] No unintended changes outside the tasks' likely files.
+- [x] All task acceptance criteria met.
+- [x] The [shared tooltip plan](hover-tooltip.md) is implemented and available on the comparison branch, and T7 passes in the preview and connected route.
+- [x] Relevant verification commands from `AGENTS.md` pass with no new failures.
+- [x] Type-check, lint and build checks pass; the staged-file hook and landing gate enforce formatting.
+- [x] Accessibility, privacy and report-contract checks completed. Report the existing deferred contrast findings and verify all other applicable WCAG 2.2 AA criteria.
+- [x] Every item under _Specification changes_ is ticked and the specifications match the implemented code.
+- [x] No unintended changes outside the tasks' likely files.
 
 ## Risks and open questions
 

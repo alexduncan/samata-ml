@@ -33,7 +33,7 @@ These rules apply whenever a spec changes, whether in a plan's `Sync specificati
 | [VISION.md](VISION.md)                                               | reference   | Planning a new feature (product intent, educational and ethical goals)                                                   |
 | [workflow-steps.md](workflow-steps.md)                               | partial     | Four workflow steps, provisional model wizard, numbered results and comparison. **Wins on user-facing behaviour.**       |
 | [ARCHITECTURE.md](ARCHITECTURE.md)                                   | partial     | New directories or modules, routing, build, delivery, caching, Bun tooling                                               |
-| [results-presentation.md](results-presentation.md)                   | draft       | Shared results sections, metrics, states, tables and figures for numbered results and comparison                         |
+| [results-presentation.md](results-presentation.md)                   | partial     | Implemented comparison sections and tables, proposed numbered results layout and shared formatting                       |
 | [charts.md](charts.md)                                               | implemented | Chart design, colour, accessible interaction and Observable Plot rules                                                   |
 | [COMPONENTS.md](COMPONENTS.md)                                       | partial     | Any Lit component, style primitive, store binding, a11y or i18n in UI                                                    |
 | [visual-design.md](visual-design.md)                                 | partial     | Anything a user sees: colours, type, spacing, tokens, mockup fidelity, contrast. Wins over the mockups on accessibility. |
@@ -53,26 +53,26 @@ These rules apply whenever a spec changes, whether in a plan's `Sync specificati
 
 Read [COMPONENTS.md](COMPONENTS.md) first; a component spec overrides it only where it says so.
 
-| Spec                                                            | Status      | Tier                                                                                         |
-| --------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
-| [button.md](components/button.md)                               | draft       | Style primitive `.btn`                                                                       |
-| [chiclet.md](components/chiclet.md)                             | implemented | Style primitive `.chiclet`                                                                   |
-| [dialog.md](components/dialog.md)                               | implemented | Shared native-dialog style primitive                                                         |
-| [page-header.md](components/page-header.md)                     | implemented | Page-header/focus style primitive and sticky-header helpers                                  |
-| [sidebar.md](components/sidebar.md)                             | implemented | Connected `app-sidebar`, workflow summaries and Project confirmation                         |
-| [welcome-modal.md](components/welcome-modal.md)                 | implemented | Connected `app-welcome-modal`                                                                |
-| [content-modal.md](components/content-modal.md)                 | implemented | Connected `app-content-modal` and presentational `app-content-dialog`; prose styling pending |
-| [training-progress.md](components/training-progress.md)         | implemented | Native progress, stopped-run recovery, log, live milestones and acknowledged elapsed time    |
-| [training-setup.md](components/training-setup.md)               | implemented | Training strategy definitions, paired fold inputs and accessible fold matrix                 |
-| [metric-tile.md](components/metric-tile.md)                     | draft       | Style primitive for a headline value, label and metric Help link                             |
-| [tooltip.md](components/tooltip.md)                             | implemented | Presentational `ui-tooltip` with Help link and native table examples in Storybook            |
-| [model-results.md](components/model-results.md)                 | implemented | Numbered result, Training Details, terms and shared result elements                          |
-| [results-comparison.md](components/results-comparison.md)       | implemented | Connected comparison route, terms disclosure and presentational comparison elements          |
-| [results-comparison-t1.md](components/results-comparison-t1.md) | draft       | Presentational comparison elements and Storybook test cases for T1                           |
-| [card.md](components/card.md)                                   | implemented | Presentational `app-dataset-card`, `app-model-card`                                          |
-| [virtual-table.md](components/virtual-table.md)                 | implemented | Presentational `ui-virtual-table` (styled appearance pending)                                |
-| [sidepanel.md](components/sidepanel.md)                         | implemented | Presentational `app-column-details`                                                          |
-| [model-configuration.md](components/model-configuration.md)     | implemented | Presentational `app-model-configuration` (Section 3 hyperparameter form)                     |
+| Spec                                                            | Status      | Tier                                                                                          |
+| --------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
+| [button.md](components/button.md)                               | draft       | Style primitive `.btn`                                                                        |
+| [chiclet.md](components/chiclet.md)                             | implemented | Style primitive `.chiclet`                                                                    |
+| [dialog.md](components/dialog.md)                               | implemented | Shared native-dialog style primitive                                                          |
+| [page-header.md](components/page-header.md)                     | implemented | Page-header/focus style primitive and sticky-header helpers                                   |
+| [sidebar.md](components/sidebar.md)                             | implemented | Connected `app-sidebar`, workflow summaries and Project confirmation                          |
+| [welcome-modal.md](components/welcome-modal.md)                 | implemented | Connected `app-welcome-modal`                                                                 |
+| [content-modal.md](components/content-modal.md)                 | implemented | Connected `app-content-modal` and presentational `app-content-dialog`; prose styling pending  |
+| [training-progress.md](components/training-progress.md)         | implemented | Native progress, stopped-run recovery, log, live milestones and acknowledged elapsed time     |
+| [training-setup.md](components/training-setup.md)               | implemented | Training strategy definitions, paired fold inputs and accessible fold matrix                  |
+| [metric-tile.md](components/metric-tile.md)                     | partial     | Shared Metric Tile styles and stories, with live Instance Agreement awaiting its Help article |
+| [tooltip.md](components/tooltip.md)                             | implemented | Presentational `ui-tooltip` with Help link and native table examples in Storybook             |
+| [model-results.md](components/model-results.md)                 | implemented | Numbered result, Training Details, terms and shared result elements                           |
+| [results-comparison.md](components/results-comparison.md)       | implemented | Connected comparison route, terms disclosure and presentational comparison elements           |
+| [results-comparison-t1.md](components/results-comparison-t1.md) | implemented | Presentational comparison elements, native interactions and Storybook cases                   |
+| [card.md](components/card.md)                                   | implemented | Presentational `app-dataset-card`, `app-model-card`                                           |
+| [virtual-table.md](components/virtual-table.md)                 | implemented | Presentational `ui-virtual-table` (styled appearance pending)                                 |
+| [sidepanel.md](components/sidepanel.md)                         | implemented | Presentational `app-column-details`                                                           |
+| [model-configuration.md](components/model-configuration.md)     | implemented | Presentational `app-model-configuration` (Section 3 hyperparameter form)                      |
 
 ### Backlog
 

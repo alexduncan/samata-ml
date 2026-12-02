@@ -44,6 +44,8 @@ The human owns mockup CSS, `mockups.css`, review acceptance, and promotion. The 
 
 **Phase 5 visual follow-up exception.** The human authorised Phase 5 to proceed while visual-only styling differences are recorded for human attention in `HUMAN.md`. Run parity assertions without suppression; record each affected test, measured actual and expected values, evidence that the difference is visual rather than functional or accessibility-related, and its human follow-up. This does not waive WCAG, keyboard operation, readable reflow, content, focus, scroll restoration, or other behaviour. After the human resolves a styling item, verify the corresponding parity assertions again.
 
+**Compare Results references.** The [Aligned](mockups/04-1_results-comparison-aligned.html), [Mixed Protocols](mockups/04-2_results-comparison-mixed.html) and [Comparison States](mockups/04-3_results-comparison-states.html) drafts replace the Phase 5 draft for review of the current route. Their styles and the corresponding Storybook compositions inform the live shared components. Keep route-specific parity entries queued until the maintainer promotes the styling reference. The existing [post-V1 contrast review](HUMAN.md#6-style-or-fix-mockups) covers the specified green cells and chart marks.
+
 **Virtual table draft (scoped exception, virtual-table-improvements).** The human authorised draft `01-6_virtual-table.html` and `css/virtual-table.css` at commit `8329a10` as normative for the virtual table, the preview header and `.btn-red` on 2026-11-26 without promotion. Visual parity applies to that draft (`/01-6_virtual-table.html?clean=1`) until the human promotes it; deviations are recorded as DATA-UI-04..09 and SHELL-UI-05/06 (§5.3). The exception ends when the human promotes the mockup.
 
 **Building against a draft:**
@@ -80,7 +82,7 @@ Rules:
 
 ### Results chart colour channels
 
-On `/results`, each model instance keeps its `ModelColor`, numbered swatch and distinct marker, an explicit exception to a fixed per-classifier palette. Amber marks, bars and legend swatches have a `--stone-900` outline; the sidebar swatch styles stay unchanged. `--model-swatch-ink` supplies text on amber, sky and `--chart-neutral`, while `--surface` supplies text on the remaining dark fills. Dataset classes use a separate `--chart-1..6` channel with `--surface` separators; counts use `--chart-neutral`. Non-zero ROPE segments have 2px `--surface` gaps. See [chart design](charts.md) for the full colour and accessibility contract.
+On `/results`, each model instance keeps its `ModelColor`, numbered swatch and distinct marker where applicable. Default chart presentations outline amber marks, bars and legend swatches with `--stone-900`. The comparison presentation omits contrasting outlines on bars and dots under the recorded post-V1 contrast deferral. `--model-swatch-ink` supplies text on amber, sky and `--chart-neutral`, while `--surface` supplies text on the remaining dark fills. Dataset classes use a separate `--chart-1..6` channel with `--surface` separators. Counts use `--chart-neutral`. See [Chart design](charts.md#comparison-presentation) for the chart colour and accessibility contract.
 
 ## 3. Where mockup CSS lives in the app
 

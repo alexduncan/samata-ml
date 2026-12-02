@@ -1,12 +1,12 @@
-# Compare Results component contracts for T1
+# Compare Results component contracts
 
-**Status:** draft · T5 Storybook comparison contract · [Comparison plan T1](../plans/model-comparison-results-display.md#t1--specify-build-and-test-the-lit-components-in-storybook)
+**Status:** implemented · Tier: **Presentational** · [Connected route](results-comparison.md)
 
 ## 1. Summary and responsibility
 
-Build the presentational Lit elements with typed fixture data in **Results → Compare Results review**. The first milestone covers the model selector, grouped metric table, named A/B picker and direct chart data tables. The current [/results route contract](results-comparison.md) applies until T3 connects the new components to saved runs.
+The model selector, grouped metric table, named A/B picker and chart components serve the live `/results` route and the typed fixture canvases under **Results → Compare Results review**.
 
-| Owner            | Responsibility in T1                                                                                                                                                                  |
+| Owner            | Responsibility                                                                                                                                                                        |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Review canvas    | Own confirmed selections, the ordered pair, Overview expansion and section availability as local fixture state. Supply formatted text, evidence and row highlights to the components. |
 | Model selector   | Own the transient selection above the eight-model limit and its inline error. Emit valid selection changes for the canvas to adopt.                                                   |
@@ -14,7 +14,7 @@ Build the presentational Lit elements with typed fixture data in **Results → C
 | Pair picker      | Validate interaction against the supplied model options. Emit the next distinct ordered pair and announce the committed order when the canvas updates its props.                      |
 | Chart components | Render the supplied chart projection. Keep the existing lifecycle and default display. The canvas mounts separate evidence tables.                                                    |
 
-At route integration, the connected view supplies the projections and calls the existing state and analysis actions. The presentational elements take their inputs through properties.
+The connected view supplies projections from saved runs and calls the state and analysis actions. The presentational elements take their inputs through properties.
 
 ## 2. Decision and rationale
 
@@ -74,7 +74,7 @@ interface ComparisonMetricTableData {
 }
 ```
 
-Use the existing `ModelColor` type from `src/types/state.ts` and stable `model:<num>` keys for model columns. The caller supplies columns and groups in display order, one cell per declared column, and a translated caption and row heading. Supporting evidence tables can use plain column IDs with no model swatches. The host supplies a mark as an accessible description only for eligible model cells. Valid input has a non-empty caption and row heading, at least one value column and at least one row. Empty defaults render no table. A supporting table may describe one model. The Overview host applies its two-model rule. The caller owns the surrounding empty, loading and failure states.
+Use the existing `ModelColor` type from `src/types/state.ts` and stable `model:<num>` keys for model columns. The caller supplies columns and groups in display order, one cell per declared column, and a translated caption and row heading. Supporting evidence tables can use plain column IDs with no model swatches. The host supplies a mark as an accessible description only for eligible model cells. Valid input has a non-empty caption and row heading, at least one value column and at least one row. Empty defaults render no table. The caller owns the surrounding empty, loading and failure states.
 
 The Overview host supplies its Classification Performance heading in both disclosure states. The table shows rounded numeric values. Each numeric cell with an `exactText` value uses the shared [Tooltip](tooltip.md) to expose the metric name, full stored precision and unit on hover, keyboard focus or touch. Spell out “percentage points” in the tooltip and use `(no units)` for a dimensionless measure. A named unavailable cell has no exact-value trigger. Use the note variant for text evidence in Feature Importance, including effect descriptions and positive fold counts.
 
@@ -112,7 +112,7 @@ Keep the [existing chart types, labels and events](results-comparison.md#3-publi
 
 ### Overview and disclosures
 
-The host sets `overviewGroups` from its expansion state and supplies the same columns and names on either render:
+The host sets `overviewGroups` from its expansion state and supplies the same columns and names on either render. A single usable run can supply individual scores:
 
 ```ts
 html`<app-comparison-metric-table
@@ -124,7 +124,7 @@ html`<app-comparison-metric-table
 ```
 
 - Keep the heading, short purpose description and native table mounted. Summary shows Evaluation method, Balanced accuracy and Macro-F1. Show Details updates the table's supplied groups to add the approved supplementary rows and groups, including Probability Quality and Generalisation & Stability. Omit the button when the supplied table has no additional rows.
-- The Overview canvas owns expansion. Its native button uses a section-specific accessible name, `aria-expanded` and `aria-controls` pointing to `overview-table`. Fresh canvas visits start collapsed. Selection changes preserve the open state. Closing preserves the table and scroll container. Return focus to the button when collapsing a focused detail control.
+- The host owns expansion. Its native button uses a section-specific accessible name, `aria-expanded` and `aria-controls` pointing to `overview-table`. Fresh route and canvas visits start collapsed. Selection changes preserve the open state for the mounted owner. Closing preserves the table and scroll container. If the currently focused exact value disappears, the table transfers focus to the first available value or scroll region.
 - Supporting Details mount their component content on opening and release it on closing. Show a visible alert and disable Show Details where the analysis is unavailable. Keep controls for choosing an eligible pair usable. The reason is supplied per operation.
 - Keep valid observations visible for mixed evaluations. The host supplies a best-value mark only for a unique best value among fully comparable model cells at the shared display precision. Use green-600 and weight 500 without a visible badge or label. The evidence retains finite zero, unavailable reasons and exact numeric values. Keep the rounded cell content, native table semantics and caption when a user checks the full precision.
 
@@ -137,11 +137,11 @@ html`<app-comparison-metric-table
 
 ### Instance Agreement headline
 
-Use the shared [Metric Tile](metric-tile.md) style primitive in the Aligned review canvas for the percentage of matched rows all selected models classified correctly. Keep the chart and supporting table in Details, including the zero-correct bucket. The canvas uses the intended Help article URL with Storybook's same-origin link handling. The plan records how the live route shows the headline before the Help article is registered.
+The Aligned review canvas shows a shared [Metric Tile](metric-tile.md) for the share of matched rows all selected models classified correctly. The live route uses Summary text until the Help article is registered. Both place the histogram and bucket table in Details, including the zero-correct bucket.
 
 ## 5. Visual specification
 
-T1 uses the three [Compare Results review canvases](../plans/model-comparison-results-display.md#t1--specify-build-and-test-the-lit-components-in-storybook) and shared production styles. Formal visual parity follows review-reference promotion.
+The [Compare Results review canvases](../plans/model-comparison-results-display.md#t1--specify-build-and-test-the-lit-components-in-storybook) use shared production styles. Formal visual parity follows review-reference promotion.
 
 | Preserved appearance                                                   | Contract                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -191,11 +191,11 @@ Open **Results → Compare Results review** after running `bun run storybook` in
 
 ## 10. Files and staging
 
-Use one `*.stories.ts` beside each new or changed element. Keep composition-only test hosts and fixtures under `.storybook/fixtures/` and the existing review canvas definitions in `app-compare-results-review.stories.ts`. Keep shared styles in their existing `src/styles/` modules. T1 uses the real components in the canvases and preserves the current route contract. T3 switches the route and retires the old group selector and model-row table.
+Keep co-located stories beside the components and composition-only fixtures under `.storybook/fixtures/`. The canvases in `app-compare-results-review.stories.ts` and the connected stories in `app-results-view.stories.ts` use the same components. The model selector and grouped metric table implement the live selection and table contracts.
 
 ## 11. Scope boundaries
 
-T1 covers the component contracts, fixture rendering, controls and interaction checks. Saved-run projection, owner changes, persistence, worker gates and route acceptance are later milestones. Metric definitions and statistical computations stay with the existing saved-result and library contracts.
+This specification covers fixture rendering, presentational APIs and interactions. [Results Comparison](results-comparison.md) covers saved-run projection and analysis gates. [State and storage](../state-and-storage.md#compare-results-preferences) covers persistence and owner changes. Metric definitions and statistical computations stay with the saved-result and library contracts.
 
 ## 12. Open questions
 
