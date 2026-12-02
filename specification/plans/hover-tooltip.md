@@ -1,9 +1,9 @@
 # Shared hover tooltip
 
-**Status:** ready-for-review | **Updated:** 2026-12-02T11:45:26Z
+**Status:** ready | **Updated:** 2026-12-02T11:46:45Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-02T10:07:16Z
-**Verified by:** — | **Verified:** — | **Verification:** pending
-**Verified hash:** —
+**Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T11:46:45Z | **Verification:** approved
+**Verified hash:** sha256:e1a883fd91c2d5cddff0e813c6b1603fce9c9c08c1119e1009bc78321d86f5f2
 **Implementation verified by:** — | **Implementation verified:** —
 
 **History:** [history/hover-tooltip.md](history/hover-tooltip.md)
