@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- DRAFT: structure only, not normative for appearance. Source: specification/plans/hover-tooltip.md §T1. -->
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="name" content="Tooltip" />
+		<meta
+			name="description"
+			content="A tooltip on a native Help link and an exact value in a comparison table." />
+		<meta name="status" content="draft" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link rel="stylesheet" href="./style.css" />
+		<title>samatā.ml | Tooltip</title>
+	</head>
+	<body>
+		<main>
+			<header class="page-header">
+				<h1>Tooltip</h1>
+			</header>
+			<section>
+				<h2>Help link</h2>
+				<!-- Tooltip visible -->
+				<!-- This will display when the link has keyboard focus or the pointer has hovered for 500 ms. -->
+				<p>
+					<a href="/help/metrics/recall" aria-describedby="recall-tip">Recall</a>
+					<span id="recall-tip" role="tooltip">
+						The share of actual positive cases that the model identified.
+					</span>
+				</p>
+				<!-- / Tooltip visible -->
+			</section>
+			<section>
+				<h2>Exact value</h2>
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">Model</th>
+							<th scope="col">Mean drop in balanced accuracy</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Logistic Regression</th>
+							<!-- Tooltip dismissed -->
+							<!-- This will display when the tooltip is dismissed. The trigger retains its description. -->
+							<td>
+								<span tabindex="0" data-tooltip-touch aria-describedby="drop-tip">
+									3.19 pp
+								</span>
+								<span id="drop-tip" role="tooltip" hidden
+									>3.187526 percentage points</span
+								>
+							</td>
+							<!-- / Tooltip dismissed -->
+						</tr>
+					</tbody>
+				</table>
+			</section>
+		</main>
+	</body>
+</html>

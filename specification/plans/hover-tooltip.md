@@ -65,9 +65,9 @@
 
 ## Specification changes
 
-- [ ] `specification/components/tooltip.md` — document the closed API, examples, tokens, accessibility, test matrix and usage limits.
-- [ ] `specification/README.md` — index the implemented component and its Storybook examples.
-- [ ] `specification/mockups/00-6_tooltip.html` and `specification/HUMAN.md` §6 — add the unstyled structure draft with required metadata and a styling review item pointing to the draft and Storybook.
+- [x] `specification/components/tooltip.md` — document the closed API, examples, tokens, accessibility, test matrix and usage limits.
+- [x] `specification/README.md` — index the implemented component and its Storybook examples.
+- [x] `specification/mockups/00-6_tooltip.html` and `specification/HUMAN.md` §6 — add the unstyled structure draft with required metadata and a styling review item pointing to the draft and Storybook.
 
 ## Implementation tasks
 
@@ -90,8 +90,8 @@
 ## Verification and definition of done
 
 - [ ] All task acceptance criteria pass across the supported browsers. Complete the manual focus, zoom, touch and assistive-technology checks.
-- [ ] The component specification matches the implemented API and examples.
-- [ ] Type-check, lint and build checks pass. The staged-file hook and landing gate enforce formatting.
+- [x] The component specification matches the implemented API and examples.
+- [x] Type-check, lint and build checks pass. The staged-file hook and landing gate enforce formatting.
 
 ## Risks and open questions
 

@@ -20,6 +20,8 @@ This is the human's work queue: decisions, plan review, missing content and mock
 
 ## 1. Workflow and plan review
 
+- [ ] **Confirm shared tooltip announcements with a screen reader:** In Storybook → Components → Tooltip, focus the value in Read Only Value and the link in Help Link. Confirm the value and complete unit are announced, and that the link keeps its name and both descriptions. Record the browser and screen reader in the [tooltip plan history](plans/history/hover-tooltip.md) before closing the tooltip plan and connecting Compare Results to saved runs.
+
 - [ ] **Review Compare Results in Storybook before saved-run integration:** Check the five-model Aligned example, table borders and header spacing, Summary chart guides and labels, and hover precision with units. → [Preview refinements](plans/model-comparison-results-display.md#t6--refine-the-storybook-preview) · [Shared tooltip](plans/hover-tooltip.md)
 - [ ] **Assign the Help articles for results tiles before linking them in production:** Identify the corpus owner and registered destinations for Instance Agreement and each numbered metric tile, including expected calibration error. The core corpus stub excludes individual metric articles. → [Metric Tile spec](components/metric-tile.md) · [Help entry points](plans/help-entry-points.md)
 - [ ] **Verify the documentation quick-wins plan (spec-context-quick-wins):** Run `/verify-plan` in a fresh session, then approve the ready plan. Non-blocking for other work. Recommended: implement after `beta-release-and-ci-cd` closes. → [plan](plans/spec-context-quick-wins.md#scope)
@@ -98,6 +100,8 @@ The obsolete preview spec (TODO-48/Gap 16) is owned by Step 1 T7. The remaining 
 - [ ] **Further localisation (TODO-46):** Decide additional locales, switching/persistence and translation workflow. Non-blocking: Step 1's T1 covers only existing en configuration and UI instance. → [localisation](content-and-i18n.md#localisation-store)
 
 ## 6. Style or fix mockups
+
+- [ ] **Style the shared tooltip:** Review the Help Link and Read Only Value examples under **Components → Tooltip** in Storybook. Style and promote the [structure draft](mockups/00-6_tooltip.html), then commission a visual parity check. → [Storybook stories](../src/components/ui-tooltip.stories.ts) · [component spec](components/tooltip.md)
 
 - [ ] **Review the numbered results drafts before independent plan review:** Check the compact summaries and retained metrics, visual evidence and controls in [binary One-Shot](mockups/03-7a_results-binary-one-shot.html), [multiclass Cross-Validation](mockups/03-7b_results-multiclass-cross-validation.html) and [binary ranking-only](mockups/03-7c_results-binary-ranking-only.html). Review the responsive plots, confusion-matrix scales and directly visible chart tables. Values are illustrative. Then resolve the remaining [single-model decisions](plans/single-model-results-display.md#risks-and-open-questions). Confirm the required Help articles before porting metric tiles. Inherited contrast and manual chart checks stay on the queue below.
 
