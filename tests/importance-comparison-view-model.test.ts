@@ -261,6 +261,25 @@ describe('buildImportanceComparison', () => {
 		expect(order('disagreement')).toEqual(['b', 'c', 'a']);
 	});
 
+	test('MCR-C08: the comparison Summary cap overrides Show all and preserves full evidence', () => {
+		const features = Array.from({ length: TOP_N + 1 }, (_, index) =>
+			index.toString().padStart(2, '0')
+		);
+		const evaluated = model(1, features, [
+			features.map((_, index) => (index === TOP_N ? [-0.5] : [0.05]))
+		]);
+		const expanded = buildImportanceComparison([evaluated], { ...choices, showAll: true });
+		const collapsed = buildImportanceComparison([evaluated], {
+			...choices,
+			showAll: true,
+			featureLimit: 5
+		});
+		expect(collapsed.shownRowCount).toBe(5);
+		expect(collapsed.rows).toEqual(expanded.rows);
+		expect(collapsed.xDomain![0]).toBe(0);
+		expect(expanded.xDomain![0]).toBeLessThan(0);
+	});
+
 	test('CFI-VM-3: shownRowCount and the drop axis', () => {
 		const many = Array.from(
 			{ length: TOP_N + 1 },

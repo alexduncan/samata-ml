@@ -58,6 +58,8 @@ export interface ImportanceChoices {
 	readonly share: boolean;
 	readonly showAll: boolean;
 	readonly ropeWidth: number;
+	/** Comparison plot row cap, overriding Show all for a collapsed Summary. */
+	readonly featureLimit?: number;
 }
 
 function mean(values: readonly number[]): number {
@@ -270,7 +272,8 @@ export function buildImportanceComparison(
 		}
 	});
 
-	const shownRowCount = choices.showAll ? rows.length : Math.min(TOP_N, rows.length);
+	const limit = choices.featureLimit ?? (choices.showAll ? rows.length : TOP_N);
+	const shownRowCount = Math.min(limit, rows.length);
 	const partial = { evaluatedOn, models: measured.map((entry) => entry.model) } as const;
 	return {
 		...partial,

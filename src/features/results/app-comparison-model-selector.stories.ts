@@ -115,6 +115,8 @@ export const EightNineAndTen: Story = {
 			await toggle(9);
 			expect(input(9)).toBeChecked();
 			expect(notice()).toHaveTextContent(labels.limit);
+			expect(notice()?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+			expect(notice()?.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
 			expect(fieldset).toHaveAttribute('aria-describedby', 'model-selection-error');
 			expect(status).toHaveTextContent(labels.limit);
 

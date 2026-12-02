@@ -6,7 +6,6 @@ import {
 } from '../../../tests/fixtures/results/evaluations';
 import { englishFoldStripLabels, sampleCaption } from '../../../tests/fixtures/results/labels';
 import type { StoredEvaluation } from '../../types/model-evaluation';
-import type { ComparisonMetricTableData } from './app-comparison-metric-table';
 import type { AppFoldStrip } from './app-fold-strip';
 import './app-fold-strip';
 import { buildFoldStripView, createResultsFormatters } from './results-view-model';
@@ -21,7 +20,7 @@ interface FoldStripArgs {
 	dir?: 'ltr' | 'rtl';
 	multiModel?: boolean;
 	clamped?: boolean;
-	directTable?: boolean;
+	summary?: boolean;
 }
 
 const meta = {
@@ -44,10 +43,11 @@ const meta = {
 		dir = 'ltr',
 		multiModel = false,
 		clamped = false,
-		directTable = false
+		summary = false
 	}: FoldStripArgs) => {
 		const wrapper = document.createElement('div');
 		wrapper.dir = dir;
+		if (summary) wrapper.style.inlineSize = 'min(100%, 20rem)';
 		const view = buildFoldStripView(
 			evaluation,
 			{
@@ -70,7 +70,7 @@ const meta = {
 		element.baselines = view.baselines;
 		element.caption = sampleCaption;
 		element.formatPercent = format.percent;
-		if (directTable) {
+		if (summary) {
 			const second = buildFoldStripView(
 				{
 					...evaluation,
@@ -95,7 +95,7 @@ const meta = {
 				takeaway:
 					'Each dot shows a held-out fold. The models scored differently across folds.'
 			};
-			element.comparisonTable = foldTable(element.series, element.baselines);
+			element.presentation = 'comparison-summary';
 		}
 		wrapper.append(element);
 		return wrapper;
@@ -103,89 +103,6 @@ const meta = {
 } satisfies Meta<FoldStripArgs>;
 export default meta;
 type Story = StoryObj<FoldStripArgs>;
-
-function foldTable(
-	series: AppFoldStrip['series'],
-	baselines: AppFoldStrip['baselines']
-): ComparisonMetricTableData {
-	const labels = englishFoldStripLabels;
-	const noFoldValue = { kind: 'unavailable', text: 'No per-fold value' } as const;
-	return {
-		caption: labels.tableCaption,
-		rowHeading: 'Fold and statistic',
-		columns: [
-			...series.map((row) => ({
-				id: row.id,
-				label: row.label,
-				swatch: { num: row.num!, color: row.color! }
-			})),
-			...baselines.map((mark) => ({ id: `baseline:${mark.id}`, label: mark.label }))
-		],
-		groups: [
-			{
-				id: 'scores',
-				heading: 'Held-out balanced accuracy',
-				rows: series[0]!.values.map((_, fold) => ({
-					id: String(fold),
-					label: labels.partition(fold + 1),
-					cells: Object.fromEntries([
-						...series.map((row) => [
-							row.id,
-							{ kind: 'number', text: format.percent(row.values[fold]!.score) }
-						]),
-						...baselines.map((mark) => [`baseline:${mark.id}`, noFoldValue])
-					])
-				}))
-			},
-			{
-				id: 'summary',
-				heading: null,
-				rows: [
-					{
-						id: 'mean',
-						label: labels.mean,
-						cells: Object.fromEntries([
-							...series.map((row) => [
-								row.id,
-								{ kind: 'number', text: format.percent(row.mean) }
-							]),
-							...baselines.map((mark) => [
-								`baseline:${mark.id}`,
-								{ kind: 'number', text: format.percent(mark.value) }
-							])
-						])
-					},
-					{
-						id: 'sample-sd',
-						label: labels.standardDeviation,
-						cells: Object.fromEntries([
-							...series.map((row) => [
-								row.id,
-								{ kind: 'number', text: format.percent(row.sd!) }
-							]),
-							...baselines.map((mark) => [`baseline:${mark.id}`, noFoldValue])
-						])
-					}
-				]
-			},
-			{
-				id: 'duration',
-				heading: 'Durations',
-				rows: series[0]!.values.map((_, fold) => ({
-					id: String(fold),
-					label: labels.partition(fold + 1),
-					cells: Object.fromEntries([
-						...series.map((row) => [
-							row.id,
-							{ kind: 'text', text: row.values[fold]!.timingLabel }
-						]),
-						...baselines.map((mark) => [`baseline:${mark.id}`, noFoldValue])
-					])
-				}))
-			}
-		]
-	};
-}
 
 /** Five folds with a mean mark and a standard-deviation rule. */
 export const CrossValidation: Story = {
@@ -196,7 +113,7 @@ export const CrossValidation: Story = {
 		await waitFor(() =>
 			expect(element.shadowRoot!.querySelectorAll('svg circle')).toHaveLength(5)
 		);
-		expect(element.comparisonTable).toBeNull();
+		expect(element.presentation).toBe('default');
 		expect(element.shadowRoot!.querySelector('details summary')).toHaveTextContent(
 			englishFoldStripLabels.showTable
 		);
@@ -220,30 +137,30 @@ export const LongLabel: Story = {
 /** Logical layout under right-to-left direction. */
 export const RTL: Story = { args: { evaluation: irisCrossValidation(), dir: 'rtl' } };
 
-/** Comparison figures put the full fold data beside the plot. */
-export const DirectData: Story = {
-	name: 'MCR-C04 Fold scores with direct data',
-	args: { evaluation: irisCrossValidation(), directTable: true },
+/** In comparison Summary, the section host owns the separate evidence table. */
+export const ComparisonSummary: Story = {
+	name: 'MCR-C08 Fold scores in comparison Summary',
+	args: { evaluation: irisCrossValidation(), summary: true },
 	play: async ({ canvasElement }) => {
 		const element = canvasElement.querySelector('app-fold-strip')!;
 		await element.whenSettled();
 		const shadow = element.shadowRoot!;
-		const table = shadow.querySelector('app-comparison-metric-table')!;
-		await table.updateComplete;
-		expect(shadow.querySelector('details')).toBeNull();
-		expect(shadow.querySelector('.chart svg[role="img"]')).toBeTruthy();
-		const scoreRows =
-			table.shadowRoot!.querySelectorAll<HTMLTableRowElement>('tbody:first-of-type tr');
-		const firstFold = scoreRows[1]!;
-		expect(firstFold.cells[2]).toHaveTextContent(
-			format.percent(element.series[1]!.values[0]!.score)
+		const scroller = shadow.querySelector<HTMLElement>('.comparison-chart-scroll')!;
+		const graphic = shadow.querySelector<SVGSVGElement>(
+			'figure.comparison-summary-chart .chart svg[role="img"]'
 		);
-		expect(firstFold.cells[3]).toHaveTextContent('No per-fold value');
-		expect(table.shadowRoot!.querySelector('tbody:nth-of-type(2) tr')?.textContent).toContain(
-			format.percent(element.baselines[0]!.value)
-		);
-		expect(table.shadowRoot!.querySelector('tbody:last-of-type')?.textContent).toContain(
-			element.series[0]!.values[0]!.timingLabel
-		);
+		expect(scroller).toHaveAttribute('aria-label', sampleCaption.title);
+		expect(scroller.tabIndex).toBe(0);
+		expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+		expect(graphic?.style.color).toBe('var(--stone-800)');
+		expect(graphic).toHaveAttribute('aria-describedby', 'description');
+		expect(graphic).toHaveTextContent('Decision Tree');
+		const axes = [...graphic!.children].filter((child) => child.localName === 'line');
+		expect(axes).toHaveLength(2);
+		for (const axis of axes) {
+			expect(getComputedStyle(axis).stroke).toBe(getComputedStyle(graphic!).color);
+			expect(getComputedStyle(axis).strokeDasharray).toBe('none');
+		}
+		expect(shadow.querySelector('details, table')).toBeNull();
 	}
 };

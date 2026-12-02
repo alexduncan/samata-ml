@@ -70,11 +70,12 @@ type Story = StoryObj<Args>;
 
 /** The native Help link is operable by keyboard. */
 export const Value: Story = {
-	name: 'MCR-C05 Value and keyboard Help',
+	name: 'MCR-C09 Value and keyboard Help',
 	play: async ({ canvas, canvasElement }) => {
 		const link = canvas.getByRole('link', { name: linkName });
 		expect(canvas.getByRole('listitem')).toHaveTextContent('85%');
 		expect(link).toHaveAttribute('href', `#${fixtureHelp}`);
+		expect(getComputedStyle(link).position).toBe('absolute');
 		expect(canvasElement.querySelector(`#${fixtureHelp}`)).toHaveTextContent(
 			'Instance agreement'
 		);
@@ -85,6 +86,7 @@ export const Value: Story = {
 		link.focus();
 		expect(link).toHaveFocus();
 		expect(getComputedStyle(link).outlineStyle).toBe('solid');
+		expect(getComputedStyle(link).textDecorationLine).toBe('underline');
 		expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
 		await userEvent.keyboard('{Enter}');
 		expect(activated).toHaveBeenCalledTimes(1);

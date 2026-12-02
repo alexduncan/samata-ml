@@ -1,12 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { expect } from 'storybook/test';
 import type { RopeView } from './analysis-protocol';
-import './app-rope-bar';
+import { roundRopeFrequencies } from './app-rope-bar';
 
 interface Args {
 	result: RopeView | null;
 	status: 'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
 	dir?: 'ltr' | 'rtl';
 	long?: boolean;
+	summary?: boolean;
 }
 const meta = {
 	title: 'Results/Practical equivalence',
@@ -29,6 +31,7 @@ const meta = {
 		element.modelA = { num: 1, label: 'Logistic Regression', modelColor: 'amber' };
 		element.modelB = { num: 2, label: 'Logistic Regression', modelColor: 'sky' };
 		element.status = args.status;
+		element.presentation = args.summary ? 'comparison-summary' : 'default';
 		element.caption = {
 			title: 'Practical equivalence',
 			takeaway: args.long
@@ -128,5 +131,56 @@ export const LongLabelRTL: Story = {
 		status: 'ready',
 		dir: 'rtl',
 		long: true
+	}
+};
+
+/** The comparison Summary keeps the chart and its probabilities without duplicating controls. */
+export const ComparisonSummary: Story = {
+	name: 'MCR-C08 Practical Equivalence in comparison Summary',
+	args: {
+		result: { probabilityLower: 0.333, probabilityEquivalent: 0.333, probabilityHigher: 0.334 },
+		status: 'ready',
+		summary: true
+	},
+	play: async ({ canvasElement }) => {
+		const element = canvasElement.querySelector('app-rope-bar')!;
+		await element.whenSettled();
+		const shadow = element.shadowRoot!;
+		const graphic = shadow.querySelector<SVGSVGElement>(
+			'figure.comparison-summary-chart .chart svg[role="img"]'
+		);
+		expect(graphic?.style.color).toBe('var(--stone-800)');
+		expect(graphic).toHaveAttribute('aria-describedby', 'description');
+		expect(shadow.querySelector('details, table, input, button')).toBeNull();
+		const frequencies = roundRopeFrequencies(element.result!);
+		expect(frequencies).toEqual([34, 33, 33]);
+		expect(
+			Array.from(shadow.querySelectorAll('.chart-legend li'), (item) => item.textContent)
+		).toEqual(
+			expect.arrayContaining(
+				frequencies.map((frequency) => expect.stringContaining(`${frequency} in 100`))
+			)
+		);
+	}
+};
+
+/** Loading, failure and unavailable messages remain visible with the chart in Summary. */
+export const ComparisonSummaryStates: Story = {
+	name: 'MCR-C08 Practical Equivalence states in comparison Summary',
+	args: { result: null, status: 'loading', summary: true },
+	play: async ({ canvasElement }) => {
+		const element = canvasElement.querySelector('app-rope-bar')!;
+		await element.updateComplete;
+		const shadow = element.shadowRoot!;
+		expect(shadow.textContent).toContain('Analysing');
+		element.status = 'unavailable';
+		await element.updateComplete;
+		expect(shadow.textContent).toContain('Cross-validation folds are required.');
+		element.status = 'error';
+		await element.updateComplete;
+		expect(shadow.textContent).toContain('Analysis failed.');
+		expect(shadow.querySelector('figure, details, table, input, button')).toBeNull();
+		element.status = 'loading';
+		await element.updateComplete;
 	}
 };

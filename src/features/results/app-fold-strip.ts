@@ -4,8 +4,6 @@ import { repeat } from 'lit/directives/repeat.js';
 import { resultsStyles } from '../../styles/results.styles';
 import { tableStyles } from '../../styles/table.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
-import './app-comparison-metric-table';
-import type { ComparisonMetricTableData } from './app-comparison-metric-table';
 import { PlotController, type ChartLibrary, type ChartTokens } from './charts/plot-controller';
 import {
 	MODEL_COLOR_ENCODING,
@@ -69,9 +67,9 @@ export class AppFoldStrip extends LitElement {
 	@property({ attribute: false }) accessor baselines: readonly BaselineMark[] = [];
 	/** Chart title and takeaway. */
 	@property({ attribute: false }) accessor caption: ChartCaption | null = null;
-	/** Caller-supplied comparison data, or null to retain the built-in disclosure. */
-	@property({ attribute: false }) accessor comparisonTable: ComparisonMetricTableData | null =
-		null;
+	/** Use the chart-only presentation when the comparison host owns the data table. */
+	@property({ attribute: false }) accessor presentation: 'default' | 'comparison-summary' =
+		'default';
 	/** Formats a 0 to 1 score as a percentage. */
 	@property({ attribute: false }) accessor formatPercent: (value: number) => string = String;
 	/** Localised text. */
@@ -103,6 +101,8 @@ export class AppFoldStrip extends LitElement {
 	) {
 		const rows = this.series;
 		if (rows.length === 0 || !this.caption) return null;
+		const summary = this.presentation === 'comparison-summary';
+		const axisColour = summary ? 'var(--stone-800)' : tokens['--chart-axis'];
 		const count = rows.length;
 		const indexed = rows.map((row, index) => ({
 			row,
@@ -174,20 +174,23 @@ export class AppFoldStrip extends LitElement {
 				label: null,
 				tickFormat: labelRows > 1 ? () => '' : this.formatPercent,
 				ticks,
-				grid: true
+				grid: true,
+				line: summary
 			},
 			y: {
 				domain: [-0.6, top],
 				ticks: indexed.map(({ index }) => index),
 				tickFormat: (index: number) =>
 					truncateLabel(this.seriesLabel(rows[index]!), labelWidth, measureText),
-				label: null
+				label: null,
+				line: summary,
+				tickSize: summary ? 0 : undefined
 			},
 			ariaLabel: this.caption.title,
 			ariaDescription: this.caption.takeaway,
 			style: {
 				background: 'transparent',
-				color: tokens['--chart-axis'],
+				color: axisColour,
 				fontSize: '0.8125rem'
 			},
 			marks: [
@@ -235,7 +238,7 @@ export class AppFoldStrip extends LitElement {
 				chart.text(spread.length ? [this.labels.intervalNote] : [], {
 					frameAnchor: 'top',
 					text: (value: string) => value,
-					fill: tokens['--chart-axis']
+					fill: axisColour
 				})
 			]
 		});
@@ -243,12 +246,13 @@ export class AppFoldStrip extends LitElement {
 
 	override render() {
 		if (this.series.length === 0 || !this.caption) return nothing;
-		const { labels, formatPercent, comparisonTable } = this;
+		const { labels, formatPercent } = this;
+		const summary = this.presentation === 'comparison-summary';
 		return html`
-			<figure>
+			<figure class=${summary ? 'comparison-summary-chart' : nothing}>
 				<figcaption>
 					<span class="caption-title">${this.caption.title}</span>
-					<span class="muted">${this.caption.takeaway}</span>
+					${summary ? nothing : html`<span class="muted">${this.caption.takeaway}</span>`}
 				</figcaption>
 				<p class="visually-hidden" id="description">
 					${labels.description(this.series, this.baselines)}
@@ -306,17 +310,21 @@ export class AppFoldStrip extends LitElement {
 								)}
 							</p>`
 					)}
-				<div class="chart"></div>
-				<p>${labels.xAxis}</p>
+				${summary
+					? html`<div
+							class="comparison-chart-scroll"
+							role="region"
+							tabindex="0"
+							aria-label=${this.caption.title}>
+							<div class="chart"></div>
+						</div>`
+					: html`<div class="chart"></div>`}
+				<p class="chart-axis-label">${labels.xAxis}</p>
 				${this.baselines.map(
 					(mark) => html`<p>${mark.label}: ${formatPercent(mark.value)}</p>`
 				)}
-				${comparisonTable
-					? html`<app-comparison-metric-table
-							.columns=${comparisonTable.columns}
-							.groups=${comparisonTable.groups}
-							.caption=${comparisonTable.caption}
-							.rowHeading=${comparisonTable.rowHeading}></app-comparison-metric-table>`
+				${summary
+					? nothing
 					: html`<details>
 							<summary>${labels.showTable}</summary>
 							<div

@@ -15,17 +15,30 @@ import type {
 	ClassErrorRowView
 } from '../../src/features/results/app-class-error-bars';
 import type { InstanceAgreementLabels } from '../../src/features/results/app-instance-agreement';
-import type { RopeBarLabels } from '../../src/features/results/app-rope-bar';
+import { roundRopeFrequencies, type RopeBarLabels } from '../../src/features/results/app-rope-bar';
 import type { ConfusionDeltaLabels } from '../../src/features/results/app-confusion-delta';
-import type { BaselineMark, FoldSeries } from '../../src/features/results/results-view-model';
+import {
+	buildFoldStripView,
+	createResultsFormatters,
+	type BaselineMark
+} from '../../src/features/results/results-view-model';
+import {
+	agreementCounts,
+	classErrorRows,
+	comparisonConfusionView,
+	comparisonTableRow,
+	groupComparisons,
+	type ComparisonModel
+} from '../../src/features/results/comparison-model';
 import { buildImportanceComparison } from '../../src/features/results/importance-comparison-view-model';
-import type { ImportanceSort } from '../../src/types/state';
-import { importanceScenario } from '../../tests/fixtures/results/importance-scenarios';
+import type { ComparisonColumn, ImportanceSort } from '../../src/types/state';
 import {
 	englishFoldStripLabels,
 	englishImportanceLabels,
+	englishSummaryLabels,
 	importanceFormatters
 } from '../../tests/fixtures/results/labels';
+import { germanCreditModels, germanCreditRope } from './compare-results-evidence';
 import { buttonStyles } from '../../src/styles/button.styles';
 import { metricTileStyles } from '../../src/styles/metric-tile.styles';
 import { notificationStyles } from '../../src/styles/notification.styles';
@@ -45,10 +58,15 @@ import '../../src/features/results/app-rope-bar';
 /** The three local fixture canvases of the comparison redesign. */
 export type ComparisonReviewScenario = 'aligned' | 'mixed' | 'states';
 
-const models: readonly ComparisonControlModelOption[] = [
-	{ num: 1, label: 'Logistic Regression', color: 'amber' },
-	{ num: 2, label: 'Decision Tree', color: 'blue' },
-	{ num: 3, label: 'Multi-layer Perceptron Classifier', color: 'teal' },
+const capturedOptions: readonly ComparisonControlModelOption[] = germanCreditModels.map(
+	(model) => ({
+		num: model.num,
+		label: model.label,
+		color: model.modelColor
+	})
+);
+const edgeOptions: readonly ComparisonControlModelOption[] = [
+	...capturedOptions,
 	{ num: 4, label: 'Random Forest Classifier', color: 'purple' },
 	{ num: 5, label: 'Gradient Boosting Classifier', color: 'red' },
 	{ num: 6, label: 'Support Vector Classifier', color: 'green' },
@@ -58,32 +76,61 @@ const models: readonly ComparisonControlModelOption[] = [
 	{ num: 10, label: 'Multinomial Naive Bayes', color: 'neutral' }
 ];
 const unavailableModel: ComparisonControlModelOption = {
-	...models[9]!,
+	...edgeOptions[9]!,
 	unavailableReason: 'Saved result unavailable. Retry loading the result.'
 };
-const baselineColumns: readonly ComparisonTableColumn[] = [
-	{ id: 'baseline:most-frequent', label: 'Most frequent class baseline' },
-	{ id: 'baseline:class-share', label: 'Random by class share baseline' }
-];
-const baselineMarks: readonly BaselineMark[] = baselineColumns.map(({ id, label }, i) => ({
-	id,
-	label,
-	value: i === 0 ? 1 / 3 : 0.325
-}));
-const percent = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 1 })
-	.format;
-const points = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 }).format;
+const initialWidth = 0.01;
+const matchingFolds = 'Unavailable · This analysis needs matching Cross-Validation folds.';
+const matchingRows = 'Unavailable · The selected runs did not score the same held-out rows.';
+const missingResult = 'Unavailable · No captured evaluation for this model';
+const unavailableWidth = 'Unavailable · This preview has no captured result for this width.';
+const notApplicable = 'Not applicable';
+
+const number = (value: number, options?: Intl.NumberFormatOptions) =>
+	new Intl.NumberFormat('en-GB', options).format(value);
+const format = createResultsFormatters({ number });
 const signed = new Intl.NumberFormat('en-GB', {
 	signDisplay: 'exceptZero',
 	maximumFractionDigits: 1
 }).format;
-const formatPoints = (value: number) => `${points(value * 100)} pp`;
 
-const matchingFolds = 'Unavailable · This analysis needs matching Cross-Validation folds.';
-const matchingRows = 'Unavailable · The selected runs did not score the same held-out rows.';
-const noSavedRanking = 'Unavailable · No saved ranking scores';
-const noSavedProbabilities = 'Unavailable · No saved probabilities';
-const notApplicable = 'Not applicable';
+type MetricUnit = 'percent' | 'decimal' | 'count' | 'seconds' | 'points' | 'signedPoints';
+
+function numeric(
+	value: number | null | undefined,
+	unit: MetricUnit,
+	reason = notApplicable
+): ComparisonMetricCell {
+	if (value == null || !Number.isFinite(value)) return { text: reason, kind: 'unavailable' };
+	const opts = { maximumSignificantDigits: 21 };
+	if (unit === 'points' || unit === 'signedPoints') {
+		return {
+			kind: 'number',
+			text: `${format[unit](value)} pp`,
+			exactText: `${number(value * 100, { ...opts, signDisplay: unit === 'signedPoints' ? 'exceptZero' : 'auto' })} pp`
+		};
+	}
+	const exactText =
+		unit === 'percent'
+			? number(value, { ...opts, style: 'percent' })
+			: unit === 'seconds'
+				? number(value / 1_000, { ...opts, style: 'unit', unit: 'second' })
+				: number(value, opts);
+	return { text: format[unit](value), kind: 'number', exactText };
+}
+
+function copy(text: string): ComparisonMetricCell {
+	return { text, kind: 'text' };
+}
+
+function saved(num: number): ComparisonModel | undefined {
+	return germanCreditModels.find((model) => model.num === num);
+}
+
+function comparable(models: readonly ComparisonModel[]): boolean {
+	const [first] = groupComparisons(models);
+	return Boolean(first && !first.disabled && first.models.length === models.length);
+}
 
 const classLabels: ClassErrorBarsLabels = {
 	class: 'Actual class',
@@ -125,13 +172,12 @@ const ropeLabels: RopeBarLabels = {
 	xAxis: 'Probability (%)',
 	frequencyHeading: 'Frequency',
 	inHundred: (count) => `${count} in 100`,
-	description: (a, b, low, equivalent, high) =>
-		`${a} scores higher in ${low} of 100, equivalent in ${equivalent}, ${b} scores higher in ${high}.`,
+	description: (a, b, higher, equivalent, lower) =>
+		`${a} scores higher: ${format.percent(higher)}. Equivalent: ${format.percent(equivalent)}. ${b} scores higher: ${format.percent(lower)}.`,
 	liveStatus: (status, summary) => status || summary,
 	modelHigher: (label) => `${label} scores higher`
 };
 
-const threeClasses = ['Setosa', 'Versicolor', 'Virginica'];
 const landCover = [
 	'Bare ground',
 	'Broadleaf forest',
@@ -156,18 +202,13 @@ const landCover = [
 	'Saltmarsh',
 	'Scrub'
 ];
-const widthChoices = { narrow: 0.005, initial: 0.01, wide: 0.02 };
-const foldEvidence = {
-	first: { scores: [0.83, 0.847, 0.883, 0.852], mean: 0.853, sd: 0.022 },
-	second: { scores: [0.88, 0.87, 0.91, 0.87], mean: 0.8825, sd: 0.019 }
-};
-
 function column(model: ComparisonControlModelOption): ComparisonTableColumn {
+	const features = saved(model.num)?.evaluation.featureImportance?.features.length;
 	return {
 		id: `model:${model.num}`,
 		label: model.label,
-		featureCountLabel: '4 features',
-		swatch: model
+		swatch: model,
+		...(features === undefined ? {} : { featureCountLabel: `${features} features` })
 	};
 }
 
@@ -184,14 +225,6 @@ function row(
 	};
 }
 
-function data(
-	text: string | null,
-	reason = notApplicable,
-	kind: 'text' | 'number' = 'number'
-): ComparisonMetricCell {
-	return text === null ? { text: reason, kind: 'unavailable' } : { text, kind };
-}
-
 function group(
 	id: string,
 	heading: string | null,
@@ -200,152 +233,126 @@ function group(
 	return { id, heading, rows };
 }
 
-function modelValue(column: ComparisonTableColumn, a: string, b: string): string {
-	return column.swatch?.num === 2 ? b : a;
-}
-
 function overview(
 	selected: readonly ComparisonControlModelOption[],
-	scenario: ComparisonReviewScenario,
 	expanded: boolean
 ): ComparisonMetricTableData {
-	const aligned = scenario === 'aligned';
-	const columns = [...selected.map(column), ...(aligned ? baselineColumns : [])];
-	const scoped = aligned ? 'Cross-Validation · pooled held-out' : 'One-Shot · test split';
-	const classification = (
-		id: string,
-		title: string,
-		a: string,
-		b: string,
-		baseline: readonly string[],
-		best = false
-	) =>
-		row(id, title, columns, (col, i) => {
-			if (!col.swatch) return data(baseline[i - selected.length] ?? null, noSavedRanking);
-			return {
-				...data(modelValue(col, a, b)),
-				...(best && aligned && selected.length === 2 && col.swatch.num === 2
-					? { mark: 'Best' }
-					: {})
-			};
+	const columns = selected.map(column);
+	const records = selected.map(({ num }) => saved(num));
+	const captured = records.filter((model) => model !== undefined);
+	const projected = records.map((model) => model && comparisonTableRow(model));
+	const canMark = captured.length === selected.length && comparable(captured);
+	const measurement = (key: ComparisonColumn, label: string, unit: MetricUnit, rank = false) => {
+		const cells = projected.map((model) => model?.metrics[key]);
+		const complete = canMark && cells.every((cell) => cell?.value != null);
+		const sameRankingSource =
+			key !== 'rocAuc' ||
+			(captured[0]?.evaluation.outputs.rankingScoreSource != null &&
+				captured.every(
+					({ evaluation }) =>
+						evaluation.outputs.rankingScoreSource ===
+						captured[0]!.evaluation.outputs.rankingScoreSource
+				));
+		const highest =
+			rank && complete && sameRankingSource
+				? Math.max(...cells.map((cell) => cell!.value!))
+				: null;
+		const tied =
+			highest !== null &&
+			cells.filter((cell) => format[unit](cell!.value!) === format[unit](highest)).length !==
+				1;
+		return row(key, label, columns, (_col, i) => {
+			const stored = cells[i];
+			const reason = !records[i]
+				? missingResult
+				: stored?.unavailableReason
+					? englishSummaryLabels.reasons[stored.unavailableReason]
+					: notApplicable;
+			const result = numeric(stored?.value, unit, reason);
+			return highest !== null && !tied && stored?.value === highest
+				? { ...result, mark: 'Highest comparable value' }
+				: result;
 		});
-	const metric = (id: string, title: string, a: string, b: string, reason = notApplicable) =>
-		row(id, title, columns, (col) =>
-			col.swatch
-				? data(
-						scenario === 'mixed' &&
-							col.swatch.num === 2 &&
-							reason === noSavedProbabilities
-							? null
-							: modelValue(col, a, b),
-						reason
-					)
-				: data(null, reason)
-		);
-	const core = [
-		classification('balanced', 'Balanced accuracy', '86.7%', '88.3%', ['33.3%', '32.5%'], true),
-		classification('f1', 'Macro-F1', '86.5%', '88.6%', ['18.2%', '32.4%'], true)
+	};
+	const headline = [
+		measurement('balancedAccuracy', 'Balanced accuracy', 'percent', true),
+		measurement('macroF1', 'Macro-F1', 'percent', true)
 	];
 	const groups = [
 		group('evaluation', null, [
-			row('evaluation-method', 'Evaluation method', columns, (col) =>
-				data(
-					scenario === 'mixed' && col.swatch?.num !== 1
-						? 'Cross-Validation · pooled held-out'
-						: scoped,
-					notApplicable,
-					'text'
-				)
-			)
+			row('evaluation-method', 'Evaluation method', columns, (_col, i) => {
+				const model = records[i];
+				return model
+					? copy(
+							model.evaluation.protocol.kind === 'one_shot'
+								? 'One-Shot · test split'
+								: 'Cross-Validation · pooled held-out'
+						)
+					: numeric(null, 'count', missingResult);
+			})
 		]),
 		group(
 			'classification',
 			expanded ? 'Classification Performance' : null,
 			expanded
 				? [
-						...core,
-						classification(
-							'accuracy',
-							'Accuracy',
-							'87.5%',
-							'90%',
-							['37.5%', '32.5%'],
-							true
-						),
-						classification(
+						...headline,
+						measurement('accuracy', 'Accuracy', 'percent', true),
+						measurement(
 							'mcc',
 							'Matthews correlation coefficient (MCC)',
-							'0.81',
-							'0.85',
-							['0', '−0.01'],
+							'decimal',
 							true
 						)
 					]
-				: core
-		),
-		...(expanded
-			? [
-					group('ranking', 'Ranking Performance', [
-						classification('roc', 'ROC-AUC', '92.4%', '92.4%', ['50%']),
-						classification('ap', 'Average precision', '91.1%', '90.5%', [], false)
-					]),
-					group('probability', 'Probability Quality', [
-						metric('log-loss', 'Log loss', '0.322', '0.401', noSavedProbabilities),
-						metric('brier', 'Brier score', '0.136', '0.152', noSavedProbabilities),
-						metric(
-							'ece',
-							'Expected calibration error (ECE)',
-							'4.2%',
-							'5.1%',
-							noSavedProbabilities
-						)
-					]),
-					group('counts', 'Classification Counts', [
-						classification('errors', 'Held-out errors', '10', '8', ['50', '54']),
-						...(scenario === 'states'
-							? [
-									metric('false-positive', 'False positives', '4', '3'),
-									metric('false-negative', 'False negatives', '6', '5')
-								]
-							: [])
-					]),
-					group('stability', 'Generalisation & Stability', [
-						metric('gap', 'Train–test balanced-accuracy gap', '+4.3 pp', '+6.8 pp'),
-						row('sd', 'Held-out fold standard deviation', columns, (col) =>
-							col.swatch && !(scenario === 'mixed' && col.swatch.num === 1)
-								? data(modelValue(col, '2.2 pp', '1.7 pp'))
-								: data(null)
-						),
-						row('iqr', 'Held-out fold interquartile range', columns, (col) =>
-							col.swatch && !(scenario === 'mixed' && col.swatch.num === 1)
-								? data(modelValue(col, '1.3 pp', '1.8 pp'))
-								: data(null)
-						)
-					])
-				]
-			: [])
+				: headline
+		)
 	];
-	return { columns, groups, caption: 'Model scores and baselines', rowHeading: 'Measure' };
+	if (expanded)
+		groups.push(
+			group('ranking', 'Ranking Performance', [
+				measurement('rocAuc', 'ROC-AUC', 'percent', true),
+				measurement('averagePrecision', 'Average precision', 'percent', true)
+			]),
+			group('probability', 'Probability Quality', [
+				measurement('logLoss', 'Log loss', 'decimal'),
+				measurement('brier', 'Brier score', 'decimal'),
+				measurement('ece', 'Expected calibration error (ECE)', 'percent')
+			]),
+			group('counts', 'Classification Counts', [
+				measurement('errors', 'Held-out errors', 'count'),
+				measurement('falsePositives', 'False positives', 'count'),
+				measurement('falseNegatives', 'False negatives', 'count')
+			]),
+			group('stability', 'Generalisation & Stability', [
+				measurement('gap', 'Train–test balanced-accuracy gap', 'signedPoints'),
+				measurement('sd', 'Held-out fold standard deviation', 'points'),
+				measurement('iqr', 'Held-out fold interquartile range', 'points')
+			])
+		);
+	return { columns, groups, caption: 'Model scores', rowHeading: 'Measure' };
 }
 
-function renderTable(table: ComparisonMetricTableData) {
+function renderTable(table: ComparisonMetricTableData, id?: string) {
 	return html`<app-comparison-metric-table
-		id="overview-table"
+		id=${ifDefined(id)}
 		.columns=${table.columns}
 		.groups=${table.groups}
 		.caption=${table.caption}
-		.rowHeading=${table.rowHeading}></app-comparison-metric-table>`;
+		.rowHeading=${table.rowHeading}
+		.exactValuesLabel=${'Show exact values'}></app-comparison-metric-table>`;
 }
 
 function alertIcon() {
-	return html`<svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+	return html`<svg
+		class="icon"
+		aria-hidden="true"
+		focusable="false"
+		viewBox="0 0 24 24"
+		fill="currentColor"
+		fill-rule="evenodd">
 		<path
-			d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="1.75"
-			stroke-linecap="round"
-			stroke-linejoin="round"></path>
+			d="M13.3 2c1 .4 1.5 1.5 2.5 3.6l5 10c1 2 1.5 2.9 1.3 3.8a3 3 0 0 1-1.2 2q-1 .8-4 .6H7.1q-3.1.1-4-.5a3 3 0 0 1-1.3-2c-.2-1 .3-2 1.3-4l5-9.9q1.3-3 2.5-3.6a3 3 0 0 1 2.6 0M12 16.8a1.3 1.3 0 1 0 0 2.5 1.3 1.3 0 0 0 0-2.6m0-10.3a1 1 0 0 0-.9.5L11 8.1v4.8l.1 1a1 1 0 0 0 1.8 0l.1-1V8.1l-.1-1a1 1 0 0 0-.9-.6"></path>
 	</svg>`;
 }
 
@@ -377,6 +384,15 @@ export class AppCompareResultsReview extends LitElement {
 			app-comparison-model-selector {
 				margin: 1.5rem clamp(1rem, 3vw, 2rem);
 			}
+			.review-context {
+				margin: 1rem clamp(1rem, 3vw, 2rem);
+				color: var(--stone-800);
+			}
+			.feature-limit,
+			.results-section-details > app-comparison-metric-table,
+			.results-section-details > h3 {
+				margin-block-start: 1rem;
+			}
 			.icon {
 				flex: none;
 				inline-size: 1.5rem;
@@ -398,13 +414,13 @@ export class AppCompareResultsReview extends LitElement {
 	@state() private accessor sort: ImportanceSort = 'average';
 	@state() private accessor share = false;
 	@state() private accessor showAll = false;
-	@state() private accessor ropeWidth = widthChoices.initial;
+	@state() private accessor ropeWidth = initialWidth;
 	@state() private accessor retryState: 'error' | 'loading' = 'error';
 	@state() private accessor resultRecovered = false;
 
 	/** Give each named canvas a clean set of review choices. */
 	protected override willUpdate(changed: PropertyValues<this>): void {
-		if (changed.has('scenario') && changed.get('scenario') !== undefined) this.reset();
+		if (changed.has('scenario')) this.reset();
 	}
 
 	/** Fresh mounts start with the published fixture selection and closed Details. */
@@ -414,14 +430,15 @@ export class AppCompareResultsReview extends LitElement {
 	}
 
 	private reset(): void {
-		this.selected = [1, 2];
-		this.pair = [1, 2];
+		const initial: readonly [number, number] = this.scenario === 'mixed' ? [2, 3] : [1, 2];
+		this.selected = initial;
+		this.pair = initial;
 		this.opened = new Set();
 		this.classFilter = null;
 		this.sort = 'average';
 		this.share = false;
 		this.showAll = false;
-		this.ropeWidth = widthChoices.initial;
+		this.ropeWidth = initialWidth;
 		this.retryState = 'error';
 		this.resultRecovered = false;
 	}
@@ -504,157 +521,188 @@ export class AppCompareResultsReview extends LitElement {
 		</section>`;
 	}
 
-	private foldScores(selected: readonly ComparisonControlModelOption[]) {
-		const mixed = this.scenario === 'mixed';
-		const series: FoldSeries[] = selected
-			.filter(({ num }) => !mixed || num !== 1)
-			.map(({ num, label, color }) => {
-				const { scores, mean, sd } = num === 1 ? foldEvidence.first : foldEvidence.second;
+	private foldScores(records: readonly ComparisonModel[]) {
+		const views = records
+			.filter(({ evaluation }) => evaluation.protocol.kind === 'cross_validation')
+			.map(({ evaluation, num, label, modelColor }) => {
+				const view = buildFoldStripView(
+					evaluation,
+					{
+						series: label,
+						mostFrequent: 'Most frequent class reference',
+						stratified: 'Random by class share reference'
+					},
+					format
+				);
 				return {
-					num,
-					label,
-					color,
-					id: `model:${num}`,
-					values: scores.map((score, i) => ({
-						score,
-						timingLabel: `${points(0.35 + i / 20)} s`
-					})),
-					mean,
-					sd
+					...view,
+					series: { ...view.series[0]!, id: `model:${num}`, num, color: modelColor }
 				};
 			});
-		const baselines = mixed ? [] : baselineMarks;
-		const columns = [...selected.map(column), ...(mixed ? [] : baselineColumns)];
+		const baselines: readonly BaselineMark[] =
+			comparable(records) && views[0]
+				? views[0].baselines.filter((mark) =>
+						views.every(
+							(view) =>
+								view.baselines.find((other) => other.id === mark.id)?.value ===
+								mark.value
+						)
+					)
+				: [];
+		const columns = records.map((model) =>
+			column(capturedOptions.find((option) => option.num === model.num)!)
+		);
 		const fold = (index: number, timing: boolean) =>
-			row(`fold-${index}`, `Fold ${index + 1}`, columns, (col) => {
-				const point = series.find((item) => item.id === col.id)?.values[index];
-				return point
-					? data(timing ? point.timingLabel : percent(point.score))
-					: data(null, col.swatch ? 'One-Shot · no folds' : 'No per-fold reference');
+			row(`fold-${index}`, `Fold ${index + 1}`, columns, (_col, i) => {
+				const { evaluation } = records[i]!;
+				const partition =
+					evaluation.protocol.kind === 'cross_validation'
+						? evaluation.partitions[index]
+						: undefined;
+				return numeric(
+					timing ? partition?.durationMs : partition?.test.balancedAccuracy,
+					timing ? 'seconds' : 'percent',
+					'One-Shot · no folds'
+				);
 			});
 		const caption = 'Held-out balanced accuracy by fold';
-		const comparisonTable: ComparisonMetricTableData = {
-			columns,
-			caption,
-			rowHeading: 'Fold',
-			groups: [
-				group(
-					'folds',
-					'Balanced accuracy',
-					[0, 1, 2, 3].map((index) => fold(index, false))
-				),
-				group('fold-summary', 'Fold summary', [
-					row('mean', 'Mean', columns, (col) => {
-						const mean =
-							series.find((item) => item.id === col.id)?.mean ??
-							baselines.find((item) => item.id === col.id)?.value;
-						return mean === undefined
-							? data(null, 'One-Shot · no folds')
-							: data(percent(mean));
-					}),
-					row('sd', 'Sample standard deviation', columns, (col) => {
-						const sd = series.find((item) => item.id === col.id)?.sd;
-						return sd == null ? data(null) : data(formatPoints(sd));
-					})
-				]),
-				group(
-					'timing',
-					'Fit and scoring time by fold',
-					[0, 1, 2, 3].map((index) => fold(index, true))
+		const title = 'Fold Scores';
+		const description = 'Compare held-out fold scores and recorded training times.';
+		const durations = group('duration', 'Durations', [
+			row('one-shot-fit', 'One-Shot fit time', columns, (_col, i) =>
+				numeric(
+					records[i]?.evaluation.protocol.kind === 'one_shot'
+						? comparisonTableRow(records[i]!).metrics.fitDuration?.value
+						: null,
+					'seconds'
 				)
-			]
-		};
-		return html`
-			<h3>Durations</h3>
-			<ul>
-				${repeat(
-					selected,
-					(model) => model.num,
-					(model) =>
-						html`<li>
-							${model.label} ·
-							${mixed && model.num === 1
-								? 'Fit time: 0.35 s'
-								: 'Fit and scoring time across folds: 1.7 s'}
-						</li>`
-				)}
-			</ul>
-			${series.length > 0
+			),
+			row('cv-total', 'Fit and scoring time across folds', columns, (_col, i) =>
+				numeric(
+					records[i]?.evaluation.protocol.kind === 'cross_validation'
+						? comparisonTableRow(records[i]!).metrics.fitDuration?.value
+						: null,
+					'seconds'
+				)
+			)
+		]);
+		const groups =
+			views.length === 0
+				? [durations]
+				: [
+						group(
+							'folds',
+							'Balanced accuracy',
+							views[0]!.series.values.map((_point, i) => fold(i, false))
+						),
+						group('fold-summary', 'Fold summary', [
+							row('mean', 'Mean', columns, (col) =>
+								numeric(
+									views.find(({ series }) => series.id === col.id)?.series.mean,
+									'percent',
+									'One-Shot · no folds'
+								)
+							),
+							row('sd', 'Sample standard deviation', columns, (col) =>
+								numeric(
+									views.find(({ series }) => series.id === col.id)?.series.sd,
+									'points',
+									'One-Shot · no folds'
+								)
+							)
+						]),
+						durations,
+						group(
+							'partition-timing',
+							'Fit and scoring time by fold',
+							views[0]!.series.values.map((_point, i) => fold(i, true))
+						)
+					];
+		return this.section(
+			'fold-scores',
+			title,
+			description,
+			views.length
 				? html`<app-fold-strip
-						.series=${series}
+						.presentation=${'comparison-summary'}
+						.series=${views.map((view) => view.series)}
 						.baselines=${baselines}
-						.formatPercent=${percent}
+						.formatPercent=${format.percent}
 						.caption=${{ title: caption, takeaway: '' }}
-						.labels=${englishFoldStripLabels}
-						.comparisonTable=${comparisonTable}></app-fold-strip>`
-				: notice(matchingFolds)}
-		`;
+						.labels=${englishFoldStripLabels}></app-fold-strip>`
+				: notice(matchingFolds),
+			() =>
+				renderTable({
+					columns,
+					groups,
+					caption: 'Fold scores and durations by model',
+					rowHeading: 'Fold'
+				})
+		);
 	}
 
-	private classErrors(selected: readonly ComparisonControlModelOption[]) {
-		const mixed = this.scenario === 'mixed';
-		const rows: ClassErrorRowView[] = threeClasses.map((label, classIndex) => ({
-			label,
-			classIndex,
-			models: selected.map(({ num, label: model, color }) => {
-				const counts = num === 1 ? [0, 3, 7] : [1, 2, 5];
-				const support = num === 1 ? [25, 30, 25][classIndex]! : [30, 25, 25][classIndex]!;
-				const errorCount =
-					mixed && classIndex === 2 && num === 1 ? null : counts[classIndex]!;
-				return {
-					num,
-					label: model,
-					modelColor: color,
-					errorCount,
-					support: errorCount === null ? null : support,
-					errorRate: errorCount === null ? null : errorCount / support
-				};
-			})
+	private classErrors(records: readonly ComparisonModel[]) {
+		const rows: ClassErrorRowView[] = classErrorRows([records[0]!]).map((first) => ({
+			...first,
+			models: records.flatMap(
+				(model) =>
+					classErrorRows([model]).find((item) => item.label === first.label)?.models ?? []
+			)
 		}));
-		const columns = selected.map((model) => ({
-			...column(model),
-			label: mixed
-				? `${model.label} · ${model.num === 1 ? 'Test split' : 'Pooled held-out'}`
-				: model.label
-		}));
+		const columns = records.map((model) => {
+			const source = column(capturedOptions.find((option) => option.num === model.num)!);
+			return this.scenario === 'mixed'
+				? {
+						...source,
+						label: `${model.label} · ${
+							model.evaluation.protocol.kind === 'one_shot'
+								? 'Test split'
+								: 'Pooled held-out'
+						}`
+					}
+				: source;
+		});
 		const caption = 'Held-out classification errors by actual class';
-		const comparisonTable: ComparisonMetricTableData = {
-			columns,
-			caption,
-			rowHeading: 'Actual class',
-			groups: [
-				group(
-					'rates',
-					'Error rate',
-					rows.map((item) =>
-						row(String(item.classIndex), item.label, columns, (_col, i) => {
-							const value = item.models[i]?.errorRate;
-							return value == null
-								? data(null, 'Unavailable · No held-out rows')
-								: data(percent(value));
-						})
-					)
-				),
-				group(
-					'counts',
-					'Error count',
-					rows.map((item) =>
-						row(String(item.classIndex), item.label, columns, (_col, i) => {
-							const model = item.models[i];
-							return !model || model.errorCount === null || model.support === null
-								? data(null, 'Unavailable · No held-out rows')
-								: data(`${model.errorCount} of ${model.support}`);
-						})
-					)
-				)
-			]
-		};
-		return html`<app-class-error-bars
-			.rows=${rows}
-			.caption=${{ title: caption, takeaway: '' }}
-			.formatPercent=${percent}
-			.labels=${classLabels}
-			.comparisonTable=${comparisonTable}></app-class-error-bars>`;
+		return this.section(
+			'class-errors',
+			'Class Errors',
+			'Compare errors by actual class.',
+			html`<app-class-error-bars
+				.presentation=${'comparison-summary'}
+				.rows=${rows}
+				.caption=${{ title: caption, takeaway: '' }}
+				.formatPercent=${format.percent}
+				.labels=${classLabels}></app-class-error-bars>`,
+			() =>
+				renderTable({
+					columns,
+					caption: 'Class errors by model',
+					rowHeading: 'Actual class',
+					groups: [
+						...(['errorRate', 'errorCount', 'support'] as const).map((field) =>
+							group(
+								field,
+								field === 'errorRate'
+									? 'Error rate'
+									: field === 'errorCount'
+										? 'Error count'
+										: 'Held-out support',
+								rows.map((item) =>
+									row(String(item.classIndex), item.label, columns, (col) =>
+										numeric(
+											item.models.find(
+												({ num }) => num === col.swatch?.num
+											)?.[field],
+											field === 'errorRate' ? 'percent' : 'count',
+											'Unavailable · No held-out rows'
+										)
+									)
+								)
+							)
+						)
+					]
+				})
+		);
 	}
 
 	private pairPicker(selected: readonly ComparisonControlModelOption[]) {
@@ -675,43 +723,38 @@ export class AppCompareResultsReview extends LitElement {
 	}
 
 	private matrix(manyClasses = false) {
-		const labels = manyClasses ? landCover : threeClasses;
-		const reversed = this.pair[0] > this.pair[1];
-		const sign = reversed ? -1 : 1;
-		const [labelA, labelB] = this.pair.map(
-			(num) => models.find((model) => model.num === num)!.label
-		);
-		const [trueIndex, predictedIndex] = [1, 2];
-		const largest = { trueIndex, predictedIndex, count: 3 * sign };
-		const counts = Array.from({ length: labels.length ** 2 }, (_, index) => {
-			if (index === trueIndex * labels.length + predictedIndex) return 3 * sign;
-			if (index === trueIndex * (labels.length + 1)) return -3 * sign;
-			return 0;
-		});
-		const presentation: ConfusionDeltaLabels = {
-			caption: `Confusion differences · ${labelA} minus ${labelB}`,
+		const [a, b] = [saved(this.pair[0]), saved(this.pair[1])];
+		if (!a || !b) return notice(matchingRows);
+		const observed = comparisonConfusionView(a, b, this.classFilter);
+		if (!observed) return notice(matchingRows);
+		const difference = manyClasses
+			? {
+					...observed,
+					labels: landCover,
+					counts: Array.from({ length: landCover.length ** 2 }, (_unused, i) =>
+						i === landCover.length + 2 ? 3 : i === landCover.length + 1 ? -3 : 0
+					),
+					shownClassIndices:
+						this.classFilter === null
+							? landCover.slice(0, 20).map((_label, i) => i)
+							: [this.classFilter],
+					largest: null
+				}
+			: observed;
+		const labels: ConfusionDeltaLabels = {
+			caption: `Confusion differences · ${a.num} ${a.label} minus ${b.num} ${b.label}`,
 			filter: 'Actual class',
 			allClasses: '20 largest actual classes',
 			trueClass: 'Actual class',
 			predictedClass: 'Predicted class',
 			correct: 'Correct',
-			takeaway: `${labels[trueIndex]} predicted as ${labels[predictedIndex]}: ${signed(largest.count)} rows.`,
+			takeaway: '',
 			filterStatus: (label) => `Showing ${label ?? 'the 20 largest actual classes'}.`
 		};
 		return html`<app-confusion-delta
-			.delta=${{
-				labelA,
-				labelB,
-				labels,
-				counts,
-				largest,
-				shownClassIndices:
-					this.classFilter === null
-						? labels.slice(0, 20).map((_label, i) => i)
-						: [this.classFilter]
-			}}
+			.delta=${difference}
 			.classFilter=${this.classFilter}
-			.labels=${presentation}
+			.labels=${labels}
 			.formatSignedCount=${signed}
 			@app-confusion-delta-filter-change=${(
 				event: CustomEvent<{ classFilter: number | null }>
@@ -721,250 +764,400 @@ export class AppCompareResultsReview extends LitElement {
 	}
 
 	private equivalence(recovery = false) {
-		const [a, b] = this.pair;
-		const identity = (num: number) => {
-			const model = models.find((item) => item.num === num)!;
-			return { num, label: model.label, modelColor: model.color };
-		};
-		const middle =
-			this.ropeWidth < widthChoices.initial
-				? 0.1
-				: this.ropeWidth >= widthChoices.wide
-					? 0.35
-					: 0.2;
-		const below = a < b ? 0.68 - (middle - 0.2) : 0.12;
-		return html`<app-rope-bar
-			.status=${recovery ? this.retryState : 'ready'}
-			.result=${recovery
+		const [a, b] = [saved(this.pair[0]), saved(this.pair[1])];
+		const eligible = Boolean(
+			a && b && a.evaluation.protocol.kind === 'cross_validation' && comparable([a, b])
+		);
+		const captured = eligible ? germanCreditRope.get(this.ropeWidth) : undefined;
+		const result =
+			!captured || recovery
 				? null
-				: {
-						probabilityLower: below,
-						probabilityEquivalent: middle,
-						probabilityHigher: 1 - below - middle
-					}}
-			.ropeWidth=${this.ropeWidth}
-			.modelA=${identity(a)}
-			.modelB=${identity(b)}
-			.labels=${ropeLabels}
-			.formatPercent=${percent}
-			.caption=${{ title: 'Practical equivalence on matched folds', takeaway: '' }}
-			@app-rope-width-change=${(event: CustomEvent<{ ropeWidth: number }>) => {
-				this.ropeWidth = event.detail.ropeWidth;
-			}}
-			@app-rope-retry=${() => {
-				this.retryState = 'loading';
-			}}></app-rope-bar>`;
+				: a!.num < b!.num
+					? captured
+					: {
+							probabilityHigher: captured.probabilityLower,
+							probabilityEquivalent: captured.probabilityEquivalent,
+							probabilityLower: captured.probabilityHigher
+						};
+		const status = recovery ? this.retryState : result ? 'ready' : 'unavailable';
+		const title = 'Practical equivalence on matched folds';
+		const summary =
+			eligible || recovery
+				? html`<app-rope-bar
+						.presentation=${'comparison-summary'}
+						.status=${status}
+						.result=${result}
+						.ropeWidth=${this.ropeWidth}
+						.modelA=${a ?? null}
+						.modelB=${b ?? null}
+						.labels=${{ ...ropeLabels, unavailable: unavailableWidth }}
+						.formatPercent=${format.percent}
+						.caption=${{ title, takeaway: '' }}></app-rope-bar>`
+				: html``;
+		return this.section(
+			'equivalence',
+			'Practical Equivalence',
+			'Compare paired fold scores within a chosen equivalence width.',
+			summary,
+			() => html`
+				<div class="results-control-group">
+					<div class="results-control-field">
+						<label for="equivalence-width">${ropeLabels.width}</label>
+						<input
+							type="number"
+							id="equivalence-width"
+							required
+							min="0.1"
+							max="10"
+							step="0.1"
+							.value=${(this.ropeWidth * 100).toFixed(1)}
+							@change=${(event: Event) => {
+								const input = event.currentTarget as HTMLInputElement;
+								if (input.validity.valid)
+									this.ropeWidth = Number((input.valueAsNumber / 100).toFixed(3));
+								else input.reportValidity();
+							}} />
+					</div>
+					${recovery && status === 'error'
+						? html`<button
+								class="btn"
+								type="button"
+								@click=${() => {
+									this.retryState = 'loading';
+								}}>
+								${ropeLabels.retry}
+							</button>`
+						: nothing}
+				</div>
+				${result ? this.equivalenceTable(result, a!, b!) : nothing}
+			`,
+			eligible || recovery ? undefined : matchingFolds
+		);
 	}
 
-	private importance(selected: readonly ComparisonControlModelOption[]) {
-		const mixed = this.scenario === 'mixed';
-		const many = importanceScenario('many-features');
-		const names = new Set(many[0]!.evaluation.featureImportance!.features.slice(0, 16));
-		const cv = many.map((model) => {
-			const raw = model.evaluation.featureImportance!;
-			const indices = Array.from(raw.features.keys()).filter((i) =>
-				names.has(raw.features[i]!)
-			);
-			const features = indices.map((i) => raw.features[i]!);
-			return {
-				...model,
-				evaluation: {
-					...model.evaluation,
-					featureImportance: {
-						...raw,
-						features,
-						partitions: raw.partitions.map((partition) => ({
-							...partition,
-							importances: Float64Array.from(
-								indices.flatMap((i) =>
-									Array.from(
-										partition.importances.subarray(
-											i * partition.nRepeats,
-											(i + 1) * partition.nRepeats
+	private equivalenceTable(
+		result: NonNullable<ReturnType<typeof germanCreditRope.get>>,
+		a: ComparisonModel,
+		b: ComparisonModel
+	) {
+		const values = [
+			result.probabilityHigher,
+			result.probabilityEquivalent,
+			result.probabilityLower
+		];
+		const frequencies = roundRopeFrequencies(result);
+		const labels = [
+			`${a.num} ${a.label} scores higher`,
+			ropeLabels.equivalent,
+			`${b.num} ${b.label} scores higher`
+		];
+		const columns = [
+			{ id: 'probability', label: 'Probability' },
+			{ id: 'frequency', label: 'Frequency' }
+		];
+		return renderTable({
+			columns,
+			caption: 'Paired fold outcomes',
+			rowHeading: 'Outcome',
+			groups: [
+				group(
+					'outcomes',
+					null,
+					labels.map((label, i) =>
+						row(String(i), label, columns, (col) => {
+							if (col.id === 'frequency')
+								return copy(ropeLabels.inHundred(frequencies[i]!));
+							return {
+								...numeric(values[i], 'percent'),
+								text: format.percent(frequencies[i]! / 100)
+							};
+						})
+					)
+				)
+			]
+		});
+	}
+
+	private importance(records: readonly ComparisonModel[]) {
+		const opened = this.opened.has('importance');
+		const byProtocol = [
+			{
+				label: 'Cross-Validation',
+				models: records.filter(
+					({ evaluation }) => evaluation.protocol.kind === 'cross_validation'
+				)
+			},
+			{
+				label: 'One-Shot',
+				models: records.filter(({ evaluation }) => evaluation.protocol.kind === 'one_shot')
+			}
+		].filter((cohort) => cohort.models.length > 0);
+		const mixed = byProtocol.length > 1;
+		const sort = mixed && this.sort === 'disagreement' ? 'average' : this.sort;
+		const cohorts = byProtocol.map((cohort) => ({
+			...cohort,
+			view: buildImportanceComparison(cohort.models, {
+				sort,
+				share: this.share,
+				showAll: this.showAll,
+				ropeWidth: this.ropeWidth,
+				...(opened ? {} : { featureLimit: 5 })
+			})
+		}));
+		const total = Math.max(...cohorts.map(({ view }) => view.rows.length));
+		const labels = {
+			...englishImportanceLabels,
+			caption: 'How much shuffling each column hurt the model',
+			singleHoldoutNote: '',
+			variation: '',
+			shuffleNoise: '',
+			orderCaveat: ''
+		};
+		return this.section(
+			'importance',
+			'Feature Importance',
+			'Compare how shuffling features changes held-out performance.',
+			html`${repeat(
+				cohorts,
+				({ label }) => label,
+				({ label, view }) =>
+					html` ${mixed ? html`<h3>${label}</h3>` : nothing}
+						<app-importance-comparison
+							.presentation=${'comparison-summary'}
+							.view=${view}
+							.sort=${sort}
+							.share=${this.share}
+							.showAll=${this.showAll}
+							.formatDrop=${importanceFormatters.formatDrop}
+							.formatSpread=${importanceFormatters.formatSpread}
+							.formatShare=${importanceFormatters.formatShare}
+							.formatRank=${importanceFormatters.formatRank}
+							.labels=${labels}></app-importance-comparison>`
+			)}`,
+			() => html`
+				<fieldset class="results-control-group">
+					<legend>Feature importance display</legend>
+					<div class="results-control-fields">
+						<div class="results-control-field">
+							<label for="feature-order">${labels.sort}</label>
+							<select
+								id="feature-order"
+								.value=${sort}
+								@change=${(event: Event) => {
+									this.sort = (event.currentTarget as HTMLSelectElement)
+										.value as ImportanceSort;
+								}}>
+								<option value="average" ?selected=${sort === 'average'}>
+									${labels.sortAverage}
+								</option>
+								<option
+									value="disagreement"
+									?selected=${sort === 'disagreement'}
+									?disabled=${mixed}>
+									${labels.sortDisagreement}
+								</option>
+								<option value="alphabetical" ?selected=${sort === 'alphabetical'}>
+									${labels.sortAlphabetical}
+								</option>
+							</select>
+						</div>
+						<label class="results-control-choice"
+							><input
+								type="checkbox"
+								.checked=${this.share}
+								@change=${(event: Event) => {
+									this.share = (event.currentTarget as HTMLInputElement).checked;
+								}} />
+							${labels.share}</label
+						>
+					</div>
+				</fieldset>
+				${total > 15
+					? html`<button
+							class="btn btn-small feature-limit"
+							type="button"
+							@click=${() => {
+								this.showAll = !this.showAll;
+							}}>
+							${this.showAll
+								? 'Show first 15 features'
+								: `Show all ${total} features`}
+						</button>`
+					: nothing}
+				${repeat(
+					cohorts,
+					({ label }) => label,
+					({ label, view }) => {
+						const columns = view.models
+							.filter((model) => model.status === 'eligible')
+							.map((model) =>
+								column({
+									num: model.num,
+									label: model.label,
+									color: model.modelColor
+								})
+							);
+						if (columns.length === 0) return nothing;
+						const groups = view.rows.map((feature) => {
+							const metric = (
+								name: string,
+								value: (
+									cell: NonNullable<(typeof feature.cells)[number]>
+								) => ComparisonMetricCell
+							) =>
+								row(name, name, columns, (col) => {
+									const index = view.models.findIndex(
+										({ num }) => num === col.swatch?.num
+									);
+									const cell = feature.cells[index];
+									return cell
+										? value(cell)
+										: numeric(null, 'decimal', labels.notUsedByModel);
+								});
+							const oneShot = view.evaluatedOn === 'single-holdout';
+							return group(feature.feature, feature.feature, [
+								metric('Rank', (cell) =>
+									numeric(cell.rank, 'count', labels.unavailableCell)
+								),
+								metric('Mean drop', (cell) =>
+									numeric(cell.meanImportance, 'signedPoints')
+								),
+								...(this.share
+									? [
+											metric('Share of model total', (cell) =>
+												numeric(
+													cell.share,
+													'percent',
+													labels.noPositiveShareCell
+												)
+											)
+										]
+									: []),
+								oneShot
+									? metric('Shuffle noise', (cell) =>
+											numeric(cell.monteCarloSe, 'points')
 										)
+									: metric('Variation across folds', (cell) =>
+											numeric(
+												cell.sdAcrossFolds,
+												'points',
+												labels.unavailableCell
+											)
+										),
+								metric('Folds with a positive drop', (cell) =>
+									copy(`${cell.positiveFolds} of ${cell.folds}`)
+								),
+								metric('Signal', (cell) =>
+									copy(
+										cell.signal === 'negative'
+											? 'Shuffling helped'
+											: cell.signal === 'unclear'
+												? 'No reliable effect'
+												: feature.disagreement
+													? 'Models disagree'
+													: 'Consistent effect'
 									)
 								)
-							)
-						}))
-					}
-				}
-			};
-		});
-		const shot = importanceScenario('one-shot');
-		const cohorts = mixed
-			? [
-					{
-						label: 'Cross-Validation',
-						source: cv,
-						selected: selected.filter((item) => item.num !== 1)
-					},
-					{
-						label: 'One-Shot',
-						source: shot,
-						selected: selected.filter((item) => item.num === 1)
-					}
-				]
-			: [{ label: '', source: cv, selected }];
-		return html`${cohorts.map((cohort) => {
-			if (cohort.selected.length === 0) return nothing;
-			const view = buildImportanceComparison(
-				cohort.selected.map((model) => ({
-					...(cohort.source.find((value) => value.num === model.num) ??
-						cohort.source[0]!),
-					num: model.num,
-					label: model.label,
-					modelColor: model.color
-				})),
-				{
-					sort: this.sort,
-					share: this.share,
-					showAll: this.showAll,
-					ropeWidth: this.ropeWidth
-				}
-			);
-			const columns = view.models
-				.filter((model) => model.status === 'eligible')
-				.map((model) =>
-					column({ num: model.num, label: model.label, color: model.modelColor })
-				);
-			const table: ComparisonMetricTableData = {
-				columns,
-				caption: cohort.label
-					? `${cohort.label} feature importance by model`
-					: 'Feature importance by model',
-				rowHeading: 'Feature and statistic',
-				groups: view.rows.map((feature) => {
-					const metric = (
-						name: string,
-						value: (cell: NonNullable<(typeof feature.cells)[number]>) => string | null
-					) =>
-						row(name, name, columns, (col) => {
-							const index = view.models.findIndex(
-								(model) => `model:${model.num}` === col.id
-							);
-							const cell = feature.cells[index];
-							return cell
-								? data(value(cell), englishImportanceLabels.unavailableCell)
-								: data(null, englishImportanceLabels.notUsedByModel);
+							]);
 						});
-					return group(feature.feature, feature.feature, [
-						metric('Rank', (cell) => (cell.rank === null ? null : String(cell.rank))),
-						metric('Mean drop', (cell) => `${signed(cell.meanImportance * 100)} pp`),
-						...(this.share
-							? [
-									metric('Share of model total', (cell) =>
-										cell.share === null ? null : percent(cell.share)
-									)
-								]
-							: []),
-						...(view.evaluatedOn === 'single-holdout'
-							? [metric('Shuffle noise', (cell) => formatPoints(cell.monteCarloSe))]
-							: [
-									metric('Variation across folds', (cell) =>
-										cell.sdAcrossFolds === null
-											? null
-											: formatPoints(cell.sdAcrossFolds)
-									)
-								]),
-						metric(
-							'Folds with a positive drop',
-							(cell) => `${cell.positiveFolds} of ${cell.folds}`
-						),
-						metric('Note', (cell) =>
-							cell.signal === 'negative'
-								? 'Shuffling helped'
-								: cell.signal === 'unclear'
-									? 'No reliable effect'
-									: feature.disagreement
-										? 'Models disagree'
-										: 'Consistent effect'
-						)
-					]);
-				})
-			};
-			return html`${cohort.label ? html`<h3>${cohort.label}</h3>` : nothing}
-				<app-importance-comparison
-					.view=${view}
-					.sort=${this.sort}
-					.share=${this.share}
-					.showAll=${this.showAll}
-					.formatDrop=${importanceFormatters.formatDrop}
-					.formatSpread=${importanceFormatters.formatSpread}
-					.formatShare=${importanceFormatters.formatShare}
-					.formatRank=${importanceFormatters.formatRank}
-					.labels=${{
-						...englishImportanceLabels,
-						chartLabel: 'Feature importance display',
-						showTop: (count: number) => `Show first ${count} features`
-					}}
-					.comparisonTable=${table}
-					@app-importance-sort-change=${(
-						event: CustomEvent<{ sort: ImportanceSort }>
-					) => {
-						this.sort = event.detail.sort;
-					}}
-					@app-importance-share-change=${(event: CustomEvent<{ share: boolean }>) => {
-						this.share = event.detail.share;
-					}}
-					@app-importance-show-all-change=${(
-						event: CustomEvent<{ showAll: boolean }>
-					) => {
-						this.showAll = event.detail.showAll;
-					}}></app-importance-comparison>`;
-		})}`;
+						return renderTable({
+							caption: mixed
+								? `${label} feature importance by model`
+								: 'Feature importance by model',
+							rowHeading: 'Feature and statistic',
+							columns,
+							groups
+						});
+					}
+				)}
+			`
+		);
 	}
 
-	private agreement(selectedCount: number) {
-		const counts = Array.from({ length: selectedCount + 1 }, (_unused, i) =>
-			i === selectedCount ? 68 : i <= 1 ? 6 : 0
-		);
+	private agreement(records: readonly ComparisonModel[]) {
+		const description = 'See how often models were correct on the same held-out rows.';
+		if (!comparable(records)) {
+			return this.section(
+				'agreement',
+				'Instance Agreement',
+				description,
+				html``,
+				undefined,
+				matchingRows
+			);
+		}
+		const counts = agreementCounts(records);
+		const total = counts.reduce((sum, count) => sum + count, 0);
+		const share = numeric(counts.at(-1)! / total, 'percent');
+		const columns = [
+			{ id: 'count', label: 'Count' },
+			{ id: 'share', label: 'Share' }
+		];
 		const title = 'How many models classified each held-out row correctly';
 		return this.section(
 			'agreement',
 			'Instance Agreement',
-			'See how often the models were correct on the same held-out rows.',
+			description,
 			html`<ul class="metric-tiles" role="list">
-					<li class="metric-tile">
-						<a
-							class="metric-tile-help-link"
-							href="#instance-agreement-help"
-							@click=${(event: Event) => {
-								event.preventDefault();
-								const help =
-									this.shadowRoot?.getElementById('instance-agreement-help');
-								if (help instanceof HTMLDetailsElement) {
-									help.open = true;
-									help.querySelector('summary')?.focus();
-								}
-							}}>
-							Understand metric<span class="visually-hidden">
-								for instance agreement</span
-							>
-							<svg
-								class="icon"
-								aria-hidden="true"
-								focusable="false"
-								viewBox="0 0 24 24">
-								<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" />
-								<path
-									d="M9.5 9.5c0-3 5-3 5 0 0 1.5-2.5 2-2.5 3.5m0 2v1"
-									fill="none"
-									stroke="currentColor" />
-							</svg>
-						</a>
-						<div class="metric-tile-value">85%</div>
-						<div class="metric-tile-label">
-							Matched rows all selected models classified correctly
-						</div>
-					</li>
-				</ul>
-				<p>6 matched rows were missed by every model.</p>`,
+				<li class="metric-tile">
+					<a
+						class="metric-tile-help-link"
+						href="#instance-agreement-help"
+						@click=${(event: Event) => {
+							event.preventDefault();
+							const help = this.shadowRoot?.getElementById('instance-agreement-help');
+							if (help instanceof HTMLDetailsElement) {
+								help.open = true;
+								help.querySelector('summary')?.focus();
+							}
+						}}>
+						Understand metric<span class="visually-hidden">
+							for instance agreement</span
+						>
+						<svg
+							class="icon"
+							aria-hidden="true"
+							focusable="false"
+							viewBox="0 0 24 24"
+							fill="currentColor"
+							fill-rule="evenodd">
+							<path
+								d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m0 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2m0-10.2A3 3 0 0 0 8.8 9a.8.8 0 0 0 1.4 0q.2-1.6 1.8-1.7T13.8 9q0 .6-.8 1.5l-.3.3-1 1.2a4 4 0 0 0-.4 2 .7.7 0 1 0 1.4 0q0-1.2 1.1-2.2l.3-.3q1.2-1.2 1.2-2.5c0-2-1.4-3.2-3.3-3.2"></path>
+						</svg>
+					</a>
+					<div class="metric-tile-value" title=${ifDefined(share.exactText)}>
+						${share.text}
+					</div>
+					<div class="metric-tile-label">
+						Matched rows all selected models classified correctly
+					</div>
+				</li>
+			</ul>`,
 			() =>
 				html`<app-instance-agreement
-					.counts=${{ counts }}
-					.caption=${{ title, takeaway: '' }}
-					.labels=${agreementLabels}
-					.formatPercent=${percent}></app-instance-agreement>`
+						.presentation=${'comparison-summary'}
+						.counts=${{ counts }}
+						.caption=${{ title, takeaway: '' }}
+						.labels=${agreementLabels}
+						.formatPercent=${format.percent}></app-instance-agreement
+					>${renderTable({
+						columns,
+						caption: 'Held-out rows by number of correct models',
+						rowHeading: 'Correct models',
+						groups: [
+							group(
+								'buckets',
+								null,
+								counts.map((count, i) =>
+									row(String(i), String(i), columns, (col) =>
+										col.id === 'count'
+											? numeric(count, 'count')
+											: numeric(count / total, 'percent')
+									)
+								)
+							)
+						]
+					})}`
 		);
 	}
 
@@ -993,13 +1186,7 @@ export class AppCompareResultsReview extends LitElement {
 								Retry loading result
 							</button>`
 			)}
-			${this.section(
-				'equivalence',
-				'Practical Equivalence',
-				'Check whether matching fold scores suggest a meaningful difference.',
-				html``,
-				() => this.equivalence(true)
-			)}
+			${this.equivalence(true)}
 			${this.section(
 				'reference',
 				'Reference Scores',
@@ -1010,13 +1197,23 @@ export class AppCompareResultsReview extends LitElement {
 	}
 
 	protected override render() {
-		const options =
-			this.scenario === 'states' && !this.resultRecovered
-				? [...models.slice(0, -1), unavailableModel]
-				: models;
+		const states = this.scenario === 'states';
+		const context = states
+			? 'German Credit Risk with synthetic edge states'
+			: 'German Credit Risk · Target: class';
+		const options = states
+			? this.resultRecovered
+				? edgeOptions
+				: [...edgeOptions.slice(0, -1), unavailableModel]
+			: this.scenario === 'mixed'
+				? capturedOptions
+				: capturedOptions.slice(0, 2);
 		const selected = options.filter((model) => this.selected.includes(model.num));
-		const mixed = this.scenario === 'mixed';
-		const expanded = this.opened.has('overview');
+		const records = germanCreditModels.filter(({ num }) => this.selected.includes(num));
+		const pairRecords = this.pair.map(saved).filter((model) => model !== undefined);
+		const alignedPair = comparable(pairRecords);
+		const alignedSelection = records.length === selected.length && comparable(records);
+		const mixed = new Set(records.map(({ evaluation }) => evaluation.protocol.kind)).size > 1;
 		const canCompare = selected.length >= 2;
 		return html`
 			<app-sidebar></app-sidebar>
@@ -1025,6 +1222,7 @@ export class AppCompareResultsReview extends LitElement {
 					<h1 tabindex="-1">Compare Results</h1>
 					<p>Compare performance metrics across trained models.</p>
 				</header>
+				<p class="review-context">${context}</p>
 				<app-comparison-model-selector
 					.models=${options}
 					.selected=${this.selected}
@@ -1045,75 +1243,32 @@ export class AppCompareResultsReview extends LitElement {
 											'These models used different evaluation methods. Compare individual scores in their own context.'
 										)
 									: nothing}
-								<p>
-									<strong>Best-value marks</strong> · A mark appears only for a
-									unique best value among comparable models.
-								</p>
-								${renderTable(overview(selected, this.scenario, expanded))}
+								${renderTable(
+									overview(selected, this.opened.has('overview')),
+									'overview-table'
+								)}
 							`
 						: notice('Select at least two models to compare.'),
 					canCompare ? () => html`` : undefined
 				)}
 				${!canCompare
 					? nothing
-					: this.scenario === 'states'
+					: states
 						? this.comparisonStates(selected)
 						: html`
-								${this.section(
-									'fold-scores',
-									'Fold Scores',
-									'Inspect variation across held-out folds and compare saved timings.',
-									html`<p>
-										${mixed
-											? 'Only Cross-Validation runs have held-out folds.'
-											: 'The selected runs share four held-out folds.'}
-									</p>`,
-									() => this.foldScores(selected)
-								)}
-								${this.section(
-									'class-errors',
-									'Class Errors',
-									'Compare the errors each model made for each actual class.',
-									html``,
-									() => this.classErrors(selected)
-								)}
+								${this.foldScores(records)} ${this.classErrors(records)}
 								${this.section(
 									'pair',
 									'Pairwise Comparison',
 									'Compare the selected models on the same held-out rows.',
 									this.pairPicker(selected),
 									() => this.matrix(),
-									mixed ? matchingRows : undefined
+									alignedPair ? undefined : matchingRows
 								)}
-								${this.section(
-									'equivalence',
-									'Practical Equivalence',
-									'Assess how often the paired scores differ by a meaningful amount.',
-									html``,
-									() => this.equivalence(),
-									mixed ? matchingFolds : undefined
-								)}
-								${mixed
-									? this.section(
-											'agreement',
-											'Instance Agreement',
-											'See how often the models were correct on the same held-out rows.',
-											html``,
-											undefined,
-											matchingRows
-										)
-									: this.agreement(selected.length)}
+								${this.equivalence()} ${this.agreement(records)}
 							`}
-				${canCompare
-					? this.section(
-							'importance',
-							'Feature Importance',
-							'See how shuffling features changed each model’s held-out score.',
-							html``,
-							() => this.importance(selected)
-						)
-					: nothing}
-				${this.scenario === 'aligned' && canCompare
+				${canCompare && records.length > 0 ? this.importance(records) : nothing}
+				${!states && alignedSelection
 					? html`<details class="results-section" id="instance-agreement-help">
 							<summary>Instance Agreement Help preview</summary>
 							<p>

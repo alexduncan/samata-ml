@@ -115,6 +115,12 @@ export class AppComparisonModelSelector extends LitElement {
 				background-color: var(--red-100);
 				color: var(--red-700);
 			}
+
+			.notification .icon {
+				flex: none;
+				inline-size: 1.5rem;
+				block-size: 1.5rem;
+			}
 		`
 	];
 
@@ -215,6 +221,16 @@ export class AppComparisonModelSelector extends LitElement {
 				</div>
 				${this.draft
 					? html`<div class="notification notification-error" id="model-selection-error">
+							<svg
+								class="icon"
+								aria-hidden="true"
+								focusable="false"
+								viewBox="0 0 24 24"
+								fill="currentColor"
+								fill-rule="evenodd">
+								<path
+									d="M13.3 2c1 .4 1.5 1.5 2.5 3.6l5 10c1 2 1.5 2.9 1.3 3.8a3 3 0 0 1-1.2 2q-1 .8-4 .6H7.1q-3.1.1-4-.5a3 3 0 0 1-1.3-2c-.2-1 .3-2 1.3-4l5-9.9q1.3-3 2.5-3.6a3 3 0 0 1 2.6 0M12 16.8a1.3 1.3 0 1 0 0 2.5 1.3 1.3 0 0 0 0-2.6m0-10.3a1 1 0 0 0-.9.5L11 8.1v4.8l.1 1a1 1 0 0 0 1.8 0l.1-1V8.1l-.1-1a1 1 0 0 0-.9-.6"></path>
+							</svg>
 							<p class="notification-text">${this.labels.limit}</p>
 						</div>`
 					: nothing}

@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { expect } from 'storybook/test';
 import './app-instance-agreement';
 
 interface Args {
 	counts: number[];
 	dir?: 'ltr' | 'rtl';
 	long?: boolean;
+	summary?: boolean;
 }
 const meta = {
 	title: 'Results/Instance agreement',
@@ -24,6 +26,7 @@ const meta = {
 		wrapper.dir = args.dir ?? 'ltr';
 		const element = document.createElement('app-instance-agreement');
 		element.counts = { counts: args.counts };
+		element.presentation = args.summary ? 'comparison-summary' : 'default';
 		element.caption = {
 			title: 'Instance agreement',
 			takeaway: `${args.counts[0]} cases were missed by every model.`
@@ -64,3 +67,20 @@ type Story = StoryObj<Args>;
 
 /** Long labels in right-to-left layout. */
 export const LongLabelRTL: Story = { args: { counts: [4, 70, 120, 270], long: true, dir: 'rtl' } };
+
+/** The comparison host puts the count/share table directly inside Details. */
+export const ComparisonSummary: Story = {
+	name: 'MCR-C08 Instance agreement comparison figure',
+	args: { counts: [4, 7, 12, 27], summary: true },
+	play: async ({ canvasElement }) => {
+		const element = canvasElement.querySelector('app-instance-agreement')!;
+		await element.whenSettled();
+		const shadow = element.shadowRoot!;
+		const graphic = shadow.querySelector<SVGSVGElement>(
+			'figure.comparison-summary-chart .chart svg[role="img"]'
+		);
+		expect(graphic?.style.color).toBe('var(--stone-800)');
+		expect(graphic).toHaveAttribute('aria-describedby', 'description');
+		expect(shadow.querySelector('details, table')).toBeNull();
+	}
+};

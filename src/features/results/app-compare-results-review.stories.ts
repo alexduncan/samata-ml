@@ -6,6 +6,8 @@ import type {
 	ComparisonReviewScenario
 } from '../../../.storybook/fixtures/compare-results-review';
 import '../../../.storybook/fixtures/compare-results-review';
+import { germanCreditModels } from '../../../.storybook/fixtures/compare-results-evidence';
+import germanCredit from '../../../content/datasets/german-credit/descriptor';
 import { createSidebarFixture } from '../../../tests/visual-parity/fixtures';
 import { parseRoute } from '../../router/route-parser';
 import { $route } from '../../router/router';
@@ -17,9 +19,35 @@ const meta = {
 	parameters: { layout: 'fullscreen' },
 	argTypes: { scenario: { control: false } },
 	args: { scenario: 'aligned' as ComparisonReviewScenario },
-	beforeEach: () => {
+	beforeEach: ({ args }) => {
 		const previous = { state: $appState.get(), route: $route.get() };
-		$appState.set(createSidebarFixture('models'));
+		const state = createSidebarFixture('models');
+		const records =
+			args.scenario === 'mixed' ? germanCreditModels : germanCreditModels.slice(0, 2);
+		state.dataset = {
+			id: 'sidebar-german-credit',
+			source: 'sample',
+			sampleId: 'german-credit',
+			name: germanCredit.name,
+			rowCount: 1_000,
+			columns: germanCredit.columns.map(({ name, dataType }) => ({
+				name,
+				type: dataType,
+				missingCount: 0
+			}))
+		};
+		state.target = 'class';
+		state.models = records.map((record) => ({
+			...state.models[0]!,
+			num: record.num,
+			modelLabel: record.label,
+			modelId: record.num === 2 ? 'decision-tree-classifier' : 'logistic-regression',
+			modelColor: record.modelColor,
+			features: [...(record.evaluation.featureImportance?.features ?? [])]
+		}));
+		state.newModelNum = null;
+		state.nextModelNum = records.length + 1;
+		$appState.set(state);
 		$route.set(parseRoute('/results'));
 		return () => {
 			$appState.set(previous.state);
@@ -47,12 +75,13 @@ function componentRoot(parent: ParentNode, tag: string) {
 	return host.shadowRoot as unknown as HTMLElement;
 }
 
-/** Aligned evaluations, including the expandable Overview, pair analysis and importance. */
+/** Matched German Credit Risk evaluations saved by the training workflow. */
 export const Aligned: Story = {
-	name: 'MCR-C01–C05 · Aligned',
+	name: 'MCR-C06–C09 · Aligned',
 	play: async ({ canvasElement }) => {
 		const root = await reviewRoot(canvasElement);
-		const page = within(root as unknown as HTMLElement);
+		const page = within(root.querySelector('main')!);
+		await expect(page.getByText('German Credit Risk · Target: class')).toBeVisible();
 		const overview = page.getByRole('region', { name: 'Overview' });
 		const toggle = within(overview).getByRole('button', { name: 'Show details for Overview' });
 		const overviewTable = componentRoot(overview, 'app-comparison-metric-table');
@@ -60,6 +89,17 @@ export const Aligned: Story = {
 		const balancedAccuracy = within(table).getByRole('rowheader', {
 			name: 'Balanced accuracy'
 		});
+		await expect(within(table).queryByRole('columnheader', { name: /baseline/i })).toBeNull();
+		await expect(within(overview).queryByText('Best-value marks')).toBeNull();
+		const highlighted = table.querySelector('td.best')!;
+		await expect(highlighted).not.toHaveTextContent(/Best/i);
+		await expect(highlighted).toHaveAccessibleDescription('Highest comparable value');
+		const exact = within(overviewTable).getByRole('button', { name: 'Show exact values' });
+		await userEvent.click(exact);
+		await expect(exact).toHaveAttribute('aria-pressed', 'true');
+		await expect(table.querySelector('td.best')).toBe(highlighted);
+		await userEvent.click(exact);
+
 		await expect(within(table).queryByText('Probability Quality')).toBeNull();
 		await userEvent.click(toggle);
 		await expect(within(table).getByText('Probability Quality')).toBeVisible();
@@ -69,54 +109,52 @@ export const Aligned: Story = {
 		await userEvent.click(toggle);
 		await expect(within(overviewTable).getByRole('table')).toBe(table);
 
-		const selector = componentRoot(root, 'app-comparison-model-selector');
-		const choices = within(selector).getAllByRole('checkbox');
-		for (const box of choices.slice(2, 8)) await userEvent.click(box);
-		await userEvent.click(choices[8]!);
-		await userEvent.click(choices[9]!);
-		await expect(
-			within(selector).getByText(/Select eight models or fewer/, {
-				selector: '.notification-text'
-			})
-		).toBeVisible();
-		await expect(within(table).queryByRole('columnheader', { name: /Bernoulli/ })).toBeNull();
-		await userEvent.click(choices[9]!);
-		await expect(
-			within(selector).getByText(/Select eight models or fewer/, {
-				selector: '.notification-text'
-			})
-		).toBeVisible();
-		await userEvent.click(choices[8]!);
-		await expect(
-			within(selector).queryByText(/Select eight models or fewer/, {
-				selector: '.notification-text'
-			})
-		).toBeNull();
-		for (const box of choices.slice(2, 8)) await userEvent.click(box);
-
 		const picker = componentRoot(root, 'app-model-pair-picker');
 		const swap = within(picker).getByRole('button', { name: 'Swap' });
-		await expect(
-			within(picker).getByRole('group', { name: 'Models to compare' })
-		).toBeVisible();
 		await userEvent.click(swap);
 		await expect(within(picker).getByRole('combobox', { name: 'Model A' })).toHaveValue('2');
 		await userEvent.click(swap);
 		await expect(within(picker).getByRole('combobox', { name: 'Model A' })).toHaveValue('1');
 
-		const folds = page.getByRole('button', { name: 'Show details for Fold Scores' });
+		const fold = page.getByRole('region', { name: 'Fold Scores' });
+		const chart = fold.querySelector('app-fold-strip');
+		await expect(chart?.parentElement).toHaveClass('results-section-summary');
+		const folds = within(fold).getByRole('button', { name: 'Show details for Fold Scores' });
 		await userEvent.click(folds);
-		const chart = componentRoot(root, 'app-fold-strip');
-		const chartTable = componentRoot(chart, 'app-comparison-metric-table');
-		await expect(within(chartTable).getByRole('rowheader', { name: 'Mean' })).toBeVisible();
+		const foldDetails = fold.querySelector('.results-section-details')!;
+		await expect(
+			foldDetails.querySelector(':scope > app-comparison-metric-table')
+		).toBeTruthy();
+		await expect(
+			within(componentRoot(foldDetails, 'app-comparison-metric-table')).getByRole(
+				'rowheader',
+				{ name: 'Mean' }
+			)
+		).toBeVisible();
 		await userEvent.click(folds);
-		await expect(root.querySelector('app-fold-strip')).toBeNull();
+		await expect(fold.querySelector('app-fold-strip')).toBe(chart);
+
+		const classes = page.getByRole('region', { name: 'Class Errors' });
+		await expect(classes.querySelector('app-class-error-bars')?.parentElement).toHaveClass(
+			'results-section-summary'
+		);
+
+		const equivalence = page.getByRole('region', { name: 'Practical Equivalence' });
+		await expect(equivalence.querySelector('app-rope-bar')?.parentElement).toHaveClass(
+			'results-section-summary'
+		);
+		const openRope = within(equivalence).getByRole('button', {
+			name: 'Show details for Practical Equivalence'
+		});
+		await userEvent.click(openRope);
+		const ropeDetails = equivalence.querySelector('.results-section-details')!;
+		await expect(
+			ropeDetails.querySelector(':scope > app-comparison-metric-table')
+		).toBeTruthy();
+		await userEvent.click(openRope);
 
 		const agreement = page.getByRole('region', { name: 'Instance Agreement' });
-		await expect(within(agreement).getByText('85%')).toBeVisible();
-		await expect(
-			within(agreement).getByText('6 matched rows were missed by every model.')
-		).toBeVisible();
+		await expect(agreement.querySelector('.metric-tile-value')).toHaveTextContent(/%/);
 		const help = within(agreement).getByRole('link', {
 			name: 'Understand metric for instance agreement'
 		});
@@ -129,16 +167,17 @@ export const Aligned: Story = {
 	}
 };
 
-/** Mixed evaluation protocols and unavailable paired analyses. */
+/** Actual One-Shot and Cross-Validation observations with incompatible pair evidence. */
 export const MixedProtocols: Story = {
-	name: 'MCR-C04 · Mixed Protocols',
+	name: 'MCR-C06–C09 · Mixed Protocols',
 	args: { scenario: 'mixed' },
 	play: async ({ canvasElement }) => {
 		const root = await reviewRoot(canvasElement);
-		const page = within(root as unknown as HTMLElement);
+		const page = within(root.querySelector('main')!);
 		const table = componentRoot(root, 'app-comparison-metric-table');
 		await expect(within(table).getByText('One-Shot · test split')).toBeVisible();
 		await expect(within(table).getByText('Cross-Validation · pooled held-out')).toBeVisible();
+		await expect(root.querySelectorAll('app-importance-comparison')).toHaveLength(2);
 		await expect(
 			page.getByText('Unavailable · This analysis needs matching Cross-Validation folds.')
 		).toBeVisible();
@@ -151,13 +190,13 @@ export const MixedProtocols: Story = {
 	}
 };
 
-/** Binary counts, many-class filtering, retries and feature-list expansion. */
+/** Real binary counts with synthetic many-class, selection and recovery examples. */
 export const ComparisonStates: Story = {
-	name: 'MCR-C04 · Comparison States',
+	name: 'MCR-C06–C09 · Comparison States',
 	args: { scenario: 'states' },
 	play: async ({ canvasElement }) => {
 		const root = await reviewRoot(canvasElement);
-		const page = within(root as unknown as HTMLElement);
+		const page = within(root.querySelector('main')!);
 
 		const overview = page.getByRole('button', { name: 'Show details for Overview' });
 		await userEvent.click(overview);
@@ -183,23 +222,29 @@ export const ComparisonStates: Story = {
 			name: 'Show details for Practical Equivalence'
 		});
 		await userEvent.click(equivalence);
+		await userEvent.click(page.getByRole('button', { name: 'Retry analysis' }));
 		const analysis = componentRoot(root, 'app-rope-bar');
-		await userEvent.click(within(analysis).getByRole('button', { name: 'Retry analysis' }));
-		const loading = within(analysis).getAllByText('Analysing paired folds…');
 		await expect(
-			loading.some((message) => message.getAttribute('aria-live') === 'polite')
-		).toBe(true);
+			within(analysis).getAllByText('Analysing paired folds…').length
+		).toBeGreaterThan(0);
 		await userEvent.click(equivalence);
 
 		const importance = page.getByRole('button', {
 			name: 'Show details for Feature Importance'
 		});
+		const chart = root.querySelector('app-importance-comparison')!;
+		await expect(chart.view?.shownRowCount).toBe(5);
 		await userEvent.click(importance);
-		const chart = componentRoot(root, 'app-importance-comparison');
-		const more = within(chart).getByRole('button', { name: 'Show all 16 features' });
+		await expect(chart.view?.shownRowCount).toBe(15);
+		const more = page.getByRole('button', { name: 'Show all 20 features' });
 		await expect(more).toHaveClass('btn-small');
 		await userEvent.click(more);
-		await expect(more).toHaveAccessibleName('Show first 15 features');
+		await expect(chart.view?.shownRowCount).toBe(20);
+		await userEvent.click(importance);
+		await expect(chart.view?.shownRowCount).toBe(5);
+		await expect(root.querySelector('app-importance-comparison')).toBe(chart);
+		await userEvent.click(importance);
+		await expect(chart.view?.shownRowCount).toBe(20);
 		await userEvent.click(more);
 		await userEvent.click(importance);
 		canvasElement.ownerDocument.defaultView?.scrollTo(0, 0);

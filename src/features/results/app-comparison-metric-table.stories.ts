@@ -12,6 +12,7 @@ import './app-comparison-metric-table';
 
 interface Args extends ComparisonMetricTableData {
 	details?: readonly ComparisonTableGroup[];
+	exactValuesLabel?: string;
 	dir?: 'ltr' | 'rtl';
 	narrow?: boolean;
 }
@@ -28,13 +29,11 @@ const columns: readonly ComparisonTableColumn[] = [
 		label: 'Logistic Regression',
 		featureCountLabel: '6 features',
 		swatch: { num: 2, color: 'purple' }
-	},
-	{ id: 'baseline:frequent', label: 'Most frequent class baseline' },
-	{ id: 'baseline:stratified', label: 'Random by class share baseline' }
+	}
 ];
 
-function value(text: string, mark?: string): ComparisonMetricCell {
-	return { text, kind: 'number', mark };
+function value(text: string, exactText = text, mark?: string): ComparisonMetricCell {
+	return { text, exactText, kind: 'number', mark };
 }
 
 function row(
@@ -54,45 +53,35 @@ const oneShot: ComparisonMetricCell = { text: 'One-Shot', kind: 'text' };
 const unavailable: ComparisonMetricCell = { text: 'No probability estimates', kind: 'unavailable' };
 const summaryRows = [
 	row(
-		'evaluation',
+		'evaluation-method',
 		'Evaluation method',
 		columns.map(() => crossValidation)
 	),
 	row('balanced', 'Balanced accuracy', [
-		value('89%', 'Best'),
-		value('76%'),
-		value('50%'),
-		value('51%')
+		value('89%', '89.1234%', 'Highest comparable value'),
+		value('76%', '75.9876%')
 	]),
-	row('f1', 'Macro-F1', [value('82%'), value('82%'), value('45%'), value('49%')])
+	row('f1', 'Macro-F1', [value('82%', '82.1%'), value('82%', '82.3%')])
 ];
 const summary = { id: 'summary', heading: null, rows: summaryRows };
 const details = [
 	{
 		id: 'probability',
 		heading: 'Probability Quality',
-		rows: [
-			row('ece', 'Expected calibration error', [
-				value('0%'),
-				value('5%'),
-				unavailable,
-				unavailable
-			])
-		]
+		rows: [row('ece', 'Expected calibration error', [value('0%'), unavailable])]
 	},
 	{
 		id: 'stability',
 		heading: 'Generalisation & Stability',
-		rows: [
-			row('gap', 'Train–test gap', [value('2 pp'), value('5 pp'), unavailable, unavailable])
-		]
+		rows: [row('gap', 'Train–test gap', [value('2 pp', '2.123 pp'), value('5 pp', '5.321 pp')])]
 	}
 ];
 const alignedArgs: Args = {
 	columns,
 	groups: [summary],
 	caption: 'Overview of comparison measures',
-	rowHeading: 'Measure'
+	rowHeading: 'Measure',
+	exactValuesLabel: 'Show exact values'
 };
 
 const meta = {
@@ -100,6 +89,7 @@ const meta = {
 	component: 'app-comparison-metric-table',
 	tags: ['autodocs'],
 	parameters: {
+		a11y: { test: 'error' },
 		docs: {
 			description: {
 				component:
@@ -117,6 +107,7 @@ const meta = {
 		element.groups = args.groups;
 		element.caption = args.caption;
 		element.rowHeading = args.rowHeading;
+		element.exactValuesLabel = args.exactValuesLabel ?? '';
 		const detailGroups = args.details;
 		if (detailGroups?.length) {
 			const button = document.createElement('button');
@@ -150,9 +141,11 @@ async function renderedTable(canvasElement: HTMLElement) {
 	return element.shadowRoot!;
 }
 
-/** Aligned models, two baselines, one best value and a displayed tie. */
+/** Aligned model columns, one highlighted value and a displayed tie. */
 export const AlignedOverview: Story = {
-	name: 'MCR-C02 Aligned Overview',
+	name: 'MCR-C06/C07 Aligned Overview and exact values',
+	// Green-600 on the reference backgrounds remains in the V1 advisory checks.
+	parameters: { a11y: { test: __SAMATA_STORYBOOK_A11Y_TEST__ } },
 	args: { ...alignedArgs, details, narrow: true },
 	play: async ({ canvasElement }) => {
 		const root = await renderedTable(canvasElement);
@@ -166,12 +159,26 @@ export const AlignedOverview: Story = {
 		await expect(headers[0]!.querySelector('span')).toHaveClass('visually-hidden');
 		await expect(headers[1]).toHaveAccessibleName(/1 Logistic Regression/);
 		await expect(headers[2]).toHaveAccessibleName(/2 Logistic Regression/);
-		await expect(headers[3]).toHaveAccessibleName('Most frequent class baseline');
-		await expect(headers[4]).toHaveAccessibleName('Random by class share baseline');
+		await expect(headers).toHaveLength(3);
 		await expect(firstRows).toHaveLength(3);
 		await expect(table.querySelectorAll('td.best')).toHaveLength(1);
-		await expect(firstRows[1]!.querySelector('td.best')).toHaveTextContent('89% Best');
+		const winner = firstRows[1]!.querySelector<HTMLElement>('td.best')!;
+		await expect(winner).toHaveTextContent(/^89%$/);
+		await expect(winner).toHaveAccessibleDescription('Highest comparable value');
+		await expect(winner).toHaveAttribute('title', '89.1234%');
+		await expect(getComputedStyle(winner).color).toBe('rgb(22, 163, 74)');
+		await expect(getComputedStyle(winner).fontWeight).toBe('500');
 		await expect(firstRows[2]!.querySelector('td.best')).toBeNull();
+		const precision = root.querySelector<HTMLButtonElement>('.exact-values-toggle')!;
+		await expect(precision).toHaveAccessibleName('Show exact values');
+		precision.focus({ preventScroll: true });
+		await userEvent.keyboard('{Enter}');
+		await expect(precision).toHaveAttribute('aria-pressed', 'true');
+		await expect(winner).toHaveTextContent(/^89\.1234%$/);
+		await expect(firstRows[2]!.querySelector('td.best')).toBeNull();
+		await userEvent.keyboard('{Enter}');
+		await expect(precision).toHaveAttribute('aria-pressed', 'false');
+		await expect(winner).toHaveTextContent(/^89%$/);
 		const button = within(canvasElement).getByRole('button', {
 			name: 'Show Details for Overview'
 		});
@@ -215,24 +222,9 @@ export const MixedAndUnavailable: Story = {
 				id: 'mixed',
 				heading: null,
 				rows: [
-					row('evaluation', 'Evaluation method', [
-						oneShot,
-						crossValidation,
-						unavailable,
-						unavailable
-					]),
-					row('balanced', 'Balanced accuracy', [
-						value('72%'),
-						value('87%'),
-						unavailable,
-						unavailable
-					]),
-					row('ece', 'Expected calibration error', [
-						value('0%'),
-						unavailable,
-						unavailable,
-						unavailable
-					])
+					row('evaluation-method', 'Evaluation method', [oneShot, crossValidation]),
+					row('balanced', 'Balanced accuracy', [value('72%'), value('87%')]),
+					row('ece', 'Expected calibration error', [value('0%'), unavailable])
 				]
 			}
 		]
@@ -246,6 +238,8 @@ export const MixedAndUnavailable: Story = {
 		await expect(rows[2]!.querySelector('.cell-note')).toHaveTextContent(
 			'No probability estimates'
 		);
+		await expect(rows[2]!.querySelector('td')).toHaveAttribute('title', '0%');
+		await expect(rows[2]!.querySelector('.cell-note')).not.toHaveAttribute('title');
 		await expect(root.querySelector('.best')).toBeNull();
 	}
 };
@@ -266,7 +260,13 @@ export const NarrowAndRTL: Story = {
 				...summary,
 				rows: summaryRows.map((entry) => ({
 					...entry,
-					label: `${entry.label} across a held-out evaluation with an intentionally long label`
+					label: `${entry.label} across a held-out evaluation with an intentionally long label`,
+					cells: Object.fromEntries(
+						Object.entries(entry.cells).map(([id, cell]) => [
+							id,
+							{ ...cell, mark: undefined }
+						])
+					)
 				}))
 			},
 			...details
@@ -298,3 +298,62 @@ export const NarrowAndRTL: Story = {
 
 /** A host owns the empty state when no comparison rows are available. */
 export const Empty: Story = { args: { ...alignedArgs, groups: [] } };
+
+/** Fixed table layout fills its region up to the two independent column caps. */
+export const FillAndCap: Story = {
+	name: 'MCR-C06 Intermediate and wide column widths',
+	args: { ...MixedAndUnavailable.args },
+	play: async ({ canvasElement }) => {
+		const root = await renderedTable(canvasElement);
+		const table = root.querySelector('table')!;
+		const region = root.querySelector<HTMLElement>('[role="region"]')!;
+		const wrapper = canvasElement.firstElementChild as HTMLElement;
+		const headers = table.tHead!.rows[0]!.cells;
+		wrapper.style.inlineSize = '36rem';
+		await expect(table.getBoundingClientRect().width).toBeCloseTo(region.clientWidth, 0);
+		await expect(headers[1]!.getBoundingClientRect().width).toBeCloseTo(
+			headers[2]!.getBoundingClientRect().width,
+			0
+		);
+		wrapper.style.inlineSize = '60rem';
+		await expect(table.getBoundingClientRect().width).toBeCloseTo(800, 0);
+		await expect(headers[0]!.getBoundingClientRect().width).toBeCloseTo(320, 0);
+		await expect(headers[1]!.getBoundingClientRect().width).toBeCloseTo(240, 0);
+		await expect(headers[2]!.getBoundingClientRect().width).toBeCloseTo(240, 0);
+		wrapper.style.removeProperty('inline-size');
+	}
+};
+
+/** Supporting evidence can be tabulated without model columns. */
+export const NonModelEvidence: Story = {
+	name: 'MCR-C08 Supporting evidence table',
+	args: {
+		columns: [
+			{ id: 'count', label: 'Count' },
+			{ id: 'share', label: 'Share' }
+		],
+		groups: [
+			{
+				id: 'outcomes',
+				heading: null,
+				rows: [
+					{
+						id: 'agreed',
+						label: 'Both correct',
+						cells: { count: value('85'), share: value('85%') }
+					}
+				]
+			}
+		],
+		caption: 'Instance Agreement outcomes',
+		rowHeading: 'Outcome',
+		exactValuesLabel: 'Show exact values'
+	},
+	play: async ({ canvasElement }) => {
+		const root = await renderedTable(canvasElement);
+		const table = root.querySelector('table')!;
+		await expect(table.tHead?.rows[0]?.cells[1]).toHaveAccessibleName('Count');
+		await expect(table.tHead?.rows[0]?.cells[2]).toHaveAccessibleName('Share');
+		await expect(table.tBodies[0]?.rows[0]).toHaveTextContent('Both correct 85 85%');
+	}
+};

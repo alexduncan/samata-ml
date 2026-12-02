@@ -3,8 +3,6 @@ import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { tableStyles } from '../../styles/table.styles';
 import { resultsStyles } from '../../styles/results.styles';
-import './app-comparison-metric-table';
-import type { ComparisonMetricTableData } from './app-comparison-metric-table';
 import { PlotController, type ChartLibrary, type ChartTokens } from './charts/plot-controller';
 import type { ChartCaption } from './results-view-model';
 import type { ModelColor } from '../../types/state';
@@ -65,9 +63,9 @@ export class AppClassErrorBars extends LitElement {
 	static override styles = [tableStyles, resultsStyles, modelSwatchStyles];
 	@property({ attribute: false }) accessor rows: readonly ClassErrorRowView[] = [];
 	@property({ attribute: false }) accessor caption: ChartCaption | null = null;
-	/** Caller-supplied comparison data, or null to retain the built-in disclosure. */
-	@property({ attribute: false }) accessor comparisonTable: ComparisonMetricTableData | null =
-		null;
+	/** Use the chart-only presentation when the comparison host owns the data table. */
+	@property({ attribute: false }) accessor presentation: 'default' | 'comparison-summary' =
+		'default';
 	@property({ attribute: false }) accessor formatPercent: (value: number) => string = String;
 	@property({ attribute: false }) accessor formatCount: (value: number) => string = String;
 	@property({ attribute: false }) accessor labels: ClassErrorBarsLabels =
@@ -94,6 +92,8 @@ export class AppClassErrorBars extends LitElement {
 		measureText: (text: string) => number
 	) {
 		if (!this.caption || this.rows.length === 0) return null;
+		const summary = this.presentation === 'comparison-summary';
+		const axisColour = summary ? 'var(--stone-800)' : tokens['--chart-axis'];
 		const values = this.rows.flatMap((row) =>
 			row.models.map((model) => ({
 				key: `${row.classIndex}:${model.num}`,
@@ -122,11 +122,14 @@ export class AppClassErrorBars extends LitElement {
 				ticks: [0, 0.2, 0.4, 0.6, 0.8, 1],
 				grid: true,
 				label: null,
-				tickFormat: this.formatPercent
+				tickFormat: this.formatPercent,
+				line: summary
 			},
 			y: {
 				domain: values.map((value) => value.key),
 				label: null,
+				line: summary,
+				tickSize: summary ? 0 : undefined,
 				tickFormat: (key: string) =>
 					truncateLabel(
 						values.find((value) => value.key === key)?.label ?? '',
@@ -138,7 +141,7 @@ export class AppClassErrorBars extends LitElement {
 			ariaDescription: this.caption.takeaway,
 			style: {
 				background: 'transparent',
-				color: tokens['--chart-axis'],
+				color: axisColour,
 				fontSize: '0.8125rem'
 			},
 			marks: [
@@ -155,7 +158,7 @@ export class AppClassErrorBars extends LitElement {
 					text: (value: { value: number | null }) => this.formatPercent(value.value!),
 					textAnchor: 'start',
 					dx: 4,
-					fill: tokens['--chart-axis']
+					fill: axisColour
 				})
 			]
 		});
@@ -163,11 +166,11 @@ export class AppClassErrorBars extends LitElement {
 
 	override render() {
 		if (!this.caption || this.rows.length === 0) return nothing;
-		const { comparisonTable } = this;
-		return html` <figure>
+		const summary = this.presentation === 'comparison-summary';
+		return html` <figure class=${summary ? 'comparison-summary-chart' : nothing}>
 			<figcaption>
 				<span class="caption-title">${this.caption.title}</span>
-				<span class="muted">${this.caption.takeaway}</span>
+				${summary ? nothing : html`<span class="muted">${this.caption.takeaway}</span>`}
 			</figcaption>
 			<p id="description" class="visually-hidden">${this.labels.description(this.rows)}</p>
 			<ul class="chart-legend" aria-label=${this.labels.legendLabel}>
@@ -193,15 +196,19 @@ export class AppClassErrorBars extends LitElement {
 					</li>`;
 				})}
 			</ul>
-			<p>${this.labels.yAxis}</p>
-			<div class="chart"></div>
-			<p>${this.labels.xAxis}</p>
-			${comparisonTable
-				? html`<app-comparison-metric-table
-						.columns=${comparisonTable.columns}
-						.groups=${comparisonTable.groups}
-						.caption=${comparisonTable.caption}
-						.rowHeading=${comparisonTable.rowHeading}></app-comparison-metric-table>`
+			<p class="chart-axis-label">${this.labels.yAxis}</p>
+			${summary
+				? html`<div
+						class="comparison-chart-scroll"
+						role="region"
+						tabindex="0"
+						aria-label=${this.caption.title}>
+						<div class="chart"></div>
+					</div>`
+				: html`<div class="chart"></div>`}
+			<p class="chart-axis-label">${this.labels.xAxis}</p>
+			${summary
+				? nothing
 				: html`<details>
 						<summary>${this.labels.showData}</summary>
 						<div

@@ -7,8 +7,6 @@ import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import { resultsStyles } from '../../styles/results.styles';
 import { tableStyles } from '../../styles/table.styles';
 import type { ImportanceSort } from '../../types/state';
-import './app-comparison-metric-table';
-import type { ComparisonMetricTableData } from './app-comparison-metric-table';
 import {
 	MODEL_COLOR_ENCODING,
 	PLOT_SYMBOL_PATHS,
@@ -216,9 +214,9 @@ export class AppImportanceComparison extends LitElement {
 
 	/** The summarised models and rows, or null before anything is available. */
 	@property({ attribute: false }) accessor view: ImportanceComparisonView | null = null;
-	/** Caller-supplied comparison data, or null to retain the built-in disclosure. */
-	@property({ attribute: false }) accessor comparisonTable: ComparisonMetricTableData | null =
-		null;
+	/** Use the chart-only presentation when the comparison host owns the controls and table. */
+	@property({ attribute: false }) accessor presentation: 'default' | 'comparison-summary' =
+		'default';
 	/** Current row order. */
 	@property({ attribute: false }) accessor sort: ImportanceSort = 'average';
 	/** Whether values are shown as shares of each model's total instead of drops. */
@@ -298,6 +296,8 @@ export class AppImportanceComparison extends LitElement {
 		const { view, labels, share } = this;
 		const rows = this.shownRows;
 		if (!view || !view.xDomain || rows.length === 0) return null;
+		const summary = this.presentation === 'comparison-summary';
+		const axisColour = summary ? 'var(--stone-800)' : tokens['--chart-axis'];
 		const domain = [view.xDomain[0], view.xDomain[1]];
 		const eligible = view.models
 			.map((model, index) => ({ model, index }))
@@ -362,11 +362,11 @@ export class AppImportanceComparison extends LitElement {
 							lineAnchor: 'bottom',
 							dx: 4,
 							dy: -4,
-							fill: tokens['--chart-axis']
+							fill: axisColour
 						})
 					]
 				: []),
-			chart.ruleX([0], { stroke: tokens['--chart-axis'], strokeWidth: 1.5 }),
+			chart.ruleX([0], { stroke: axisColour, strokeWidth: 1.5 }),
 			chart.ruleY(spans, {
 				y: 'feature',
 				x1: 'min',
@@ -425,19 +425,22 @@ export class AppImportanceComparison extends LitElement {
 				label: axisLabel,
 				labelAnchor: 'center',
 				labelArrow: 'none',
-				tickFormat: share ? this.formatShare : this.formatDrop
+				tickFormat: share ? this.formatShare : this.formatDrop,
+				line: summary
 			},
 			y: {
 				domain: rows.map((row) => row.feature),
 				label: null,
-				tickFormat: tickLabel
+				tickFormat: tickLabel,
+				line: summary,
+				tickSize: summary ? 0 : undefined
 			},
-			ariaLabel: this.comparisonTable ? labels.caption : labels.chartLabel,
+			ariaLabel: summary ? labels.caption : labels.chartLabel,
 			style: {
 				background: 'transparent',
 				// Fixed so text anchors keep their meaning when the page direction changes.
 				direction: 'ltr',
-				color: tokens['--chart-axis'],
+				color: axisColour,
 				fontSize: '0.8125rem'
 			},
 			marks
@@ -512,14 +515,6 @@ export class AppImportanceComparison extends LitElement {
 	}
 
 	private renderTable(view: ImportanceComparisonView, eligible: readonly ImportanceModel[]) {
-		const table = this.comparisonTable;
-		if (table) {
-			return html`<app-comparison-metric-table
-				.columns=${table.columns}
-				.groups=${table.groups}
-				.caption=${table.caption}
-				.rowHeading=${table.rowHeading}></app-comparison-metric-table>`;
-		}
 		const { labels, share } = this;
 		const single = view.evaluatedOn === 'single-holdout';
 		const indexOf = new Map(view.models.map((model, index) => [model.num, index]));
@@ -609,19 +604,14 @@ export class AppImportanceComparison extends LitElement {
 		</details>`;
 	}
 
-	private renderControls(canCompareRanks: boolean) {
-		const { comparisonTable, labels, sort, share } = this;
+	private renderControls() {
+		const { labels, sort, share } = this;
 		const sortField = html` <label>
 			${labels.sort}
 			<select .value=${sort} @change=${this.handleSort}>
 				${SORTS.map(
 					(option) =>
-						html`<option
-							value=${option}
-							?selected=${option === sort}
-							?disabled=${comparisonTable !== null &&
-							option === 'disagreement' &&
-							!canCompareRanks}>
+						html`<option value=${option} ?selected=${option === sort}>
 							${option === 'average'
 								? labels.sortAverage
 								: option === 'disagreement'
@@ -635,20 +625,13 @@ export class AppImportanceComparison extends LitElement {
 			<input type="checkbox" .checked=${share} @change=${this.handleShare} />
 			${labels.share}
 		</label>`;
-		return comparisonTable
-			? html`<fieldset class="results-control-group">
-					<legend>${labels.chartLabel}</legend>
-					<div class="results-control-fields">
-						<div class="results-control-field">${sortField}</div>
-						${shareField}
-					</div>
-				</fieldset>`
-			: html`<div class="controls">${sortField}${shareField}</div>`;
+		return html`<div class="controls">${sortField}${shareField}</div>`;
 	}
 
 	override render() {
 		const { view, labels } = this;
 		if (!view || view.models.length === 0) return nothing;
+		const summary = this.presentation === 'comparison-summary';
 		const eligible = view.models.filter((model) => model.status === 'eligible');
 		const legend = html`<ul class="chart-legend" aria-label=${labels.legend}>
 			${repeat(
@@ -663,42 +646,56 @@ export class AppImportanceComparison extends LitElement {
 				<p>${belowBaseline ? labels.noneBeatBaseline : labels.noneAvailable}</p>`;
 		}
 		const single = view.evaluatedOn === 'single-holdout';
-		return html`${legend} ${this.renderControls(eligible.length > 1)}
-			<p class="visually-hidden" aria-live="polite">${this.liveAnnouncement}</p>
-			${view.xDomain === null
-				? html`<p>${labels.noPositiveShareEmpty}</p>
-						${this.renderTable(view, eligible)}`
-				: html`<figure>
-						<figcaption>
-							<span class="caption-title">${labels.caption}</span>
-							${!this.share
-								? html`<span class="muted">
-										${single ? labels.shuffleNoise : labels.variation}
-									</span>`
-								: nothing}
-							${single
-								? html`<span class="muted">${labels.singleHoldoutNote}</span>`
-								: nothing}
-							<span class="muted">${labels.orderCaveat}</span>
-						</figcaption>
-						<p class="visually-hidden" id="chart-desc">
-							${labels.description(view, this.share)}
-						</p>
-						<div class="chart"></div>
-						${view.rows.length > TOP_N
-							? html`<button
-									type="button"
-									class=${this.comparisonTable
-										? 'btn btn-small toggle'
-										: 'btn toggle'}
-									@click=${this.handleShowAll}>
-									${this.showAll
-										? labels.showTop(TOP_N)
-										: labels.showAll(view.rows.length)}
-								</button>`
-							: nothing}
-						${this.renderTable(view, eligible)}
-					</figure>`}`;
+		return html`${summary && view.xDomain !== null ? nothing : legend}
+		${summary
+			? nothing
+			: html`${this.renderControls()}
+					<p class="visually-hidden" aria-live="polite">${this.liveAnnouncement}</p>`}
+		${view.xDomain === null
+			? html`<p>${labels.noPositiveShareEmpty}</p>
+					${summary ? nothing : this.renderTable(view, eligible)}`
+			: html`<figure class=${summary ? 'comparison-summary-chart' : nothing}>
+					<figcaption>
+						<span class="caption-title">${labels.caption}</span>
+						${summary
+							? nothing
+							: html`${!this.share
+										? html`<span class="muted">
+												${single ? labels.shuffleNoise : labels.variation}
+											</span>`
+										: nothing}
+									${single
+										? html`<span class="muted"
+												>${labels.singleHoldoutNote}</span
+											>`
+										: nothing}
+									<span class="muted">${labels.orderCaveat}</span>`}
+					</figcaption>
+					${summary ? legend : nothing}
+					<p class="visually-hidden" id="chart-desc">
+						${labels.description(view, this.share)}
+					</p>
+					${summary
+						? html`<div
+								class="comparison-chart-scroll"
+								role="region"
+								tabindex="0"
+								aria-label=${labels.caption}>
+								<div class="chart"></div>
+							</div>`
+						: html`<div class="chart"></div>`}
+					${!summary && view.rows.length > TOP_N
+						? html`<button
+								type="button"
+								class="btn toggle"
+								@click=${this.handleShowAll}>
+								${this.showAll
+									? labels.showTop(TOP_N)
+									: labels.showAll(view.rows.length)}
+							</button>`
+						: nothing}
+					${summary ? nothing : this.renderTable(view, eligible)}
+				</figure>`}`;
 	}
 }
 

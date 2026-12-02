@@ -1,14 +1,15 @@
-import { css, html, LitElement, nothing } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
+import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { buttonStyles } from '../../styles/button.styles';
 import { chicletStyles } from '../../styles/chiclet.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import { resultsStyles } from '../../styles/results.styles';
-import { tableStyles } from '../../styles/table.styles';
 import type { ModelColor } from '../../types/state';
 
-/** A model or baseline column in display order. */
+/** A model or evidence column in display order. */
 export interface ComparisonTableColumn {
 	id: string;
 	label: string;
@@ -34,6 +35,7 @@ export interface ComparisonMetricRow {
 export interface ComparisonMetricCell {
 	text: string;
 	kind: 'text' | 'number' | 'unavailable';
+	exactText?: string;
 	mark?: string;
 }
 
@@ -49,23 +51,97 @@ export interface ComparisonMetricTableData {
 @customElement('app-comparison-metric-table')
 export class AppComparisonMetricTable extends LitElement implements ComparisonMetricTableData {
 	static override styles = [
-		tableStyles,
+		buttonStyles,
 		resultsStyles,
 		modelSwatchStyles,
 		chicletStyles,
 		css`
-			.table-region .compare-table {
-				min-inline-size: 0;
+			:host {
+				--comparison-value-count: 1;
 			}
 
-			.compare-table :is(th, td):not([colspan]) {
+			.exact-values-toggle {
+				margin-block-end: 0.5rem;
+			}
+
+			.exact-values-toggle[aria-pressed='true'] {
+				border-color: var(--stone-700);
+				background-color: var(--stone-200);
+			}
+
+			.compare-table-scroll {
+				container-type: inline-size;
+			}
+
+			.table-region .compare-table {
+				border-collapse: collapse;
+				inline-size: clamp(
+					calc(9rem + 7rem * var(--comparison-value-count)),
+					100%,
+					calc(20rem + 15rem * var(--comparison-value-count))
+				);
+				min-inline-size: 0;
+				table-layout: fixed;
+			}
+
+			.compare-table :is(th, td) {
 				box-sizing: border-box;
-				max-inline-size: 15rem;
+				border-inline-end: 1px solid var(--stone-300);
+				border-block-end: 1px solid var(--stone-300);
+				padding: 0.25rem 0.375rem;
+				font-size: 0.875rem;
+				text-align: start;
 				overflow-wrap: anywhere;
 			}
 
-			.compare-table th:first-child:not([colspan]) {
+			.compare-table :is(th, td):last-child {
+				border-inline-end: none;
+			}
+
+			.compare-table thead th,
+			.compare-table tr:last-child td {
+				border-block-end: none;
+			}
+
+			.compare-table :is(th, td):not([colspan]) {
+				max-inline-size: 15rem;
+			}
+
+			.compare-table :is(th, td):first-child:not([colspan]) {
 				max-inline-size: 20rem;
+			}
+
+			.compare-table thead th:first-child {
+				inline-size: clamp(
+					9rem,
+					max(30cqi, 100cqi - 15rem * var(--comparison-value-count)),
+					min(20rem, max(9rem, 100cqi - 7rem * var(--comparison-value-count)))
+				);
+			}
+
+			.compare-table tr:nth-child(even) {
+				background-color: var(--stone-100);
+			}
+
+			.compare-table .evaluation-method {
+				border-block-start: 1px solid var(--stone-300);
+			}
+
+			.compare-table .evaluation-method td {
+				text-align: center;
+			}
+
+			.compare-table .cell-label {
+				padding-inline-start: 0.5rem;
+				color: var(--stone-900);
+				font-weight: 500;
+			}
+
+			.compare-table th.cell-subheading {
+				border: none;
+				background-color: var(--stone-800);
+				padding: 0.5rem 0.75rem;
+				color: var(--surface);
 			}
 
 			.cell-model-grid {
@@ -74,10 +150,12 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 				grid-template-areas: 'number name' 'number features';
 				align-items: center;
 				gap: 0.25rem 0.5rem;
+				margin-inline-start: 0.75rem;
 			}
 
 			.cell-model-grid .swatch {
 				grid-area: number;
+				justify-self: center;
 			}
 
 			.cell-model-grid .name {
@@ -95,12 +173,15 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 				text-align: center;
 			}
 
-			.compare-table td.number {
+			.compare-table td.cell-float {
+				padding-inline-end: 0.5rem;
 				font-variant-numeric: tabular-nums;
+				text-align: end;
 			}
 
 			.compare-table td.best {
-				font-weight: 600;
+				color: var(--green-600);
+				font-weight: 500;
 			}
 		`
 	];
@@ -113,14 +194,36 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 	@property({ attribute: false }) accessor caption = '';
 	/** Localised accessible header for the measure column. */
 	@property({ attribute: false }) accessor rowHeading = '';
+	/** Localised label for the table's exact-value display toggle. */
+	@property({ attribute: false }) accessor exactValuesLabel = '';
+
+	@state() private accessor showExactValues = false;
 	private hasTable = false;
+	private hasExactValues = false;
 
 	override willUpdate(): void {
 		this.hasTable =
 			this.caption.trim() !== '' &&
 			this.rowHeading.trim() !== '' &&
-			this.columns.some(({ id }) => id.startsWith('model:')) &&
+			this.columns.length > 0 &&
 			this.groups.some(({ rows }) => rows.length > 0);
+		this.hasExactValues = this.groups.some(({ rows }) =>
+			rows.some(({ cells }) =>
+				this.columns.some(
+					({ id }) => cells[id]?.kind === 'number' && Boolean(cells[id].exactText)
+				)
+			)
+		);
+	}
+
+	override updated(changed: PropertyValues<this>): void {
+		if (changed.has('columns')) {
+			this.style.setProperty('--comparison-value-count', String(this.columns.length));
+		}
+	}
+
+	private toggleExactValues(): void {
+		this.showExactValues = !this.showExactValues;
 	}
 
 	private renderColumn({ swatch, label, featureCountLabel }: ComparisonTableColumn) {
@@ -139,19 +242,22 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 
 	private renderCell(cell: ComparisonMetricCell | undefined, column: ComparisonTableColumn) {
 		const mark = column.id.startsWith('model:') ? cell?.mark : undefined;
+		const exactText = cell?.kind === 'number' ? cell.exactText : undefined;
 		return html`<td
 			class=${classMap({
-				number: cell?.kind === 'number',
+				'cell-float': cell?.kind === 'number',
 				'cell-note': cell?.kind === 'unavailable',
 				best: Boolean(mark)
-			})}>
-			${cell?.text ?? nothing}${mark ? html` <span>${mark}</span>` : nothing}
+			})}
+			title=${ifDefined(exactText)}
+			aria-description=${ifDefined(mark)}>
+			${(this.showExactValues && exactText) || cell?.text || nothing}
 		</td>`;
 	}
 
 	private renderRow(row: ComparisonMetricRow) {
-		return html`<tr>
-			<th scope="row">${row.label}</th>
+		return html`<tr class=${row.id === 'evaluation-method' ? 'evaluation-method' : nothing}>
+			<th scope="row" class="cell-label">${row.label}</th>
 			${repeat(
 				this.columns,
 				(column) => column.id,
@@ -182,32 +288,43 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 
 	override render() {
 		if (!this.hasTable) return nothing;
-		return html`<div
-			class="table-region compare-table-scroll"
-			role="region"
-			tabindex="0"
-			aria-labelledby="caption">
-			<table class="table table-compact compare-table">
-				<caption id="caption" class="visually-hidden">
-					${this.caption}
-				</caption>
-				<thead>
-					<tr>
-						<th scope="col"><span class="visually-hidden">${this.rowHeading}</span></th>
-						${repeat(
-							this.columns,
-							(column) => column.id,
-							(column) => this.renderColumn(column)
-						)}
-					</tr>
-				</thead>
-				${repeat(
-					this.groups,
-					(group) => group.id,
-					(group) => this.renderGroup(group)
-				)}
-			</table>
-		</div>`;
+		return html`${this.hasExactValues && this.exactValuesLabel
+				? html`<button
+						type="button"
+						class="btn btn-small exact-values-toggle"
+						aria-pressed=${this.showExactValues ? 'true' : 'false'}
+						@click=${this.toggleExactValues}>
+						${this.exactValuesLabel}
+					</button>`
+				: nothing}
+			<div
+				class="table-region compare-table-scroll"
+				role="region"
+				tabindex="0"
+				aria-labelledby="caption">
+				<table class="table table-compact compare-table">
+					<caption id="caption" class="visually-hidden">
+						${this.caption}
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">
+								<span class="visually-hidden">${this.rowHeading}</span>
+							</th>
+							${repeat(
+								this.columns,
+								(column) => column.id,
+								(column) => this.renderColumn(column)
+							)}
+						</tr>
+					</thead>
+					${repeat(
+						this.groups,
+						(group) => group.id,
+						(group) => this.renderGroup(group)
+					)}
+				</table>
+			</div>`;
 	}
 }
 

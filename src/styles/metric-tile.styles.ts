@@ -12,16 +12,13 @@ export const metricTileStyles: CSSResult = css`
 	}
 
 	.metric-tile {
-		display: grid;
+		position: relative;
 		flex: 1 1 10rem;
-		align-content: start;
-		gap: 0.5rem;
 		box-sizing: border-box;
 		border: 3px solid var(--stone-200);
 		border-radius: 0.75rem;
 		background-color: var(--surface);
-		padding-inline: 1rem;
-		padding-block: 0.25rem 1.5rem;
+		padding: 1.5rem 1rem;
 		min-inline-size: 0;
 		max-inline-size: min(100%, 16rem);
 		text-align: center;
@@ -29,6 +26,7 @@ export const metricTileStyles: CSSResult = css`
 	}
 
 	.metric-tile-value {
+		margin-block-end: 0.5rem;
 		font-weight: 500;
 		font-size: 2rem;
 		font-variant-numeric: tabular-nums;
@@ -39,32 +37,62 @@ export const metricTileStyles: CSSResult = css`
 	}
 
 	.metric-tile-help-link {
-		display: inline-flex;
+		display: flex;
+		position: absolute;
 		align-items: center;
-		justify-self: end;
 		gap: 0.25rem;
+		box-sizing: border-box;
+		inset-block-start: 0.25rem;
+		inset-inline-end: 0.25rem;
 		border-radius: 0.5rem;
-		padding-inline: 0.375rem;
+		padding-inline: 0.5rem 0.25rem;
 		min-inline-size: 24px;
+		max-inline-size: calc(100% - 0.5rem);
 		min-block-size: 24px;
-		color: var(--stone-800);
+		color: transparent;
 		font-weight: 500;
 		font-size: 0.75rem;
+		text-decoration: none;
 	}
 
 	.metric-tile-help-link .icon {
 		flex: none;
 		inline-size: 1rem;
 		block-size: 1rem;
+		color: var(--stone-800);
 	}
 
-	.metric-tile-help-link:hover {
+	.metric-tile:is(:hover, :focus-within) .metric-tile-help-link {
+		background-color: var(--stone-100);
+		color: var(--stone-800);
+	}
+
+	.metric-tile .metric-tile-help-link:is(:hover, :focus-visible) {
 		background-color: var(--blue-100);
 		color: var(--blue-700);
+		text-decoration: underline;
+	}
+
+	.metric-tile-help-link:is(:hover, :focus-visible) .icon {
+		color: currentColor;
 	}
 
 	.metric-tile-help-link:focus-visible {
 		outline: 2px solid var(--focus-ring);
 		outline-offset: 2px;
+	}
+
+	@media (hover: none), (forced-colors: active) {
+		.metric-tile-help-link {
+			color: var(--stone-800);
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.metric-tile-help-link {
+			transition:
+				background-color 0.3s ease,
+				color 0.3s ease;
+		}
 	}
 `;

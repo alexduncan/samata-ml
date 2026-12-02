@@ -30,6 +30,35 @@ export const resultsStyles: CSSResult = css`
 		inline-size: 100%;
 	}
 
+	.comparison-summary-chart {
+		box-sizing: border-box;
+		border: 1px solid var(--stone-200);
+		border-radius: 0.5rem;
+		background-color: var(--surface);
+		padding: 1rem;
+		max-inline-size: calc(60rem + 2rem + 2px);
+	}
+
+	.comparison-summary-chart .caption-title {
+		color: var(--stone-900);
+		font-weight: 500;
+		font-size: 1rem;
+	}
+
+	.comparison-chart-scroll {
+		min-inline-size: 0;
+		overflow-x: auto;
+	}
+
+	.comparison-chart-scroll > .chart {
+		min-inline-size: 34rem;
+	}
+
+	.comparison-chart-scroll:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: -2px;
+	}
+
 	.chart-sides {
 		display: flex;
 		justify-content: space-between;

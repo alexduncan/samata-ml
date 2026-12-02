@@ -66,6 +66,22 @@ export interface RopeWidthChangeDetail {
 /** Retry event detail. */
 export type RopeRetryDetail = Record<string, never>;
 
+/** Rounds the A-higher, equivalent and B-higher outcomes to whole frequencies totalling 100. */
+export function roundRopeFrequencies(result: RopeView): readonly number[] {
+	const values = [
+		result.probabilityHigher,
+		result.probabilityEquivalent,
+		result.probabilityLower
+	];
+	const whole = values.map((value) => Math.floor(value * 100));
+	const remaining = 100 - whole.reduce((sum, value) => sum + value, 0);
+	const order = values
+		.map((value, index) => ({ index, fraction: value * 100 - whole[index]! }))
+		.toSorted((a, b) => b.fraction - a.fraction || a.index - b.index);
+	for (let index = 0; index < remaining; index++) whole[order[index]!.index]!++;
+	return whole;
+}
+
 /**
  * Displays the three posterior probabilities and a practical-equivalence width control.
  * @fires app-rope-width-change - A valid width was entered.
@@ -99,6 +115,9 @@ export class AppRopeBar extends LitElement {
 		| 'error'
 		| 'unavailable' = 'idle';
 	@property({ attribute: false }) accessor caption: ChartCaption | null = null;
+	/** Use the chart-only presentation when the comparison host owns the controls and table. */
+	@property({ attribute: false }) accessor presentation: 'default' | 'comparison-summary' =
+		'default';
 	@property({ attribute: false }) accessor formatPercent: (value: number) => string = String;
 	@property({ attribute: false }) accessor labels: RopeBarLabels = DEFAULT_ROPE_BAR_LABELS;
 	@state() private accessor invalid = false;
@@ -116,17 +135,7 @@ export class AppRopeBar extends LitElement {
 
 	private values() {
 		if (!this.result) return [];
-		const values = [
-			this.result.probabilityHigher,
-			this.result.probabilityEquivalent,
-			this.result.probabilityLower
-		];
-		const whole = values.map((value) => Math.floor(value * 100));
-		const remaining = 100 - whole.reduce((sum, value) => sum + value, 0);
-		const order = values
-			.map((value, index) => ({ index, fraction: value * 100 - whole[index]! }))
-			.toSorted((a, b) => b.fraction - a.fraction || a.index - b.index);
-		for (let index = 0; index < remaining; index++) whole[order[index]!.index]!++;
+		const whole = roundRopeFrequencies(this.result);
 		const labels = [
 			this.modelA ? this.labels.modelHigher(this.modelA.label) : this.labels.aHigher,
 			this.labels.equivalent,
@@ -150,6 +159,8 @@ export class AppRopeBar extends LitElement {
 
 	private draw(chart: ChartLibrary, tokens: ChartTokens, width: number) {
 		if (this.status !== 'ready' || !this.result || !this.caption) return null;
+		const summary = this.presentation === 'comparison-summary';
+		const axisColour = summary ? 'var(--stone-800)' : tokens['--chart-axis'];
 		const styles = [
 			this.modelA ? resolveModelMarkStyle(this.modelA.modelColor, tokens) : null,
 			null,
@@ -171,14 +182,15 @@ export class AppRopeBar extends LitElement {
 				domain: [0, 1],
 				ticks: [0, 0.25, 0.5, 0.75, 1],
 				label: null,
-				tickFormat: this.formatPercent
+				tickFormat: this.formatPercent,
+				line: summary
 			},
 			y: { axis: null },
 			ariaLabel: this.caption.title,
 			ariaDescription: this.caption.takeaway,
 			style: {
 				background: 'transparent',
-				color: tokens['--chart-axis'],
+				color: axisColour,
 				fontSize: '0.8125rem'
 			},
 			marks: [
@@ -201,7 +213,8 @@ export class AppRopeBar extends LitElement {
 						text: (item: { value: number }) => this.formatPercent(item.value / 100),
 						fill: 'ink'
 					}
-				)
+				),
+				...(summary ? [chart.ruleX([0], { stroke: axisColour })] : [])
 			]
 		});
 	}
@@ -235,20 +248,25 @@ export class AppRopeBar extends LitElement {
 	}
 
 	override render() {
+		const summary = this.presentation === 'comparison-summary';
 		return html`
-			<label for="width">${this.labels.width}</label>
-			<input
-				id="width"
-				type="number"
-				required
-				min="0.1"
-				max="10"
-				step="0.1"
-				.value=${String(Math.round(this.ropeWidth * 1000) / 10)}
-				aria-invalid=${this.invalid ? 'true' : 'false'}
-				aria-describedby="width-error"
-				@input=${this.changeWidth} />
-			<p id="width-error">${this.invalid ? this.labels.invalidWidth : nothing}</p>
+			${summary
+				? nothing
+				: html`<label for="width">${this.labels.width}</label>
+						<input
+							id="width"
+							type="number"
+							required
+							min="0.1"
+							max="10"
+							step="0.1"
+							.value=${String(Math.round(this.ropeWidth * 1000) / 10)}
+							aria-invalid=${this.invalid ? 'true' : 'false'}
+							aria-describedby="width-error"
+							@input=${this.changeWidth} />
+						<p id="width-error">
+							${this.invalid ? this.labels.invalidWidth : nothing}
+						</p>`}
 			<p class="visually-hidden" aria-live="polite">
 				${this.labels.liveStatus(
 					this.status === 'loading'
@@ -265,13 +283,19 @@ export class AppRopeBar extends LitElement {
 			${this.status === 'unavailable' ? html`<p>${this.labels.unavailable}</p>` : nothing}
 			${this.status === 'error'
 				? html`<p>${this.labels.error}</p>
-						<button type="button" @click=${this.retry}>${this.labels.retry}</button>`
+						${summary
+							? nothing
+							: html`<button type="button" @click=${this.retry}>
+									${this.labels.retry}
+								</button>`}`
 				: nothing}
 			${this.status === 'ready' && this.result && this.caption
-				? html` <figure>
+				? html` <figure class=${summary ? 'comparison-summary-chart' : nothing}>
 						<figcaption>
 							<span class="caption-title">${this.caption.title}</span>
-							<span class="muted">${this.caption.takeaway}</span>
+							${summary
+								? nothing
+								: html`<span class="muted">${this.caption.takeaway}</span>`}
 						</figcaption>
 						<p id="description" class="visually-hidden">
 							${this.labels.description(
@@ -301,51 +325,67 @@ export class AppRopeBar extends LitElement {
 								</li>`;
 							})}
 						</ul>
-						<div class="chart"></div>
-						<p>${this.labels.xAxis}</p>
-						<details>
-							<summary>${this.labels.showData}</summary>
-							<div
-								class="table-region"
-								role="region"
-								tabindex="0"
-								aria-labelledby="caption">
-								<table class="table table-compact">
-									<caption id="caption">
-										${this.caption.title}
-									</caption>
-									<thead>
-										<tr>
-											<th scope="col">${this.labels.outcome}</th>
-											<th scope="col">${this.labels.probability}</th>
-											<th scope="col">${this.labels.frequencyHeading}</th>
-										</tr>
-									</thead>
-									<tbody>
-										${repeat(
-											this.values(),
-											(value) => value.id,
-											(value) =>
-												html`<tr>
-													<th scope="row">
-														${value.model
-															? this.labels.modelHigher(
-																	`${value.model.num} ${value.model.label}`
-																)
-															: value.label}
+						${summary
+							? html`<div
+									class="comparison-chart-scroll"
+									role="region"
+									tabindex="0"
+									aria-label=${this.caption.title}>
+									<div class="chart"></div>
+								</div>`
+							: html`<div class="chart"></div>`}
+						<p class="chart-axis-label">${this.labels.xAxis}</p>
+						${summary
+							? nothing
+							: html`<details>
+									<summary>${this.labels.showData}</summary>
+									<div
+										class="table-region"
+										role="region"
+										tabindex="0"
+										aria-labelledby="caption">
+										<table class="table table-compact">
+											<caption id="caption">
+												${this.caption.title}
+											</caption>
+											<thead>
+												<tr>
+													<th scope="col">${this.labels.outcome}</th>
+													<th scope="col">${this.labels.probability}</th>
+													<th scope="col">
+														${this.labels.frequencyHeading}
 													</th>
-													<td class="number">
-														${this.formatPercent(value.value / 100)}
-													</td>
-													<td class="number">
-														${this.labels.inHundred(value.value)}
-													</td>
-												</tr>`
-										)}
-									</tbody>
-								</table>
-							</div>
-						</details>
+												</tr>
+											</thead>
+											<tbody>
+												${repeat(
+													this.values(),
+													(value) => value.id,
+													(value) =>
+														html`<tr>
+															<th scope="row">
+																${value.model
+																	? this.labels.modelHigher(
+																			`${value.model.num} ${value.model.label}`
+																		)
+																	: value.label}
+															</th>
+															<td class="number">
+																${this.formatPercent(
+																	value.value / 100
+																)}
+															</td>
+															<td class="number">
+																${this.labels.inHundred(
+																	value.value
+																)}
+															</td>
+														</tr>`
+												)}
+											</tbody>
+										</table>
+									</div>
+								</details>`}
 					</figure>`
 				: nothing}
 		`;
