@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** ready | **Updated:** 2026-12-02T11:21:11Z
+**Status:** ready | **Updated:** 2026-12-02T12:03:41Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T11:13:24Z | **Verification:** approved
 **Verified hash:** sha256:ad5dcbd8c48d21ef730057e2d8d65a24cc69b5e3289734a4c7f47e784720c479
@@ -266,11 +266,11 @@ The completed T1 task below records the first preview. T5 supersedes its baselin
 - **Must not touch:** `src/features/results/app-results-view.ts`, `src/features/models/training/`, `src/features/results/analysis.worker.ts`, `src/types/model-evaluation.ts`, `vendor/`
 - **Implementation:** Prepare the owned selection, legacy migration and operation-eligibility projections. Exercise them with saved-result and preference fixtures. Keep existing route callers and published storage behaviour active. Switch the live store actions and persistence migration with the route in T3 so one release uses one selection contract.
 - **Acceptance criteria:**
-  - [ ] MCR-01. Projection and migration tests cover initial entry, legacy empty and partial selections, reload, intentional deselection, new runs below and at capacity, a same-model retrain, deletion and owner replacement.
-  - [ ] MCR-02. Saved-run fixtures produce the expected context and eligibility reason for each operation, including mixed evaluations and obsolete owners.
-  - [ ] MCR-03. Projections carry a named unavailable or retry reason for missing and older results. Repeated algorithms retain distinct run identities.
+  - [x] MCR-01. Projection and migration tests cover initial entry, legacy empty and partial selections, reload, intentional deselection, new runs below and at capacity, a same-model retrain, deletion and owner replacement.
+  - [x] MCR-02. Saved-run fixtures produce the expected context and eligibility reason for each operation, including mixed evaluations and obsolete owners.
+  - [x] MCR-03. Projections carry a named unavailable or retry reason for missing and older results. Repeated algorithms retain distinct run identities.
 - **Verification:** `bun test tests/comparison-model.test.ts`, `bun test tests/state-and-storage.test.ts`, `bun run check`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-02T12:03:41Z)
 
 ### T7 — Adopt shared exact-value tooltips
 

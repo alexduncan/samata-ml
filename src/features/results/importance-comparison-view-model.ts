@@ -94,7 +94,8 @@ type Measured = {
 	readonly balancedAccuracy: number;
 };
 
-function status(model: ComparisonModel): ImportanceModel['status'] {
+/** Returns the saved-data and baseline skill eligibility of one run. */
+export function importanceModelStatus(model: ComparisonModel): ImportanceModel['status'] {
 	const { evaluation } = model;
 	if (evaluation.schemaVersion === 1) return 'legacy';
 	const block = evaluation.featureImportance;
@@ -226,7 +227,7 @@ export function buildImportanceComparison(
 ): ImportanceComparisonView {
 	const evaluatedOn =
 		models[0]?.evaluation.protocol.kind === 'one_shot' ? 'single-holdout' : 'outer-test-folds';
-	const measured = models.map((model) => measure(model, status(model)));
+	const measured = models.map((model) => measure(model, importanceModelStatus(model)));
 	const eligible = measured.filter((entry) => entry.model.status === 'eligible');
 	const features: string[] = [];
 	for (const entry of eligible)

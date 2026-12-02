@@ -1,5 +1,16 @@
 import { describe, expect, it, beforeEach } from 'bun:test';
-import { ropeFractionToPoints, ropePointsToFraction } from '../src/stores/comparison-preferences';
+import {
+	comparisonOwner,
+	ownedSavedRunComparisonResults,
+	reconcileSavedRunComparisonUi,
+	ropeFractionToPoints,
+	ropePointsToFraction
+} from '../src/stores/comparison-preferences';
+import {
+	chooseSavedRunComparisonModels,
+	prepareSavedRunComparison
+} from '../src/stores/comparison.store';
+import type { ModelResultsResource } from '../src/stores/model-results.store';
 import {
 	$appState,
 	chooseModel,
@@ -68,7 +79,8 @@ import {
 	type ScrollSnapshot,
 	type ValidationMethodology
 } from '../src/types/state';
-import { comparisonOwner } from '../src/stores/comparison-preferences';
+import type { TrainingRunIdentity } from '../src/types/model-result';
+import { irisCrossValidation } from './fixtures/results/evaluations';
 
 function trainingIdentity(modelNum: number) {
 	const state = $appState.get();
@@ -117,6 +129,225 @@ describe('comparison preference ownership', () => {
 		setTarget('species');
 		createModel();
 		createModel();
+	});
+
+	it('MCR-01: preserves owned legacy choices, including empty and partial selections', () => {
+		const state = $appState.get();
+		const models = state.models.map((model) => ({
+			...model,
+			status: 'trained' as const,
+			modelId: 'logistic-regression'
+		}));
+		const owner = comparisonOwner(state)!;
+		const ui = {
+			...state.results.ui,
+			fingerprint: 'a'.repeat(64),
+			sort: { column: 'accuracy' as const, direction: 'ascending' as const },
+			ropeWidth: 0.02,
+			classFilter: 2,
+			importanceSort: 'disagreement' as const,
+			importanceShare: true,
+			importanceShowAll: true
+		};
+		const owned = { ...state, models, results: { owner, ui } };
+		const trained = [1, 2];
+		const migrated = ownedSavedRunComparisonResults(owned, owned, trained);
+		expect(migrated.ui).toEqual({
+			selected: [],
+			seenModelNums: [1, 2],
+			pairA: null,
+			pairB: null,
+			ropeWidth: 0.02,
+			classFilter: 2,
+			importanceSort: 'disagreement',
+			importanceShare: true,
+			importanceShowAll: true
+		});
+		const partial = {
+			...owned,
+			results: { owner, ui: { ...ui, fingerprint: null, selected: [2, 99, 2] } }
+		};
+		expect(ownedSavedRunComparisonResults(partial, owned, trained).ui).toMatchObject({
+			selected: [2],
+			seenModelNums: [1, 2]
+		});
+		const untouched = { ...owned, results: { owner, ui: { ...ui, fingerprint: null } } };
+		const pending = ownedSavedRunComparisonResults(untouched, owned, trained);
+		expect(pending.ui).toMatchObject({ seenModelNums: null, ropeWidth: 0.02, classFilter: 2 });
+		const candidates = [
+			{ num: 2, status: 'ready' },
+			{ num: 1, status: 'legacy' }
+		] as const;
+		expect(reconcileSavedRunComparisonUi(pending.ui, candidates).selected).toEqual([2]);
+		expect(reconcileSavedRunComparisonUi(migrated.ui, candidates)).toBe(migrated.ui);
+		expect(
+			ownedSavedRunComparisonResults(owned, { ...owned, target: 'notes' }, trained)
+		).toMatchObject({
+			owner: null,
+			ui: { seenModelNums: null, selected: [], ropeWidth: 0.01, classFilter: null }
+		});
+		expect(
+			ownedSavedRunComparisonResults(
+				owned,
+				{
+					...owned,
+					comparisonContextEpoch: owner.epoch + 1
+				},
+				trained
+			).owner
+		).toBeNull();
+	});
+
+	it('MCR-01: fills slots after a batch settles, remembers capacity and prunes deleted numbers on reload', () => {
+		const state = $appState.get();
+		const owner = comparisonOwner(state)!;
+		const initial = ownedSavedRunComparisonResults(state, state, []).ui;
+		const candidates = Array.from({ length: 10 }, (_, index) => ({
+			num: 10 - index,
+			status: 'ready' as const
+		}));
+		expect(reconcileSavedRunComparisonUi(initial, [{ num: 1, status: 'lost' }])).toBe(initial);
+		expect(
+			reconcileSavedRunComparisonUi(initial, [...candidates, { num: 11, status: 'loading' }])
+		).toBe(initial);
+		const full = reconcileSavedRunComparisonUi(initial, candidates);
+		expect(full.selected).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+		expect(full.seenModelNums).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+		const deselected = { ...full, selected: [1, 2, 3, 4, 5, 6, 8], pairA: 8, pairB: 1 };
+		const models = Array.from({ length: 11 }, (_, i) => ({ ...state.models[0]!, num: i + 1 }));
+		const snapshot = { ...state, models, results: { owner, ui: deselected } };
+		const restored = ownedSavedRunComparisonResults(
+			JSON.parse(JSON.stringify(snapshot)),
+			snapshot,
+			[]
+		);
+		expect(restored.ui).toEqual(deselected);
+		expect(reconcileSavedRunComparisonUi(restored.ui, candidates)).toBe(restored.ui);
+		const grown = reconcileSavedRunComparisonUi(restored.ui, [
+			...candidates,
+			{ num: 11, status: 'ready' }
+		]);
+		expect(grown.selected).toEqual([1, 2, 3, 4, 5, 6, 8, 11]);
+		const afterDeletion = ownedSavedRunComparisonResults(
+			snapshot,
+			{
+				...snapshot,
+				models: models.filter(({ num }) => num !== 8)
+			},
+			[]
+		);
+		expect(afterDeletion.ui.selected).toEqual([1, 2, 3, 4, 5, 6]);
+		expect(afterDeletion.ui.seenModelNums).toEqual([1, 2, 3, 4, 5, 6, 7, 9, 10]);
+		expect(afterDeletion.ui.pairA).toBeNull();
+		expect(afterDeletion.ui.pairB).toBeNull();
+	});
+
+	it('MCR-01/03: keeps choices across retries and retraining and carries distinct run identities', () => {
+		const state = $appState.get();
+		const owner = comparisonOwner(state)!;
+		const models = Array.from({ length: 5 }, (_, i) => ({
+			...state.models[0]!,
+			num: i + 1,
+			status: 'trained' as const,
+			modelId: 'logistic-regression',
+			resultRevision: `run-${i + 1}`
+		}));
+		const identity = (num: number): TrainingRunIdentity => ({
+			...trainingIdentity(num),
+			modelCreatedAt: models[num - 1]!.createdAt,
+			runId: models[num - 1]!.resultRevision
+		});
+		const evaluation = irisCrossValidation();
+		const resource = (
+			num: number,
+			status: ModelResultsResource['status']
+		): ModelResultsResource => ({
+			identity: identity(num),
+			status,
+			evaluation: status === 'ready' ? evaluation : null,
+			error: ''
+		});
+		const snapshot = { ...state, models };
+		const resources = {
+			1: resource(1, 'ready'),
+			2: resource(2, 'ready'),
+			3: resource(3, 'legacy'),
+			4: resource(4, 'lost'),
+			5: resource(5, 'error')
+		};
+		const initial = prepareSavedRunComparison(owner, snapshot, resources, identity)!;
+		expect(initial.candidates.slice(2)).toMatchObject([
+			{ num: 3, status: 'legacy', recovery: 'retrain' },
+			{ num: 4, status: 'lost', recovery: 'retry' },
+			{ num: 5, status: 'error', recovery: 'retry' }
+		]);
+		expect(initial.selectedModels.map(({ label }) => label)).toEqual([
+			initial.selectedModels[0]!.label,
+			initial.selectedModels[0]!.label
+		]);
+		expect(initial.selectedModels.map(({ num, identity }) => [num, identity.runId])).toEqual([
+			[1, 'run-1'],
+			[2, 'run-2']
+		]);
+		expect(initial.pair?.map(({ num }) => num)).toEqual([1, 2]);
+		const reversed = { ...initial.preferences.ui, pairA: 2, pairB: 1 };
+		const saved = { ...snapshot, results: { owner, ui: reversed } };
+		expect(
+			prepareSavedRunComparison(owner, saved, resources, identity)?.pair?.map(
+				({ num }) => num
+			)
+		).toEqual([2, 1]);
+		const retrying = prepareSavedRunComparison(
+			owner,
+			saved,
+			{ ...resources, 2: resource(2, 'loading') },
+			identity
+		)!;
+		expect(retrying.preferences.ui.selected).toEqual([1, 2]);
+		expect(retrying.selectedModels.map(({ num }) => num)).toEqual([1]);
+		expect(retrying.pair).toBeNull();
+		expect(chooseSavedRunComparisonModels(retrying, []).selected).toEqual([2]);
+		const deselected = chooseSavedRunComparisonModels(initial, []);
+		expect(
+			prepareSavedRunComparison(
+				owner,
+				{ ...snapshot, results: { owner, ui: deselected } },
+				resources,
+				identity
+			)?.preferences.ui.selected
+		).toEqual([]);
+		const retrained = {
+			...snapshot,
+			models: models.map((model) =>
+				model.num === 2 ? { ...model, resultRevision: 'retry-2' } : model
+			),
+			results: { owner, ui: chooseSavedRunComparisonModels(initial, [1]) }
+		};
+		const activeIdentity = (num: number) =>
+			num === 2 ? { ...identity(num), runId: 'retry-2' } : identity(num);
+		expect(
+			prepareSavedRunComparison(owner, retrained, resources, activeIdentity)?.candidates[1]
+				?.status
+		).toBe('loading');
+		const retrainedResources = {
+			...resources,
+			2: { ...resources[2], identity: activeIdentity(2) }
+		};
+		expect(
+			prepareSavedRunComparison(owner, retrained, retrainedResources, activeIdentity)
+				?.preferences.ui.selected
+		).toEqual([1]);
+		expect(
+			prepareSavedRunComparison(
+				owner,
+				{
+					...retrained,
+					comparisonContextEpoch: owner.epoch + 1
+				},
+				retrainedResources,
+				activeIdentity
+			)
+		).toBeNull();
 	});
 
 	it('SCROLL-LEFT-1: round trips an inline offset, accepts a legacy snapshot and rejects a non-finite left', () => {

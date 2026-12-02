@@ -372,6 +372,18 @@ export interface ComparisonUi {
 	importanceShowAll: boolean;
 }
 
+/** Selection preferences prepared for the saved-run comparison route. */
+export interface SavedRunComparisonUi extends Omit<ComparisonUi, 'fingerprint' | 'sort'> {
+	/** Model numbers already considered for default selection, or null until first selection. */
+	seenModelNums: number[] | null;
+}
+
+/** Owned saved-run preferences within the existing v1 snapshot. */
+export interface SavedRunComparisonResults {
+	owner: ComparisonOwner | null;
+	ui: SavedRunComparisonUi;
+}
+
 /** Default comparison choices before a group is selected. */
 export const DEFAULT_COMPARISON_UI: Readonly<ComparisonUi> = {
 	fingerprint: null,

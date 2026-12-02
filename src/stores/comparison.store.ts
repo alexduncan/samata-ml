@@ -9,20 +9,189 @@ import {
 	comparisonTableRow,
 	confusionDelta,
 	groupComparisons,
+	savedComparisonOperations,
 	sortComparisonRows,
-	type ComparisonModel
+	type ComparisonModel,
+	type SavedComparisonModel
 } from '../features/results/comparison-model';
 import { sameTrainingRun } from '../features/models/training/result-validation';
 import { $appState, modelSwatchAssignments, setComparisonUi } from './app.store';
-import { SUPERVISED_MODELS } from '../features/models/model-catalogue';
-import { comparisonOwner, ownedComparisonResults } from './comparison-preferences';
-import type { ComparisonOwner } from '../types/state';
+import { isClassifierId, SUPERVISED_MODELS } from '../features/models/model-catalogue';
+import {
+	comparisonOwner,
+	ownedComparisonResults,
+	ownedSavedRunComparisonResults,
+	reconcileSavedRunComparisonUi,
+	sameComparisonOwner
+} from './comparison-preferences';
+import type { TrainingRunIdentity } from '../types/model-result';
+import type {
+	ComparisonOwner,
+	ModelRecord,
+	PersistedAppState,
+	SavedRunComparisonUi
+} from '../types/state';
 import {
 	$modelResults,
 	currentResultIdentity,
 	loadModelResults,
-	retryModelResults
+	retryModelResults,
+	type ModelResultsResource
 } from './model-results.store';
+
+function comparisonModelLabel(model: ModelRecord): string {
+	return (
+		model.modelLabel?.trim() ||
+		SUPERVISED_MODELS.find(({ id }) => id === model.modelId)?.name ||
+		model.modelId ||
+		`Model ${model.num}`
+	);
+}
+
+/** A candidate's current result, or the reason and recovery action for an unavailable result. */
+export type SavedComparisonCandidate =
+	| (SavedComparisonModel & { status: 'ready' })
+	| (Omit<ComparisonModel, 'evaluation'> & {
+			identity: TrainingRunIdentity | null;
+			status: 'loading' | 'legacy' | 'lost' | 'error';
+			recovery: 'retry' | 'retrain' | null;
+	  });
+
+type SavedComparisonSnapshot = Pick<
+	PersistedAppState,
+	'dataset' | 'target' | 'comparisonContextEpoch' | 'models' | 'nextModelColorIndex'
+> & { results: { owner: ComparisonOwner | null; ui: unknown } };
+
+function savedCandidate(
+	run: Omit<ComparisonModel, 'evaluation'>,
+	identity: TrainingRunIdentity | null,
+	resource: ModelResultsResource | undefined
+): SavedComparisonCandidate {
+	if (!identity) return { ...run, identity, status: 'legacy', recovery: 'retrain' };
+	if (!resource || !sameTrainingRun(identity, resource.identity) || resource.status === 'idle') {
+		return { ...run, identity, status: 'loading', recovery: null };
+	}
+	if (resource.status === 'ready' && resource.evaluation) {
+		return { ...run, identity, status: 'ready', evaluation: resource.evaluation };
+	}
+	if (resource.status === 'legacy')
+		return { ...run, identity, status: 'legacy', recovery: 'retrain' };
+	if (resource.status === 'loading')
+		return { ...run, identity, status: 'loading', recovery: null };
+	return {
+		...run,
+		identity,
+		status: resource.status === 'lost' ? 'lost' : 'error',
+		recovery: 'retry'
+	};
+}
+
+function candidateRunIdentity(
+	owner: ComparisonOwner,
+	model: ModelRecord,
+	identity: TrainingRunIdentity | null
+): identity is TrainingRunIdentity {
+	return (
+		identity !== null &&
+		identity.datasetId === owner.datasetId &&
+		identity.target === owner.target &&
+		identity.modelNum === model.num &&
+		identity.modelCreatedAt === model.createdAt &&
+		identity.runId === model.resultRevision
+	);
+}
+
+/** Prepares owned preference changes and current saved-run inputs for the route switch. */
+export function prepareSavedRunComparison(
+	expectedOwner: ComparisonOwner,
+	state: SavedComparisonSnapshot,
+	resources: Readonly<Record<number, ModelResultsResource>>,
+	resolveIdentity: (num: number) => TrainingRunIdentity | null
+) {
+	if (!sameComparisonOwner(expectedOwner, comparisonOwner(state))) return null;
+	const colours = modelSwatchAssignments(state).colours;
+	const trained = state.models
+		.filter(
+			(model) => model.status === 'trained' && model.modelId && isClassifierId(model.modelId)
+		)
+		.sort((a, b) => a.num - b.num);
+	const candidates = trained.map((model) => {
+		const run = {
+			num: model.num,
+			label: comparisonModelLabel(model),
+			modelColor: colours.get(model.num)!
+		};
+		const identity = resolveIdentity(model.num);
+		if (identity && !candidateRunIdentity(expectedOwner, model, identity)) {
+			return { ...run, identity: null, status: 'loading', recovery: null } as const;
+		}
+		return savedCandidate(run, identity, resources[model.num]);
+	});
+	const previous = ownedSavedRunComparisonResults(
+		state,
+		state,
+		trained.map(({ num }) => num)
+	);
+	const ui = reconcileSavedRunComparisonUi(previous.ui, candidates);
+	const selectedModels = candidates.filter(
+		(candidate): candidate is Extract<SavedComparisonCandidate, { status: 'ready' }> =>
+			candidate.status === 'ready' && ui.selected.includes(candidate.num)
+	);
+	const pairA = selectedModels.find(({ num }) => num === ui.pairA);
+	const pairB = selectedModels.find(({ num }) => num === ui.pairB);
+	const pair: readonly [SavedComparisonModel, SavedComparisonModel] | null =
+		pairA && pairB
+			? [pairA, pairB]
+			: selectedModels.length >= 2
+				? [selectedModels[0]!, selectedModels[1]!]
+				: null;
+	return {
+		preferences: { owner: expectedOwner, ui },
+		candidates,
+		selectedModels,
+		pair,
+		operations: savedComparisonOperations(
+			expectedOwner,
+			selectedModels,
+			pair,
+			ui.selected.length
+		)
+	};
+}
+
+/** Applies an explicit choice without dropping unavailable selections or truncating an over-limit choice. */
+export function chooseSavedRunComparisonModels(
+	projection: NonNullable<ReturnType<typeof prepareSavedRunComparison>>,
+	numbers: readonly number[]
+): SavedRunComparisonUi {
+	const {
+		candidates,
+		preferences: { ui }
+	} = projection;
+	const selectable = candidates.filter(({ status }) => status === 'ready').map(({ num }) => num);
+	const selectableNumbers = new Set(selectable);
+	const selected = [
+		...new Set([
+			...ui.selected.filter((num) => !selectableNumbers.has(num)),
+			...numbers.filter((num) => selectableNumbers.has(num))
+		])
+	].sort((a, b) => a - b);
+	if (selected.length > 8) return ui;
+	const pairIsValid =
+		ui.pairA !== null &&
+		ui.pairB !== null &&
+		selected.includes(ui.pairA) &&
+		selected.includes(ui.pairB);
+	return {
+		...ui,
+		selected,
+		seenModelNums: [...new Set([...(ui.seenModelNums ?? []), ...selectable])].sort(
+			(a, b) => a - b
+		),
+		pairA: pairIsValid ? ui.pairA : null,
+		pairB: pairIsValid ? ui.pairB : null
+	};
+}
 
 /** Comparison groups and unavailable resources for the current trained models. */
 export const $comparison = computed([$appState, $modelResults], (state, resources) => {
@@ -44,11 +213,7 @@ export const $comparison = computed([$appState, $modelResults], (state, resource
 		} else if (resource.status === 'ready' && resource.evaluation) {
 			models.push({
 				num: model.num,
-				label:
-					model.modelLabel?.trim() ||
-					SUPERVISED_MODELS.find(({ id }) => id === model.modelId)?.name ||
-					model.modelId ||
-					`Model ${model.num}`,
+				label: comparisonModelLabel(model),
 				modelColor: colours.get(model.num)!,
 				evaluation: resource.evaluation
 			});

@@ -3,7 +3,9 @@ import {
 	type ComparisonColumn,
 	type ComparisonOwner,
 	type ComparisonUi,
-	type PersistedAppState
+	type PersistedAppState,
+	type SavedRunComparisonResults,
+	type SavedRunComparisonUi
 } from '../types/state';
 
 const columns: readonly ComparisonColumn[] = [
@@ -71,24 +73,26 @@ function object(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function validModelNumbers(value: unknown, modelNumbers: readonly number[]): number[] {
+	const knownNumbers = new Set(modelNumbers);
+	if (!Array.isArray(value)) return [];
+	return [
+		...new Set(
+			value.filter(
+				(num): num is number =>
+					Number.isSafeInteger(num) && num > 0 && knownNumbers.has(num)
+			)
+		)
+	].sort((a, b) => a - b);
+}
+
 /** Validates and normalises comparison choices, pruning unavailable model numbers. */
 export function sanitiseComparisonUi(
 	value: unknown,
 	modelNumbers: readonly number[]
 ): ComparisonUi {
 	const source = object(value) ? value : {};
-	const validNumbers = new Set(modelNumbers);
-	const selected = Array.isArray(source.selected)
-		? [
-				...new Set(
-					source.selected.filter(
-						(n): n is number => Number.isSafeInteger(n) && n > 0 && validNumbers.has(n)
-					)
-				)
-			]
-				.sort((a, b) => a - b)
-				.slice(0, 8)
-		: [];
+	const selected = validModelNumbers(source.selected, modelNumbers).slice(0, 8);
 	const pair = (n: unknown): number | null =>
 		typeof n === 'number' && selected.includes(n) ? n : null;
 	const sort: ComparisonUi['sort'] =
@@ -152,5 +156,87 @@ export function ownedComparisonResults(
 			source.results.ui,
 			destination.models.map((model) => model.num)
 		)
+	};
+}
+
+type ComparisonContext = Pick<
+	PersistedAppState,
+	'dataset' | 'target' | 'comparisonContextEpoch' | 'models'
+>;
+
+/** Current load outcome of a candidate saved run. */
+export type SavedRunCandidateStatus = 'loading' | 'ready' | 'legacy' | 'lost' | 'error';
+
+/** Validates the replacement preference fields without preserving the former group or sort. */
+export function sanitiseSavedRunComparisonUi(
+	value: unknown,
+	modelNumbers: readonly number[]
+): SavedRunComparisonUi {
+	const source = object(value) ? value : {};
+	const {
+		fingerprint: _fingerprint,
+		sort: _sort,
+		...ui
+	} = sanitiseComparisonUi(value, modelNumbers);
+	const validPair = ui.pairA === source.pairA && ui.pairB === source.pairB;
+	return {
+		...ui,
+		pairA: validPair ? ui.pairA : null,
+		pairB: validPair ? ui.pairB : null,
+		seenModelNums: Array.isArray(source.seenModelNums)
+			? validModelNumbers(source.seenModelNums, modelNumbers)
+			: null
+	};
+}
+
+/** Prepares legacy or v1 saved-run preferences only when owned by both snapshots. */
+export function ownedSavedRunComparisonResults(
+	source: ComparisonContext & { results: { owner: ComparisonOwner | null; ui: unknown } },
+	destination: ComparisonContext,
+	trainedClassifierNumbers: readonly number[]
+): SavedRunComparisonResults {
+	const owner = source.results?.owner ?? null;
+	if (
+		!sameComparisonOwner(owner, comparisonOwner(source)) ||
+		!sameComparisonOwner(owner, comparisonOwner(destination))
+	) {
+		return { owner: null, ui: sanitiseSavedRunComparisonUi(null, []) };
+	}
+	const modelNumbers = destination.models.map((model) => model.num);
+	const previous = source.results.ui;
+	const ui = sanitiseSavedRunComparisonUi(previous, modelNumbers);
+	if (object(previous) && !Object.hasOwn(previous, 'seenModelNums')) {
+		const legacy = sanitiseComparisonUi(previous, modelNumbers);
+		if (
+			legacy.fingerprint !== null ||
+			(Array.isArray(previous.selected) && previous.selected.length > 0)
+		) {
+			ui.seenModelNums = validModelNumbers(trainedClassifierNumbers, modelNumbers);
+		}
+	}
+	return { owner, ui };
+}
+
+/** Fills available slots with unseen ready runs after the entire candidate batch settles. */
+export function reconcileSavedRunComparisonUi(
+	ui: SavedRunComparisonUi,
+	candidates: readonly { num: number; status: SavedRunCandidateStatus }[]
+): SavedRunComparisonUi {
+	if (candidates.some(({ status }) => status === 'loading')) return ui;
+	const seen = new Set(ui.seenModelNums);
+	const newcomers = candidates
+		.filter(({ num, status }) => status === 'ready' && !seen.has(num))
+		.map(({ num }) => num)
+		.sort((a, b) => a - b);
+	if (newcomers.length === 0) return ui;
+	const selected = new Set(ui.selected);
+	for (const num of newcomers) {
+		if (selected.size === 8) break;
+		selected.add(num);
+	}
+	return {
+		...ui,
+		selected: [...selected].sort((a, b) => a - b),
+		seenModelNums: [...new Set([...seen, ...newcomers])].sort((a, b) => a - b)
 	};
 }
