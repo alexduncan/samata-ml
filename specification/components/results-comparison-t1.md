@@ -205,6 +205,8 @@ Check that the Aligned Instance Agreement tile and hard-case count remain visibl
 
 The component docs show an example with supplied labels and data. Fixtures use the co-located story conventions in [COMPONENTS.md §10](../COMPONENTS.md#10-storybook).
 
+Open **Results → Compare Results review** after running `bun run storybook` in the T1 checkout. The three canvases use local fixture selections. The component stories also cover standalone variants and the charts' original data disclosures. [Page review stories](../../src/features/results/app-compare-results-review.stories.ts) · [Metric table stories](../../src/features/results/app-comparison-metric-table.stories.ts) · [Model selector stories](../../src/features/results/app-comparison-model-selector.stories.ts) · [A/B picker stories](../../src/features/results/app-model-pair-picker.stories.ts)
+
 ## 10. Files and staging
 
 Use one `*.stories.ts` beside each new or changed element. Keep composition-only test hosts and fixtures under `.storybook/fixtures/` and the existing review canvas definitions in `app-compare-results-review.stories.ts`. Keep shared styles in their existing `src/styles/` modules. T1 uses the real components in the canvases and preserves the current route contract. T3 switches the route and retires the old group selector and model-row table.

@@ -1,0 +1,300 @@
+import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { expect, userEvent, within } from 'storybook/test';
+import type {
+	AppComparisonMetricTable,
+	ComparisonMetricCell,
+	ComparisonMetricRow,
+	ComparisonMetricTableData,
+	ComparisonTableColumn,
+	ComparisonTableGroup
+} from './app-comparison-metric-table';
+import './app-comparison-metric-table';
+
+interface Args extends ComparisonMetricTableData {
+	details?: readonly ComparisonTableGroup[];
+	dir?: 'ltr' | 'rtl';
+	narrow?: boolean;
+}
+
+const columns: readonly ComparisonTableColumn[] = [
+	{
+		id: 'model:1',
+		label: 'Logistic Regression',
+		featureCountLabel: '8 features',
+		swatch: { num: 1, color: 'blue' }
+	},
+	{
+		id: 'model:2',
+		label: 'Logistic Regression',
+		featureCountLabel: '6 features',
+		swatch: { num: 2, color: 'purple' }
+	},
+	{ id: 'baseline:frequent', label: 'Most frequent class baseline' },
+	{ id: 'baseline:stratified', label: 'Random by class share baseline' }
+];
+
+function value(text: string, mark?: string): ComparisonMetricCell {
+	return { text, kind: 'number', mark };
+}
+
+function row(
+	id: string,
+	label: string,
+	cells: readonly ComparisonMetricCell[]
+): ComparisonMetricRow {
+	return {
+		id,
+		label,
+		cells: Object.fromEntries(columns.map((column, index) => [column.id, cells[index]!]))
+	};
+}
+
+const crossValidation: ComparisonMetricCell = { text: 'Cross-Validation', kind: 'text' };
+const oneShot: ComparisonMetricCell = { text: 'One-Shot', kind: 'text' };
+const unavailable: ComparisonMetricCell = { text: 'No probability estimates', kind: 'unavailable' };
+const summaryRows = [
+	row(
+		'evaluation',
+		'Evaluation method',
+		columns.map(() => crossValidation)
+	),
+	row('balanced', 'Balanced accuracy', [
+		value('89%', 'Best'),
+		value('76%'),
+		value('50%'),
+		value('51%')
+	]),
+	row('f1', 'Macro-F1', [value('82%'), value('82%'), value('45%'), value('49%')])
+];
+const summary = { id: 'summary', heading: null, rows: summaryRows };
+const details = [
+	{
+		id: 'probability',
+		heading: 'Probability Quality',
+		rows: [
+			row('ece', 'Expected calibration error', [
+				value('0%'),
+				value('5%'),
+				unavailable,
+				unavailable
+			])
+		]
+	},
+	{
+		id: 'stability',
+		heading: 'Generalisation & Stability',
+		rows: [
+			row('gap', 'Train–test gap', [value('2 pp'), value('5 pp'), unavailable, unavailable])
+		]
+	}
+];
+const alignedArgs: Args = {
+	columns,
+	groups: [summary],
+	caption: 'Overview of comparison measures',
+	rowHeading: 'Measure'
+};
+
+const meta = {
+	title: 'Results/Comparison metric table',
+	component: 'app-comparison-metric-table',
+	tags: ['autodocs'],
+	parameters: {
+		docs: {
+			description: {
+				component:
+					'Do supply localised column labels and complete rows. Keep this table mounted when showing or hiding additional rows. Do not rank incomplete, mixed or tied observations.'
+			}
+		}
+	},
+	render: (args: Args) => {
+		const wrapper = document.createElement('div');
+		wrapper.dir = args.dir ?? 'ltr';
+		if (args.narrow) wrapper.style.maxInlineSize = '16rem';
+		const element = document.createElement('app-comparison-metric-table');
+		element.id = 'story-comparison-table';
+		element.columns = args.columns;
+		element.groups = args.groups;
+		element.caption = args.caption;
+		element.rowHeading = args.rowHeading;
+		const detailGroups = args.details;
+		if (detailGroups?.length) {
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.textContent = 'Show Details for Overview';
+			button.setAttribute('aria-controls', element.id);
+			button.setAttribute('aria-expanded', 'false');
+			button.addEventListener('click', () => {
+				const isExpanded = button.getAttribute('aria-expanded') === 'true';
+				button.setAttribute('aria-expanded', String(!isExpanded));
+				button.textContent = isExpanded
+					? 'Show Details for Overview'
+					: 'Hide Details for Overview';
+				element.groups = isExpanded ? args.groups : [...args.groups, ...detailGroups];
+			});
+			wrapper.append(button);
+		}
+		wrapper.append(element);
+		return wrapper;
+	}
+} satisfies Meta<Args>;
+
+export default meta;
+type Story = StoryObj<Args>;
+
+async function renderedTable(canvasElement: HTMLElement) {
+	const element = canvasElement.querySelector<AppComparisonMetricTable>(
+		'app-comparison-metric-table'
+	)!;
+	await element.updateComplete;
+	return element.shadowRoot!;
+}
+
+/** Aligned models, two baselines, one best value and a displayed tie. */
+export const AlignedOverview: Story = {
+	name: 'MCR-C02 Aligned Overview',
+	args: { ...alignedArgs, details, narrow: true },
+	play: async ({ canvasElement }) => {
+		const root = await renderedTable(canvasElement);
+		const table = root.querySelector('table')!;
+		const region = root.querySelector<HTMLElement>('[role="region"]')!;
+		const caption = table.caption;
+		const firstRows = Array.from(table.tBodies[0]!.rows);
+		const headers = Array.from(table.tHead!.rows[0]!.cells);
+		await expect(region).toHaveAccessibleName(alignedArgs.caption);
+		await expect(headers[0]).toHaveAccessibleName('Measure');
+		await expect(headers[0]!.querySelector('span')).toHaveClass('visually-hidden');
+		await expect(headers[1]).toHaveAccessibleName(/1 Logistic Regression/);
+		await expect(headers[2]).toHaveAccessibleName(/2 Logistic Regression/);
+		await expect(headers[3]).toHaveAccessibleName('Most frequent class baseline');
+		await expect(headers[4]).toHaveAccessibleName('Random by class share baseline');
+		await expect(firstRows).toHaveLength(3);
+		await expect(table.querySelectorAll('td.best')).toHaveLength(1);
+		await expect(firstRows[1]!.querySelector('td.best')).toHaveTextContent('89% Best');
+		await expect(firstRows[2]!.querySelector('td.best')).toBeNull();
+		const button = within(canvasElement).getByRole('button', {
+			name: 'Show Details for Overview'
+		});
+		await userEvent.click(button);
+		await expect(button).toHaveAttribute('aria-expanded', 'true');
+		await expect(root.querySelector('table')).toBe(table);
+		await expect(root.querySelectorAll('[scope="rowgroup"]')).toHaveLength(2);
+		await expect(root.querySelector('[scope="rowgroup"]')).toHaveTextContent(
+			'Probability Quality'
+		);
+		await expect(region).toHaveAttribute('tabindex', '0');
+		region.focus({ preventScroll: true });
+		await expect(root.activeElement).toBe(region);
+		region.scrollLeft = 32;
+		const scrollPosition = region.scrollLeft;
+		await expect(scrollPosition).toBeGreaterThan(0);
+		button.focus({ preventScroll: true });
+		await userEvent.keyboard('{Enter}');
+		await expect(button).toHaveAttribute('aria-expanded', 'false');
+		await expect(root.querySelectorAll('[scope="rowgroup"]')).toHaveLength(0);
+		await expect(root.querySelector('table')).toBe(table);
+		await expect(root.querySelector('[role="region"]')).toBe(region);
+		await expect(table.caption).toBe(caption);
+		await expect(
+			headers.every((header, index) => table.tHead!.rows[0]!.cells[index] === header)
+		).toBe(true);
+		await expect(firstRows.every((row, index) => table.tBodies[0]!.rows[index] === row)).toBe(
+			true
+		);
+		await expect(region.scrollLeft).toBe(scrollPosition);
+	}
+};
+
+/** Descriptive mixed values retain zero and an unavailable reason without ranking. */
+export const MixedAndUnavailable: Story = {
+	name: 'MCR-C02 Mixed and unavailable',
+	args: {
+		...alignedArgs,
+		groups: [
+			{
+				id: 'mixed',
+				heading: null,
+				rows: [
+					row('evaluation', 'Evaluation method', [
+						oneShot,
+						crossValidation,
+						unavailable,
+						unavailable
+					]),
+					row('balanced', 'Balanced accuracy', [
+						value('72%'),
+						value('87%'),
+						unavailable,
+						unavailable
+					]),
+					row('ece', 'Expected calibration error', [
+						value('0%'),
+						unavailable,
+						unavailable,
+						unavailable
+					])
+				]
+			}
+		]
+	},
+	play: async ({ canvasElement }) => {
+		const root = await renderedTable(canvasElement);
+		const rows = root.querySelectorAll('tbody tr');
+		await expect(rows[0]).toHaveTextContent('One-Shot Cross-Validation');
+		await expect(rows[1]).toHaveTextContent('72% 87%');
+		await expect(rows[2]!.querySelector('td')).toHaveTextContent('0%');
+		await expect(rows[2]!.querySelector('.cell-note')).toHaveTextContent(
+			'No probability estimates'
+		);
+		await expect(root.querySelector('.best')).toBeNull();
+	}
+};
+
+/** Long labels, intrinsic horizontal overflow and right-to-left reading order. */
+export const NarrowAndRTL: Story = {
+	name: 'MCR-C02 Narrow, long labels and RTL',
+	args: {
+		...alignedArgs,
+		dir: 'rtl',
+		narrow: true,
+		columns: columns.map((column) => ({
+			...column,
+			label: `${column.label} with an intentionally long descriptive name`
+		})),
+		groups: [
+			{
+				...summary,
+				rows: summaryRows.map((entry) => ({
+					...entry,
+					label: `${entry.label} across a held-out evaluation with an intentionally long label`
+				}))
+			},
+			...details
+		]
+	},
+	play: async ({ canvasElement }) => {
+		const root = await renderedTable(canvasElement);
+		const region = root.querySelector<HTMLElement>('[role="region"]')!;
+		const rowHeader = root.querySelector<HTMLElement>('th[scope="row"]')!;
+		const measure = root.querySelector<HTMLElement>('th[scope="col"]')!;
+		const header = measure.nextElementSibling!;
+		const note = root.querySelector<HTMLElement>('td.cell-note')!;
+		region.focus();
+		await expect(root.activeElement).toBe(region);
+		await expect(getComputedStyle(region).direction).toBe('rtl');
+		await expect(region.scrollWidth).toBeGreaterThan(region.clientWidth);
+		await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth);
+		await expect(getComputedStyle(rowHeader).maxInlineSize).toBe('320px');
+		await expect(getComputedStyle(header).maxInlineSize).toBe('240px');
+		await expect(rowHeader.getBoundingClientRect().width).toBeLessThanOrEqual(320);
+		await expect(header.getBoundingClientRect().width).toBeLessThanOrEqual(240);
+		await expect(getComputedStyle(note).textAlign).toBe('center');
+		await expect(measure.getBoundingClientRect().right).toBeGreaterThan(
+			header.getBoundingClientRect().right
+		);
+		await expect(rowHeader).toHaveAccessibleName(/^Evaluation method/);
+	}
+};
+
+/** A host owns the empty state when no comparison rows are available. */
+export const Empty: Story = { args: { ...alignedArgs, groups: [] } };

@@ -3,6 +3,8 @@ import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { tableStyles } from '../../styles/table.styles';
 import { resultsStyles } from '../../styles/results.styles';
+import './app-comparison-metric-table';
+import type { ComparisonMetricTableData } from './app-comparison-metric-table';
 import { PlotController, type ChartLibrary, type ChartTokens } from './charts/plot-controller';
 import type { ChartCaption } from './results-view-model';
 import type { ModelColor } from '../../types/state';
@@ -63,6 +65,9 @@ export class AppClassErrorBars extends LitElement {
 	static override styles = [tableStyles, resultsStyles, modelSwatchStyles];
 	@property({ attribute: false }) accessor rows: readonly ClassErrorRowView[] = [];
 	@property({ attribute: false }) accessor caption: ChartCaption | null = null;
+	/** Caller-supplied comparison data, or null to retain the built-in disclosure. */
+	@property({ attribute: false }) accessor comparisonTable: ComparisonMetricTableData | null =
+		null;
 	@property({ attribute: false }) accessor formatPercent: (value: number) => string = String;
 	@property({ attribute: false }) accessor formatCount: (value: number) => string = String;
 	@property({ attribute: false }) accessor labels: ClassErrorBarsLabels =
@@ -158,6 +163,7 @@ export class AppClassErrorBars extends LitElement {
 
 	override render() {
 		if (!this.caption || this.rows.length === 0) return nothing;
+		const { comparisonTable } = this;
 		return html` <figure>
 			<figcaption>
 				<span class="caption-title">${this.caption.title}</span>
@@ -190,54 +196,70 @@ export class AppClassErrorBars extends LitElement {
 			<p>${this.labels.yAxis}</p>
 			<div class="chart"></div>
 			<p>${this.labels.xAxis}</p>
-			<details>
-				<summary>${this.labels.showData}</summary>
-				<div class="table-region" role="region" tabindex="0" aria-labelledby="caption">
-					<table class="table table-compact">
-						<caption id="caption">
-							${this.caption.title}
-						</caption>
-						<thead>
-							<tr>
-								<th scope="col">${this.labels.class}</th>
-								<th scope="col">${this.labels.model}</th>
-								<th scope="col">${this.labels.errorRate}</th>
-								<th scope="col">${this.labels.errorCountHeading}</th>
-							</tr>
-						</thead>
-						<tbody>
-							${repeat(
-								this.rows,
-								(row) => row.classIndex,
-								(row) =>
-									repeat(
-										row.models,
-										(model) => model.num,
-										(model) =>
-											html` <tr>
-												<th scope="row">${row.label}</th>
-												<td>${model.num} ${model.label}</td>
-												<td class="number">
-													${model.errorRate === null
-														? this.labels.unavailable
-														: this.formatPercent(model.errorRate)}
-												</td>
-												<td class="number">
-													${model.errorCount === null ||
-													model.support === null
-														? this.labels.unavailable
-														: this.labels.errorCountCell(
-																this.formatCount(model.errorCount),
-																this.formatCount(model.support)
-															)}
-												</td>
-											</tr>`
-									)
-							)}
-						</tbody>
-					</table>
-				</div>
-			</details>
+			${comparisonTable
+				? html`<app-comparison-metric-table
+						.columns=${comparisonTable.columns}
+						.groups=${comparisonTable.groups}
+						.caption=${comparisonTable.caption}
+						.rowHeading=${comparisonTable.rowHeading}></app-comparison-metric-table>`
+				: html`<details>
+						<summary>${this.labels.showData}</summary>
+						<div
+							class="table-region"
+							role="region"
+							tabindex="0"
+							aria-labelledby="caption">
+							<table class="table table-compact">
+								<caption id="caption">
+									${this.caption.title}
+								</caption>
+								<thead>
+									<tr>
+										<th scope="col">${this.labels.class}</th>
+										<th scope="col">${this.labels.model}</th>
+										<th scope="col">${this.labels.errorRate}</th>
+										<th scope="col">${this.labels.errorCountHeading}</th>
+									</tr>
+								</thead>
+								<tbody>
+									${repeat(
+										this.rows,
+										(row) => row.classIndex,
+										(row) =>
+											repeat(
+												row.models,
+												(model) => model.num,
+												(model) =>
+													html` <tr>
+														<th scope="row">${row.label}</th>
+														<td>${model.num} ${model.label}</td>
+														<td class="number">
+															${model.errorRate === null
+																? this.labels.unavailable
+																: this.formatPercent(
+																		model.errorRate
+																	)}
+														</td>
+														<td class="number">
+															${model.errorCount === null ||
+															model.support === null
+																? this.labels.unavailable
+																: this.labels.errorCountCell(
+																		this.formatCount(
+																			model.errorCount
+																		),
+																		this.formatCount(
+																			model.support
+																		)
+																	)}
+														</td>
+													</tr>`
+											)
+									)}
+								</tbody>
+							</table>
+						</div>
+					</details>`}
 		</figure>`;
 	}
 }

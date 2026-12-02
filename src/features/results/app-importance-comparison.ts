@@ -7,6 +7,8 @@ import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import { resultsStyles } from '../../styles/results.styles';
 import { tableStyles } from '../../styles/table.styles';
 import type { ImportanceSort } from '../../types/state';
+import './app-comparison-metric-table';
+import type { ComparisonMetricTableData } from './app-comparison-metric-table';
 import {
 	MODEL_COLOR_ENCODING,
 	PLOT_SYMBOL_PATHS,
@@ -214,6 +216,9 @@ export class AppImportanceComparison extends LitElement {
 
 	/** The summarised models and rows, or null before anything is available. */
 	@property({ attribute: false }) accessor view: ImportanceComparisonView | null = null;
+	/** Caller-supplied comparison data, or null to retain the built-in disclosure. */
+	@property({ attribute: false }) accessor comparisonTable: ComparisonMetricTableData | null =
+		null;
 	/** Current row order. */
 	@property({ attribute: false }) accessor sort: ImportanceSort = 'average';
 	/** Whether values are shown as shares of each model's total instead of drops. */
@@ -427,7 +432,7 @@ export class AppImportanceComparison extends LitElement {
 				label: null,
 				tickFormat: tickLabel
 			},
-			ariaLabel: labels.chartLabel,
+			ariaLabel: this.comparisonTable ? labels.caption : labels.chartLabel,
 			style: {
 				background: 'transparent',
 				// Fixed so text anchors keep their meaning when the page direction changes.
@@ -507,6 +512,14 @@ export class AppImportanceComparison extends LitElement {
 	}
 
 	private renderTable(view: ImportanceComparisonView, eligible: readonly ImportanceModel[]) {
+		const table = this.comparisonTable;
+		if (table) {
+			return html`<app-comparison-metric-table
+				.columns=${table.columns}
+				.groups=${table.groups}
+				.caption=${table.caption}
+				.rowHeading=${table.rowHeading}></app-comparison-metric-table>`;
+		}
 		const { labels, share } = this;
 		const single = view.evaluatedOn === 'single-holdout';
 		const indexOf = new Map(view.models.map((model, index) => [model.num, index]));
@@ -596,6 +609,43 @@ export class AppImportanceComparison extends LitElement {
 		</details>`;
 	}
 
+	private renderControls(canCompareRanks: boolean) {
+		const { comparisonTable, labels, sort, share } = this;
+		const sortField = html` <label>
+			${labels.sort}
+			<select .value=${sort} @change=${this.handleSort}>
+				${SORTS.map(
+					(option) =>
+						html`<option
+							value=${option}
+							?selected=${option === sort}
+							?disabled=${comparisonTable !== null &&
+							option === 'disagreement' &&
+							!canCompareRanks}>
+							${option === 'average'
+								? labels.sortAverage
+								: option === 'disagreement'
+									? labels.sortDisagreement
+									: labels.sortAlphabetical}
+						</option>`
+				)}
+			</select>
+		</label>`;
+		const shareField = html`<label>
+			<input type="checkbox" .checked=${share} @change=${this.handleShare} />
+			${labels.share}
+		</label>`;
+		return comparisonTable
+			? html`<fieldset class="results-control-group">
+					<legend>${labels.chartLabel}</legend>
+					<div class="results-control-fields">
+						<div class="results-control-field">${sortField}</div>
+						${shareField}
+					</div>
+				</fieldset>`
+			: html`<div class="controls">${sortField}${shareField}</div>`;
+	}
+
 	override render() {
 		const { view, labels } = this;
 		if (!view || view.models.length === 0) return nothing;
@@ -613,28 +663,7 @@ export class AppImportanceComparison extends LitElement {
 				<p>${belowBaseline ? labels.noneBeatBaseline : labels.noneAvailable}</p>`;
 		}
 		const single = view.evaluatedOn === 'single-holdout';
-		return html`${legend}
-			<div class="controls">
-				<label>
-					${labels.sort}
-					<select .value=${this.sort} @change=${this.handleSort}>
-						${SORTS.map(
-							(sort) =>
-								html`<option value=${sort} ?selected=${sort === this.sort}>
-									${sort === 'average'
-										? labels.sortAverage
-										: sort === 'disagreement'
-											? labels.sortDisagreement
-											: labels.sortAlphabetical}
-								</option>`
-						)}
-					</select>
-				</label>
-				<label>
-					<input type="checkbox" .checked=${this.share} @change=${this.handleShare} />
-					${labels.share}
-				</label>
-			</div>
+		return html`${legend} ${this.renderControls(eligible.length > 1)}
 			<p class="visually-hidden" aria-live="polite">${this.liveAnnouncement}</p>
 			${view.xDomain === null
 				? html`<p>${labels.noPositiveShareEmpty}</p>
@@ -659,7 +688,9 @@ export class AppImportanceComparison extends LitElement {
 						${view.rows.length > TOP_N
 							? html`<button
 									type="button"
-									class="btn toggle"
+									class=${this.comparisonTable
+										? 'btn btn-small toggle'
+										: 'btn toggle'}
 									@click=${this.handleShowAll}>
 									${this.showAll
 										? labels.showTop(TOP_N)

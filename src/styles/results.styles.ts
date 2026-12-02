@@ -149,4 +149,107 @@ export const resultsStyles: CSSResult = css`
 		font-size: 1rem;
 		font-family: inherit;
 	}
+
+	.results-section {
+		margin: 2rem clamp(1rem, 3vw, 2rem);
+	}
+
+	.results-section-header {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: 'title action' 'description action';
+		align-items: center;
+		gap: 0.25rem 1rem;
+		border-block-end: 1px solid var(--stone-200);
+		padding-block-end: 0.5rem;
+	}
+
+	.results-section-title {
+		grid-area: title;
+		margin: 0;
+		color: var(--stone-900);
+		font-weight: 500;
+		font-size: 1.25rem;
+	}
+
+	.results-section-description {
+		grid-area: description;
+		margin: 0;
+		color: var(--stone-700);
+		font-size: 0.875rem;
+		line-height: 1.5rem;
+		toverflow-wrap: anywhere;
+	}
+
+	.results-section-actions {
+		grid-area: action;
+		align-self: center;
+	}
+
+	.results-section-summary,
+	.results-section-details {
+		margin-block: 1rem;
+		min-inline-size: 0;
+	}
+
+	.results-section-summary:empty {
+		margin-block: 0;
+	}
+
+	@media (width <= 28rem) {
+		.results-section-header {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas: 'title' 'description' 'action';
+		}
+	}
+
+	.results-control-group {
+		box-sizing: border-box;
+		margin: 0;
+		border: 1px solid var(--stone-300);
+		border-radius: 0.75rem;
+		background: var(--stone-50);
+		padding: 0.75rem 1rem 1rem;
+		min-inline-size: 0;
+	}
+
+	.results-control-group > legend {
+		padding-inline: 0.375rem;
+		font-weight: 600;
+	}
+
+	.results-control-fields {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 0.75rem;
+	}
+
+	.results-control-field,
+	.results-control-field > label:has(> select) {
+		display: grid;
+		gap: 0.25rem;
+		min-inline-size: 0;
+	}
+
+	.results-control-field {
+		flex: 1 1 13rem;
+	}
+
+	.results-control-field select {
+		box-sizing: border-box;
+		inline-size: 100%;
+		min-block-size: 3rem;
+	}
+
+	.results-control-choice {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-block-size: 3rem;
+	}
+
+	.results-control-group .comparison-pair-swap {
+		min-block-size: 3rem;
+	}
 `;

@@ -4,6 +4,8 @@ import { repeat } from 'lit/directives/repeat.js';
 import { resultsStyles } from '../../styles/results.styles';
 import { tableStyles } from '../../styles/table.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
+import './app-comparison-metric-table';
+import type { ComparisonMetricTableData } from './app-comparison-metric-table';
 import { PlotController, type ChartLibrary, type ChartTokens } from './charts/plot-controller';
 import {
 	MODEL_COLOR_ENCODING,
@@ -67,6 +69,9 @@ export class AppFoldStrip extends LitElement {
 	@property({ attribute: false }) accessor baselines: readonly BaselineMark[] = [];
 	/** Chart title and takeaway. */
 	@property({ attribute: false }) accessor caption: ChartCaption | null = null;
+	/** Caller-supplied comparison data, or null to retain the built-in disclosure. */
+	@property({ attribute: false }) accessor comparisonTable: ComparisonMetricTableData | null =
+		null;
 	/** Formats a 0 to 1 score as a percentage. */
 	@property({ attribute: false }) accessor formatPercent: (value: number) => string = String;
 	/** Localised text. */
@@ -238,7 +243,7 @@ export class AppFoldStrip extends LitElement {
 
 	override render() {
 		if (this.series.length === 0 || !this.caption) return nothing;
-		const { labels, formatPercent } = this;
+		const { labels, formatPercent, comparisonTable } = this;
 		return html`
 			<figure>
 				<figcaption>
@@ -306,77 +311,93 @@ export class AppFoldStrip extends LitElement {
 				${this.baselines.map(
 					(mark) => html`<p>${mark.label}: ${formatPercent(mark.value)}</p>`
 				)}
-				<details>
-					<summary>${labels.showTable}</summary>
-					<div class="table-region" role="region" tabindex="0" aria-labelledby="caption">
-						<table class="table table-compact">
-							<caption id="caption">
-								${labels.tableCaption}
-							</caption>
-							<thead>
-								<tr>
-									<th scope="col">${labels.series}</th>
-									<th scope="col" class="number">${labels.score}</th>
-									<th scope="col" class="number">${labels.time}</th>
-								</tr>
-							</thead>
-							<tbody>
-								${repeat(
-									this.series,
-									(row) => row.id,
-									(row) => html`
-										${row.values.map(
-											(value, index) => html`
+				${comparisonTable
+					? html`<app-comparison-metric-table
+							.columns=${comparisonTable.columns}
+							.groups=${comparisonTable.groups}
+							.caption=${comparisonTable.caption}
+							.rowHeading=${comparisonTable.rowHeading}></app-comparison-metric-table>`
+					: html`<details>
+							<summary>${labels.showTable}</summary>
+							<div
+								class="table-region"
+								role="region"
+								tabindex="0"
+								aria-labelledby="caption">
+								<table class="table table-compact">
+									<caption id="caption">
+										${labels.tableCaption}
+									</caption>
+									<thead>
+										<tr>
+											<th scope="col">${labels.series}</th>
+											<th scope="col" class="number">${labels.score}</th>
+											<th scope="col" class="number">${labels.time}</th>
+										</tr>
+									</thead>
+									<tbody>
+										${repeat(
+											this.series,
+											(row) => row.id,
+											(row) => html`
+												${row.values.map(
+													(value, index) => html`
+														<tr>
+															<th scope="row">
+																${this.seriesLabel(row)}:
+																${labels.partition(index + 1)}
+															</th>
+															<td class="number">
+																${formatPercent(value.score)}
+															</td>
+															<td class="number">
+																${value.timingLabel}
+															</td>
+														</tr>
+													`
+												)}
 												<tr>
 													<th scope="row">
-														${this.seriesLabel(row)}:
-														${labels.partition(index + 1)}
+														${this.seriesLabel(row)}: ${labels.mean}
 													</th>
 													<td class="number">
-														${formatPercent(value.score)}
+														${formatPercent(row.mean)}
 													</td>
-													<td class="number">${value.timingLabel}</td>
+													<td></td>
+												</tr>
+												${row.sd === null
+													? nothing
+													: html`
+															<tr>
+																<th scope="row">
+																	${this.seriesLabel(row)}:
+																	${labels.standardDeviation}
+																</th>
+																<td class="number">
+																	${formatPercent(row.sd)}
+																</td>
+																<td></td>
+															</tr>
+														`}
+											`
+										)}
+										${repeat(
+											this.baselines,
+											(mark) => mark.id,
+											(mark) => html`
+												<tr>
+													<th scope="row">${mark.label}</th>
+													<td class="number">
+														${formatPercent(mark.value)}
+													</td>
+													<td></td>
 												</tr>
 											`
 										)}
-										<tr>
-											<th scope="row">
-												${this.seriesLabel(row)}: ${labels.mean}
-											</th>
-											<td class="number">${formatPercent(row.mean)}</td>
-											<td></td>
-										</tr>
-										${row.sd === null
-											? nothing
-											: html`
-													<tr>
-														<th scope="row">
-															${this.seriesLabel(row)}:
-															${labels.standardDeviation}
-														</th>
-														<td class="number">
-															${formatPercent(row.sd)}
-														</td>
-														<td></td>
-													</tr>
-												`}
-									`
-								)}
-								${repeat(
-									this.baselines,
-									(mark) => mark.id,
-									(mark) => html`
-										<tr>
-											<th scope="row">${mark.label}</th>
-											<td class="number">${formatPercent(mark.value)}</td>
-											<td></td>
-										</tr>
-									`
-								)}
-							</tbody>
-						</table>
-					</div>
-				</details>
+									</tbody>
+								</table>
+							</div>
+						</details>`}
 			</figure>
 		`;
 	}

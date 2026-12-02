@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** ready | **Updated:** 2026-12-02T08:05:50Z
+**Status:** ready | **Updated:** 2026-12-02T08:24:40Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T08:05:50Z | **Verification:** approved
 **Verified hash:** sha256:2b7468bd6c9db026e83e2ba0e197840a4f284acf6558384386f18a927c5a70e9
@@ -174,13 +174,13 @@ Record adoption choices in these repo documents so contributors can work from th
 - **Must not touch:** `src/features/results/app-results-view.ts`, `src/features/results/app-results-view.stories.ts`, `src/features/results/app-comparison-controls.ts`, `src/features/results/app-comparison-table.ts`, `src/stores/`, `src/types/state.ts`, `src/types/model-evaluation.ts`, `src/features/results/analysis.worker.ts`, `vendor/`
 - **Implementation:** Start from the reviewed [T1 component contracts and Storybook cases](../components/results-comparison-t1.md). Then build the presentational Lit table and model selector, and add the reviewed pair-picker styling and direct chart-table variants. Compose them with the existing chart elements and shared primitives in the three Compare Results review canvases. Include the native Metric Tile primitive in Aligned Instance Agreement. Use typed fixture inputs and local story state. Replace the review fixture's raw HTML, CSS and DOM scripting with Lit templates and actual components for the recast layout. Run Storybook component and composition tests before starting T2. Keep the live route on its existing components.
 - **Acceptance criteria:**
-  - [ ] MCR-C01. The target spec records the closed APIs, state ownership, style primitives and Storybook stories for each changed component. The review canvases use those actual Lit elements with fixture data.
-  - [ ] MCR-C02. Overview keeps the same mounted native table, caption, column headers and scroll region through expansion and collapse. Scope labels, baseline columns, best-value text, ties, zeros and unavailable cells are visible in appropriate fixture states. Include long labels, keyboard navigation, RTL and a narrow canvas.
-  - [ ] MCR-C03. Check nine and then ten models, return to nine and then eight, and verify an error stays visible during the invalid selection. Only valid changes emit selection events. Focus stays with the changed checkbox. An unavailable checkbox remains disabled, and remount restores the supplied selection.
-  - [ ] MCR-C04. A/B swap follows the existing event contract and retains focus. An unavailable analysis announces its reason in the preview and disables Details. Chart fixtures and direct data tables use the same projected observations. Existing Storybook and end-to-end coverage still exercises the current route and numbered-results fold strip.
-  - [ ] MCR-C05. The Aligned Instance Agreement Summary uses the same native Metric Tile markup and shared styles as the primitive story. Its Help link names the metric, is keyboard-operable and reaches a fixture destination. The primitive stories cover a named unavailable value, a long label and RTL.
+  - [x] MCR-C01. The target spec records the closed APIs, state ownership, style primitives and Storybook stories for each changed component. The review canvases use those actual Lit elements with fixture data.
+  - [x] MCR-C02. Overview keeps the same mounted native table, caption, column headers and scroll region through expansion and collapse. Scope labels, baseline columns, best-value text, ties, zeros and unavailable cells are visible in appropriate fixture states. Include long labels, keyboard navigation, RTL and a narrow canvas.
+  - [x] MCR-C03. Check nine and then ten models, return to nine and then eight, and verify an error stays visible during the invalid selection. Only valid changes emit selection events. Focus stays with the changed checkbox. An unavailable checkbox remains disabled, and remount restores the supplied selection.
+  - [x] MCR-C04. A/B swap follows the existing event contract and retains focus. An unavailable analysis announces its reason in the preview and disables Details. Chart fixtures and direct data tables use the same projected observations. Existing Storybook and end-to-end coverage still exercises the current route and numbered-results fold strip.
+  - [x] MCR-C05. The Aligned Instance Agreement Summary uses the same native Metric Tile markup and shared styles as the primitive story. Its Help link names the metric, is keyboard-operable and reaches a fixture destination. The primitive stories cover a named unavailable value, a long label and RTL.
 - **Verification:** `bun run storybook:manifest`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`, `bun run test:e2e tests/comparison-controls.e2e.ts`, `bun run test:e2e tests/results-summary.e2e.ts` and `bun run check`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-02T08:24:40Z)
 
 ### T2 — Prepare saved-run selection and operation eligibility
 

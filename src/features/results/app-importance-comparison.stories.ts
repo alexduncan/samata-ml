@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
-import { expect, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import {
 	englishImportanceLabels,
 	importanceFormatters
@@ -9,9 +9,17 @@ import {
 	type ImportanceScenario
 } from '../../../tests/fixtures/results/importance-scenarios';
 import type { ImportanceSort } from '../../types/state';
+import type {
+	ComparisonMetricCell,
+	ComparisonMetricTableData
+} from './app-comparison-metric-table';
 import type { AppImportanceComparison } from './app-importance-comparison';
 import './app-importance-comparison';
-import { buildImportanceComparison } from './importance-comparison-view-model';
+import {
+	buildImportanceComparison,
+	type ImportanceCell,
+	type ImportanceComparisonView
+} from './importance-comparison-view-model';
 
 interface ImportanceArgs {
 	scenario: ImportanceScenario;
@@ -19,6 +27,142 @@ interface ImportanceArgs {
 	share?: boolean;
 	showAll?: boolean;
 	dir?: 'ltr' | 'rtl';
+	directTable?: boolean;
+}
+
+function modelsForStory(scenario: ImportanceScenario, directTable: boolean) {
+	const models = importanceScenario(scenario);
+	if (scenario !== 'many-features' || !directTable) return models;
+	return models.map((model, index) => {
+		const block = model.evaluation.featureImportance!;
+		const features = block.features.filter(
+			(feature) => feature <= 'feature 16' && (index === 0 || feature !== 'feature 02')
+		);
+		return {
+			...model,
+			evaluation: {
+				...model.evaluation,
+				featureImportance: {
+					...block,
+					features,
+					partitions: block.partitions.map((partition) => ({
+						...partition,
+						importances: Float64Array.from(
+							features.flatMap((feature) => {
+								const offset = block.features.indexOf(feature) * partition.nRepeats;
+								return Array.from(
+									partition.importances.subarray(
+										offset,
+										offset + partition.nRepeats
+									),
+									(value) => {
+										if (feature === 'feature 01') return 0;
+										if (feature === 'feature 16') return -Math.abs(value);
+										return value;
+									}
+								);
+							})
+						)
+					}))
+				}
+			}
+		};
+	});
+}
+
+function importanceTable(
+	view: ImportanceComparisonView,
+	share: boolean
+): ComparisonMetricTableData {
+	const labels = englishImportanceLabels;
+	const { formatRank, formatShare, formatDrop, formatSpread } = importanceFormatters;
+	const single = view.evaluatedOn === 'single-holdout';
+	const measureRows: {
+		id: string;
+		label: string;
+		read: (cell: ImportanceCell) => string | null;
+	}[] = [
+		{
+			id: 'rank',
+			label: labels.rank,
+			read: (cell) => (cell.rank === null ? null : formatRank(cell.rank))
+		},
+		{ id: 'drop', label: labels.drop, read: (cell) => formatDrop(cell.meanImportance) },
+		{
+			id: 'spread',
+			label: single ? labels.shuffleNoiseCol : labels.variationCol,
+			read: (cell) =>
+				single
+					? formatSpread(cell.monteCarloSe)
+					: cell.sdAcrossFolds === null
+						? null
+						: formatSpread(cell.sdAcrossFolds)
+		},
+		{
+			id: 'hurt',
+			label: labels.hurt,
+			read: (cell) => labels.hurtIn(cell.positiveFolds, cell.folds)
+		}
+	];
+	if (share) {
+		measureRows.push({
+			id: 'share',
+			label: labels.shareCol,
+			read: (cell) => (cell.share === null ? null : formatShare(cell.share))
+		});
+	}
+	return {
+		caption: labels.tableCaption,
+		rowHeading: 'Feature and statistic',
+		columns: view.models.map((model) => ({
+			id: `model:${model.num}`,
+			label: model.label,
+			swatch: { num: model.num, color: model.modelColor }
+		})),
+		groups: view.rows.map((row) => ({
+			id: row.feature,
+			heading: row.feature,
+			rows: [
+				...measureRows,
+				{
+					id: 'note',
+					label: labels.note,
+					read: (cell: ImportanceCell) =>
+						cell.meanImportance < 0
+							? row.disagreement
+								? labels.noEffectAndDisagreement
+								: labels.noEffectNote
+							: row.disagreement
+								? labels.disagreementNote
+								: labels.noneNote
+				}
+			].map((measure) => ({
+				id: measure.id,
+				label: measure.label,
+				cells: Object.fromEntries(
+					view.models.map((model, index): [string, ComparisonMetricCell] => {
+						const cell = row.cells[index];
+						const id = `model:${model.num}`;
+						if (!cell)
+							return [id, { kind: 'unavailable', text: labels.notUsedByModel }];
+						const text = measure.read(cell);
+						if (text === null)
+							return [
+								id,
+								{
+									kind: 'unavailable',
+									text:
+										measure.id === 'share'
+											? labels.noPositiveShareCell
+											: labels.unavailableCell
+								}
+							];
+						return [id, { kind: measure.id === 'note' ? 'text' : 'number', text }];
+					})
+				)
+			}))
+		}))
+	};
 }
 
 const meta = {
@@ -43,20 +187,27 @@ const meta = {
 		sort = 'average',
 		share = false,
 		showAll = false,
-		dir = 'ltr'
+		dir = 'ltr',
+		directTable = false
 	}: ImportanceArgs) => {
 		const wrapper = document.createElement('div');
 		wrapper.dir = dir;
 		const element = document.createElement('app-importance-comparison');
+		const models = modelsForStory(scenario, directTable);
 		const refresh = (): void => {
-			element.view = buildImportanceComparison(importanceScenario(scenario), {
+			const view = buildImportanceComparison(models, {
 				sort: element.sort,
 				share: element.share,
 				showAll: element.showAll,
 				ropeWidth: 0.01
 			});
+			element.view = view;
+			element.comparisonTable =
+				directTable && view ? importanceTable(view, element.share) : null;
 		};
-		element.labels = englishImportanceLabels;
+		element.labels = directTable
+			? { ...englishImportanceLabels, chartLabel: 'Feature importance display' }
+			: englishImportanceLabels;
 		Object.assign(element, importanceFormatters);
 		element.sort = sort;
 		element.share = share;
@@ -96,6 +247,10 @@ export const CrossValidation: Story = {
 		const element = await settled(canvasElement);
 		await waitFor(() =>
 			expect(element.shadowRoot!.querySelector('svg[role="img"]')).toBeTruthy()
+		);
+		expect(element.comparisonTable).toBeNull();
+		expect(element.shadowRoot!.querySelector('details summary')).toHaveTextContent(
+			englishImportanceLabels.showData
 		);
 	}
 };
@@ -144,3 +299,58 @@ export const LongLabel: Story = { args: { scenario: 'long-label' } };
 export const AllColours: Story = { args: { scenario: 'all-colours' } };
 /** Logical layout under right-to-left direction. */
 export const RTL: Story = { args: { scenario: 'cross-validation', dir: 'rtl' } };
+
+/** Direct comparison evidence retains every feature and follows sorting and share controls. */
+export const DirectData: Story = {
+	name: 'MCR-C04 Feature importance with direct data',
+	args: { scenario: 'many-features', directTable: true },
+	play: async ({ canvasElement }) => {
+		const element = await settled(canvasElement);
+		const shadow = element.shadowRoot!;
+		const table = shadow.querySelector('app-comparison-metric-table')!;
+		await table.updateComplete;
+		const details = table.shadowRoot!;
+		expect(shadow.querySelector('details')).toBeNull();
+		expect(shadow.querySelector('fieldset legend')).toHaveTextContent(
+			'Feature importance display'
+		);
+		expect(shadow.querySelector('button.btn-small')).toHaveTextContent('Show all 16 features');
+		expect(details.querySelectorAll('tbody')).toHaveLength(16);
+		expect(details.querySelector('tbody')).toHaveTextContent('Rank');
+		expect(details.querySelector('tbody')).toHaveTextContent('Variation');
+		expect(details.querySelector('table')).toHaveTextContent('Not used by this model');
+		expect(details.querySelector('table')).toHaveTextContent('+0.0');
+		expect(details.querySelector('table')).toHaveTextContent('−');
+		const order = shadow.querySelector('select')!;
+		await userEvent.selectOptions(order, 'alphabetical');
+		await element.whenSettled();
+		await table.updateComplete;
+		expect(details.querySelector('tbody th[scope="rowgroup"]')).toHaveTextContent('feature 01');
+		const share = shadow.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+		await userEvent.click(share);
+		await element.whenSettled();
+		await table.updateComplete;
+		expect(shadow.querySelector('#chart-desc')).toHaveTextContent('as shares');
+		expect(details.querySelector('tbody')).toHaveTextContent('Share');
+		await userEvent.click(share);
+		await userEvent.selectOptions(order, 'average');
+	}
+};
+
+/** Eligible models keep their evidence when none has a positive share to plot. */
+export const DirectDataNoShares: Story = {
+	name: 'MCR-C04 Feature importance evidence without positive shares',
+	args: { scenario: 'no-positive-share', share: true, directTable: true },
+	play: async ({ canvasElement }) => {
+		const element = await settled(canvasElement);
+		const shadow = element.shadowRoot!;
+		const table = shadow.querySelector('app-comparison-metric-table')!;
+		await table.updateComplete;
+		expect(shadow.querySelector('.chart svg[role="img"]')).toBeNull();
+		expect(shadow.querySelector('details')).toBeNull();
+		expect(shadow.querySelector('fieldset + p + p')).toHaveTextContent(
+			englishImportanceLabels.noPositiveShareEmpty
+		);
+		expect(table.shadowRoot!.querySelector('table')).toHaveTextContent('No share');
+	}
+};
