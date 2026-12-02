@@ -188,7 +188,6 @@ export class AppRopeBar extends LitElement {
 				labelArrow: summary ? 'none' : undefined,
 				labelOffset: marginBottom === undefined ? undefined : marginBottom - fontSize / 2,
 				tickFormat: this.formatPercent,
-				line: summary,
 				tickSize: summary ? 0 : undefined
 			},
 			y: { axis: null },
@@ -220,7 +219,12 @@ export class AppRopeBar extends LitElement {
 						fill: 'ink'
 					}
 				),
-				...(summary ? [chart.ruleX([0], { stroke: axisColour })] : [])
+				...(summary
+					? [
+							chart.frame({ anchor: 'bottom', stroke: axisColour }),
+							chart.frame({ anchor: 'left', stroke: axisColour })
+						]
+					: [])
 			]
 		});
 	}

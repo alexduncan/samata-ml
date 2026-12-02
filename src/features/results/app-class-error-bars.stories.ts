@@ -116,7 +116,7 @@ export const Comparison: Story = {
 
 /** In comparison Summary, zero values appear in the chart without a nested disclosure. */
 export const ComparisonSummary: Story = {
-	name: 'MCR-C17 Class errors in comparison Summary',
+	name: 'MCR-C19 Class errors in comparison Summary',
 	args: { rows, summary: true },
 	play: async ({ canvasElement }) => {
 		const element = canvasElement.querySelector('app-class-error-bars')!;
@@ -153,11 +153,21 @@ export const ComparisonSummary: Story = {
 			xTitle.getBoundingClientRect().height
 		);
 		const gridLines = [...graphic!.querySelectorAll('g[stroke-opacity="0.1"] line')];
-		expect(
-			gridLines.filter((line) => line.getAttribute('y1') === line.getAttribute('y2'))
-		).toHaveLength(1);
+		const dividers = gridLines.filter(
+			(line) => line.getAttribute('y1') === line.getAttribute('y2')
+		);
+		expect(dividers).toHaveLength(1);
+		const leftAxis = graphic!.lastElementChild!;
+		expect(leftAxis.localName).toBe('line');
+		expect(Number(dividers[0]!.getAttribute('x1'))).toBeGreaterThan(0);
+		expect(Number(dividers[0]!.getAttribute('x1'))).toBeLessThan(
+			Number(leftAxis.getAttribute('x1'))
+		);
 		for (const bar of graphic!.querySelectorAll('rect')) {
 			expect(getComputedStyle(bar).stroke).toBe('none');
+			expect(
+				bar.compareDocumentPosition(leftAxis) & Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
 		}
 		expect(shadow.querySelector('details, table')).toBeNull();
 	}

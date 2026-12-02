@@ -33,7 +33,7 @@ export interface ComparisonMetricRow {
 /** A pre-formatted observation or named unavailable state. */
 export interface ComparisonMetricCell {
 	text: string;
-	kind: 'text' | 'number' | 'unavailable';
+	kind: 'text' | 'number' | 'unavailable' | 'note';
 	exactText?: string;
 	mark?: string;
 }
@@ -77,7 +77,7 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 				box-sizing: border-box;
 				border-inline-end: 1px solid var(--stone-300);
 				border-block-end: 1px solid var(--stone-300);
-				padding: 0.25rem 0.375rem;
+				padding: 0.5rem 0.75rem;
 				font-size: 0.875rem;
 				text-align: start;
 				overflow-wrap: anywhere;
@@ -157,6 +157,7 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 				grid-area: name;
 				overflow: hidden;
 				font-weight: 600;
+				text-align: start;
 				text-overflow: ellipsis;
 				white-space: nowrap;
 			}
@@ -256,18 +257,17 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 	) {
 		const mark = column.id.startsWith('model:') ? cell?.mark : undefined;
 		const exactText = cell?.kind === 'number' ? cell.exactText : undefined;
+		const isNote = cell?.kind === 'unavailable' || cell?.kind === 'note';
 		const text = cell?.text || nothing;
 		return html`<td
 			class=${classMap({
 				'cell-float': cell?.kind === 'number',
-				'cell-note': cell?.kind === 'unavailable',
+				'cell-note': isNote,
 				best: Boolean(mark)
 			})}
 			title=${ifDefined(exactText)}
 			aria-description=${ifDefined(mark)}>
-			${isEvaluationMethod || cell?.kind === 'unavailable'
-				? html`<span class="cell-copy">${text}</span>`
-				: text}
+			${isEvaluationMethod || isNote ? html`<span class="cell-copy">${text}</span>` : text}
 		</td>`;
 	}
 

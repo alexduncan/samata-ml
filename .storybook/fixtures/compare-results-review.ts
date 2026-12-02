@@ -102,10 +102,12 @@ function numeric(
 	if (value == null || !Number.isFinite(value)) return { text: reason, kind: 'unavailable' };
 	const opts = { maximumSignificantDigits: 21 };
 	if (unit === 'points' || unit === 'signedPoints') {
+		const points = value * 100;
+		const fullUnit = Math.abs(points) === 1 ? 'percentage point' : 'percentage points';
 		return {
 			kind: 'number',
 			text: `${format[unit](value)} pp`,
-			exactText: `${number(value * 100, { ...opts, signDisplay: unit === 'signedPoints' ? 'exceptZero' : 'auto' })} pp`
+			exactText: `${number(points, { ...opts, signDisplay: unit === 'signedPoints' ? 'exceptZero' : 'auto' })} ${fullUnit}`
 		};
 	}
 	const exactText =
@@ -221,7 +223,17 @@ function row(
 	return {
 		id,
 		label,
-		cells: Object.fromEntries(columns.map((col, i) => [col.id, cell(col, i)]))
+		cells: Object.fromEntries(
+			columns.map((col, i) => {
+				const value = cell(col, i);
+				return [
+					col.id,
+					value.exactText
+						? { ...value, exactText: `${label}: ${value.exactText}` }
+						: value
+				];
+			})
+		)
 	};
 }
 
@@ -1015,9 +1027,12 @@ export class AppCompareResultsReview extends LitElement {
 										({ num }) => num === col.swatch?.num
 									);
 									const cell = feature.cells[index];
-									return cell
+									const formatted = cell
 										? value(cell)
 										: numeric(null, 'decimal', labels.notUsedByModel);
+									return formatted.kind === 'text'
+										? { ...formatted, kind: 'note' }
+										: formatted;
 								});
 							const oneShot = view.evaluatedOn === 'single-holdout';
 							return group(feature.feature, feature.feature, [
@@ -1105,17 +1120,7 @@ export class AppCompareResultsReview extends LitElement {
 			description,
 			html`<ul class="metric-tiles" role="list">
 				<li class="metric-tile">
-					<a
-						class="metric-tile-help-link"
-						href="#instance-agreement-help"
-						@click=${(event: Event) => {
-							event.preventDefault();
-							const help = this.shadowRoot?.getElementById('instance-agreement-help');
-							if (help instanceof HTMLDetailsElement) {
-								help.open = true;
-								help.querySelector('summary')?.focus();
-							}
-						}}>
+					<a class="metric-tile-help-link" href="/help/metrics/instance-agreement">
 						Understand metric<span class="visually-hidden">
 							for instance agreement</span
 						>
@@ -1214,7 +1219,6 @@ export class AppCompareResultsReview extends LitElement {
 		const records = germanCreditModels.filter(({ num }) => this.selected.includes(num));
 		const pairRecords = this.pair.map(saved).filter((model) => model !== undefined);
 		const alignedPair = comparable(pairRecords);
-		const alignedSelection = records.length === selected.length && comparable(records);
 		const mixed = new Set(records.map(({ evaluation }) => evaluation.protocol.kind)).size > 1;
 		const canCompare = selected.length >= 2;
 		return html`
@@ -1269,15 +1273,6 @@ export class AppCompareResultsReview extends LitElement {
 								${this.equivalence()} ${this.agreement(records)}
 							`}
 				${canCompare && records.length > 0 ? this.importance(records) : nothing}
-				${!states && alignedSelection
-					? html`<details class="results-section" id="instance-agreement-help">
-							<summary>Instance Agreement Help preview</summary>
-							<p>
-								Instance agreement counts how many selected models independently
-								classify each matched held-out row correctly.
-							</p>
-						</details>`
-					: nothing}
 			</main>
 		`;
 	}

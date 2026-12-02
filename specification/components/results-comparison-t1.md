@@ -61,7 +61,7 @@ interface ComparisonMetricRow {
 
 interface ComparisonMetricCell {
 	text: string;
-	kind: 'text' | 'number' | 'unavailable';
+	kind: 'text' | 'number' | 'unavailable' | 'note';
 	mark?: string;
 	exactText?: string;
 }
@@ -76,7 +76,7 @@ interface ComparisonMetricTableData {
 
 Use the existing `ModelColor` type from `src/types/state.ts` and stable `model:<num>` keys for model columns. The caller supplies columns and groups in display order, one cell per declared column, and a translated caption and row heading. Supporting evidence tables can use plain column IDs with no model swatches. The host supplies a mark as an accessible description only for eligible model cells. Valid input has a non-empty caption and row heading, at least one value column and at least one row. Empty defaults render no table. A supporting table may describe one model. The Overview host applies its two-model rule. The caller owns the surrounding empty, loading and failure states.
 
-The Overview host supplies its Classification Performance heading in both disclosure states. The table shows rounded numeric values. Its Storybook preview uses a native hover title for the full stored precision and unit, including `(no units)` for a dimensionless measure. Named unavailable cells have no numeric title. The shared [tooltip milestone](../plans/model-comparison-results-display.md#t7--adopt-shared-exact-value-tooltips) adds keyboard and touch access before route integration.
+The Overview host supplies its Classification Performance heading in both disclosure states. The table shows rounded numeric values. The native hover title in Storybook includes the metric name, full stored precision and unit. Spell out “percentage points” in the title and use `(no units)` for a dimensionless measure. Named unavailable cells have no numeric title. Use the note variant for text evidence in Feature Importance, including effect descriptions and positive fold counts. The shared [tooltip milestone](../plans/model-comparison-results-display.md#t7--adopt-shared-exact-value-tooltips) adds keyboard and touch access before route integration.
 
 ### Model selector
 
@@ -135,7 +135,7 @@ html`<app-comparison-metric-table
 
 ### Instance Agreement headline
 
-Use the shared [Metric Tile](metric-tile.md) style primitive in the Aligned review canvas for the percentage of matched rows all selected models classified correctly. Keep the chart and supporting table in Details, including the zero-correct bucket. The tile uses a fixture Help destination in T1. The plan records how the live route shows the headline before the Help article is registered.
+Use the shared [Metric Tile](metric-tile.md) style primitive in the Aligned review canvas for the percentage of matched rows all selected models classified correctly. Keep the chart and supporting table in Details, including the zero-correct bucket. The canvas uses the intended Help article URL with Storybook's same-origin link handling. The plan records how the live route shows the headline before the Help article is registered.
 
 ## 5. Visual specification
 
@@ -149,9 +149,9 @@ T1 uses the three [Compare Results review canvases](../plans/model-comparison-re
 | `.page-header`, `.notification.notification-alert` and `.btn-small`    | Reuse the page header and app sidebar. Use the alert icon and operation-specific text for unavailable analyses. Feature Importance uses the small button for Show all 16 features.                                                                                                                                                                                                       |
 | Figures and tables                                                     | Reuse the figure, axis, sizing and evidence rules in [Results presentation](../results-presentation.md#tables-and-figures). Direct comparison tables are visible when their parent Details opens. Keep native table semantics and the relevant caption.                                                                                                                                  |
 
-Use the tokens from `css/root.css` and existing shared styles. Centre column headers, set model names to weight 600, and give the model grid a `0.25rem 0.5rem` margin. Show each model name on one line with an ellipsis where needed. When the model grid is narrower than 6rem, the number swatch stays visible and the model name and feature count remain in the accessible header. Limit evaluation-method text and unavailable notes to two visible lines within the cell. Draw a 1px `--stone-300` row divider and keep the header, row-group heading and last-row overrides.
+Use the tokens from `css/root.css` and existing shared styles. Give cells `0.5rem 0.75rem` padding and centre column headers. Set model names to weight 600, align them at the start, and give the model grid a `0.25rem 0.5rem` margin. Show each model name on one line with an ellipsis where needed. When the model grid is narrower than 6rem, the number swatch stays visible and the model name and feature count remain in the accessible header. Limit evaluation methods and notes to two visible lines, and centre note cells. Draw a 1px `--stone-300` row divider and keep the header, row-group heading and last-row overrides.
 
-The comparison charts position each axis title inside the SVG, centred on its axis. The y-axis title is vertical at the left and the x-axis title is horizontal at the bottom. Axis and legend labels use 0.875rem and data annotations use 0.75rem. In Fold Scores, model labels and swatches align at the left and horizontal dividers extend across the label gutter. Class Errors separates actual classes with horizontal gridlines, labels each class once, and identifies models with numbered swatches and names in the legend. Practical Equivalence shows percentages in the legend and frequencies in Details. Fold Scores keeps the reference marks and omits the separate legend and reference paragraphs. The maintainer deferred contrasting mark outlines. See [HUMAN.md](../HUMAN.md).
+The comparison charts position each axis title inside the SVG, centred on its axis. The y-axis title is vertical at the left and the x-axis title is horizontal at the bottom. Axis and legend labels use 0.875rem and data annotations use 0.75rem. Horizontal dividers in Fold Scores, Class Errors and Feature Importance extend across the category label gutter and leave room for any rotated title. Solid axis lines sit above plot fills. The Instance Agreement histogram targets a 16:9 aspect ratio with a height from 300px to 540px, and its bars meet zero. Practical Equivalence shows percentages in the legend and frequencies in Details. Fold Scores keeps its reference marks and uses numbered row labels. The maintainer deferred contrasting mark outlines. See [HUMAN.md](../HUMAN.md).
 
 ## 6. Accessibility
 

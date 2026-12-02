@@ -77,7 +77,7 @@ function componentRoot(parent: ParentNode, tag: string) {
 
 /** Matched German Credit Risk evaluations saved by the training workflow. */
 export const Aligned: Story = {
-	name: 'MCR-C10–C13 · Aligned',
+	name: 'MCR-C18 · Aligned',
 	play: async ({ canvasElement }) => {
 		const root = await reviewRoot(canvasElement);
 		const page = within(root.querySelector('main')!);
@@ -186,11 +186,33 @@ export const Aligned: Story = {
 		const help = within(agreement).getByRole('link', {
 			name: 'Understand metric for instance agreement'
 		});
+		await expect(help).toHaveAttribute('href', '/help/metrics/instance-agreement');
 		help.focus();
 		await userEvent.keyboard('{Enter}');
-		const helpFixture = root.querySelector<HTMLDetailsElement>('#instance-agreement-help')!;
-		await expect(helpFixture).toHaveAttribute('open');
-		helpFixture.open = false;
+		await expect(root.activeElement).toBe(help);
+		await expect(root.querySelector('#instance-agreement-help')).toBeNull();
+
+		const importance = page.getByRole('region', { name: 'Feature Importance' });
+		const openImportance = within(importance).getByRole('button', {
+			name: 'Show details for Feature Importance'
+		});
+		await userEvent.click(openImportance);
+		const evidence = within(componentRoot(importance, 'app-comparison-metric-table'));
+		const meanRow = evidence.getAllByRole('rowheader', { name: 'Mean drop' })[0]!
+			.parentElement!;
+		const mean = meanRow.querySelector('td[title]')!;
+		await expect(mean).toHaveTextContent(/ pp$/);
+		await expect(mean.getAttribute('title')).toMatch(/^Mean drop: .* percentage points?$/);
+		for (const label of ['Folds with a positive drop', 'Signal']) {
+			const rows = evidence.getAllByRole('rowheader', { name: label });
+			for (const row of rows) {
+				for (const cell of row.parentElement!.querySelectorAll('td')) {
+					await expect(cell).toHaveClass('cell-note');
+					await expect(getComputedStyle(cell).textAlign).toBe('center');
+				}
+			}
+		}
+		await userEvent.click(openImportance);
 		canvasElement.ownerDocument.defaultView?.scrollTo(0, 0);
 	}
 };

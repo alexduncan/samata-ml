@@ -346,6 +346,9 @@ export class AppImportanceComparison extends LitElement {
 				? [{ feature: row.feature, min: Math.min(...values), max: Math.max(...values) }]
 				: [];
 		});
+		const height = 60 + rows.length * 34;
+		const marginTop = showBand ? 26 : 10;
+		const marginBottom = summary ? Math.ceil(fontSize * 3.25) : 52;
 		const marks = [
 			...(showBand
 				? [
@@ -363,6 +366,17 @@ export class AppImportanceComparison extends LitElement {
 							dx: 4,
 							dy: -4,
 							fill: axisColour
+						})
+					]
+				: []),
+			...(summary
+				? [
+						chart.ruleY(rows.slice(1), {
+							y: 'feature',
+							dy: -(height - marginTop - marginBottom) / (2 * rows.length),
+							stroke: 'currentColor',
+							strokeOpacity: 0.1,
+							insetLeft: -margin
 						})
 					]
 				: []),
@@ -409,13 +423,18 @@ export class AppImportanceComparison extends LitElement {
 					stroke: summary && !style.stroked ? 'none' : style.dotStroke,
 					strokeWidth: style.dotStrokeWidth
 				});
-			})
+			}),
+			...(summary
+				? [
+						chart.frame({ anchor: 'bottom', stroke: axisColour }),
+						chart.frame({ anchor: 'left', stroke: axisColour })
+					]
+				: [])
 		];
-		const marginBottom = summary ? Math.ceil(fontSize * 3.25) : 52;
 		return chart.plot({
 			width,
-			height: 60 + rows.length * 34,
-			marginTop: showBand ? 26 : 10,
+			height,
+			marginTop,
 			marginBottom,
 			marginLeft: margin,
 			marginRight,
@@ -428,15 +447,14 @@ export class AppImportanceComparison extends LitElement {
 				labelAnchor: 'center',
 				labelArrow: 'none',
 				tickFormat: share ? this.formatShare : this.formatDrop,
-				line: summary,
 				tickSize: summary ? 0 : undefined,
 				labelOffset: summary ? marginBottom - fontSize / 2 : undefined
 			},
 			y: {
 				domain: rows.map((row) => row.feature),
+				...(summary ? { type: 'point', padding: 0.5, round: false } : {}),
 				label: null,
 				tickFormat: tickLabel,
-				line: summary,
 				tickSize: summary ? 0 : undefined
 			},
 			ariaLabel: summary ? labels.caption : labels.chartLabel,

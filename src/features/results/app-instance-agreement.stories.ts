@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import './app-instance-agreement';
 
 interface Args {
@@ -24,6 +24,7 @@ const meta = {
 	render: (args: Args) => {
 		const wrapper = document.createElement('div');
 		wrapper.dir = args.dir ?? 'ltr';
+		if (args.summary) wrapper.style.inlineSize = '20rem';
 		const element = document.createElement('app-instance-agreement');
 		element.counts = { counts: args.counts };
 		element.presentation = args.summary ? 'comparison-summary' : 'default';
@@ -70,19 +71,62 @@ export const LongLabelRTL: Story = { args: { counts: [4, 70, 120, 270], long: tr
 
 /** The comparison host puts the count/share table directly inside Details. */
 export const ComparisonSummary: Story = {
-	name: 'MCR-C12 Instance agreement comparison figure',
+	name: 'MCR-C19 Instance agreement comparison figure',
 	args: { counts: [4, 7, 12, 27], summary: true },
 	play: async ({ canvasElement }) => {
 		const element = canvasElement.querySelector('app-instance-agreement')!;
 		await element.whenSettled();
 		const shadow = element.shadowRoot!;
-		const graphic = shadow.querySelector<SVGSVGElement>(
-			'figure.comparison-summary-chart .chart svg[role="img"]'
-		);
+		const findGraphic = () =>
+			shadow.querySelector<SVGSVGElement>(
+				'figure.comparison-summary-chart .chart svg[role="img"]'
+			)!;
+		const graphic = findGraphic();
 		expect(graphic?.style.color).toBe('var(--stone-800)');
 		expect(graphic).toHaveAttribute('aria-describedby', 'description');
 		expect(graphic).toHaveTextContent(element.labels.xAxis(3));
 		expect(graphic).toHaveTextContent(element.labels.yAxis);
 		expect(shadow.querySelector('details, table')).toBeNull();
+		const xTitleSize = (svg: SVGSVGElement) =>
+			getComputedStyle(
+				[...svg.querySelectorAll('text')].find(
+					(text) => text.textContent === element.labels.xAxis(3)
+				)!
+			).fontSize;
+		const checkGeometry = (svg: SVGSVGElement) => {
+			const width = Number(svg.getAttribute('width'));
+			expect(Number(svg.getAttribute('height'))).toBe(
+				Math.max(300, Math.min(540, Math.round((width * 9) / 16)))
+			);
+			expect(svg.getBoundingClientRect().width).toBeCloseTo(width);
+			const bottomAxis = svg.children[svg.children.length - 2]!;
+			expect(bottomAxis.localName).toBe('line');
+			const baseline = Number(bottomAxis.getAttribute('y1'));
+			const bars = svg.querySelectorAll('rect');
+			expect(bars).toHaveLength(4);
+			for (const bar of bars) {
+				expect(
+					Number(bar.getAttribute('y')) + Number(bar.getAttribute('height'))
+				).toBeCloseTo(baseline);
+				expect(
+					bar.compareDocumentPosition(bottomAxis) & Node.DOCUMENT_POSITION_FOLLOWING
+				).toBeTruthy();
+			}
+		};
+		checkGeometry(graphic);
+		const wrapper = element.parentElement!;
+		const narrowTitleSize = xTitleSize(graphic);
+		wrapper.style.inlineSize = '62rem';
+		try {
+			await waitFor(() =>
+				expect(Number(findGraphic().getAttribute('width'))).toBeGreaterThan(
+					Number(graphic.getAttribute('width'))
+				)
+			);
+			checkGeometry(findGraphic());
+			expect(xTitleSize(findGraphic())).toBe(narrowTitleSize);
+		} finally {
+			wrapper.style.inlineSize = '20rem';
+		}
 	}
 };

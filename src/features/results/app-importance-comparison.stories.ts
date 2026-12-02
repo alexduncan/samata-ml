@@ -158,7 +158,7 @@ export const RTL: Story = { args: { scenario: 'cross-validation', dir: 'rtl' } }
 
 /** The host can expand the chart without replacing its mounted figure or dismissing the Summary. */
 export const ComparisonSummary: Story = {
-	name: 'MCR-C12 Feature importance in comparison Summary',
+	name: 'MCR-C19 Feature importance in comparison Summary',
 	args: { scenario: 'many-features', summary: true, showAll: true, featureLimit: 5 },
 	play: async ({ canvasElement }) => {
 		const element = await settled(canvasElement);
@@ -170,6 +170,26 @@ export const ComparisonSummary: Story = {
 		expect(graphic).toHaveTextContent(element.labels.axisDrop);
 		for (const point of graphic!.querySelectorAll('circle, g[fill] path')) {
 			expect(getComputedStyle(point).stroke).toBe('none');
+		}
+		const dividers = [...graphic!.querySelectorAll('g[stroke-opacity="0.1"] line')].filter(
+			(line) => line.getAttribute('y1') === line.getAttribute('y2')
+		);
+		expect(dividers).toHaveLength(4);
+		const categoryCentres = [...graphic!.querySelectorAll('[data-plot-axis-text] text')]
+			.filter((label) => label.textContent?.startsWith('feature '))
+			.map((label) => {
+				const box = label.getBoundingClientRect();
+				return box.top + box.height / 2;
+			});
+		expect(categoryCentres).toHaveLength(5);
+		for (const [index, divider] of dividers.entries()) {
+			expect(divider).toHaveAttribute('x1', '0');
+			expect(
+				Math.abs(
+					divider.getBoundingClientRect().top -
+						(categoryCentres[index]! + categoryCentres[index + 1]!) / 2
+				)
+			).toBeLessThan(2);
 		}
 		expect(element.view?.shownRowCount).toBe(5);
 		expect(element.view?.rows).toHaveLength(18);
@@ -185,6 +205,26 @@ export const ComparisonSummary: Story = {
 		await element.whenSettled();
 		expect(element.view.shownRowCount).toBe(18);
 		expect(shadow.querySelector('figure')).toBe(figure);
+
+		element.view = buildImportanceComparison(importanceScenario('negative-and-disagreement'), {
+			sort: element.sort,
+			share: element.share,
+			showAll: true,
+			ropeWidth: 0.01
+		});
+		await element.whenSettled();
+		const signed = figure!.querySelector<SVGSVGElement>('svg[role="img"]')!;
+		expect(signed).toHaveTextContent(element.labels.noEffect);
+		const band = signed.querySelector('rect')!;
+		const axes = [...signed.children].slice(-2);
+		for (const axis of axes) {
+			expect(axis.localName).toBe('line');
+			expect(getComputedStyle(axis).stroke).toBe(getComputedStyle(signed).color);
+			expect(getComputedStyle(axis).strokeDasharray).toBe('none');
+			expect(
+				band.compareDocumentPosition(axis) & Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
+		}
 		element.view = collapsed;
 		await element.whenSettled();
 	}

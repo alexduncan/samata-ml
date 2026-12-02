@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** ready | **Updated:** 2026-12-02T11:13:24Z
+**Status:** ready | **Updated:** 2026-12-02T11:21:11Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T11:13:24Z | **Verification:** approved
 **Verified hash:** sha256:ad5dcbd8c48d21ef730057e2d8d65a24cc69b5e3289734a4c7f47e784720c479
@@ -253,10 +253,10 @@ The completed T1 task below records the first preview. T5 supersedes its baselin
 - **Must not touch:** `src/features/results/app-results-view.ts`, `src/features/results/analysis.worker.ts`, `src/stores/`, `src/router/`, `vendor/`, `specification/mockups/`
 - **Implementation:** In the review canvas point the native tile link at `/help/metrics/instance-agreement`, using Storybook's normal interception. Remove the disclosure and custom click handler. Decorate textual Feature Importance data with the note variant, leaving numeric values and their titles intact. For classification and importance comparison charts extend the horizontal dividers into the categorical label gutter, retaining the shared grid appearance. Keep the feature point scale, with point padding 0.5 and no rounding, so separators can be placed halfway between adjacent feature positions. Add the supported Observable Plot `frame` mark to the PlotController chart subset and use it to put solid axes after plot fills in the affected comparison charts. Make the agreement bar inset horizontal-only and derive the height from measured width. Keep the default modes' geometry and styling.
 - **Acceptance criteria:**
-  - [ ] MCR-C18. The named tile Help link is still visible and keyboard operable in Aligned Storybook. Its href matches the intended article and it does not open an inline disclosure. Table cells use the requested padding, model name alignment, centred notes and fold counts. Percentage-point titles spell out the unit and include the metric name while retaining full stored precision.
-  - [ ] MCR-C19. Verify horizontal separators between adjacent categories in Fold Scores, Class Errors and Feature Importance, through the y-axis into the label gutter. Check that the signed importance band cannot hide the x- or y-axis. Verify Instance Agreement bars touch zero, the chart adapts from narrow to wide without scaling the SVG text, and numeric ticks and labels retain their meaning.
+  - [x] MCR-C18. The named tile Help link is still visible and keyboard operable in Aligned Storybook. Its href matches the intended article and it does not open an inline disclosure. Table cells use the requested padding, model name alignment, centred notes and fold counts. Percentage-point titles spell out the unit and include the metric name while retaining full stored precision.
+  - [x] MCR-C19. Verify horizontal separators between adjacent categories in Fold Scores, Class Errors and Feature Importance, through the y-axis into the label gutter. Check that the signed importance band cannot hide the x- or y-axis. Verify Instance Agreement bars touch zero, the chart adapts from narrow to wide without scaling the SVG text, and numeric ticks and labels retain their meaning.
 - **Verification:** `bun run storybook:manifest`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`, `bun run test:e2e tests/comparison-controls.e2e.ts tests/results-summary.e2e.ts` and `bun run check`. Review the comparison canvases at narrow and wide sizes.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-02T11:21:11Z)
 
 ### T2 — Prepare saved-run selection and operation eligibility
 

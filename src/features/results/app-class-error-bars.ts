@@ -140,7 +140,6 @@ export class AppClassErrorBars extends LitElement {
 				labelOffset:
 					axisMarginBottom === undefined ? undefined : axisMarginBottom - fontSize / 2,
 				tickFormat: this.formatPercent,
-				line: summary,
 				tickSize: summary ? 0 : undefined
 			},
 			y: summary
@@ -155,7 +154,6 @@ export class AppClassErrorBars extends LitElement {
 							),
 						tickSize: 0,
 						tickPadding: 6,
-						line: true,
 						label: this.labels.yAxis,
 						labelAnchor: 'center',
 						labelArrow: 'none',
@@ -185,7 +183,8 @@ export class AppClassErrorBars extends LitElement {
 								groups.slice(1).map((group) => group.start - 0.5),
 								{
 									stroke: 'currentColor',
-									strokeOpacity: 0.1
+									strokeOpacity: 0.1,
+									insetLeft: -margin
 								}
 							),
 							chart.rectX(available, {
@@ -212,7 +211,13 @@ export class AppClassErrorBars extends LitElement {
 					textAnchor: 'start',
 					dx: 4,
 					fill: axisColour
-				})
+				}),
+				...(summary
+					? [
+							chart.frame({ anchor: 'bottom', stroke: axisColour }),
+							chart.frame({ anchor: 'left', stroke: axisColour })
+						]
+					: [])
 			]
 		});
 	}

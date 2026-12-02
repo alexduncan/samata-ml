@@ -169,6 +169,8 @@ export const AlignedOverview: Story = {
 		await expect(root.querySelector('.exact-values-toggle')).toBeNull();
 		await expect(winner).toHaveTextContent(/^89%$/);
 		await expect(getComputedStyle(headers[1]!.querySelector('.name')!).fontWeight).toBe('600');
+		await expect(getComputedStyle(headers[1]!.querySelector('.name')!).textAlign).toBe('start');
+		await expect(getComputedStyle(headers[1]!).padding).toBe('8px 12px');
 		await expect(getComputedStyle(headers[1]!.querySelector('.name')!).textOverflow).toBe(
 			'ellipsis'
 		);

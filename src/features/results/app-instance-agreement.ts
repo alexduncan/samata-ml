@@ -85,7 +85,9 @@ export class AppInstanceAgreement extends LitElement {
 		const marginBottom = summary ? Math.ceil(fontSize * 3.25) : undefined;
 		return chart.plot({
 			width,
-			height: 220 + fontSize,
+			height: summary
+				? Math.max(300, Math.min(540, Math.round((width * 9) / 16)))
+				: 220 + fontSize,
 			marginLeft,
 			marginBottom,
 			marginTop: Math.ceil(fontSize * 1.5),
@@ -95,7 +97,6 @@ export class AppInstanceAgreement extends LitElement {
 				labelAnchor: summary ? 'center' : undefined,
 				labelArrow: summary ? 'none' : undefined,
 				labelOffset: marginBottom === undefined ? undefined : marginBottom - fontSize / 2,
-				line: summary,
 				tickSize: summary ? 0 : undefined
 			},
 			y: {
@@ -108,7 +109,6 @@ export class AppInstanceAgreement extends LitElement {
 				ticks,
 				grid: true,
 				tickFormat: this.formatCount,
-				line: summary,
 				tickSize: summary ? 0 : undefined
 			},
 			ariaLabel: this.caption.title,
@@ -124,7 +124,7 @@ export class AppInstanceAgreement extends LitElement {
 					y1: 0,
 					y2: 'count',
 					fill: tokens['--chart-neutral'],
-					inset: 2
+					...(summary ? { insetLeft: 2, insetRight: 2 } : { inset: 2 })
 				}),
 				chart.text(rows, {
 					x: 'index',
@@ -132,7 +132,13 @@ export class AppInstanceAgreement extends LitElement {
 					text: (row: { count: number }) => this.formatCount(row.count),
 					dy: -8,
 					fill: axisColour
-				})
+				}),
+				...(summary
+					? [
+							chart.frame({ anchor: 'bottom', stroke: axisColour }),
+							chart.frame({ anchor: 'left', stroke: axisColour })
+						]
+					: [])
 			]
 		});
 	}
