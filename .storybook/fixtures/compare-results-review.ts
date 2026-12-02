@@ -114,7 +114,12 @@ function numeric(
 		unit === 'percent'
 			? number(value, { ...opts, style: 'percent' })
 			: unit === 'seconds'
-				? number(value / 1_000, { ...opts, style: 'unit', unit: 'second' })
+				? number(value / 1_000, {
+						...opts,
+						style: 'unit',
+						unit: 'second',
+						unitDisplay: 'long'
+					})
 				: unit === 'count'
 					? `${number(value, opts)} ${value === 1 ? 'row' : 'rows'}`
 					: `${number(value, opts)} (no units)`;

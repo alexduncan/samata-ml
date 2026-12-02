@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** ready | **Updated:** 2026-12-02T12:03:41Z
+**Status:** ready | **Updated:** 2026-12-02T12:14:20Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T11:13:24Z | **Verification:** approved
 **Verified hash:** sha256:ad5dcbd8c48d21ef730057e2d8d65a24cc69b5e3289734a4c7f47e784720c479
@@ -280,10 +280,10 @@ The completed T1 task below records the first preview. T5 supersedes its baselin
 - **Must not touch:** `src/stores/`, `src/features/results/analysis.worker.ts`, `src/types/model-evaluation.ts`, `vendor/`
 - **Implementation:** Begin after the [shared tooltip plan](hover-tooltip.md) is implemented and its component is available on this branch. Wire each exact-value cell to the shared tooltip on the rounded value. Use a single Tab stop across available values in a table and arrow navigation between tooltips. Keep the scroll region focusable and preserve traditional Tab, Shift+Tab and screen reader table navigation. Keep the current row and column keys through model changes. Return focus to the first available value or the scroll region if the active value disappears, including when a detail row closes. Keep the hidden Best-value description separate from the exact value and avoid a duplicate native title on a tooltip trigger.
 - **Acceptance criteria:**
-  - [ ] MCR-C14. Hover, keyboard focus and touch reveal the same exact value and unit. Escape dismisses the tooltip and the trigger retains focus. Check percentages, percentage points, times, dimensionless values, unavailable values and finite zero.
-  - [ ] MCR-C15. Native table semantics, column headers, rounded values, marks, order and local scroll remain stable. Check moving between values with arrow keys at narrow widths and maintaining focus when a model or detail row disappears.
+  - [x] MCR-C14. Hover, keyboard focus and touch reveal the same exact value and unit. Escape dismisses the tooltip and the trigger retains focus. Check percentages, percentage points, times, dimensionless values, unavailable values and finite zero.
+  - [x] MCR-C15. Native table semantics, column headers, rounded values, marks, order and local scroll remain stable. Check moving between values with arrow keys at narrow widths and maintaining focus when a model or detail row disappears.
 - **Verification:** `bun run storybook:manifest`, `bun run test:stories`, `bun run test:e2e tests/comparison-tooltips.e2e.ts` and `bun run check`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-02T12:14:20Z)
 
 ### T3 — Connect the Lit components to saved model runs
 

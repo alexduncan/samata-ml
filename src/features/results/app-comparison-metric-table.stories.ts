@@ -43,7 +43,15 @@ function row(
 	return {
 		id,
 		label,
-		cells: Object.fromEntries(columns.map((column, index) => [column.id, cells[index]!]))
+		cells: Object.fromEntries(
+			columns.map((column, index) => {
+				const cell = cells[index]!;
+				return [
+					column.id,
+					cell.exactText ? { ...cell, exactText: `${label}: ${cell.exactText}` } : cell
+				];
+			})
+		)
 	};
 }
 
@@ -72,7 +80,12 @@ const details = [
 	{
 		id: 'stability',
 		heading: 'Generalisation & Stability',
-		rows: [row('gap', 'Train–test gap', [value('2 pp', '2.123 pp'), value('5 pp', '5.321 pp')])]
+		rows: [
+			row('gap', 'Train–test gap', [
+				value('2 pp', '2.123 percentage points'),
+				value('5 pp', '5.321 percentage points')
+			])
+		]
 	}
 ];
 const alignedArgs: Args = {
@@ -160,14 +173,16 @@ export const AlignedOverview: Story = {
 		await expect(firstRows).toHaveLength(3);
 		await expect(table.querySelectorAll('td.best')).toHaveLength(1);
 		const winner = firstRows[1]!.querySelector<HTMLElement>('td.best')!;
-		await expect(winner).toHaveTextContent(/^89%$/);
+		const trigger = winner.querySelector('.exact-value');
+		await expect(trigger).toHaveTextContent(/^89%$/);
 		await expect(winner).toHaveAccessibleDescription('Highest comparable value');
-		await expect(winner).toHaveAttribute('title', '89.1234%');
+		await expect(winner).not.toHaveAttribute('title');
+		await expect(trigger).toHaveAccessibleDescription('Balanced accuracy: 89.1234%');
 		await expect(getComputedStyle(winner).color).toBe('rgb(22, 163, 74)');
 		await expect(getComputedStyle(winner).fontWeight).toBe('500');
 		await expect(firstRows[2]!.querySelector('td.best')).toBeNull();
 		await expect(root.querySelector('.exact-values-toggle')).toBeNull();
-		await expect(winner).toHaveTextContent(/^89%$/);
+		await expect(root.querySelectorAll('.exact-value[tabindex="0"]')).toHaveLength(1);
 		await expect(getComputedStyle(headers[1]!.querySelector('.name')!).fontWeight).toBe('600');
 		await expect(getComputedStyle(headers[1]!.querySelector('.name')!).textAlign).toBe('start');
 		await expect(getComputedStyle(headers[1]!).padding).toBe('8px 12px');
@@ -233,13 +248,16 @@ export const MixedAndUnavailable: Story = {
 		const root = await renderedTable(canvasElement);
 		const rows = root.querySelectorAll('tbody tr');
 		await expect(rows[0]).toHaveTextContent('One-Shot Cross-Validation');
-		await expect(rows[1]).toHaveTextContent('72% 87%');
-		await expect(rows[2]!.querySelector('td')).toHaveTextContent('0%');
+		await expect(
+			Array.from(rows[1]!.querySelectorAll('.exact-value'), (el) => el.textContent)
+		).toEqual(['72%', '87%']);
+		const zero = rows[2]!.querySelector('.exact-value');
+		await expect(zero).toHaveTextContent(/^0%$/);
 		await expect(rows[2]!.querySelector('.cell-note')).toHaveTextContent(
 			'No probability estimates'
 		);
-		await expect(rows[2]!.querySelector('td')).toHaveAttribute('title', '0%');
-		await expect(rows[2]!.querySelector('.cell-note')).not.toHaveAttribute('title');
+		await expect(zero).toHaveAccessibleDescription('Expected calibration error: 0%');
+		await expect(rows[2]!.querySelector('.cell-note ui-tooltip')).toBeNull();
 		await expect(root.querySelector('.best')).toBeNull();
 	}
 };
@@ -372,7 +390,10 @@ export const NonModelEvidence: Story = {
 					{
 						id: 'agreed',
 						label: 'Both correct',
-						cells: { count: value('85'), share: value('85%') }
+						cells: {
+							count: value('85', 'Both correct: 85 rows'),
+							share: value('85%', 'Both correct: 85%')
+						}
 					}
 				]
 			}
@@ -385,6 +406,9 @@ export const NonModelEvidence: Story = {
 		const table = root.querySelector('table')!;
 		await expect(table.tHead?.rows[0]?.cells[1]).toHaveAccessibleName('Count');
 		await expect(table.tHead?.rows[0]?.cells[2]).toHaveAccessibleName('Share');
-		await expect(table.tBodies[0]?.rows[0]).toHaveTextContent('Both correct 85 85%');
+		await expect(table.tBodies[0]?.rows[0]?.cells[0]).toHaveTextContent('Both correct');
+		await expect(
+			Array.from(table.querySelectorAll('.exact-value'), (el) => el.textContent)
+		).toEqual(['85', '85%']);
 	}
 };

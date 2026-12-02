@@ -107,7 +107,10 @@ export const Aligned: Story = {
 		const highlighted = table.querySelector('td.best')!;
 		await expect(highlighted).not.toHaveTextContent(/Best/i);
 		await expect(highlighted).toHaveAccessibleDescription('Highest comparable value');
-		await expect(highlighted.getAttribute('title')).toMatch(/\d+\.\d+%$/);
+		await expect(highlighted.querySelector('.exact-value')).toHaveAccessibleDescription(
+			/^Balanced accuracy: \d+\.\d+%$/
+		);
+		await expect(highlighted).not.toHaveAttribute('title');
 		await expect(
 			within(overviewTable).queryByRole('button', { name: 'Show exact values' })
 		).toBeNull();
@@ -116,10 +119,10 @@ export const Aligned: Story = {
 		await userEvent.click(toggle);
 		await expect(within(table).getByText('Probability Quality')).toBeVisible();
 		const logLoss = within(table).getByRole('rowheader', { name: 'Log loss' }).parentElement!;
-		await expect(logLoss.querySelector('td.cell-float')?.getAttribute('title')).toMatch(
+		await expect(logLoss.querySelector('.exact-value')).toHaveAccessibleDescription(
 			/\(no units\)$/
 		);
-		await expect(logLoss.querySelector('td.cell-note')).not.toHaveAttribute('title');
+		await expect(logLoss.querySelector('.cell-note ui-tooltip')).toBeNull();
 		await expect(within(table).getByRole('rowheader', { name: 'Balanced accuracy' })).toBe(
 			balancedAccuracy
 		);
@@ -200,9 +203,9 @@ export const Aligned: Story = {
 		const evidence = within(componentRoot(importance, 'app-comparison-metric-table'));
 		const meanRow = evidence.getAllByRole('rowheader', { name: 'Mean drop' })[0]!
 			.parentElement!;
-		const mean = meanRow.querySelector('td[title]')!;
+		const mean = meanRow.querySelector('.exact-value')!;
 		await expect(mean).toHaveTextContent(/ pp$/);
-		await expect(mean.getAttribute('title')).toMatch(/^Mean drop: .* percentage points?$/);
+		await expect(mean).toHaveAccessibleDescription(/^Mean drop: .* percentage points?$/);
 		for (const label of ['Folds with a positive drop', 'Signal']) {
 			const rows = evidence.getAllByRole('rowheader', { name: label });
 			for (const row of rows) {

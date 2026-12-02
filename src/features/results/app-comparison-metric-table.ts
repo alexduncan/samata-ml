@@ -1,5 +1,5 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -7,6 +7,7 @@ import { chicletStyles } from '../../styles/chiclet.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import { resultsStyles } from '../../styles/results.styles';
 import type { ModelColor } from '../../types/state';
+import '../../components/ui-tooltip';
 
 /** A model or evidence column in display order. */
 export interface ComparisonTableColumn {
@@ -44,6 +45,14 @@ export interface ComparisonMetricTableData {
 	groups: readonly ComparisonTableGroup[];
 	caption: string;
 	rowHeading: string;
+}
+
+function exactValueId(group: string, row: string, column: string): string {
+	return `exact-${encodeURIComponent(JSON.stringify([group, row, column]))}`;
+}
+
+function exactTextFor(cell: ComparisonMetricCell | undefined): string | undefined {
+	return cell?.kind === 'number' && cell.exactText?.trim() ? cell.exactText : undefined;
 }
 
 /** Displays model columns and grouped measures as one native, scrollable table. */
@@ -85,6 +94,16 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 
 			.compare-table th[scope='col'] {
 				text-align: center;
+			}
+
+			.exact-value {
+				display: inline-block;
+				cursor: help;
+			}
+
+			.exact-value:focus-visible {
+				outline: 2px solid var(--focus-ring);
+				outline-offset: 2px;
 			}
 
 			.compare-table :is(th, td):last-child {
@@ -220,19 +239,100 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 	@property({ attribute: false }) accessor caption = '';
 	/** Localised accessible header for the measure column. */
 	@property({ attribute: false }) accessor rowHeading = '';
+	@state() private accessor activeValueId: string | null = null;
 	private hasTable = false;
+	private focusedValue: HTMLElement | null = null;
 
-	override willUpdate(): void {
+	override willUpdate(changed: PropertyValues<this>): void {
 		this.hasTable =
 			this.caption.trim() !== '' &&
 			this.rowHeading.trim() !== '' &&
 			this.columns.length > 0 &&
 			this.groups.some(({ rows }) => rows.length > 0);
+
+		if (!changed.has('groups') && !changed.has('columns')) return;
+		const focused = this.shadowRoot?.activeElement;
+		this.focusedValue =
+			focused instanceof HTMLElement && focused.classList.contains('exact-value')
+				? focused
+				: null;
+
+		const valueIds = this.groups.flatMap(({ id, rows }) =>
+			rows.flatMap((row) =>
+				this.columns
+					.filter((column) => exactTextFor(row.cells[column.id]))
+					.map((column) => exactValueId(id, row.id, column.id))
+			)
+		);
+		if (this.activeValueId === null || !valueIds.includes(this.activeValueId)) {
+			this.activeValueId = valueIds[0] ?? null;
+		}
 	}
 
 	override updated(changed: PropertyValues<this>): void {
 		if (changed.has('columns')) {
 			this.style.setProperty('--comparison-value-count', String(this.columns.length));
+		}
+		const focused = this.focusedValue;
+		this.focusedValue = null;
+		const root = this.shadowRoot;
+		if (!focused || !root || root.activeElement === focused) return;
+
+		if (focused.isConnected) {
+			focused.focus({ preventScroll: true });
+			return;
+		}
+		const replacement = this.activeValueId && root.getElementById(this.activeValueId);
+		if (replacement instanceof HTMLElement) {
+			replacement.focus();
+		} else {
+			root.querySelector<HTMLElement>('.compare-table-scroll')?.focus({
+				preventScroll: true
+			});
+		}
+	}
+
+	private trackValueFocus(event: FocusEvent): void {
+		const target = event.target;
+		if (target instanceof HTMLElement && target.classList.contains('exact-value')) {
+			this.activeValueId = target.id;
+		}
+	}
+
+	private navigateValues(event: KeyboardEvent): void {
+		const trigger = event.target;
+		if (
+			!(trigger instanceof HTMLElement) ||
+			!trigger.classList.contains('exact-value') ||
+			event.altKey ||
+			event.ctrlKey ||
+			event.metaKey ||
+			event.shiftKey
+		)
+			return;
+
+		const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+		if (!horizontal && event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+
+		const cell = trigger.closest('td')!;
+		const row = cell.parentElement as HTMLTableRowElement;
+		const candidates = horizontal
+			? Array.from(row.cells)
+			: Array.from(cell.closest('table')!.rows, (other) => other.cells[cell.cellIndex]);
+		const forward = horizontal
+			? (event.key === 'ArrowRight') !== (getComputedStyle(trigger).direction === 'rtl')
+			: event.key === 'ArrowDown';
+		const current = candidates.indexOf(cell);
+		const nextCells = forward
+			? candidates.slice(current + 1)
+			: candidates.slice(0, current).reverse();
+		event.preventDefault();
+		for (const next of nextCells) {
+			const value = next?.querySelector<HTMLElement>('.exact-value');
+			if (value) {
+				value.focus();
+				break;
+			}
 		}
 	}
 
@@ -251,12 +351,14 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 	}
 
 	private renderCell(
-		cell: ComparisonMetricCell | undefined,
+		groupId: string,
+		row: ComparisonMetricRow,
 		column: ComparisonTableColumn,
 		isEvaluationMethod: boolean
 	) {
+		const cell = row.cells[column.id];
 		const mark = column.id.startsWith('model:') ? cell?.mark : undefined;
-		const exactText = cell?.kind === 'number' ? cell.exactText : undefined;
+		const exactText = exactTextFor(cell);
 		const isNote = cell?.kind === 'unavailable' || cell?.kind === 'note';
 		const text = cell?.text || nothing;
 		return html`<td
@@ -265,20 +367,42 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 				'cell-note': isNote,
 				best: Boolean(mark)
 			})}
-			title=${ifDefined(exactText)}
 			aria-description=${ifDefined(mark)}>
-			${isEvaluationMethod || isNote ? html`<span class="cell-copy">${text}</span>` : text}
+			${exactText
+				? this.renderExactValue(
+						exactValueId(groupId, row.id, column.id),
+						cell!.text,
+						exactText
+					)
+				: isEvaluationMethod || isNote
+					? html`<span class="cell-copy">${text}</span>`
+					: text}
 		</td>`;
 	}
 
-	private renderRow(row: ComparisonMetricRow) {
+	private renderExactValue(id: string, text: string, exactText: string) {
+		const descriptionId = `${id}-description`;
+		return html`<ui-tooltip>
+			<span
+				class="exact-value"
+				id=${id}
+				tabindex=${this.activeValueId === id ? '0' : '-1'}
+				aria-describedby=${descriptionId}
+				data-tooltip-touch
+				>${text}</span
+			>
+			<span slot="tooltip" role="tooltip" id=${descriptionId}>${exactText}</span>
+		</ui-tooltip>`;
+	}
+
+	private renderRow(groupId: string, row: ComparisonMetricRow) {
 		const isEvaluationMethod = row.id === 'evaluation-method';
 		return html`<tr class=${isEvaluationMethod ? 'evaluation-method' : nothing}>
 			<th scope="row" class="cell-label">${row.label}</th>
 			${repeat(
 				this.columns,
 				(column) => column.id,
-				(column) => this.renderCell(row.cells[column.id], column, isEvaluationMethod)
+				(column) => this.renderCell(groupId, row, column, isEvaluationMethod)
 			)}
 		</tr>`;
 	}
@@ -298,7 +422,7 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 			${repeat(
 				group.rows,
 				(row) => row.id,
-				(row) => this.renderRow(row)
+				(row) => this.renderRow(group.id, row)
 			)}
 		</tbody>`;
 	}
@@ -309,6 +433,8 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 			class="table-region compare-table-scroll"
 			role="region"
 			tabindex="0"
+			@focusin=${this.trackValueFocus}
+			@keydown=${this.navigateValues}
 			aria-labelledby="caption">
 			<table class="table table-compact compare-table">
 				<caption id="caption" class="visually-hidden">
