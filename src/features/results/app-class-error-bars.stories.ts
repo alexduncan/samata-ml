@@ -106,6 +106,7 @@ export const Comparison: Story = {
 		expect(element.shadowRoot!.querySelector('details summary')).toHaveTextContent(
 			'Show data table'
 		);
+		expect(element.shadowRoot!.querySelectorAll('.chart-legend svg')).toHaveLength(2);
 	}
 };
 /** Longer labels. */ export const LongLabel: Story = {
@@ -115,7 +116,7 @@ export const Comparison: Story = {
 
 /** In comparison Summary, zero values appear in the chart without a nested disclosure. */
 export const ComparisonSummary: Story = {
-	name: 'MCR-C12 Class errors in comparison Summary',
+	name: 'MCR-C17 Class errors in comparison Summary',
 	args: { rows, summary: true },
 	play: async ({ canvasElement }) => {
 		const element = canvasElement.querySelector('app-class-error-bars')!;
@@ -133,6 +134,18 @@ export const ComparisonSummary: Story = {
 		expect(graphic).not.toHaveTextContent('Logistic Regression');
 		const yTitle = ticks.find((tick) => tick.textContent === element.labels.yAxis)!;
 		const xTitle = ticks.find((tick) => tick.textContent === element.labels.xAxis)!;
+		const dataLabel = ticks.find((tick) => tick.textContent === '10%')!;
+		const classTick = ticks.find((tick) => tick.textContent === 'Adélie')!;
+		const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
+		for (const axisText of [xTitle, yTitle, classTick]) {
+			expect(parseFloat(getComputedStyle(axisText).fontSize)).toBeCloseTo(rootSize * 0.875);
+		}
+		expect(parseFloat(getComputedStyle(dataLabel).fontSize)).toBeCloseTo(rootSize * 0.75);
+		const legend = shadow.querySelector('.chart-legend')!;
+		expect(legend.querySelectorAll('.swatch')).toHaveLength(2);
+		expect(legend.querySelector('svg')).toBeNull();
+		expect(legend).toHaveTextContent('Logistic Regression');
+		expect(parseFloat(getComputedStyle(legend).fontSize)).toBeCloseTo(rootSize * 0.875);
 		expect(yTitle.getBoundingClientRect().height).toBeGreaterThan(
 			yTitle.getBoundingClientRect().width
 		);

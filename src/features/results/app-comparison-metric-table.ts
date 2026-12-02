@@ -76,10 +76,15 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 			.compare-table :is(th, td) {
 				box-sizing: border-box;
 				border-inline-end: 1px solid var(--stone-300);
+				border-block-end: 1px solid var(--stone-300);
 				padding: 0.25rem 0.375rem;
 				font-size: 0.875rem;
 				text-align: start;
 				overflow-wrap: anywhere;
+			}
+
+			.compare-table th[scope='col'] {
+				text-align: center;
 			}
 
 			.compare-table :is(th, td):last-child {
@@ -139,6 +144,7 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 				grid-template-areas: 'number name' 'number features';
 				align-items: center;
 				gap: 0.25rem 0.5rem;
+				container: comparison-model / inline-size;
 				margin: 0.25rem 0.5rem;
 			}
 
@@ -149,12 +155,41 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 
 			.cell-model-grid span.name {
 				grid-area: name;
+				overflow: hidden;
 				font-weight: 600;
+				text-overflow: ellipsis;
+				white-space: nowrap;
 			}
 
 			.cell-model-grid .chiclet {
 				grid-area: features;
 				justify-self: start;
+			}
+
+			@container comparison-model (inline-size < 6rem) {
+				.cell-model-grid .swatch {
+					grid-area: 1 / 1 / -1 / -1;
+				}
+
+				.cell-model-grid :is(.name, .chiclet) {
+					position: absolute;
+					grid-area: auto;
+					clip-path: inset(50%);
+					padding: 0;
+					inline-size: 1px;
+					block-size: 1px;
+					overflow: hidden;
+					white-space: nowrap;
+				}
+			}
+
+			.compare-table .cell-copy {
+				display: -webkit-box;
+				overflow: hidden;
+				-webkit-box-orient: vertical;
+				-webkit-line-clamp: 2;
+				line-clamp: 2;
+				text-overflow: ellipsis;
 			}
 
 			.compare-table td.cell-note {
@@ -214,9 +249,14 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 		</th>`;
 	}
 
-	private renderCell(cell: ComparisonMetricCell | undefined, column: ComparisonTableColumn) {
+	private renderCell(
+		cell: ComparisonMetricCell | undefined,
+		column: ComparisonTableColumn,
+		isEvaluationMethod: boolean
+	) {
 		const mark = column.id.startsWith('model:') ? cell?.mark : undefined;
 		const exactText = cell?.kind === 'number' ? cell.exactText : undefined;
+		const text = cell?.text || nothing;
 		return html`<td
 			class=${classMap({
 				'cell-float': cell?.kind === 'number',
@@ -225,17 +265,20 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 			})}
 			title=${ifDefined(exactText)}
 			aria-description=${ifDefined(mark)}>
-			${cell?.text || nothing}
+			${isEvaluationMethod || cell?.kind === 'unavailable'
+				? html`<span class="cell-copy">${text}</span>`
+				: text}
 		</td>`;
 	}
 
 	private renderRow(row: ComparisonMetricRow) {
-		return html`<tr class=${row.id === 'evaluation-method' ? 'evaluation-method' : nothing}>
+		const isEvaluationMethod = row.id === 'evaluation-method';
+		return html`<tr class=${isEvaluationMethod ? 'evaluation-method' : nothing}>
 			<th scope="row" class="cell-label">${row.label}</th>
 			${repeat(
 				this.columns,
 				(column) => column.id,
-				(column) => this.renderCell(row.cells[column.id], column)
+				(column) => this.renderCell(row.cells[column.id], column, isEvaluationMethod)
 			)}
 		</tr>`;
 	}

@@ -169,10 +169,14 @@ export const AlignedOverview: Story = {
 		await expect(root.querySelector('.exact-values-toggle')).toBeNull();
 		await expect(winner).toHaveTextContent(/^89%$/);
 		await expect(getComputedStyle(headers[1]!.querySelector('.name')!).fontWeight).toBe('600');
+		await expect(getComputedStyle(headers[1]!.querySelector('.name')!).textOverflow).toBe(
+			'ellipsis'
+		);
 		await expect(getComputedStyle(headers[1]!.querySelector('.cell-model-grid')!).margin).toBe(
 			'4px 8px'
 		);
 		await expect(getComputedStyle(firstRows[2]!.cells[0]!).borderBlockEndWidth).toBe('0px');
+		await expect(getComputedStyle(winner).borderBlockEndWidth).toBe('1px');
 		const button = within(canvasElement).getByRole('button', {
 			name: 'Show Details for Overview'
 		});
@@ -240,7 +244,7 @@ export const MixedAndUnavailable: Story = {
 
 /** Long labels, intrinsic horizontal overflow and right-to-left reading order. */
 export const NarrowAndRTL: Story = {
-	name: 'MCR-C02 Narrow, long labels and RTL',
+	name: 'MCR-C16 Narrow, long labels and RTL',
 	args: {
 		...alignedArgs,
 		dir: 'rtl',
@@ -258,12 +262,31 @@ export const NarrowAndRTL: Story = {
 					cells: Object.fromEntries(
 						Object.entries(entry.cells).map(([id, cell]) => [
 							id,
-							{ ...cell, mark: undefined }
+							{
+								...cell,
+								text:
+									entry.id === 'evaluation-method'
+										? `${cell.text} followed by a long description of the held-out evaluation`
+										: cell.text,
+								mark: undefined
+							}
 						])
 					)
 				}))
 			},
-			...details
+			{
+				...details[0]!,
+				rows: [
+					row('ece', 'Expected calibration error', [
+						value('0%'),
+						{
+							...unavailable,
+							text: 'No probability estimates for this held-out evaluation'
+						}
+					])
+				]
+			},
+			details[1]!
 		]
 	},
 	play: async ({ canvasElement }) => {
@@ -273,6 +296,8 @@ export const NarrowAndRTL: Story = {
 		const measure = root.querySelector<HTMLElement>('th[scope="col"]')!;
 		const header = measure.nextElementSibling!;
 		const note = root.querySelector<HTMLElement>('td.cell-note')!;
+		const name = header.querySelector('.name')!;
+		const featureCount = header.querySelector('.chiclet')!;
 		region.focus();
 		await expect(root.activeElement).toBe(region);
 		await expect(getComputedStyle(region).direction).toBe('rtl');
@@ -280,9 +305,20 @@ export const NarrowAndRTL: Story = {
 		await expect(canvasElement.scrollWidth).toBe(canvasElement.clientWidth);
 		await expect(getComputedStyle(rowHeader).maxInlineSize).toBe('320px');
 		await expect(getComputedStyle(header).maxInlineSize).toBe('240px');
+		await expect(getComputedStyle(header).textAlign).toBe('center');
+		await expect(getComputedStyle(name).position).toBe('absolute');
+		await expect(getComputedStyle(featureCount).position).toBe('absolute');
+		await expect(header).toHaveAccessibleName(/1 Logistic Regression.*8 features/);
 		await expect(rowHeader.getBoundingClientRect().width).toBeLessThanOrEqual(320);
 		await expect(header.getBoundingClientRect().width).toBeLessThanOrEqual(240);
 		await expect(getComputedStyle(note).textAlign).toBe('center');
+		const methodText = root.querySelector('.evaluation-method td .cell-copy')!;
+		const noteText = note.querySelector('.cell-copy')!;
+		for (const text of [methodText, noteText]) {
+			await expect(getComputedStyle(text).getPropertyValue('-webkit-line-clamp')).toBe('2');
+			await expect(getComputedStyle(text).overflow).toBe('hidden');
+			await expect(text).toHaveTextContent('held-out evaluation');
+		}
 		await expect(measure.getBoundingClientRect().right).toBeGreaterThan(
 			header.getBoundingClientRect().right
 		);

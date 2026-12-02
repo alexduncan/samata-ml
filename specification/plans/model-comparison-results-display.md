@@ -1,6 +1,6 @@
 # Model comparison results display
 
-**Status:** ready | **Updated:** 2026-12-02T10:47:42Z
+**Status:** ready | **Updated:** 2026-12-02T10:55:24Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T10:47:42Z | **Verification:** approved
 **Verified hash:** sha256:af2a79f2003974b8514e8b8e0088bce37d0df8376a718088d48efca6b1cb8cb7
@@ -237,10 +237,10 @@ The completed T1 task below records the first preview. T5 supersedes its baselin
 - **Must not touch:** `src/features/results/app-results-view.ts`, `src/features/results/analysis.worker.ts`, `src/stores/`, `vendor/`, `specification/mockups/`
 - **Implementation:** Use the existing fixed table layout and a size query on an inner header wrapper. Visually hide the name and chiclet at the agreed width while preserving both in the accessibility tree. Clamp an inner text element for notes and evaluation methods, leaving cell semantics and borders intact. For the shared PlotController, distinguish built-in axis label and tick groups before clearing their ARIA labels. Style axis text and its measurement probe in the comparison Summary, and size custom Fold tick labels to match. Keep other chart modes and the Storybook-only Help target intact. Browser guidance: `single-line-overflow`.
 - **Acceptance criteria:**
-  - [ ] MCR-C16. At narrow and wide table widths, verify the single-line ellipsis, compact numbered swatch, complete accessible column name, two-line notes and method cells, centred column headers and restored row dividers. Retain native table semantics and column caps.
-  - [ ] MCR-C17. In the comparison Summary, Fold Scores swatches share a starting edge and its dividers extend through the gutter. Class Errors uses swatches and names in its legend, and Practical Equivalence renders percentages without the frequency phrase in its legend while preserving Details. Axes and legends render at 0.875rem and data annotations at 0.75rem. Cover narrow widths and keep existing default presentation modes.
+  - [x] MCR-C16. At narrow and wide table widths, verify the single-line ellipsis, compact numbered swatch, complete accessible column name, two-line notes and method cells, centred column headers and restored row dividers. Retain native table semantics and column caps.
+  - [x] MCR-C17. In the comparison Summary, Fold Scores swatches share a starting edge and its dividers extend through the gutter. Class Errors uses swatches and names in its legend, and Practical Equivalence renders percentages without the frequency phrase in its legend while preserving Details. Axes and legends render at 0.875rem and data annotations at 0.75rem. Cover narrow widths and keep existing default presentation modes.
 - **Verification:** `bun run storybook:manifest`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`, `bun run test:e2e tests/comparison-controls.e2e.ts tests/results-summary.e2e.ts` and `bun run check`. Review the comparison canvases at narrow and wide sizes.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-02T10:55:24Z)
 
 ### T2 — Prepare saved-run selection and operation eligibility
 

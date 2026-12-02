@@ -327,7 +327,9 @@ export class AppRopeBar extends LitElement {
 											>`
 										: nothing}
 									${value.label}: ${this.formatPercent(value.value / 100)}
-									(${this.labels.inHundred(value.value)})
+									${summary
+										? nothing
+										: html`(${this.labels.inHundred(value.value)})`}
 								</li>`;
 							})}
 						</ul>

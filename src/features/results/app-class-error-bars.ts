@@ -234,17 +234,23 @@ export class AppClassErrorBars extends LitElement {
 							class=${`swatch swatch-${model.modelColor} ${model.modelColor === 'amber' ? 'amber' : ''}`}
 							>${model.num}</span
 						>
-						<svg aria-hidden="true" viewBox="-8 -8 16 16" width="16" height="16">
-							<path
-								d=${PLOT_SYMBOL_PATHS[encoding.symbol]}
-								fill=${encoding.stroked ? 'none' : `var(${encoding.token})`}
-								stroke=${encoding.stroked
-									? `var(${encoding.token})`
-									: encoding.outlineRequired
-										? 'var(--stone-900)'
-										: 'var(--surface)'}
-								stroke-width=${encoding.stroked ? 2 : 1.5}></path>
-						</svg>
+						${summary
+							? nothing
+							: html`<svg
+									aria-hidden="true"
+									viewBox="-8 -8 16 16"
+									width="16"
+									height="16">
+									<path
+										d=${PLOT_SYMBOL_PATHS[encoding.symbol]}
+										fill=${encoding.stroked ? 'none' : `var(${encoding.token})`}
+										stroke=${encoding.stroked
+											? `var(${encoding.token})`
+											: encoding.outlineRequired
+												? 'var(--stone-900)'
+												: 'var(--surface)'}
+										stroke-width=${encoding.stroked ? 2 : 1.5}></path>
+								</svg>`}
 						${model.label}
 					</li>`;
 				})}

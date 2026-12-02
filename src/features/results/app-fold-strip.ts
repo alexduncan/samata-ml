@@ -66,7 +66,7 @@ export class AppFoldStrip extends LitElement {
 		css`
 			.fold-model-label {
 				display: flex;
-				justify-content: flex-end;
+				justify-content: flex-start;
 				align-items: center;
 				gap: 0.5rem;
 				block-size: 100%;
@@ -178,6 +178,7 @@ export class AppFoldStrip extends LitElement {
 								text: this.formatPercent,
 								frameAnchor: 'bottom',
 								lineAnchor: 'top',
+								ariaLabel: summary ? 'x-axis tick label' : undefined,
 								dy: 9 + row * rowHeight
 							}
 						)
@@ -228,7 +229,8 @@ export class AppFoldStrip extends LitElement {
 								indexed.slice(1).map(({ index }) => index - 0.5),
 								{
 									stroke: 'currentColor',
-									strokeOpacity: 0.1
+									strokeOpacity: 0.1,
+									insetLeft: -margin
 								}
 							)
 						]

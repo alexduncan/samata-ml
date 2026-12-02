@@ -241,8 +241,11 @@ export class PlotController implements ReactiveController {
 		if (!root) return;
 		const description = this.getDescribedBy?.();
 		if (description) root.setAttribute('aria-describedby', description);
-		for (const node of root.querySelectorAll('[aria-label]'))
+		for (const node of root.querySelectorAll('[aria-label]')) {
+			if (/^[xy]-axis (?:tick )?label$/.test(node.getAttribute('aria-label') ?? ''))
+				node.setAttribute('data-plot-axis-text', '');
 			node.removeAttribute('aria-label');
+		}
 		for (const group of root.querySelectorAll('g')) group.setAttribute('aria-hidden', 'true');
 		if (root.hasAttribute('aria-label')) root.setAttribute('role', 'img');
 	}

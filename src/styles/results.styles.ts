@@ -45,6 +45,18 @@ export const resultsStyles: CSSResult = css`
 		font-size: 1rem;
 	}
 
+	.comparison-summary-chart .chart svg text {
+		font-size: 0.75rem;
+	}
+
+	.comparison-summary-chart .chart :is([data-plot-axis-text], [data-plot-probe]) text {
+		font-size: 0.875rem;
+	}
+
+	.comparison-summary-chart .chart-legend {
+		font-size: 0.875rem;
+	}
+
 	.comparison-chart-scroll {
 		min-inline-size: 0;
 		overflow-x: auto;

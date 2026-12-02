@@ -136,7 +136,7 @@ export const LongLabelRTL: Story = {
 
 /** The comparison Summary keeps the chart and its probabilities without duplicating controls. */
 export const ComparisonSummary: Story = {
-	name: 'MCR-C12 Practical Equivalence in comparison Summary',
+	name: 'MCR-C17 Practical Equivalence in comparison Summary',
 	args: {
 		result: { probabilityLower: 0.333, probabilityEquivalent: 0.333, probabilityHigher: 0.334 },
 		status: 'ready',
@@ -158,11 +158,11 @@ export const ComparisonSummary: Story = {
 		expect(shadow.querySelector('details, table, input, button')).toBeNull();
 		const frequencies = roundRopeFrequencies(element.result!);
 		expect(frequencies).toEqual([34, 33, 33]);
-		expect(
-			Array.from(shadow.querySelectorAll('.chart-legend li'), (item) => item.textContent)
-		).toEqual(
+		const legend = shadow.querySelector('.chart-legend')!;
+		expect(legend).not.toHaveTextContent('in 100');
+		expect(Array.from(legend.querySelectorAll('li'), (item) => item.textContent)).toEqual(
 			expect.arrayContaining(
-				frequencies.map((frequency) => expect.stringContaining(`${frequency} in 100`))
+				frequencies.map((frequency) => expect.stringContaining(`${frequency}%`))
 			)
 		);
 	}
