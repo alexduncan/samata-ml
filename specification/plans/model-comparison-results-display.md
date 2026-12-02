@@ -1,9 +1,9 @@
 # Model comparison results display
 
-**Status:** ready-for-review | **Updated:** 2026-12-02T10:10:51Z
+**Status:** ready | **Updated:** 2026-12-02T10:13:09Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
-**Verified by:** — | **Verified:** — | **Verification:** pending
-**Verified hash:** —
+**Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-02T10:13:09Z | **Verification:** approved
+**Verified hash:** sha256:604f6f9891f8367a6bd5a65603a86a9a7e5d645990d0d9de3348d29172e9bcb2
 **Implementation verified by:** — | **Implementation verified:** —
 
 **History:** [history/model-comparison-results-display.md](history/model-comparison-results-display.md)
