@@ -1,8 +1,8 @@
 # Shared hover tooltip
 
-**Status:** ready-for-review | **Updated:** 2026-12-02T10:10:51Z
+**Status:** draft | **Updated:** 2026-12-02T11:44:13Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-02T10:07:16Z
-**Verified by:** — | **Verified:** — | **Verification:** pending
+**Verified by:** — | **Verified:** — | **Verification:** changes-requested
 **Verified hash:** —
 **Implementation verified by:** — | **Implementation verified:** —
 
