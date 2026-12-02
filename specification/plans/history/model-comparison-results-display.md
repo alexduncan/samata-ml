@@ -10,8 +10,9 @@
 
 ## Plan review history
 
-| Reviewed (UTC) | Agent (model) | Decision | Findings |
-| -------------- | ------------- | -------- | -------- |
+| Reviewed (UTC)       | Agent (model)       | Decision | Findings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------- | ------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-02T08:05:50Z | Codex (gpt-6-astra) | approved | Independent review of 546d952: verified T1–T4, closed Lit APIs, selection migration, mixed-operation gates, accessibility and registered verification strategy; scout confirmed installed web-ml 0.3.0 public contracts and saved projections. Core decision checklist covered: specification updates, affected APIs, regression evidence, task boundaries and cited sources; repository-specific checklist absent. No blocking findings. Non-blocking: existing contrast deferral, pending production Help article and human visual-reference promotion remain recorded; baseline check has 823 passing tests and two dataset/build failures. |
 
 ## Change log
 
