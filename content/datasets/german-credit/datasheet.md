@@ -22,114 +22,137 @@ tags:
 
 # German Credit Risk
 
-**Domain:** Finance | **Difficulty:** Intermediate | **Task:** Binary Classification | **Rows:** 1,000 | **Columns:** 21 | **CSV Size:** 140,017 bytes | **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+**Records:** 1,000 | **Features:** 21 | **File Size:** ~140 KB | **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-## 1. Dataset Summary & Motivation
+## Overview
 
-Aligned with [Hugging Face Dataset Summary](https://huggingface.co/docs/hub/en/datasets-cards), [Datasheets for Datasets (Motivation)](https://cacm.acm.org/research/datasheets-for-datasets/), and [Google Data Cards Playbook (Purpose & Intentionality)](https://sites.research.google/datacardsplaybook/).
+The **German Credit Risk** dataset contains 1,000 bank loans from West Germany in 1973–1975. Each loan is described by 20 details about the borrower's finances, job, property and personal circumstances. The goal is to predict whether the borrower was a **good** credit risk (repaid as agreed) or a **bad** one (defaulted or did not keep to the terms).
 
-- **Overview:** The German Credit Risk dataset contains 1,000 consumer loan records—700 `good` (compliant repayment, 70.0%) and 300 `bad` (defaulted or non-compliant, 30.0%)—described by 20 financial, employment, collateral, and demographic predictors. Together with Adult Census and COMPAS, it forms the canonical 'Big Three' benchmark suite in algorithmic fairness research ([Fabris et al., 2022](https://doi.org/10.1007/s10618-022-00854-z)).
-- **Original Purpose & Creators:** Originally compiled from 1973-1975 Southern German regional bank credit files (`Kreditscoring`) and donated in English symbolic form by Prof. Hans Hofmann (Universitaet Hamburg) to the European ESPRIT StatLog project and the [UCI Machine Learning Repository (`id=144`)](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data) in 1994.
-- **Benchmark & Pedagogical Significance:** German Credit teaches three foundational lessons: (1) **clean categorical encoding** (our 21-column OpenML `credit-g` table avoids the notorious 62-column pre-dummified R `caret` export); (2) **cost-sensitive classification** (Hofmann's original 5:1 asymmetric cost matrix penalizes lending to a defaulting borrower five times more heavily than turning away a creditworthy borrower); and (3) **critical dataset archaeology and documentation debt** via [Ulrike Groemping's (2019) audit](https://www1.beuth-hochschule.de/FB_II/reports/Report-2019-004.pdf).
+Together with Adult Census and COMPAS, it is one of the "Big Three" benchmark datasets in algorithmic fairness research ([Fabris et al., 2022](https://doi.org/10.1007/s10618-022-00854-z)). It teaches three key lessons: how to work with **many categorical columns**; how to make decisions when **different mistakes have different costs**; and why we must **check a dataset's documentation**, since a careful audit ([Groemping, 2019](https://www1.beuth-hochschule.de/FB_II/reports/Report-2019-004.pdf)) found that a column used in hundreds of fairness studies had been labelled wrongly.
 
-## 2. Dataset Structure & Composition
+**What the model predicts (`class`):**
 
-Aligned with [Hugging Face Dataset Structure](https://huggingface.co/docs/hub/en/datasets-cards), [Datasheets for Datasets (Composition)](https://cacm.acm.org/research/datasheets-for-datasets/), and [OTDI Quality Metrics](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/).
+- **`good` (Good credit risk, creditworthy):** 700 loans (70.00%)
+- **`bad` (Bad credit risk, defaulted or non-compliant):** 300 loans (30.00%)
 
-- **Unit of Observation:** One individual consumer or small-business bank loan application in West Germany (1973-1975).
-- **File & Parsing Specification:** Packaged at `/public/datasets/german-credit/data.csv` (`140,017` bytes, `1,000` rows, `21` columns, delimiter `","`, `hasHeader: true`).
-- **Classification Target(s) & Class Distribution:**
-  - **Default Target:** `class` (`binary-classification`). Positive class is encoded as `good`. Exact class distribution in `data.csv`: `bad` (Bad credit risk (Default / non-compliant)): **300** (30.00%); `good` (Good credit risk (Creditworthy)): **700** (70.00%).
-  - **Alternative Classification Target(s):**
-  - `housing` (`multiclass-classification`): Predict applicant housing tenure ('own', 'rent', or 'for free') from financial and demographic attributes.
-- **Excluded Columns (Identifiers, Redundancy & Leakage Controls):**
-  - Only the classification target column (`class`) has `defaultSelected: false`; no identifier or post-outcome leaky predictor columns are present in `data.csv`.
-- **Complete Feature Schema (`columns[]` synchronized with `metadata.json`):**
+**Alternative targets:**
 
-| #  | Column (`name`)          | Display Name                   | Type          | Role        | Default | Unit     | Missing | Implicit Missing / Coded Labels                                                                                                                                                                       |
-| -- | ------------------------ | ------------------------------ | ------------- | ----------- | ------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1  | `checking_status`        | Checking Account Status        | `categorical` | `feature`   | Yes     | —        | 0       | Labels: `<0`=Negative balance (< 0 DM); `0<=X<200`=Modest balance (0 to < 200 DM); `>=200`=High balance (>= 200 DM or salary assignment); `no checking`=No checking account with bank                 |
-| 2  | `duration`               | Loan Duration                  | `numeric`     | `feature`   | Yes     | `months` | 0       | Contractual repayment duration of the requested credit in months.                                                                                                                                     |
-| 3  | `credit_history`         | Credit History                 | `categorical` | `feature`   | Yes     | —        | 0       | Applicant's prior credit repayment compliance record.                                                                                                                                                 |
-| 4  | `purpose`                | Loan Purpose                   | `categorical` | `feature`   | Yes     | —        | 0       | Stated consumer or business purpose for the credit application.                                                                                                                                       |
-| 5  | `credit_amount`          | Credit Amount                  | `numeric`     | `feature`   | Yes     | `DM`     | 0       | Principal loan amount requested in 1973-1975 Deutsche Mark (DM).                                                                                                                                      |
-| 6  | `savings_status`         | Savings Account / Bonds        | `categorical` | `feature`   | Yes     | —        | 0       | Balance tier in savings accounts or bonds in Deutsche Mark (DM).                                                                                                                                      |
-| 7  | `employment`             | Employment Tenure              | `categorical` | `feature`   | Yes     | —        | 0       | Duration of current continuous employment in years.                                                                                                                                                   |
-| 8  | `installment_commitment` | Installment Rate Tier          | `categorical` | `feature`   | Yes     | —        | 0       | Labels: `1`=Tier 1 (>= 35% of disposable income); `2`=Tier 2 (25% to < 35% of disposable income); `3`=Tier 3 (20% to < 25% of disposable income); `4`=Tier 4 (< 20% of disposable income)             |
-| 9  | `personal_status`        | Personal Status & Sex (Legacy) | `categorical` | `sensitive` | Yes     | —        | 0       | Joint marital status and sex attribute; Groemping (2019) proved that legacy StatLog labels misassigned sex across codes (e.g., 'female div/dep/mar' actually mixed non-single women with single men). |
-| 10 | `other_parties`          | Other Debtors / Guarantors     | `categorical` | `feature`   | Yes     | —        | 0       | Presence of a co-applicant or loan guarantor.                                                                                                                                                         |
-| 11 | `residence_since`        | Residence Tenure               | `categorical` | `feature`   | Yes     | —        | 0       | Labels: `1`=< 1 year; `2`=1 to < 4 years; `3`=4 to < 7 years; `4`=>= 7 years                                                                                                                          |
-| 12 | `property_magnitude`     | Highest-Value Property         | `categorical` | `feature`   | Yes     | —        | 0       | Most valuable collateral asset owned by the applicant.                                                                                                                                                |
-| 13 | `age`                    | Age                            | `numeric`     | `sensitive` | Yes     | `years`  | 0       | Applicant age in years (primary reliable protected attribute; good-credit rate is 57.9% for age <= 25 vs. 72.8% for age > 25).                                                                        |
-| 14 | `other_payment_plans`    | Other Installment Plans        | `categorical` | `feature`   | Yes     | —        | 0       | Concurrent installment credit obligations with other banks or retail stores.                                                                                                                          |
-| 15 | `housing`                | Housing Tenure                 | `categorical` | `feature`   | Yes     | —        | 0       | Current residential housing arrangement ('own', 'rent', or 'for free').                                                                                                                               |
-| 16 | `existing_credits`       | Existing Credits at Bank       | `numeric`     | `feature`   | Yes     | —        | 0       | Ordinal count tier (1 to 4) of existing loans held at this bank.                                                                                                                                      |
-| 17 | `job`                    | Employment Qualification       | `categorical` | `feature`   | Yes     | —        | 0       | Occupational skill and residency category.                                                                                                                                                            |
-| 18 | `num_dependents`         | Number of Dependents           | `categorical` | `feature`   | Yes     | —        | 0       | Labels: `1`=0 to 2 dependents; `2`=3 or more dependents                                                                                                                                               |
-| 19 | `own_telephone`          | Registered Telephone           | `boolean`     | `feature`   | Yes     | —        | 0       | Labels: `none`=No registered telephone; `yes`=Yes (registered under customer name)                                                                                                                    |
-| 20 | `foreign_worker`         | Foreign Worker Status          | `boolean`     | `sensitive` | Yes     | —        | 0       | Labels: `no`=No; `yes`=Yes                                                                                                                                                                            |
-| 21 | `class`                  | Credit Risk Classification     | `categorical` | `target`    | No      | —        | 0       | Labels: `bad`=Bad credit risk (Default / non-compliant); `good`=Good credit risk (Creditworthy)                                                                                                       |
+- **`housing`:** Predict whether an applicant owns their home, rents, or lives there for free, from their financial and demographic details.
 
-## 3. Provenance, Collection Process & Sampling Frame
+---
 
-Aligned with [Datasheets for Datasets (Collection Process)](https://cacm.acm.org/research/datasheets-for-datasets/), [Google Data Cards Playbook (Provenance & Upstream Sources)](https://sites.research.google/datacardsplaybook/), and [OTDI Verifiable Lineage](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/).
+## Where the Data Came From
 
-- **Upstream Lineage:** Originated in **1994** by Hans Hofmann. Canonical dataset homepage: [German Credit Risk Canonical Homepage](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data); upstream raw data source: [Upstream Source Repository](https://www.openml.org/d/31).
-- **Acquisition Method:** Extracted by bank credit officers from paper loan dossiers and repayment ledgers at a Southern German retail bank between 1973 and 1975 ([Groemping, 2019](https://www1.beuth-hochschule.de/FB_II/reports/Report-2019-004.pdf)).
-- **Population & Sampling Frame:** Stratified case-control sample of 1,000 granted loans in 1973-1975 West Germany in which **bad loans were heavily oversampled** to 30.0% (compared to ~5% actual bank default prevalence) to aid discriminant analysis—and applicants denied credit upfront were never observed (reject-inference selection bias).
+The records come from the loan files and repayment ledgers of a Southern German retail bank between 1973 and 1975, extracted by the bank's credit officers ([Groemping, 2019](https://www1.beuth-hochschule.de/FB_II/reports/Report-2019-004.pdf)). In **1994**, Prof. Hans Hofmann (Universität Hamburg) translated the data into English codes and donated it to the European StatLog research project and the [UCI Machine Learning Repository (ID 144)](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data).
 
-## 4. Preprocessing, Cleaning & Data Quality Audit
+**Who is included—and who is left out:**
 
-Aligned with [Datasheets for Datasets (Preprocessing/Cleaning/Labeling)](https://cacm.acm.org/research/datasheets-for-datasets/), [Google Data Cards Playbook (Transformations)](https://sites.research.google/datacardsplaybook/), and [OTDI Completeness Criteria](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/).
+Each row is one consumer or small-business loan that the bank **granted**. People who were refused credit were never recorded, so we cannot know how they would have repaid (a problem called **reject inference**). The sample is also deliberately unbalanced: bad loans were heavily over-sampled to make up 30.0% of the data, compared with a real default rate of around 5% at the bank.
 
-- **Upstream Transformations & Standardization:** Standardized (`140,017` bytes) from [OpenML Dataset 31 (`credit-g`)](https://www.openml.org/d/31) into clean RFC 4180 CSV by stripping legacy Weka ARFF single-quote wrappers (`'<0'` -> `<0`) while preserving exact attribute names (`checking_status` through `class`) used in [Hirzel & Feffer (2023)](https://arxiv.org/abs/2308.00133) and [FairGround (Simson et al., 2025)](https://arxiv.org/abs/2510.22363).
-- **Missing Data Profile:**
-  - **Explicit Missingness:** `stats.hasMissingValues` is **`false`** (`0` explicit missing cells across all 1,000 rows and 21 columns when parsed with tokens `""`, `"NA"`, `"NaN"`).
-  - **Disguised / Implicit Missingness:** No disguised sentinel missing values (`implicitMissingValues`) are present in this dataset.
-- **Known Formatting & Modeling Traps:** **Critical Coding Trap ([Groemping, 2019](https://www1.beuth-hochschule.de/FB_II/reports/Report-2019-004.pdf); [Fabris et al., 2022](https://doi.org/10.1007/s10618-022-00854-z)):** Hundreds of fairness papers split `personal_status` (`female div/dep/mar` vs. `male *`) to evaluate gender fairness. By recovering the original 1970s German codebook (`South German Credit`, [UCI ID 522](https://archive.ics.uci.edu/dataset/522/south+german+credit)), Groemping proved that code `A92` (`female div/dep/mar`, `n = 310`) actually combined **non-single women AND single men**, while `A93` (`male single`, `n = 548`) denoted **married/widowed/divorced men**! Consequently, `sex` cannot be reliably recovered from StatLog German Credit, whereas `age` (`<= 25` vs. `> 25`) is completely intact and methodologically valid.
+---
 
-## 5. Recommended Uses & Fit-for-Purpose Guidance
+## Features at a Glance
 
-Aligned with [Datasheets for Datasets (Uses)](https://cacm.acm.org/research/datasheets-for-datasets/), [Google Data Cards Playbook (Usage Guidance)](https://sites.research.google/datacardsplaybook/), and [Hugging Face Supported Tasks](https://huggingface.co/docs/hub/en/datasets-cards).
+The table below lists all 21 columns in the dataset. Columns marked as **Sensitive** represent protected demographic attributes. Money is in Deutsche Marks (DM), the currency of West Germany at the time.
 
-- **Recommended Pedagogical Classification Workflows:** Train **Regularized Logistic Regression**, **Decision Trees**, and **Random Forests** with one-hot encoding for nominal predictors. Compare standard `0.50` probability thresholds against cost-sensitive thresholds reflecting Hofmann's 5:1 cost matrix, evaluating **Balanced Accuracy**, **ROC-AUC**, **F1-score**, and **Age-Group Equal Opportunity / Demographic Parity** ([Raftopoulos et al., 2025](https://doi.org/10.3390/a18070435); [de Castro Vieira et al., 2025](https://doi.org/10.3390/jrfm18050228)).
-- **Out-of-Scope & Inappropriate Uses:** Half-century-old Deutsche Mark credit records from an era before modern credit bureaus, online banking, or EU Equal Credit / AI Act regulations; completely unsuitable for contemporary credit scoring.
+| Feature                                                | Type        | Role      | Selected by Default | Description & Notes                                                                                                                                       |
+| ------------------------------------------------------ | ----------- | --------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Checking Account Status** (`checking_status`)        | Categorical | Feature   | Yes                 | `<0` = overdrawn (below 0 DM); `0<=X<200` = 0 to under 200 DM; `>=200` = 200 DM or more, or salary paid into the account; `no checking` = no account.     |
+| **Loan Duration** (`duration`)                         | Numeric     | Feature   | Yes                 | Agreed repayment period, in months.                                                                                                                       |
+| **Credit History** (`credit_history`)                  | Categorical | Feature   | Yes                 | How well the applicant has repaid credit in the past.                                                                                                     |
+| **Loan Purpose** (`purpose`)                           | Categorical | Feature   | Yes                 | What the loan is for (personal or business).                                                                                                              |
+| **Credit Amount** (`credit_amount`)                    | Numeric     | Feature   | Yes                 | Amount borrowed, in 1973–1975 Deutsche Marks (DM).                                                                                                        |
+| **Savings Account / Bonds** (`savings_status`)         | Categorical | Feature   | Yes                 | Band of money held in savings or bonds, in DM.                                                                                                            |
+| **Employment Tenure** (`employment`)                   | Categorical | Feature   | Yes                 | How many years the applicant has been in their current job.                                                                                               |
+| **Installment Rate Tier** (`installment_commitment`)   | Categorical | Feature   | Yes                 | Repayments as a share of disposable income: `1` = 35% or more, `2` = 25% to under 35%, `3` = 20% to under 25%, `4` = under 20%.                           |
+| **Personal Status & Sex (Legacy)** (`personal_status`) | Categorical | Sensitive | Yes                 | Combines marital status and sex. **The labels are known to be wrong** (see Data Quirks below).                                                            |
+| **Other Debtors / Guarantors** (`other_parties`)       | Categorical | Feature   | Yes                 | Whether someone else shares or guarantees the loan.                                                                                                       |
+| **Residence Tenure** (`residence_since`)               | Categorical | Feature   | Yes                 | Time at current address: `1` = under 1 year, `2` = 1 to under 4 years, `3` = 4 to under 7 years, `4` = 7 years or more.                                   |
+| **Highest-Value Property** (`property_magnitude`)      | Categorical | Feature   | Yes                 | The applicant's most valuable asset that could secure the loan.                                                                                           |
+| **Age** (`age`)                                        | Numeric     | Sensitive | Yes                 | Age in years. The most reliable protected attribute in this dataset.                                                                                      |
+| **Other Installment Plans** (`other_payment_plans`)    | Categorical | Feature   | Yes                 | Other loans being repaid in instalments, with other banks or shops.                                                                                       |
+| **Housing Tenure** (`housing`)                         | Categorical | Feature   | Yes                 | `own`, `rent` or `for free`.                                                                                                                              |
+| **Existing Credits at Bank** (`existing_credits`)      | Numeric     | Feature   | Yes                 | Band (1 to 4) for the number of loans already held at this bank.                                                                                          |
+| **Employment Qualification** (`job`)                   | Categorical | Feature   | Yes                 | Skill level and residency category of the applicant's job.                                                                                                |
+| **Number of Dependents** (`num_dependents`)            | Categorical | Feature   | Yes                 | `1` = 0 to 2 dependants, `2` = 3 or more.                                                                                                                 |
+| **Registered Telephone** (`own_telephone`)             | Categorical | Feature   | Yes                 | `yes` = a telephone registered in the customer's name; `none` = no telephone.                                                                             |
+| **Foreign Worker Status** (`foreign_worker`)           | Categorical | Sensitive | Yes                 | Whether the applicant was classed as a foreign "guest worker" (_Gastarbeiter_): `yes` or `no`. The yes/no coding may be reversed (see Data Quirks below). |
+| **Credit Risk Classification** (`class`)               | Categorical | Target    | —                   | Outcome to predict: `good` or `bad`.                                                                                                                      |
 
-## 6. Ethical Considerations, Privacy & Fairness Analysis
+---
 
-Aligned with [Hugging Face Considerations for Using the Data](https://huggingface.co/docs/hub/en/datasets-cards), [Google Data Cards Playbook (Human Attributes & Sensitive Data)](https://sites.research.google/datacardsplaybook/), and [OTDI Privacy/PII Requirements](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/).
+## Data Quirks & Common Traps
 
-- **Sensitive & Protected Attributes:**
-  - **`personal_status`** (`categorical`): Joint marital status and sex attribute; Groemping (2019) proved that legacy StatLog labels misassigned sex across codes (e.g., 'female div/dep/mar' actually mixed non-single women with single men).
-  - **`age`** (`numeric`): Applicant age in years (primary reliable protected attribute; good-credit rate is 57.9% for age <= 25 vs. 72.8% for age > 25).
-  - **`foreign_worker`** (`boolean`): Whether the applicant was classified as a foreign guest worker ('Gastarbeiter') in 1970s West Germany (note: legacy StatLog documentation inverted the yes/no coding relative to original South German records; see Groemping, 2019). Coded as: `no` = No, `yes` = Yes.
-- **Privacy & PII Assessment:** Fully anonymized 1973-1975 records with coarse categorical buckets and zero direct personal identifiers.
-- **Documented Biases & Representational Harms:** Younger borrowers (`age <= 25`, `n = 190`) have an empirical `good` credit rate of **57.9%** (`110/190`) compared to **72.8%** (`590/810`) for applicants aged `> 25`, causing unconstrained classifiers to disproportionately reject young adults ([Kamiran & Calders, 2012; Le Quy et al., 2022](https://wires.onlinelibrary.wiley.com/doi/10.1002/widm.1452)). Moreover, in West Germany until 1977, civil marriage law restricted married women's independent financial contracting, embedding structural patriarchy directly into historical banking features.
-- **Recommended Fairness Audits:** Conduct subgroup fairness audits primarily on **`age`** (`age <= 25` vs. `age > 25`) using **Demographic Parity Difference**, **Equal Opportunity Difference (TPR gap)**, and **False Negative Rate** (wrongful loan denial), and inspect `personal_status` specifically to demonstrate how upstream codebook errors corrupt downstream fairness claims.
+Before training a model, it helps to know four classic pitfalls built into this dataset:
 
-## 7. Distribution, Licensing & Maintenance
+1. **The sex labels are wrong (`personal_status`):** Hundreds of fairness papers have split `personal_status` into `female div/dep/mar` and `male *` to measure gender fairness ([Fabris et al., 2022](https://doi.org/10.1007/s10618-022-00854-z)). By recovering the original 1970s German codebook (published as [South German Credit, UCI ID 522](https://archive.ics.uci.edu/dataset/522/south+german+credit)), [Groemping (2019)](https://www1.beuth-hochschule.de/FB_II/reports/Report-2019-004.pdf) showed that code `A92` ("`female div/dep/mar`", 310 people) actually mixed **non-single women with single men**, while `A93` ("`male single`", 548 people) actually meant **married, widowed or divorced men**. As a result, **sex cannot be reliably recovered** from this dataset, whereas `age` is intact and safe to use.
+2. **The foreign-worker coding may be flipped (`foreign_worker`):** The old StatLog documentation reversed the yes/no coding compared with the original South German records (Groemping, 2019).
+3. **Bad loans are over-represented:** 30.0% of loans are bad here, against around 5% in reality. A model's predicted default rates will therefore be much higher than a real bank would see.
+4. **Mistakes have unequal costs:** Hofmann's original cost table says that lending to someone who then defaults is **five times worse** than turning away someone who would have repaid. Ordinary accuracy ignores this.
 
-Aligned with [Datasheets for Datasets (Distribution & Maintenance)](https://cacm.acm.org/research/datasheets-for-datasets/) and [OTDI Open Licensing Requirements](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/).
+---
 
-- **License & Redistribution Terms:** Distributed under **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)** (SPDX identifier: `cc-by-4.0`). All open redistribution and attribution requirements have been verified for bundling inside client-side educational repositories (including Apache 2.0-licensed open-source releases).
-- **Maintenance & Versioning:** Static benchmark archived at [UCI ID 144](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data) and [OpenML ID 31](https://www.openml.org/d/31) under **CC BY 4.0**, fully compatible with Apache 2.0 redistribution.
+## Bias, Fairness & Ethical Considerations
 
-## 8. Sources, Public Dataset Cards & Academic References
+### Age disparities
 
-Full linked attribution to every public dataset card, upstream repository, transparency standard, and peer-reviewed study consulted during the creation of this Dataset Card.
+Younger borrowers (aged 25 or under, 190 people) were rated `good` **57.9%** of the time (110 of 190), compared with **72.8%** (590 of 810) for those over 25. Models trained without fairness checks therefore tend to reject young adults more often ([Kamiran & Calders, 2012; Le Quy et al., 2022](https://wires.onlinelibrary.wiley.com/doi/10.1002/widm.1452)).
 
-- **Public Dataset Cards, Repositories & Standards Consulted:**
-  - [UCI Machine Learning Repository: Statlog (German Credit Data) (ID 144)](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data) — Verified 5:1 cost matrix, 20 predictor definitions, and CC BY 4.0 license.
-  - [UCI Machine Learning Repository: South German Credit (ID 522)](https://archive.ics.uci.edu/dataset/522/south+german+credit) — Consulted Groemping's (2019) corrected German codebook to document the personal_status and foreign_worker coding errata.
-  - [OpenML Dataset Card: credit-g (ID 31)](https://www.openml.org/d/31) — Verified human-readable attribute names and category strings.
-  - [Hugging Face Dataset Cards Documentation](https://huggingface.co/docs/hub/en/datasets-cards) — Structural hierarchy and YAML frontmatter conventions.
-  - [Datasheets for Datasets (Gebru et al., 2021)](https://cacm.acm.org/research/datasheets-for-datasets/) — Lifecycle motivation, composition, collection, preprocessing, uses, distribution, and maintenance dimensions.
-  - [Google Research Data Cards Playbook (Pushkarna et al., 2022)](https://sites.research.google/datacardsplaybook/) — Purpose, provenance, human attributes, transformations, and fit-for-purpose guidance.
-  - [AI Alliance Open Trusted Data Initiative (OTDI) Dataset Specification](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/) — Verifiable lineage, open licensing, PII risk assessment, and zero-drift metadata synchronization.
-- **Seminal Papers & Fairness Audits:**
-  - [South German Credit Data: Correcting a Widely Used Data Set](https://www1.beuth-hochschule.de/FB_II/reports/Report-2019-004.pdf) — Ulrike Groemping (2019) [`fairness-audit`]. Groemping, U. (2019). South German credit data: Correcting a widely used data set (Report 4/2019). Department II, Beuth University of Applied Sciences Berlin. https://doi.org/10.24432/C5X89F
-  - [Algorithmic Fairness Datasets: The Story So Far](https://doi.org/10.1007/s10618-022-00854-z) — Alessandro Fabris, Stefano Messina, Gianmaria Silvello, Gian Antonio Susto (2022) [`fairness-audit`]. Fabris, A., Messina, S., Silvello, G., & Susto, G. A. (2022). Algorithmic fairness datasets: The story so far. Data Mining and Knowledge Discovery, 36(6), 2074-2152. https://doi.org/10.1007/s10618-022-00854-z
-  - [Towards Fair AI: Mitigating Bias in Credit Decisions—A Systematic Literature Review](https://doi.org/10.3390/jrfm18050228) — Jose Romulo de Castro Vieira, Flavio Barboza, Daniel Cajueiro, Herbert Kimura (2025) [`fairness-audit`]. de Castro Vieira, J. R., Barboza, F., Cajueiro, D., & Kimura, H. (2025). Towards fair AI: Mitigating bias in credit decisions—A systematic literature review. Journal of Risk and Financial Management, 18(5), 228. https://doi.org/10.3390/jrfm18050228
-  - [OpenML Dataset Card: credit-g (ID 31)](https://www.openml.org/d/31) — Hans Hofmann, OpenML Contributors (2014) [`documentation`]. Hofmann, H. (1994). Statlog (German Credit Data) [Dataset]. UCI Machine Learning Repository / OpenML ID 31. https://doi.org/10.24432/C5NC77
+### History built into the features
 
-The build obtains the pinned publisher source and verifies its digest before preparing and serving this sample. Attribution and licence terms above continue to apply.
+In West Germany until 1977, marriage law limited married women's ability to sign financial contracts on their own. Features based on marital status and household finances therefore carry this historical inequality directly into the data.
+
+### Bad documentation produces bad fairness claims
+
+Because of the `personal_status` coding error, many published "gender fairness" results on this dataset were measuring something other than gender. This is a powerful example of **documentation debt**: errors in how a dataset is described can quietly corrupt every study built on it.
+
+### Privacy & real-world limits
+
+- **Privacy:** These are fully anonymised records from 1973–1975, grouped into broad categories, with no direct personal identifiers.
+- **Not for real-world decisions:** These half-century-old records pre-date modern credit agencies, online banking and current EU rules on fair lending and AI. They are completely unsuitable for scoring real credit applications today.
+
+---
+
+## Suggested Experiments
+
+Try these hands-on exercises to see how costs, documentation and bias interact:
+
+- **Make mistakes cost what they should:** Train **Regularised Logistic Regression**, **Decision Trees** and **Random Forests**. Compare the standard `0.50` threshold with a threshold that reflects Hofmann's 5:1 cost table, evaluating **Balanced Accuracy**, **ROC-AUC** and **F1-score**.
+- **Run an age-fairness audit:** Compare applicants aged 25 or under with those over 25 using **Demographic Parity Difference**, **Equal Opportunity Difference** (the gap in True Positive Rate) and **False Negative Rate** (good borrowers wrongly refused) ([Raftopoulos et al., 2025](https://doi.org/10.3390/a18070435); [de Castro Vieira et al., 2025](https://doi.org/10.3390/jrfm18050228)).
+- **See a documentation error in action:** Split results by `personal_status` as many papers did, then discuss what those groups really contain and what conclusions would be wrong.
+- **Try the alternative target:** Switch the target to `housing` and look at which financial and demographic features predict it.
+
+---
+
+## Data Preparation & Licensing
+
+- **Preparation:** Converted (140,017 bytes, 1,000 rows, 21 columns) from [OpenML Dataset 31 (`credit-g`)](https://www.openml.org/d/31) into a clean standard (RFC 4180) CSV by removing the single quotes that the old Weka ARFF format put around values (`'<0'` becomes `<0`). The exact column names (`checking_status` through `class`) used by [Hirzel & Feffer (2023)](https://arxiv.org/abs/2308.00133) and [FairGround (Simson et al., 2025)](https://arxiv.org/abs/2510.22363) are kept. This 21-column table avoids the notorious 62-column R `caret` export, where categories were already split into many yes/no columns. When blank cells, `NA` and `NaN` are parsed as missing, there are no missing cells and no disguised missing values.
+- **License & Provenance:** Static benchmark archived at [UCI ID 144](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data) (DOI `10.24432/C5NC77`) and [OpenML ID 31](https://www.openml.org/d/31), distributed under **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)** (`cc-by-4.0`), compatible with open-source educational redistribution (including Apache 2.0 projects).
+
+_The build obtains the pinned publisher source and verifies its digest before preparing and serving this sample. Attribution and licence terms above continue to apply._
+
+---
+
+## Sources & Further Reading
+
+### Key Research Papers
+
+- **Groemping, U. (2019).** [South German Credit Data: Correcting a Widely Used Data Set](https://www1.beuth-hochschule.de/FB_II/reports/Report-2019-004.pdf). _Report 4/2019_, Department II, Beuth University of Applied Sciences Berlin. [doi:10.24432/C5X89F](https://doi.org/10.24432/C5X89F). _(The audit that uncovered the coding errors.)_
+- **Fabris, A., Messina, S., Silvello, G., & Susto, G. A. (2022).** [Algorithmic Fairness Datasets: The Story So Far](https://doi.org/10.1007/s10618-022-00854-z). _Data Mining and Knowledge Discovery_, 36(6), 2074–2152.
+- **de Castro Vieira, J. R., Barboza, F., Cajueiro, D., & Kimura, H. (2025).** [Towards Fair AI: Mitigating Bias in Credit Decisions—A Systematic Literature Review](https://doi.org/10.3390/jrfm18050228). _Journal of Risk and Financial Management_, 18(5), 228.
+- **Raftopoulos, G., Fazakis, N., Davrazos, G., & Kotsiantis, S. (2025).** [A Comprehensive Review and Benchmarking of Fairness-Aware Variants of Machine Learning Models](https://doi.org/10.3390/a18070435). _Algorithms_, 18(7), 435.
+- **Le Quy, T., Roy, A., Iosifidis, V., Zhang, W., & Ntoutsi, E. (2022).** [A Survey on Datasets for Fairness-Aware Machine Learning](https://wires.onlinelibrary.wiley.com/doi/10.1002/widm.1452). _WIREs Data Mining and Knowledge Discovery_.
+- **Hirzel, M., & Feffer, M. (2023).** [A Suite of Fairness Datasets for Tabular Classification](https://arxiv.org/abs/2308.00133). _arXiv preprint_ arXiv:2308.00133.
+- **Simson, J., Fabris, A., Froehner, C., Kreuter, F., & Kern, C. (2025).** [Bias Begins with Data: The FairGround Corpus for Robust and Reproducible Research on Algorithmic Fairness](https://arxiv.org/abs/2510.22363). _arXiv preprint_ arXiv:2510.22363.
+
+### Upstream Repositories & Documentation Standards
+
+This datasheet is informed by transparent dataset documentation standards and verified against upstream repositories:
+
+- [UCI Machine Learning Repository: Statlog (German Credit Data) (ID 144)](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data)
+- [UCI Machine Learning Repository: South German Credit (ID 522)](https://archive.ics.uci.edu/dataset/522/south+german+credit)
+- [OpenML Dataset Card: `credit-g` (ID 31)](https://www.openml.org/d/31) (Hofmann & OpenML Contributors, 2014; dataset citation: Hofmann, 1994, [doi:10.24432/C5NC77](https://doi.org/10.24432/C5NC77))
+- [Datasheets for Datasets (Gebru et al., 2021)](https://cacm.acm.org/research/datasheets-for-datasets/)
+- [Google Research Data Cards Playbook (Pushkarna et al., 2022)](https://sites.research.google/datacardsplaybook/)
+- [Hugging Face Dataset Cards Documentation](https://huggingface.co/docs/hub/en/datasets-cards)
+- [AI Alliance Open Trusted Data Initiative (OTDI) Dataset Specification](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/)

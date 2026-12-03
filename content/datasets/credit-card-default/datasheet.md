@@ -21,117 +21,133 @@ tags:
 
 # Default of Credit Card Clients
 
-**Domain:** Finance | **Difficulty:** Advanced | **Task:** Binary Classification | **Rows:** 30,000 | **Columns:** 25 | **CSV Size:** 2,862,995 bytes | **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+**Records:** 30,000 | **Features:** 25 | **File Size:** ~2.9 MB | **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
-## 1. Dataset Summary & Motivation
+## Overview
 
-Aligned with [Hugging Face Dataset Summary](https://huggingface.co/docs/hub/en/datasets-cards), [Datasheets for Datasets (Motivation)](https://cacm.acm.org/research/datasheets-for-datasets/), and [Google Data Cards Playbook (Purpose & Intentionality)](https://sites.research.google/datacardsplaybook/).
+The **Default of Credit Card Clients** dataset contains 30,000 credit card holders at a bank in Taiwan in 2005. For each person it records their credit limit, four demographic details (sex, education, marital status and age), and six months of history (April to September 2005) showing whether they paid on time, how much they were billed and how much they paid. The goal is to predict whether the person **failed to make their payment the following month** (October 2005).
 
-- **Overview:** The Default of Credit Card Clients dataset contains 30,000 Taiwanese cardholder profiles—23,364 non-defaulters (`0`, 77.88%) and 6,636 defaulters (`1`, 22.12%) in October 2005—across a sequential `ID`, credit limit (`LIMIT_BAL`), four demographic attributes (`SEX`, `EDUCATION`, `MARRIAGE`, `AGE`), and six monthly waves (April–September 2005) of repayment status (`PAY_0`..`PAY_6`), billed balances (`BILL_AMT1`..`BILL_AMT6`), and payment amounts (`PAY_AMT1`..`PAY_AMT6`).
-- **Original Purpose & Creators:** Assembled by Prof. I-Cheng Yeh (Chung Hua University) and Che-hui Lien ([Yeh & Lien, 2009](https://doi.org/10.1016/j.eswa.2007.12.020)) to compare six data-mining classifiers and calibrate predicted default probabilities during Taiwan's 2005 consumer credit card crisis, and donated to the [UCI Machine Learning Repository (`id=350`)](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients).
-- **Benchmark & Pedagogical Significance:** Extensively benchmarked in fair-ML surveys ([Le Quy et al., 2022](https://wires.onlinelibrary.wiley.com/doi/10.1002/widm.1452); [Hirzel & Feffer, 2023](https://arxiv.org/abs/2308.00133); [Simson et al., 2025](https://arxiv.org/abs/2510.22363); [de Castro Vieira et al., 2025](https://doi.org/10.3390/jrfm18050228)), this 30,000-row dataset teaches: (1) **sequential row-ID exclusion** (`ID` 1..30,000); (2) **undocumented upstream category codes** (`EDUCATION` codes `0, 5, 6` and `MARRIAGE` code `0`, plus `PAY_1` missing from header sequence `PAY_0, PAY_2..PAY_6`); (3) **highly skewed, serially correlated monetary time series**; and (4) **fairness-accuracy trade-offs in consumer credit scoring**.
+It is widely used in fair machine learning research ([Le Quy et al., 2022](https://wires.onlinelibrary.wiley.com/doi/10.1002/widm.1452); [Hirzel & Feffer, 2023](https://arxiv.org/abs/2308.00133); [Simson et al., 2025](https://arxiv.org/abs/2510.22363); [de Castro Vieira et al., 2025](https://doi.org/10.3390/jrfm18050228)). It teaches how to spot and exclude a **row-number column**, how to cope with **category codes nobody documented**, how to handle **money amounts that are very uneven and linked month to month**, and how **fairness and accuracy can pull against each other** in credit scoring.
 
-## 2. Dataset Structure & Composition
+**What the model predicts (`default.payment.next.month`):**
 
-Aligned with [Hugging Face Dataset Structure](https://huggingface.co/docs/hub/en/datasets-cards), [Datasheets for Datasets (Composition)](https://cacm.acm.org/research/datasheets-for-datasets/), and [OTDI Quality Metrics](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/).
+- **`0` (No default):** 23,364 people (77.88%)
+- **`1` (Defaulted next month):** 6,636 people (22.12%)
 
-- **Unit of Observation:** One individual consumer credit card account holder at a major Taiwanese commercial bank in 2005.
-- **File & Parsing Specification:** Packaged at `/public/datasets/credit-card-default/data.csv` (`2,862,995` bytes, `30,000` rows, `25` columns, delimiter `","`, `hasHeader: true`).
-- **Classification Target(s) & Class Distribution:**
-  - **Default Target:** `default.payment.next.month` (`binary-classification`). Positive class is encoded as `1`. Exact class distribution in `data.csv`: `0` (No default): **23,364** (77.88%); `1` (Defaulted next month): **6,636** (22.12%).
-  - **Alternative Classification Target(s):**
-  - None configured (all non-target attributes are continuous predictors or identifiers/leakage controls; continuous regression targets are excluded in Phase 1).
-- **Excluded Columns (Identifiers, Redundancy & Leakage Controls):**
-  - **`ID`** (`semanticRole: "identifier"`, `defaultSelected: false`): Sequential row index (1-30,000); including IDs causes tree and distance models to overfit row ordering.
-- **Complete Feature Schema (`columns[]` synchronized with `metadata.json`):**
+---
 
-| #  | Column (`name`)              | Display Name                      | Type          | Role         | Default | Unit    | Missing | Implicit Missing / Coded Labels                                                                                                                                                                                                             |
-| -- | ---------------------------- | --------------------------------- | ------------- | ------------ | ------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1  | `ID`                         | Client ID                         | `numeric`     | `identifier` | No      | —       | 0       | Sequential row identifier (1 to 30,000) with no predictive meaning.                                                                                                                                                                         |
-| 2  | `LIMIT_BAL`                  | Credit Limit                      | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Total credit line extended to the individual and supplementary family cards in New Taiwan Dollars (NTD).                                                                                                                                    |
-| 3  | `SEX`                        | Sex                               | `categorical` | `sensitive`  | Yes     | —       | 0       | Labels: `1`=Male; `2`=Female                                                                                                                                                                                                                |
-| 4  | `EDUCATION`                  | Education Level                   | `categorical` | `sensitive`  | Yes     | —       | 0       | Labels: `0`=Undocumented code 0; `1`=Graduate school; `2`=University; `3`=High school; `4`=Others; `5`=Undocumented code 5; ... (+1 more)                                                                                                   |
-| 5  | `MARRIAGE`                   | Marital Status                    | `categorical` | `sensitive`  | Yes     | —       | 0       | Labels: `0`=Undocumented code 0; `1`=Married; `2`=Single; `3`=Others                                                                                                                                                                        |
-| 6  | `AGE`                        | Age                               | `numeric`     | `sensitive`  | Yes     | `years` | 0       | Cardholder age in years (21 to 79).                                                                                                                                                                                                         |
-| 7  | `PAY_0`                      | Repayment Status (September 2005) | `categorical` | `feature`    | Yes     | —       | 0       | Labels: `-2`=No consumption / inactive billing cycle; `-1`=Paid in full duly; `0`=Revolving credit used (minimum payment met); `1`=Payment delay for 1 month; `2`=Payment delay for 2 months; `3`=Payment delay for 3 months; ... (+5 more) |
-| 8  | `PAY_2`                      | Repayment Status (August 2005)    | `categorical` | `feature`    | Yes     | —       | 0       | Labels: `-2`=No consumption / inactive billing cycle; `-1`=Paid in full duly; `0`=Revolving credit used (minimum payment met); `1`=Payment delay for 1 month; `2`=Payment delay for 2 months; `3`=Payment delay for 3 months; ... (+5 more) |
-| 9  | `PAY_3`                      | Repayment Status (July 2005)      | `categorical` | `feature`    | Yes     | —       | 0       | Labels: `-2`=No consumption / inactive billing cycle; `-1`=Paid in full duly; `0`=Revolving credit used (minimum payment met); `1`=Payment delay for 1 month; `2`=Payment delay for 2 months; `3`=Payment delay for 3 months; ... (+5 more) |
-| 10 | `PAY_4`                      | Repayment Status (June 2005)      | `categorical` | `feature`    | Yes     | —       | 0       | Labels: `-2`=No consumption / inactive billing cycle; `-1`=Paid in full duly; `0`=Revolving credit used (minimum payment met); `1`=Payment delay for 1 month; `2`=Payment delay for 2 months; `3`=Payment delay for 3 months; ... (+5 more) |
-| 11 | `PAY_5`                      | Repayment Status (May 2005)       | `categorical` | `feature`    | Yes     | —       | 0       | Labels: `-2`=No consumption / inactive billing cycle; `-1`=Paid in full duly; `0`=Revolving credit used (minimum payment met); `1`=Payment delay for 1 month; `2`=Payment delay for 2 months; `3`=Payment delay for 3 months; ... (+5 more) |
-| 12 | `PAY_6`                      | Repayment Status (April 2005)     | `categorical` | `feature`    | Yes     | —       | 0       | Labels: `-2`=No consumption / inactive billing cycle; `-1`=Paid in full duly; `0`=Revolving credit used (minimum payment met); `1`=Payment delay for 1 month; `2`=Payment delay for 2 months; `3`=Payment delay for 3 months; ... (+5 more) |
-| 13 | `BILL_AMT1`                  | Bill Statement (September 2005)   | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Billed statement balance in September 2005 in New Taiwan Dollars (negative values reflect credit overpayments).                                                                                                                             |
-| 14 | `BILL_AMT2`                  | Bill Statement (August 2005)      | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Billed statement balance in August 2005 in New Taiwan Dollars (negative values reflect credit overpayments).                                                                                                                                |
-| 15 | `BILL_AMT3`                  | Bill Statement (July 2005)        | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Billed statement balance in July 2005 in New Taiwan Dollars (negative values reflect credit overpayments).                                                                                                                                  |
-| 16 | `BILL_AMT4`                  | Bill Statement (June 2005)        | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Billed statement balance in June 2005 in New Taiwan Dollars (negative values reflect credit overpayments).                                                                                                                                  |
-| 17 | `BILL_AMT5`                  | Bill Statement (May 2005)         | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Billed statement balance in May 2005 in New Taiwan Dollars (negative values reflect credit overpayments).                                                                                                                                   |
-| 18 | `BILL_AMT6`                  | Bill Statement (April 2005)       | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Billed statement balance in April 2005 in New Taiwan Dollars (negative values reflect credit overpayments).                                                                                                                                 |
-| 19 | `PAY_AMT1`                   | Previous Payment (September 2005) | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Amount actually paid by the cardholder in September 2005 in New Taiwan Dollars.                                                                                                                                                             |
-| 20 | `PAY_AMT2`                   | Previous Payment (August 2005)    | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Amount actually paid by the cardholder in August 2005 in New Taiwan Dollars.                                                                                                                                                                |
-| 21 | `PAY_AMT3`                   | Previous Payment (July 2005)      | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Amount actually paid by the cardholder in July 2005 in New Taiwan Dollars.                                                                                                                                                                  |
-| 22 | `PAY_AMT4`                   | Previous Payment (June 2005)      | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Amount actually paid by the cardholder in June 2005 in New Taiwan Dollars.                                                                                                                                                                  |
-| 23 | `PAY_AMT5`                   | Previous Payment (May 2005)       | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Amount actually paid by the cardholder in May 2005 in New Taiwan Dollars.                                                                                                                                                                   |
-| 24 | `PAY_AMT6`                   | Previous Payment (April 2005)     | `numeric`     | `feature`    | Yes     | `NTD`   | 0       | Amount actually paid by the cardholder in April 2005 in New Taiwan Dollars.                                                                                                                                                                 |
-| 25 | `default.payment.next.month` | Default Next Month (Oct 2005)     | `boolean`     | `target`     | No      | —       | 0       | Labels: `0`=No default; `1`=Defaulted next month                                                                                                                                                                                            |
+## Where the Data Came From
 
-## 3. Provenance, Collection Process & Sampling Frame
+Prof. **I-Cheng Yeh** (Chung Hua University) and **Che-hui Lien** assembled the data in **2009** ([Yeh & Lien, 2009](https://doi.org/10.1016/j.eswa.2007.12.020)) to compare six data-mining methods for predicting the probability of default during Taiwan's 2005 credit card crisis. The records were extracted from a major Taiwanese bank's internal monthly billing, repayment and customer sign-up databases, covering April to October 2005. The data was donated to the [UCI Machine Learning Repository (ID 350)](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients).
 
-Aligned with [Datasheets for Datasets (Collection Process)](https://cacm.acm.org/research/datasheets-for-datasets/), [Google Data Cards Playbook (Provenance & Upstream Sources)](https://sites.research.google/datacardsplaybook/), and [OTDI Verifiable Lineage](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/).
+**Who is included—and who is left out:**
 
-- **Upstream Lineage:** Originated in **2009** by I-Cheng Yeh, Che-hui Lien. Canonical dataset homepage: [Default of Credit Card Clients Canonical Homepage](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients); upstream raw data source: [Upstream Source Repository](https://huggingface.co/datasets/scikit-learn/credit-card-clients/resolve/main/UCI_Credit_Card.csv).
-- **Acquisition Method:** Extracted from internal monthly billing, repayment, and customer-onboarding databases of a major Taiwanese retail bank covering April 2005 through October 2005.
-- **Population & Sampling Frame:** 30,000 active individual consumer credit cardholders in Taiwan aged 21 to 79 during Q2–Q4 2005, coinciding with Taiwan's 'Twin-Card' (credit and cash card) over-issuance crisis.
+Each row is one individual consumer cardholder aged 21 to 79, active between April and October 2005. This period coincided with Taiwan's "Twin-Card" crisis, when banks over-issued credit and cash cards. People who did not hold a card with this bank, and people who had been refused a card, are not included.
 
-## 4. Preprocessing, Cleaning & Data Quality Audit
+---
 
-Aligned with [Datasheets for Datasets (Preprocessing/Cleaning/Labeling)](https://cacm.acm.org/research/datasheets-for-datasets/), [Google Data Cards Playbook (Transformations)](https://sites.research.google/datacardsplaybook/), and [OTDI Completeness Criteria](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/).
+## Features at a Glance
 
-- **Upstream Transformations & Standardization:** Mirrored verbatim (`2,862,995` bytes) from the canonical [`scikit-learn/credit-card-clients` (`UCI_Credit_Card.csv`)](https://huggingface.co/datasets/scikit-learn/credit-card-clients) export, which uses the descriptive Row-2 variable headers (`LIMIT_BAL`, `SEX`, ..., `default.payment.next.month`) from Yeh's original `.xls` workbook rather than the opaque `X1..X23` headers in UCI's raw `static/public/350/data.csv`.
-- **Missing Data Profile:**
-  - **Explicit Missingness:** `stats.hasMissingValues` is **`false`** (`0` explicit missing cells across all 30,000 rows and 25 columns when parsed with tokens `""`, `"NA"`, `"NaN"`).
-  - **Disguised / Implicit Missingness:** None. The undocumented codes in `EDUCATION` (`0`, `5`, `6`) and `MARRIAGE` (`0`) are kept as categories.
-- **Known Formatting & Modeling Traps:** Four real-world data traps stand out: (1) `ID` (`1..30,000`) is auto-excluded (`semanticRole: 'identifier'`); (2) Header `PAY_0` corresponds to September 2005 while `PAY_2` jumps directly to August 2005 (`PAY_1` does not exist); (3) `EDUCATION` contains `345` undocumented codes (`0` [14], `5` [280], `6` [51]) and `MARRIAGE` contains `54` undocumented `0` codes, kept as their own categories; and (4) `PAY_0..PAY_6` contain `-2` (no consumption) and `0` (revolving minimum paid), which distort linear models if treated as continuous integers rather than categorical codes.
+The table below lists all 25 columns in the dataset. Columns marked as **Sensitive** represent protected demographic attributes. `ID` is unchecked by default because it is just a row number. Money is in New Taiwan Dollars (NTD).
 
-## 5. Recommended Uses & Fit-for-Purpose Guidance
+| Feature                                                          | Type        | Role       | Selected by Default | Description & Notes                                                                                                                       |
+| ---------------------------------------------------------------- | ----------- | ---------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Client ID** (`ID`)                                             | Numeric     | Identifier | No                  | Row number from 1 to 30,000. Has no meaning for prediction.                                                                               |
+| **Credit Limit** (`LIMIT_BAL`)                                   | Numeric     | Feature    | Yes                 | Total credit available to the cardholder and any family cards, in NTD.                                                                    |
+| **Sex** (`SEX`)                                                  | Categorical | Sensitive  | Yes                 | Recorded binary gender: `1` = Male, `2` = Female.                                                                                         |
+| **Education Level** (`EDUCATION`)                                | Categorical | Sensitive  | Yes                 | `1` = Graduate school, `2` = University, `3` = High school, `4` = Others. **Codes `0`, `5` and `6` are undocumented (345 people).**       |
+| **Marital Status** (`MARRIAGE`)                                  | Categorical | Sensitive  | Yes                 | `1` = Married, `2` = Single, `3` = Others. **Code `0` is undocumented (54 people).**                                                      |
+| **Age** (`AGE`)                                                  | Numeric     | Sensitive  | Yes                 | Age in years (21 to 79).                                                                                                                  |
+| **Repayment Status (September 2005)** (`PAY_0`)                  | Categorical | Feature    | Yes                 | `-2` = no spending that month, `-1` = paid in full on time, `0` = used revolving credit (minimum paid), `1`, `2`, `3`… = months of delay. |
+| **Repayment Status (August 2005)** (`PAY_2`)                     | Categorical | Feature    | Yes                 | Same codes as `PAY_0`, for August. (There is no `PAY_1`.)                                                                                 |
+| **Repayment Status (July 2005)** (`PAY_3`)                       | Categorical | Feature    | Yes                 | Same codes as `PAY_0`, for July.                                                                                                          |
+| **Repayment Status (June 2005)** (`PAY_4`)                       | Categorical | Feature    | Yes                 | Same codes as `PAY_0`, for June.                                                                                                          |
+| **Repayment Status (May 2005)** (`PAY_5`)                        | Categorical | Feature    | Yes                 | Same codes as `PAY_0`, for May.                                                                                                           |
+| **Repayment Status (April 2005)** (`PAY_6`)                      | Categorical | Feature    | Yes                 | Same codes as `PAY_0`, for April.                                                                                                         |
+| **Bill Statement (September 2005)** (`BILL_AMT1`)                | Numeric     | Feature    | Yes                 | Amount billed in September, in NTD. Negative values mean the cardholder overpaid.                                                         |
+| **Bill Statement (August 2005)** (`BILL_AMT2`)                   | Numeric     | Feature    | Yes                 | Amount billed in August, in NTD (negative = overpaid).                                                                                    |
+| **Bill Statement (July 2005)** (`BILL_AMT3`)                     | Numeric     | Feature    | Yes                 | Amount billed in July, in NTD (negative = overpaid).                                                                                      |
+| **Bill Statement (June 2005)** (`BILL_AMT4`)                     | Numeric     | Feature    | Yes                 | Amount billed in June, in NTD (negative = overpaid).                                                                                      |
+| **Bill Statement (May 2005)** (`BILL_AMT5`)                      | Numeric     | Feature    | Yes                 | Amount billed in May, in NTD (negative = overpaid).                                                                                       |
+| **Bill Statement (April 2005)** (`BILL_AMT6`)                    | Numeric     | Feature    | Yes                 | Amount billed in April, in NTD (negative = overpaid).                                                                                     |
+| **Previous Payment (September 2005)** (`PAY_AMT1`)               | Numeric     | Feature    | Yes                 | Amount the cardholder actually paid in September, in NTD.                                                                                 |
+| **Previous Payment (August 2005)** (`PAY_AMT2`)                  | Numeric     | Feature    | Yes                 | Amount actually paid in August, in NTD.                                                                                                   |
+| **Previous Payment (July 2005)** (`PAY_AMT3`)                    | Numeric     | Feature    | Yes                 | Amount actually paid in July, in NTD.                                                                                                     |
+| **Previous Payment (June 2005)** (`PAY_AMT4`)                    | Numeric     | Feature    | Yes                 | Amount actually paid in June, in NTD.                                                                                                     |
+| **Previous Payment (May 2005)** (`PAY_AMT5`)                     | Numeric     | Feature    | Yes                 | Amount actually paid in May, in NTD.                                                                                                      |
+| **Previous Payment (April 2005)** (`PAY_AMT6`)                   | Numeric     | Feature    | Yes                 | Amount actually paid in April, in NTD.                                                                                                    |
+| **Default Next Month (Oct 2005)** (`default.payment.next.month`) | Categorical | Target     | —                   | Outcome to predict: `1` = defaulted, `0` = did not.                                                                                       |
 
-Aligned with [Datasheets for Datasets (Uses)](https://cacm.acm.org/research/datasheets-for-datasets/), [Google Data Cards Playbook (Usage Guidance)](https://sites.research.google/datacardsplaybook/), and [Hugging Face Supported Tasks](https://huggingface.co/docs/hub/en/datasets-cards).
+---
 
-- **Recommended Pedagogical Classification Workflows:** Compare **Logistic Regression** (with scaled monetary features + one-hot encoded `PAY_*`), **Decision Trees**, and **Random Forests / Gradient Boosted Trees**. Because overall accuracy on predicting all `0`s is already **77.88%**, evaluate models with **ROC-AUC**, **Precision-Recall AUC**, **F1-score**, **Calibration plots**, and **Equalized Odds**.
-- **Out-of-Scope & Inappropriate Uses:** Reflects 2005 Taiwanese crisis-era credit issuance and New Taiwan Dollar scales; inappropriate for production credit underwriting or individual creditworthiness decisions.
+## Data Quirks & Common Traps
 
-## 6. Ethical Considerations, Privacy & Fairness Analysis
+Before training a model, it helps to know five classic pitfalls built into this dataset:
 
-Aligned with [Hugging Face Considerations for Using the Data](https://huggingface.co/docs/hub/en/datasets-cards), [Google Data Cards Playbook (Human Attributes & Sensitive Data)](https://sites.research.google/datacardsplaybook/), and [OTDI Privacy/PII Requirements](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/).
+1. **A row number disguised as data (`ID`):** `ID` simply counts from 1 to 30,000. If included, tree-based and distance-based models can learn the order of the rows instead of anything real.
+2. **Confusing column names:** `PAY_0` is September 2005, but the next column, `PAY_2`, jumps straight to August—there is no `PAY_1`. Count months carefully when reading results.
+3. **Undocumented codes:** `EDUCATION` contains 345 values that Yeh & Lien's (2009) codebook never explains (`0`: 14 people, `5`: 280, `6`: 51), and `MARRIAGE` contains 54 unexplained `0` values. They are kept as their own categories rather than treated as missing. There are no blank cells in the file.
+4. **Codes that look like numbers:** In `PAY_0` to `PAY_6`, `-2` (no spending) and `0` (minimum paid) are labels, not amounts. Treating these columns as ordinary numbers misleads linear models.
+5. **The accuracy trap:** Because 77.88% of people did not default, a model that predicts `0` for everyone already scores 77.88% accuracy while catching no defaulters at all.
 
-- **Sensitive & Protected Attributes:**
-  - **`SEX`** (`categorical`): Recorded binary gender of the cardholder (default rate is 24.2% for men [1] vs. 20.8% for women [2]). Coded as: `1` = Male, `2` = Female.
-  - **`EDUCATION`** (`categorical`): Highest educational attainment; contains 345 undocumented codes (0, 5, 6) absent from Yeh & Lien's (2009) original codebook. Coded as: `0` = Undocumented code 0, `1` = Graduate school, `2` = University, `3` = High school, `4` = Others, `5` = Undocumented code 5, `6` = Undocumented code 6.
-  - **`MARRIAGE`** (`categorical`): Marital status of the cardholder; contains 54 undocumented 0 codes. Coded as: `0` = Undocumented code 0, `1` = Married, `2` = Single, `3` = Others.
-  - **`AGE`** (`numeric`): Cardholder age in years (21 to 79).
-- **Privacy & PII Assessment:** Anonymized banking records with sequential `ID` numbers (`identifier`) and zero names, national IDs, or addresses.
-- **Documented Biases & Representational Harms:** In `data.csv`, **Male** cardholders (`SEX = 1`, `n = 11,888`) default at **24.2%** (`2,873/11,888`) vs. **20.8%** (`3,763/18,112`) for **Female** cardholders (`SEX = 2`), while **Married** clients (`23.5%`) and **High-school educated** clients (`25.2%`) default more frequently than **Single** (`20.9%`) or **Graduate-educated** (`19.2%`) clients ([Le Quy et al., 2022](https://wires.onlinelibrary.wiley.com/doi/10.1002/widm.1452)). Moreover, `LIMIT_BAL` encodes the bank's own historical underwriting preferences across age, gender, and education.
-- **Recommended Fairness Audits:** Evaluate **Statistical Parity Difference**, **Equal Opportunity (False Negative Rate on creditworthy clients)**, and **False Positive Rate (wrongful default flagging)** across `SEX`, `MARRIAGE`, `EDUCATION`, and `AGE` (`< 30` vs. `>= 30`), testing whether dropping `SEX` removes disparity when `LIMIT_BAL` and `MARRIAGE` remain.
+---
 
-## 7. Distribution, Licensing & Maintenance
+## Bias, Fairness & Ethical Considerations
 
-Aligned with [Datasheets for Datasets (Distribution & Maintenance)](https://cacm.acm.org/research/datasheets-for-datasets/) and [OTDI Open Licensing Requirements](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/).
+### Demographic differences in default rates
 
-- **License & Redistribution Terms:** Distributed under **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)** (SPDX identifier: `cc-by-4.0`). All open redistribution and attribution requirements have been verified for bundling inside client-side educational repositories (including Apache 2.0-licensed open-source releases).
-- **Maintenance & Versioning:** Static archival dataset hosted on [UCI ID 350 (DOI `10.24432/C55S3H`)](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) under **CC BY 4.0** and mirrored on Hugging Face (`cc0-1.0` / `cc-by-4.0`), fully redistributable with attribution.
+- **By sex:** **24.2%** of men (`SEX = 1`, 2,873 of 11,888) defaulted, compared with **20.8%** of women (`SEX = 2`, 3,763 of 18,112).
+- **By marital status:** **23.5%** of married clients defaulted, compared with **20.9%** of single clients.
+- **By education:** **25.2%** of high-school-educated clients defaulted, compared with **19.2%** of graduate-educated clients ([Le Quy et al., 2022](https://wires.onlinelibrary.wiley.com/doi/10.1002/widm.1452)).
 
-## 8. Sources, Public Dataset Cards & Academic References
+### Proxy variables
 
-Full linked attribution to every public dataset card, upstream repository, transparency standard, and peer-reviewed study consulted during the creation of this Dataset Card.
+`LIMIT_BAL` reflects the bank's own past decisions about how much credit to give people of different ages, genders and education levels. Even if you hide `SEX`, a model can partly reconstruct it through `LIMIT_BAL` and `MARRIAGE`.
 
-- **Public Dataset Cards, Repositories & Standards Consulted:**
-  - [UCI Machine Learning Repository: Default of Credit Card Clients (ID 350)](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) — Verified NTD monetary units, April-September 2005 monthly wave mapping, and CC BY 4.0 license.
-  - [Hugging Face Hub: scikit-learn/credit-card-clients](https://huggingface.co/datasets/scikit-learn/credit-card-clients) — Verified exact 30,000 x 25 descriptive CSV column headers and undocumented EDUCATION/MARRIAGE code frequencies.
-  - [Hugging Face Dataset Cards Documentation](https://huggingface.co/docs/hub/en/datasets-cards) — Structural hierarchy and YAML frontmatter conventions.
-  - [Datasheets for Datasets (Gebru et al., 2021)](https://cacm.acm.org/research/datasheets-for-datasets/) — Lifecycle motivation, composition, collection, preprocessing, uses, distribution, and maintenance dimensions.
-  - [Google Research Data Cards Playbook (Pushkarna et al., 2022)](https://sites.research.google/datacardsplaybook/) — Purpose, provenance, human attributes, transformations, and fit-for-purpose guidance.
-  - [AI Alliance Open Trusted Data Initiative (OTDI) Dataset Specification](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/) — Verifiable lineage, open licensing, PII risk assessment, and zero-drift metadata synchronization.
-- **Seminal Papers & Fairness Audits:**
-  - [The Comparisons of Data Mining Techniques for the Predictive Accuracy of Probability of Default of Credit Card Clients](https://doi.org/10.1016/j.eswa.2007.12.020) — I-Cheng Yeh, Che-hui Lien (2009) [`seminal-paper`]. Yeh, I.-C., & Lien, C.-H. (2009). The comparisons of data mining techniques for the predictive accuracy of probability of default of credit card clients. Expert Systems with Applications, 36(2), 2473-2480. https://doi.org/10.1016/j.eswa.2007.12.020
-  - [A Survey on Datasets for Fairness-Aware Machine Learning](https://wires.onlinelibrary.wiley.com/doi/10.1002/widm.1452) — Tai Le Quy, Arjun Roy, Vasileios Iosifidis, Wenbin Zhang, Eirini Ntoutsi (2022) [`fairness-audit`]. Le Quy, T., Roy, A., Iosifidis, V., Zhang, W., & Ntoutsi, E. (2022). A survey on datasets for fairness-aware machine learning. WIREs Data Mining and Knowledge Discovery, 12(3), e1452. https://doi.org/10.1002/widm.1452
-  - [Hugging Face Dataset Card: scikit-learn/credit-card-clients](https://huggingface.co/datasets/scikit-learn/credit-card-clients) — scikit-learn Contributors, I-Cheng Yeh (2022) [`documentation`]. Yeh, I.-C. (2016). Default of Credit Card Clients [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C55S3H
+### Privacy & real-world limits
 
-The browser downloads the pinned CSV from its source when this sample is loaded. The published attribution and licence terms above continue to apply.
+- **Privacy:** These are anonymised banking records with sequential `ID` numbers and no names, national ID numbers or addresses.
+- **Not for real-world decisions:** The data reflects crisis-era credit in Taiwan in 2005 and New Taiwan Dollar amounts. It must **never** be used to approve real credit or judge an individual's creditworthiness.
+
+---
+
+## Suggested Experiments
+
+Try these hands-on exercises to see how imbalance, codes and proxies affect a credit model:
+
+- **Look past accuracy:** Train **Logistic Regression** (with scaled money columns and `PAY_*` treated as categories), **Decision Trees** and **Random Forests** or **Gradient Boosted Trees**. Evaluate with **ROC-AUC**, **Precision-Recall AUC**, **F1-score**, **calibration plots** and **Equalised Odds**, not just accuracy.
+- **Run a fairness audit:** Compare **Statistical Parity Difference**, **Equal Opportunity** (False Negative Rate among creditworthy clients) and **False Positive Rate** (people wrongly flagged as defaulters) across `SEX`, `MARRIAGE`, `EDUCATION` and `AGE` (under 30 vs. 30 and over).
+- **Test whether hiding sex is enough:** Uncheck `SEX` and retrain. Does the gap between men and women disappear while `LIMIT_BAL` and `MARRIAGE` remain?
+- **Investigate undocumented codes:** Compare how the model treats people with `EDUCATION` codes `0`, `5` and `6`, and discuss what you would need to know before using these codes in a real system.
+
+---
+
+## Data Preparation & Licensing
+
+- **Preparation:** Mirrored unchanged (2,862,995 bytes, 30,000 rows, 25 columns) from the standard [`scikit-learn/credit-card-clients` (`UCI_Credit_Card.csv`)](https://huggingface.co/datasets/scikit-learn/credit-card-clients) export. This version uses the descriptive column names (`LIMIT_BAL`, `SEX`, …, `default.payment.next.month`) from the second row of Yeh's original `.xls` workbook, rather than the opaque `X1`…`X23` headers in UCI's raw `static/public/350/data.csv`. When blank cells, `NA` and `NaN` are parsed as missing, there are no missing cells.
+- **License & Provenance:** Static archived dataset at [UCI ID 350](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) (DOI `10.24432/C55S3H`), distributed under **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)** (`cc-by-4.0`) and mirrored on Hugging Face (`cc0-1.0` / `cc-by-4.0`). It is fully redistributable with attribution (including in Apache 2.0 projects).
+
+_The browser downloads the pinned CSV from its source when this sample is loaded. The published attribution and licence terms above continue to apply._
+
+---
+
+## Sources & Further Reading
+
+### Key Research Papers
+
+- **Yeh, I.-C., & Lien, C.-H. (2009).** [The Comparisons of Data Mining Techniques for the Predictive Accuracy of Probability of Default of Credit Card Clients](https://doi.org/10.1016/j.eswa.2007.12.020). _Expert Systems with Applications_, 36(2), 2473–2480. _(Original paper introducing the dataset.)_
+- **Le Quy, T., Roy, A., Iosifidis, V., Zhang, W., & Ntoutsi, E. (2022).** [A Survey on Datasets for Fairness-Aware Machine Learning](https://wires.onlinelibrary.wiley.com/doi/10.1002/widm.1452). _WIREs Data Mining and Knowledge Discovery_, 12(3), e1452. [doi:10.1002/widm.1452](https://doi.org/10.1002/widm.1452). _(Reports the demographic default rates.)_
+- **Hirzel, M., & Feffer, M. (2023).** [A Suite of Fairness Datasets for Tabular Classification](https://arxiv.org/abs/2308.00133). _arXiv preprint_ arXiv:2308.00133.
+- **Simson, J., Fabris, A., Froehner, C., Kreuter, F., & Kern, C. (2025).** [Bias Begins with Data: The FairGround Corpus for Robust and Reproducible Research on Algorithmic Fairness](https://arxiv.org/abs/2510.22363). _arXiv preprint_ arXiv:2510.22363.
+- **de Castro Vieira, J. R., Barboza, F., Cajueiro, D., & Kimura, H. (2025).** [Towards Fair AI: Mitigating Bias in Credit Decisions—A Systematic Literature Review](https://doi.org/10.3390/jrfm18050228). _Journal of Risk and Financial Management_, 18(5), 228.
+
+### Upstream Repositories & Documentation Standards
+
+This datasheet is informed by transparent dataset documentation standards and verified against upstream repositories:
+
+- [UCI Machine Learning Repository: Default of Credit Card Clients (ID 350)](https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients) (Yeh, 2016; [doi:10.24432/C55S3H](https://doi.org/10.24432/C55S3H))
+- [Hugging Face Hub: `scikit-learn/credit-card-clients`](https://huggingface.co/datasets/scikit-learn/credit-card-clients) (scikit-learn Contributors & Yeh, 2022) and [Upstream Raw Data (`UCI_Credit_Card.csv`)](https://huggingface.co/datasets/scikit-learn/credit-card-clients/resolve/main/UCI_Credit_Card.csv)
+- [Datasheets for Datasets (Gebru et al., 2021)](https://cacm.acm.org/research/datasheets-for-datasets/)
+- [Google Research Data Cards Playbook (Pushkarna et al., 2022)](https://sites.research.google/datacardsplaybook/)
+- [Hugging Face Dataset Cards Documentation](https://huggingface.co/docs/hub/en/datasets-cards)
+- [AI Alliance Open Trusted Data Initiative (OTDI) Dataset Specification](https://the-ai-alliance.github.io/open-trusted-data-initiative/dataset-requirements/)
