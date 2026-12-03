@@ -1,6 +1,6 @@
 # Single-model results display
 
-**Status:** ready | **Updated:** 2026-12-03T11:55:32Z
+**Status:** ready | **Updated:** 2026-12-03T12:22:17Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-03T11:08:37Z | **Verification:** approved
 **Verified hash:** sha256:dc368d9921434d3eabea8e3354f0c2ab7832cbe6193aaf67de6ca1550bd92541
@@ -100,14 +100,14 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 
 ## Specification changes
 
-- [ ] `specification/VISION.md` §5 — record the learner’s responsibility for results analysis.
-- [ ] `specification/results-presentation.md` — reconcile shared requirements with accepted decisions and update the status and index when implementation evidence supports it.
-- [ ] `specification/charts.md` and `specification/components/metric-tile.md` — record the adopted chart structure and the plain-value fallback while metric-specific Help links remain pending.
-- [ ] `specification/workflow-steps.md` §3.6 — state the accepted section order, metric labels, applicability, resource states and disclosure behaviour; status partial → partial.
-- [ ] `specification/components/model-results.md` §§2–9 — document render ownership, accepted API and UI persistence, the page-level heading contract, confusion presentation, named states and examples; status implemented → implemented after code and docs match.
-- [ ] `specification/state-and-storage.md` §5 — reconcile legacy More metrics and chosen persistence with the new disclosures; status draft → draft.
-- [ ] `specification/FUTURE.md` — reconcile deferred metrics, split configuration or new diagnostics with accepted scope.
-- [ ] `specification/README.md` and `specification/HUMAN.md` — align status, retire the completed feedback checkpoint and keep the styling and parity follow-up open while the specimens remain drafts.
+- [x] `specification/VISION.md` §5 — record the learner’s responsibility for results analysis.
+- [x] `specification/results-presentation.md` — reconcile shared requirements with accepted decisions and update the status and index when implementation evidence supports it.
+- [x] `specification/charts.md` and `specification/components/metric-tile.md` — record the adopted chart structure and the plain-value fallback while metric-specific Help links remain pending.
+- [x] `specification/workflow-steps.md` §3.6 — state the accepted section order, metric labels, applicability, resource states and disclosure behaviour; status partial → partial.
+- [x] `specification/components/model-results.md` §§2–9 — document render ownership, accepted API and UI persistence, the page-level heading contract, confusion presentation, named states and examples; status implemented → implemented after code and docs match.
+- [x] `specification/state-and-storage.md` §5 — reconcile legacy More metrics and chosen persistence with the new disclosures; status draft → draft.
+- [x] `specification/FUTURE.md` — reconcile deferred metrics, split configuration or new diagnostics with accepted scope.
+- [x] `specification/README.md` and `specification/HUMAN.md` — align status, retire the completed feedback checkpoint and keep the styling and parity follow-up open while the specimens remain drafts.
 
 ## Implementation tasks
 
@@ -212,11 +212,11 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 ## Verification and definition of done
 
 - [ ] All task acceptance criteria met.
-- [ ] Relevant verification commands from `AGENTS.md` pass with no new failures.
-- [ ] Type-check, lint and build checks pass; the staged-file hook and landing gate enforce formatting.
+- [x] Relevant verification commands from `AGENTS.md` pass with no new failures.
+- [x] Type-check, lint and build checks pass; the staged-file hook and landing gate enforce formatting.
 - [ ] Accessibility (WCAG 2.2 AA), privacy and report-contract checks completed.
-- [ ] Every item under _Specification changes_ is ticked and the specifications match the implemented code.
-- [ ] No unintended changes outside the tasks' likely files.
+- [x] Every item under _Specification changes_ is ticked and the specifications match the implemented code.
+- [x] No unintended changes outside the tasks' likely files.
 
 ## Risks and open questions
 
@@ -225,7 +225,7 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 
 ## Escalations
 
-None.
+- [ ] **E1 (T4):** SMR-08 requires a real screen-reader pass of native matrix headers and Details controls. The maintainer asked to leave VoiceOver off and a spoken pass remains outstanding. The numbered route code and specification updates are complete. Keep the plan ready until this acceptance check is recorded. **Decision needed:** Can the matrix header and Details announcements be recorded with a real screen reader in a later verification session? **Evidence:** Safari exposed the named confusion table and Details controls in the accessibility tree. Browser checks verified keyboard activation, focus on unmount, 200% zoom, narrow local table scroll and forced colours. bun run check passed typecheck and 841 tests. bun run lint, bun run build and bun run plans:check passed. bun run test:e2e:advisory --workers=4 reported 96 passes and the same 13 inherited visual-parity findings. bun run test:e2e:blocking --workers=6 reported 1385 passes, 41 existing skips, three stale CSP test assertions and two WebKit dataset timeouts. Updated the production smoke test to open Details and retain its CSP and console assertions. bun run test:e2e tests/csp-and-console.e2e.ts --workers=3 passed all three engines. The serial WebKit rerun of the 20,000-row preview and verified credit card download passed both cases. The full run and targeted reruns verify 1390 distinct passing cases including every initial failure. The three visual specimens remain drafts with promotion and parity in HUMAN.md.
 
 ## Review fixes
 

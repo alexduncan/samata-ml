@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { DIST_URL } from '../scripts/ports';
 import type { AppConfusionFlowchart } from '../src/features/results/app-confusion-flowchart';
+import type { AppModelResults } from '../src/features/results/app-model-results';
 import { configureOpenDraft, openSidebarDraft } from './fixtures/training/browser';
 import { loadSampleDataset, viewNumberedTrainingResult } from './journeys/helpers';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
@@ -137,7 +138,15 @@ test('BETA-ERR-5: production data, training, results and dialogs stay clean unde
 
 	for (const number of modelNumbers) {
 		await overview.locator(`a[href="/models/${number}"]`, { hasText: 'View Results' }).click();
-		const flowchart = page.locator('app-confusion-flowchart');
+		const results = page.locator('app-model-results');
+		await expect(results.locator('table.confusion-matrix')).toBeVisible();
+		for (const section of ['Class Predictions', 'Probabilities & Threshold', 'Calibration']) {
+			await results
+				.getByRole('button', { name: `Show details for ${section}`, exact: true })
+				.click();
+		}
+		await results.evaluate((host: AppModelResults) => host.whenSettled());
+		const flowchart = results.locator('app-confusion-flowchart');
 		await expect(flowchart.locator('.rows > li')).toHaveCount(2);
 		const sizes = await flowchart.evaluate((host: AppConfusionFlowchart) =>
 			Array.from(host.shadowRoot!.querySelectorAll('.rows > li'), (row, index) => {

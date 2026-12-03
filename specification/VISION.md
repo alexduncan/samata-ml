@@ -28,7 +28,7 @@ Larners require different levels of simplification. Oversimplifying some concept
 
 ### 5. Appropriate Visualisations
 
-Rather than requiring learners to configure visualisations, the tool must generate interactive visualisations matched to the specific model and task. For example displaying decision boundaries and confusion matrices when training logistic regression. The charts should still require learners to manipulate and interpret them instead of just being passive viewers.
+Rather than requiring learners to configure visualisations, the tool must generate interactive visualisations matched to the specific model and task. For example displaying decision boundaries and confusion matrices when training logistic regression. Use labelled axes, scope and accessible values so learners can explore the observations and interpret their own results.
 
 ## B. Normative and Responsible AI Requirements
 

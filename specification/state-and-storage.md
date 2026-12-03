@@ -187,7 +187,7 @@ export interface ModelResultsUi {
 	thresholdIndex: number;
 	/** Selected true-class index for more than 20 classes; default null (the twenty largest). */
 	classFilter: number | null;
-	/** Whether the "More metrics" disclosure is open; default false. */
+	/** Legacy More metrics preference. Decoded for compatibility and ignored on the numbered route. */
 	moreMetricsOpen: boolean;
 }
 
@@ -356,7 +356,7 @@ This is what makes "exact same UI" enforceable as the app grows. Each new featur
 | Feature initialisation state                                                 | `ModelRecord.ui.featureSelectionInitialised`         | Tracks one-time population on model continue                                                                                                                                         |
 | Chosen model, features, options, hyperparameters, multiclass, training setup | `ModelRecord.*`                                      | Committed values                                                                                                                                                                     |
 | Training log disclosure                                                      | `ModelRecord.ui.trainingLogOpen`                     | Boolean, defaults to closed when absent                                                                                                                                              |
-| Numbered-result threshold, class filter and More metrics                     | `ModelRecord.ui.results`                             | `setModelResultsUi`. Invalid fields drop to defaults and Show data table disclosures are transient.                                                                                  |
+| Numbered-result threshold and class filter                                   | `ModelRecord.ui.results`                             | `setModelResultsUi`. Invalid fields drop to defaults. Details, Training Details and the terms disclosure start closed on a fresh view. Legacy `moreMetricsOpen` is still decodable.  |
 | Compare Results view                                                         | `results.ui`                                         | Seen model numbers, up to eight selected models, ordered pair, ROPE width, class filter and feature importance sort, share and show-all choices. Owned by dataset, target and epoch. |
 | Location                                                                     | URL, plus `resumePath` for `/`                       |                                                                                                                                                                                      |
 
