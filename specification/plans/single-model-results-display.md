@@ -27,7 +27,7 @@
 **Out of scope**
 
 - Training, score calculation, migrations to saved evaluation reports, new model families, and threshold changes to the saved prediction rule.
-- Model internals from [Phase 6](web-ml-phase-6-model-specific-results.md), tuning from [Phase 7](web-ml-phase-7-hyperparameter-tuning.md), and the [comparison view](model-comparison-results-display.md).
+- Model internals from [Phase 6](web-ml-phase-6-model-specific-results.md), tuning from [Phase 7](web-ml-phase-7-hyperparameter-tuning.md), and the [comparison view](archive/model-comparison-results-display.md).
 
 **Constraints and invariants**
 

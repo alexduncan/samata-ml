@@ -36,7 +36,7 @@
 
 - [Component standards](../COMPONENTS.md) §§3–10 — closed Lit APIs, a11y, style and tests.
 - [Visual design](../visual-design.md) §1.1 — draft styling and acceptance.
-- [Compare Results](model-comparison-results-display.md#t7--adopt-shared-exact-value-tooltips) and [Help entry points](help-entry-points.md) — consumer boundaries.
+- [Compare Results](archive/model-comparison-results-display.md#t7--adopt-shared-exact-value-tooltips) and [Help entry points](help-entry-points.md) — consumer boundaries.
 
 ## Codebase context
 

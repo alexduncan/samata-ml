@@ -18,7 +18,7 @@ The connected view supplies projections from saved runs and calls the state and 
 
 ## 2. Decision and rationale
 
-- The supplied CompareTable and DetailsTable drafts informed model columns, row grouping and keyboard scrolling. Overview follows the agreed single-table disclosure. Best-value marks use the approved comparability and displayed-tie policy. The plan records the full [source-specification mapping](../plans/model-comparison-results-display.md#source-specifications-for-the-component-milestone).
+- The supplied CompareTable and DetailsTable drafts informed model columns, row grouping and keyboard scrolling. Overview follows the agreed single-table disclosure. Best-value marks use the approved comparability and displayed-tie policy. The plan records the full [source-specification mapping](../plans/archive/model-comparison-results-display.md#source-specifications-for-the-component-milestone).
 - Section, Notice and Visual informed Summary/Details ownership, adjacent notices and accessible chart evidence. The supplied comparison page draft informed the order and purpose of the sections. The accepted layout lives in [Results presentation](../results-presentation.md), [Chart design](../charts.md) and the Storybook review canvases.
 - Use one typed table payload for direct chart data. The canvas supplies it from the projection used by the chart, including model columns and unavailable reasons that may have no matching mark in the plot. The host keeps charts and tables aligned without mounting the table inside the figure.
 
@@ -141,7 +141,7 @@ The Aligned review canvas shows a shared [Metric Tile](metric-tile.md) for the s
 
 ## 5. Visual specification
 
-The [Compare Results review canvases](../plans/model-comparison-results-display.md#t1--specify-build-and-test-the-lit-components-in-storybook) use shared production styles. Formal visual parity follows review-reference promotion.
+The [Compare Results review canvases](../plans/archive/model-comparison-results-display.md#t1--specify-build-and-test-the-lit-components-in-storybook) use shared production styles. Formal visual parity follows review-reference promotion.
 
 | Preserved appearance                                                   | Contract                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -199,4 +199,4 @@ This specification covers fixture rendering, presentational APIs and interaction
 
 ## 12. Open questions
 
-The maintainer confirmed the comparison styling, green treatment and German Credit Risk sample. The [comparison plan](../plans/model-comparison-results-display.md#t5--revise-the-storybook-comparison-before-integration) records the accepted layout and Help sequencing.
+The maintainer confirmed the comparison styling, green treatment and German Credit Risk sample. The [comparison plan](../plans/archive/model-comparison-results-display.md#t5--revise-the-storybook-comparison-before-integration) records the accepted layout and Help sequencing.
