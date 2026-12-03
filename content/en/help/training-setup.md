@@ -7,31 +7,32 @@ surfaces:
   - src/features/models/app-training-setup.ts
 ---
 
-## One-Shot Training
+In :ui[Training Setup], choose how to check your model on rows it hasn’t trained on. Your choice affects how long training takes and how much the scores depend on a single group of rows.
 
-Train once on one part of the data and test on the part set aside. One-Shot requests a single split of your labelled data, with 80% for training and 20% for testing. The training rows teach the model. The test rows are set aside to check how it performs on other rows.
+## Train once with a test group
 
-The split is **stratified**. A stratified split tries to keep the shares of each class similar in the groups. The fixed random seed of 42 makes the split reproducible with the same data and settings.
+Choose :ui[One-Shot] to train on one part of your labelled data and test on the other part. The form shows the requested proportions. The app uses a fixed random seed for the split, so running the same setup again uses the same groups of rows.
 
-The test rows are held out during training. **Held-out rows** are rows left out of training for the model that made those predictions.
+The split is **stratified**, which means it tries to keep the share of each possible answer similar in both groups. The test rows are **held out**. The model learns from the training rows, and its predictions on the held-out rows tell you how it does on other data.
 
-## Cross-Validation
+## Check several groups in turn
 
-Divide the data into groups, then train and check a model several times, using a different group for the check each time. A **fold** is one group of rows in cross-validation. The **validation fold** is the group set aside for one check. With manual settings, each fold takes one turn as the validation set. In each round, the other folds are used for training. More folds mean more rounds of fitting and evaluating the model, which can take longer.
+Choose :ui[Cross-Validation] to divide your eligible labelled rows into groups called **folds**. Each fold takes one turn as the **validation fold**, the group used to check the model in that round. The model trains on the other folds. Every eligible labelled row takes a turn in a validation fold.
 
-The matrix shows which folds are used for training and validation in each round. Its percentages illustrate the proportions for equal-sized folds. Actual row assignments and group sizes depend on your data.
+The matrix shows which folds the model learns from and which one checks its predictions in each round. Its percentages illustrate the proportions for equal-sized folds. The group sizes depend on your data.
 
-To **refit**, train the final model again using all the eligible rows after cross-validation has checked performance. The displayed held-out scores come from the validation folds used before refitting.
+After the checks, the app trains the final model again on all eligible labelled rows. This is called **refitting**. The displayed scores still come from the held-out predictions made before that final fit.
 
 ## Choosing a training strategy
 
-| Strategy         | Benefits                                                                           | Drawbacks                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| One-Shot         | Trains once, so it is quicker and simpler to follow.                               | The score depends on which rows land in the single test group.                               |
-| Cross-Validation | Checks every row in a held-out group once, so the score depends less on one split. | Trains several times, so it takes longer. Small classes limit how many folds you can choose. |
+| :ui[One-Shot]                                                                                                    | :ui[Cross-Validation]                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Trains once, so it is quicker and simpler to follow. The score depends on which rows land in the one test group. | Checks eligible labelled rows in several held-out groups, so the score depends less on one split. Training takes longer. |
 
-## How many folds can I choose?
+## Choose a fold count
 
-Training setup requires at least two observed classes with at least two labelled rows each. The smallest class limits the number of folds you can select, up to a maximum of ten. This is a rule for choosing settings. Training may still reject a setup when a class is very small.
+The form shows which fold counts you can choose. Samata limits the count using the smallest class, because each fold needs enough rows to check the model. A very small class can still cause training to reject a setup. More folds mean more rounds of training and checking, which can take longer.
 
-Nested cross-validation for tuning needs enough rows in each outer training set to split it again. For example, four rows in the smallest class allow four manual folds under the setup rule. Each outer training set then contains three rows from that class, too few for four inner folds.
+## Try it with Iris Flower Species
+
+Load the Iris Flower Species sample, set `class` as the target and train a model with :ui[One-Shot]. Train a second model with the same input columns and settings, then choose :ui[Cross-Validation] and look at which group checks the model in each round. Each strategy checks different groups of rows, so use the same strategy for both runs when you want to compare two model settings. [Iris dataset description](https://archive.ics.uci.edu/dataset/53/iris)

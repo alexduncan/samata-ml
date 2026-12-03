@@ -4,75 +4,84 @@ docType: workflow
 description: Learn what the available settings control when a model trains.
 order: 2
 surfaces:
-  - src/features/models/app-model-builder-view.ts
+  - src/features/models/app-model-configuration.ts
+  - src/features/models/model-option-copy.ts
 ---
 
 # What do these settings mean?
 
-A **hyperparameter** is a setting chosen before training that controls how the model learns. **Manual** means you choose the settings. **Random search** tries different combinations drawn from ranges or options you choose. Random Search is currently unavailable in this form.
+A **hyperparameter** is a setting you choose before training. These settings affect how the model learns, how long training takes and how well the model predicts on new rows.
 
-The defaults are a sensible starting point, so you can leave every setting as it is and still train a model. Change one setting at a time, then compare the results, to see what it does.
+## Start with the settings on screen
 
-Only settings you change are saved. A setting that does not apply to your current choices is hidden until it does, and your value for it is kept in the meantime.
+In :ui[Manual] mode you can keep the starting settings or change them yourself. The form shows the choices, limits and notes for the model you selected. If a choice is unavailable, read its note before changing another setting. For example, Samata limits which penalties you can combine with the limited-memory Broyden–Fletcher–Goldfarb–Shanno (L-BFGS) solver.
+
+Change one setting at a time so you can see what changed the result. On the Iris Flower Species sample, set `class` as your target and train a logistic regression model with the starting settings. Train a second model with a different compatible :ui[Penalty], keeping the input columns and [training strategy](/help/training-setup) the same. Compare predictions on rows held back from training. A better fit on the training rows alone tells you little about how the model predicts new rows. [Iris dataset description](https://archive.ics.uci.edu/dataset/53/iris)
 
 ## Solvers and learning rate
 
-The **solver** is the method used to fit the model’s weights or other learned parameters. Stochastic gradient descent (**SGD**) and limited-memory Broyden–Fletcher–Goldfarb–Shanno (**L-BFGS**) are methods for taking steps towards a better fit. SGD uses a direction based on the current slope. L-BFGS also uses information from recent steps to choose the next one. **Adam** also takes small steps, and **coordinate descent** adjusts one value at a time.
+The :ui[Solver] is the method that adjusts the values the model learns. Some solvers take steps based on how steeply the error changes. Others adjust one value at a time. Solver choice can affect how quickly you get a useful fit.
 
-The **learning rate** determines how large a step the model takes each time it adjusts its weights during training. Large steps can learn quickly and may overshoot. Small steps are steadier and slower. Adam uses a fixed learning rate of 0.001, so the learning rate can only be changed with SGD. L-BFGS and coordinate descent do not use a learning rate.
+:ui[Learning rate], when available, controls the size of each step. Large steps can move towards a better fit faster, or overshoot it. Smaller steps can be steadier and take longer.
 
 ## Regularisation
 
-A **penalty** makes some fitted models cost more during training. **Regularisation** uses that penalty to limit how strongly the model fits the training rows. **L1** can shrink some input weights to zero. **L2** shrinks weights towards zero. **Elastic Net** mixes the two, with the mix set by the L1 ratio. Choose **None** to train without a penalty.
+A :ui[Penalty] adds a cost during training for certain learned weights. This is a form of **regularisation**. It can help the model pick up patterns that carry over to new rows instead of fitting quirks in the training data.
 
-**C** controls how strongly the model is regularised. A smaller C means stronger regularisation. L-BFGS supports only no penalty or L2, so choosing L1 or elastic net disables L-BFGS.
+Different penalties can shrink weights in different ways. Stronger regularisation can help when a model fits the training data too closely, but it can also hide useful patterns. Try comparing held-out scores before you decide how much regularisation to use.
 
 ## Stopping
 
-An **iteration** is one step of the solver. **Tolerance** helps decide when further steps are making too little difference to continue. The exact stopping check depends on the solver. A smaller tolerance asks for more precise results and usually takes longer. This app allows up to 5,000 iterations so that one fit cannot tie up your browser.
+An **iteration** is one step of the solver. :ui[Maximum iterations] limits how many steps the solver can take. :ui[Tolerance] helps decide when further steps are making too little difference to continue. The form shows Samata’s limits, and the exact stopping check depends on the solver.
 
 ## Decision trees
 
-A decision tree asks a series of yes-or-no questions about your data. **Impurity** measures how mixed the classes are in a group of rows. A split **criterion** is the rule a tree uses to score possible splits. Gini and entropy both measure impurity. Lower impurity means a cleaner split. The minimum impurity decrease is how much a split must improve things to be kept.
+A decision tree asks a series of yes-or-no questions about your data. **Impurity** measures how mixed the possible answers are in a group of rows. The :ui[Criterion] scores a proposed split by how much it separates those answers.
 
-The maximum depth limits how many questions in a row the tree can ask. Unlimited trees can memorise the training data. Minimum samples to split and minimum samples per leaf stop the tree from making groups that are too small to trust.
+:ui[Maximum depth] limits how many questions in a row the tree can ask. A very deep tree can memorise the training data. :ui[Minimum samples per leaf] helps you avoid tiny final groups whose training examples may give a poor guide to other rows.
 
 ## Nearest neighbours
 
-**Neighbours** are the training rows closest to a new row. The model predicts by looking at the _k_ nearest neighbours, so a larger k gives smoother predictions. It cannot use more neighbours than there are rows in your dataset.
+**Neighbours** are training rows close to a new row. With a higher :ui[Number of neighbours], more rows vote on each prediction. That can make predictions less sensitive to a single row, but it can also make small groups harder to distinguish.
 
-A **distance metric** defines how that closeness is measured. Euclidean is straight-line distance. Manhattan adds up the distance along each feature. Minkowski generalises both using the power p (p = 2 is Euclidean and p = 1 is Manhattan). The power applies only to the Minkowski metric.
+:ui[Distance metric] determines how you measure closeness. Euclidean measures straight-line distance. Manhattan adds the differences along each feature. Minkowski distance includes both as special cases. Use the form note to see when Samata lets you edit :ui[Minkowski power (p)].
+
+:::details[Mathematical detail]
+
+For Minkowski distance, `p = 1` gives Manhattan distance and `p = 2` gives Euclidean distance. In words, a power of one adds the absolute differences, and a power of two takes the square root of the sum of their squares.
+
+:::
 
 ## Naive Bayes
 
-**Smoothing** reduces the effect of values or combinations that rarely occur. Count smoothing can keep an unseen combination from getting a zero estimate. Gaussian variance smoothing keeps estimated spreads from becoming too small. A larger value smooths more.
+**Smoothing** reduces the effect of rare or unseen values. Count smoothing can keep an unseen combination from getting a zero estimate. :ui[Variance smoothing] keeps estimated spreads from becoming too small.
 
-**Priors** are the starting chances assigned to the classes before looking at a row’s inputs. By default the model learns priors from your data, and fitting priors can be switched off.
+**Priors** are the starting chances assigned to the possible answers, before the model looks at a row’s inputs. :ui[Learn class priors] lets the model use how common each answer is in your data.
 
-**Binarise** means to turn a value into one of two values according to which side of a cutoff it falls on. Bernoulli Naive Bayes needs on or off values. Turn binarisation off when the data is already on or off.
+:ui[Binarise] converts input values to on or off using a cutoff. If your data already records answers such as yes and no, check how the Bernoulli model will read those values before choosing a cutoff.
 
 ## Support vector machines
 
-A **kernel** is the rule the classifier uses to compare rows. The linear kernel draws a straight boundary between classes. Polynomial, radial basis function and sigmoid kernels can draw curves. A radial basis function (**RBF**) gives more influence to nearby rows. **Gamma** controls how quickly the influence of a row falls away with distance for a radial basis kernel. For other kernels its role depends on the kernel. Scale and auto work gamma out from your data, or you can enter a value. Degree applies only to the polynomial kernel, and the independent term only to polynomial and sigmoid kernels.
+The :ui[Kernel] is how the classifier compares rows. A linear kernel separates classes with a straight boundary. A radial basis function (RBF) kernel can draw a curved boundary by giving nearby training rows more influence. Use the form notes to see which settings Samata makes available for the selected kernel.
 
-**Probability estimates** are the model’s estimated chances for the possible answers. Enabling them for a support vector classifier takes longer to train.
+:ui[Probability estimates] give you an estimated chance for each possible answer. Enabling them for a support vector classifier takes longer to train.
 
 ## Neural networks
 
-**Hidden layers** are groups of neurons between the input and prediction that learn intermediate patterns. Each number in the list is one layer and its size is how many neurons it has. More layers and neurons can learn more complex patterns, but are slower and easier to overfit.
+:ui[Hidden layers] are groups of units between the input and prediction that learn intermediate patterns. More layers or units give the model room to learn more complex patterns, but can make training slower and make the model more likely to memorise the training rows.
 
-An **activation function** changes a neuron’s input into its output. Rectified linear unit (**ReLU**) keeps positive inputs and turns negative inputs into zero. Hyperbolic tangent (**tanh**) maps values to a scale between minus one and one.
+The [activation function guide](/help/models/neural-networks/activation) explains how a unit’s rule for changing a score affects what the network can learn.
 
-A **seed** is a starting number for a repeatable sequence of random choices. Leave it blank to get a different random start on each run.
+:ui[Random seed] sets the starting point for the model’s sequence of random choices. Use the same seed when you want to compare runs under the same starting conditions.
 
 ## Class weights
 
-**Class weights** are settings that decide how much examples of each class count during training. Balanced weights adjust automatically to how common each class is. None treats every row equally.
+:ui[Class weights] decide how much examples of each possible answer count during training. Giving a rare class more weight can make its errors matter more to the model. Compare errors for each class to see how this affects predictions.
 
 ## Predicting more than two classes
 
-**Multiclass** means there are more than two possible answers. **One-vs-Rest** learns to separate each class from all the others. **One-vs-One** learns to separate each pair of classes.
+**Multiclass** means there are more than two possible answers. Some classifiers handle all classes together. Others fit several models, each separating one class from the others or separating a pair of classes. Read the model’s note to see which approach it uses.
 
 ## Other settings
 
-The **intercept** is a starting offset added to the model’s score before counting the effects of its inputs. Keep it on unless your data is already centred.
+An **intercept** is a constant added to the model’s score. With :ui[Fit an intercept], the model can learn a different starting score before it counts the effects of the inputs.

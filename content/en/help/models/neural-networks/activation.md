@@ -7,6 +7,7 @@ models:
   - mlp-classifier
 surfaces:
   - src/features/models/model-option-copy.ts
+  - src/features/models/app-training-setup.ts
 ---
 
 The :ui[Activation function] setting changes how each unit in a neural network passes a signal to the next layer. A rule that bends or cuts off a signal can help the network learn patterns that a straight-line model misses.
@@ -15,14 +16,16 @@ The :ui[Activation function] setting changes how each unit in a neural network p
 
 Inside a [Multi-layer Perceptron (MLP)](/help/models/neural-networks), each unit in a hidden layer works in two steps.
 
-1. **Combine the inputs.** The unit multiplies each incoming number by its learned weight and adds the results to form a raw score.
+1. **Make a raw score.** The unit multiplies each incoming number by its learned weight, adds the results, then adds a learned offset called a **bias**.
 2. **Apply the activation function.** The unit uses that rule to pass the score through, bend it or cut it off before sending its output on.
 
-![Three weighted inputs combine into one raw score, then the activation function changes that score before it goes to the next layer.](./mlp-activation-function.svg "The activation function acts on the combined score of each unit.")
+![The unit adds three weighted inputs and a learned offset, then applies the activation function to the raw score and sends the output to the next layer.](./mlp-activation-function.svg "A unit applies its activation after adding the weighted inputs and the learned offset.")
+
+See the [dense-layer reference](https://keras.io/api/layers/core_layers/dense/) for the calculation.
 
 ### Why this step matters
 
-Multiplying and adding numbers can describe straight-line patterns. Adding more layers of those operations still gives you a straight-line relationship. An activation that bends the signal gives the layers pieces they can combine to learn curves and interactions between inputs.
+Multiplying by fixed weights and adding offsets can describe straight-line patterns. Adding more layers of those operations still gives you a straight-line relationship between the network’s inputs and its final hidden layer. An activation that bends the signal gives the layers pieces they can combine to learn curves and interactions between inputs.
 
 ## Settings at a glance
 
@@ -68,4 +71,6 @@ The rectified linear unit (ReLU) gives zero for negative scores and passes posit
 
 Start with the preset and change one setting at a time. Try `tanh` if you want to test a smooth response around zero. Use `logistic` to compare a smooth response with only positive outputs. Try `identity` to see whether adding a bend makes a difference.
 
-Load the Iris Flower Species sample and set `class` as the target. Train two MLP classifiers using the same features and training split. Keep the preset in one model and choose `identity` in the other. Compare scores on the held-out rows. If the scores are close on that split, try another split before drawing a conclusion about the dataset.
+Load the Iris Flower Species sample and set `class` as the target. Train two MLP classifiers using the same input columns, :ui[Random seed] and training strategy. Keep the preset activation in one and choose `identity` in the other. Compare their scores on rows held back from training. [Iris dataset description](https://archive.ics.uci.edu/dataset/53/iris)
+
+If the scores are close with :ui[One-Shot], repeat the comparison with :ui[Cross-Validation] on both models and use the same fold count. Compare the models within the same [training strategy](/help/training-setup), so both are judged on the same held-out groups.

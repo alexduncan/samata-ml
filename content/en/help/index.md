@@ -3,16 +3,19 @@ title: Help & Guide
 docType: hub
 description: Find guidance for each step of the modelling workflow.
 order: 0
+surfaces:
+  - src/features/shell/app-sidebar.ts
+  - src/features/results/app-results-view.ts
 ---
 
 # Help & Guide
 
-Follow the standard 4-step workflow:
+Use this guide to find help for the step you’re working on and look up unfamiliar terms. Start with the workflow below, or browse the articles by topic.
 
-1. **Load Data:** Select a sample dataset or upload a comma-separated values (CSV) file.
-2. **Set Target:** Choose the column you want your models to predict.
-3. **Train Models:** Configure features, algorithms, and hyperparameters.
-4. **Compare Results:** Evaluate and compare accuracy, F1-score, and curves across models.
+1. In :ui[Load Data], select a sample dataset or upload a comma-separated values (CSV) file.
+2. In :ui[Set Target], choose the column you want your model to predict.
+3. In :ui[Train Models], choose the columns your model will learn from, select a model, and decide how to check its predictions. See [choosing features](/help/select-features), [choosing model settings](/help/configure-model) and [training strategies](/help/training-setup).
+4. In :ui[Compare Results], compare saved models’ scores and see which kinds of mistakes they made. :ui[Macro-F1] averages a score across the possible answers, giving each answer equal weight. For each answer, that score is low when the model misses many cases or predicts the answer too often.
 
 ## Data and model choices
 

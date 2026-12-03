@@ -55,7 +55,7 @@
 	},
 	"articles": {
 		"/help": {
-			"contentHash": "sha256:3dd7d6af832ef6c06a50486e6a528649a3b69570170a435ea904a9acdf9c1a8e",
+			"contentHash": "sha256:cf871a36b9ecfa941b09be572dbca08183af4fcd0d559898b7f1e83fe9aad2bf",
 			"factsHash": "none",
 			"status": "unreviewed",
 			"lockedBy": "Codex (GPT-6)",
@@ -71,14 +71,14 @@
 			"reviewed": "2026-12-03"
 		},
 		"/help/concepts/sigmoid": {
-			"contentHash": "sha256:db72ea1ffaf6f4d03eb99723320d9de29c229261c338779648aa336d4777e703",
+			"contentHash": "sha256:1ddb915bf65a5840b65684208118411535c74ed9fc7489ed5a868d3cb6e3ae3e",
 			"factsHash": "none",
 			"status": "unreviewed",
 			"lockedBy": "Codex (GPT-6)",
 			"locked": "2026-12-03"
 		},
 		"/help/configure-model": {
-			"contentHash": "sha256:a77beb31aa562ecd4de2bcf2189a78fe8d60d5f0a71edea826f4df02d7423d3c",
+			"contentHash": "sha256:422ed83f489a67373135af20cf37765b44d52777e0fc9d828fd337898483f840",
 			"factsHash": "none",
 			"status": "unreviewed",
 			"lockedBy": "Codex (GPT-6)",
@@ -94,14 +94,14 @@
 			"reviewed": "2026-12-03"
 		},
 		"/help/models/neural-networks": {
-			"contentHash": "sha256:c4357e6f059abaee1d0be1c001fdf6a036a7d65413af93f74f8b86addfe3b3d7",
+			"contentHash": "sha256:66746a01f69bc2eec41d96dc65eb01695500f5ca728bed024ebe7bc63f16ad8c",
 			"factsHash": "sha256:5f034643f14095df28b4b26d17222b5cda9032dc3fe3f7eb22b6e449f494ad8c",
 			"status": "unreviewed",
 			"lockedBy": "Codex (GPT-6)",
 			"locked": "2026-12-03"
 		},
 		"/help/models/neural-networks/activation": {
-			"contentHash": "sha256:a872d440a1f1927fe3a98cf280f173dafbcdee96a0fb8dae3b527b9fab8392ef",
+			"contentHash": "sha256:98a5171be098898521070557c99222450794caad440280b2c0680495d9ab0da4",
 			"factsHash": "sha256:3ccb841188814c4fb5c58653b38cf62f5e69ad417d5264d04fbea4a4ca1047ca",
 			"status": "unreviewed",
 			"lockedBy": "Codex (GPT-6)",
@@ -117,7 +117,7 @@
 			"reviewed": "2026-12-03"
 		},
 		"/help/training-setup": {
-			"contentHash": "sha256:e02cb30a07bc14d460ccd24e8672b0a49bca31fdd6c622d89eba91942177dc74",
+			"contentHash": "sha256:ceab6b6440e3e49dc7888307e70a497531c50dfa4d838fe185465b8469ad2ff6",
 			"factsHash": "none",
 			"status": "unreviewed",
 			"lockedBy": "Codex (GPT-6)",

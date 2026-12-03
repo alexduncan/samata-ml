@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 210" width="680" height="210" role="img" aria-labelledby="mlp-neuron-title mlp-neuron-desc">
   <title id="mlp-neuron-title">Where the activation function fits inside a hidden-layer neuron</title>
-  <desc id="mlp-neuron-desc">Diagram showing three inputs multiplied by weights entering Step 1 (Weighted Sum), producing a raw score that enters Step 2 (Activation Function), which reshapes the signal and sends the output to the next layer.</desc>
+  <desc id="mlp-neuron-desc">The unit adds three weighted inputs and a learned offset called a bias to form a raw score. The activation function changes the score and passes the output to the next layer.</desc>
   <defs>
     <marker id="mlp-arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
@@ -29,12 +29,12 @@
   <line x1="128" y1="154" x2="194" y2="124" stroke="#334155" stroke-width="1.5" marker-end="url(#mlp-arrow-gray)"/>
   <text x="162" y="172" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#334155">× weights</text>
 
-  <!-- Step 1: Weighted Sum -->
+  <!-- Step 1: Raw score -->
   <rect x="200" y="66" width="134" height="88" rx="8" fill="#fff" stroke="#334155" stroke-width="1.5"/>
   <text x="267" y="86" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#334155">STEP 1</text>
-  <text x="267" y="106" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#332923">Weighted sum</text>
-  <text x="267" y="124" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#334155">Combines inputs</text>
-  <text x="267" y="139" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#334155">into one raw score</text>
+  <text x="267" y="106" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#332923">Add weighted inputs</text>
+  <text x="267" y="124" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#334155">Then add a learned</text>
+  <text x="267" y="139" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#334155">offset (bias)</text>
 
   <!-- Arrow Step 1 to Step 2 -->
   <line x1="334" y1="110" x2="394" y2="110" stroke="#334155" stroke-width="1.8" marker-end="url(#mlp-arrow-gray)"/>

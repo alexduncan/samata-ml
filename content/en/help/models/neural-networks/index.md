@@ -8,13 +8,13 @@ A neural network learns by passing numbers through layers of small units. Those 
 
 ## How these models learn
 
-Each unit gives its inputs different weights, then uses a rule to change the combined score. During training, the network adjusts those weights to reduce its mistakes. A hidden layer sits between the data you supply and the prediction the model makes.
+A hidden layer sits between the data you supply and the prediction the model makes. A unit combines its inputs using weights, adds a learned offset, and transforms the result using its [activation function](/help/models/neural-networks/activation). During training, the network adjusts the weights and offsets to improve its predictions. See the [dense-layer reference](https://keras.io/api/layers/core_layers/dense/) for the calculation.
 
 ## Models in this family
 
 ::children[model]
 
-Samata includes the Multi-layer Perceptron (MLP) classifier for predicting categories.
+Choose a Multi-layer Perceptron (MLP) classifier to predict a category, such as a flower’s species, from measurements. Its [activation setting](/help/models/neural-networks/activation) controls how signals pass through its hidden layers.
 
 ## Settings these models share
 
@@ -24,8 +24,8 @@ Samata includes the Multi-layer Perceptron (MLP) classifier for predicting categ
 
 Layers can combine several small signals to learn a more complex pattern. More layers alone give you no guarantee of better predictions on new data.
 
-Neural networks are harder to inspect than the other model families in Samata. A decision tree gives you a path of questions to follow. In a neural network, many weights and units contribute to each answer, so a good score gives you little insight into how it reached a particular prediction.
+A decision tree reaches a prediction through a path of questions. In a neural network, many weights and units contribute to each answer, so you have more interactions to account for when explaining an individual prediction. Use held-out scores to judge how well the model predicts on other rows.
 
 ## When to use them
 
-If you need to explain individual predictions, start with a decision tree. To compare the two approaches, train both on the Iris Flower Species sample with the same input columns and training split. Compare performance on rows held back from training, then see how easy it is to explain each model's choices.
+If you need to explain individual predictions, start with a decision tree. To compare the two approaches, train a decision tree and a neural network on the Iris Flower Species sample. Use the same input columns and [training strategy](/help/training-setup) for both, then compare their scores on rows held back from training. [Iris dataset description](https://archive.ics.uci.edu/dataset/53/iris)
