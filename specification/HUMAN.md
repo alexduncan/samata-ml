@@ -20,8 +20,6 @@ This is the human's work queue: decisions, plan review, missing content and mock
 
 ## 1. Workflow and plan review
 
-- [ ] **Resolve single-model results closure provenance:** The closure check requires an owner decision for the archived comparison plan’s confusion matrix fragment link and valid subject provenance for `053323b` and `e910dbb`. The first is recorded as T5 work. The second is shared tooltip and Help icon work and requires a pinned maintainer ownership record and fresh attestation if accepted as inherited. [Review evidence](plans/history/single-model-results-display.md#implementation-and-verification-log) · [Archived citation](plans/archive/model-comparison-results-display.md)
-
 - [ ] **Publish Instance Agreement Help:** Author and register the article proposed at `/help/metrics/instance-agreement`. Then enable the linked Metric Tile and verify activation and focus return. The live route uses the formatted Summary share in the meantime. → [Metric Tile](components/metric-tile.md) · [Help entry points](plans/help-entry-points.md)
 - [ ] **Assign the Help articles for results tiles before linking them in production:** Identify the corpus owner and registered destinations for Instance Agreement and each numbered metric tile, including expected calibration error. The core corpus stub excludes individual metric articles. → [Metric Tile spec](components/metric-tile.md) · [Help entry points](plans/help-entry-points.md)
 - [ ] **Verify the documentation quick-wins plan (spec-context-quick-wins):** Run `/verify-plan` in a fresh session, then approve the ready plan. Non-blocking for other work. Recommended: implement after `beta-release-and-ci-cd` closes. → [plan](plans/spec-context-quick-wins.md#scope)
@@ -101,7 +99,7 @@ The obsolete preview spec (TODO-48/Gap 16) is owned by Step 1 T7. The remaining 
 
 ## 6. Style or fix mockups
 
-- [x] **Record spoken verification of numbered results.** The maintainer confirmed the screen-reader check of the confusion matrix and Details controls on 3 December 2026. [Verification criteria](plans/single-model-results-display.md#t4--sync-specification-and-verify-normal-entry-points)
+- [x] **Record spoken verification of numbered results.** The maintainer confirmed the screen-reader check of the confusion matrix and Details controls on 3 December 2026. [Verification criteria](plans/archive/single-model-results-display.md#t4--sync-specification-and-verify-normal-entry-points)
 
 - [ ] **Review the shared tooltip:** Check the dark surface and stacked metric fields in the Help Link and Read Only Value examples under **Components → Tooltip** in Storybook. Promote the [structure draft](mockups/00-6_tooltip.html) when approved and commission a visual parity check. → [Storybook stories](../src/components/ui-tooltip.stories.ts) · [component spec](components/tooltip.md)
 

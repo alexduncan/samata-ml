@@ -56,7 +56,7 @@ The `app-model-results` messages define labels and descriptions. The results for
 
 ## 8. Acceptance criteria
 
-`tests/model-results.e2e.ts` covers the numbered route, distinct pooled and fold scores, binary outcomes and headers, multiclass filtering, native disclosures and focus, saved preferences, availability, reflow and forced colours. `tests/results-probability.e2e.ts`, `tests/chart-accessibility.e2e.ts` and `tests/a11y.e2e.ts` cover the standalone modes and connected routes. The Iris and Penguins journeys open the live page through training. See the [implementation plan](../plans/single-model-results-display.md#verification-and-definition-of-done) for the manual and automated verification record.
+`tests/model-results.e2e.ts` covers the numbered route, distinct pooled and fold scores, binary outcomes and headers, multiclass filtering, native disclosures and focus, saved preferences, availability, reflow and forced colours. `tests/results-probability.e2e.ts`, `tests/chart-accessibility.e2e.ts` and `tests/a11y.e2e.ts` cover the standalone modes and connected routes. The Iris and Penguins journeys open the live page through training. See the [implementation plan](../plans/archive/single-model-results-display.md#verification-and-definition-of-done) for the manual and automated verification record.
 
 ## 9. Stories
 
