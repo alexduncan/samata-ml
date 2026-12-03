@@ -75,7 +75,7 @@ test('MCR-04 / MCR-05: named sections keep the same native Overview table throug
 	await expect(table.locator('td.best')).toHaveCount(0);
 	const score = metricRow(table, 'Balanced accuracy').locator('.exact-value').first();
 	await expect(score).toHaveText('83.3%');
-	await expect(score).toHaveAccessibleDescription(/^Balanced accuracy: 83\.3\d+%$/i);
+	await expect(score).toHaveAccessibleDescription(/^Balanced accuracy 83\.3\d+ percent$/i);
 	await expect(metricRow(table, 'Train–test balanced-accuracy gap')).toHaveCount(0);
 	const button = toggleDetails(overview);
 	await expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -97,7 +97,7 @@ test('MCR-04 / MCR-05: named sections keep the same native Overview table throug
 	await expect(overview.locator('app-comparison-metric-table')).toHaveCount(1);
 	await expect(
 		metricRow(table, 'Train–test balanced-accuracy gap').locator('.exact-value').first()
-	).toHaveAccessibleDescription(/^Train–test balanced-accuracy gap: \+?25 percentage points$/i);
+	).toHaveAccessibleDescription(/^Train–test balanced-accuracy gap \+?25 percentage points$/i);
 	for (const label of [
 		'Ranking Performance',
 		'Probability Quality',

@@ -6,7 +6,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { live } from 'lit/directives/live.js';
-import { $format, i18n } from '../../i18n';
+import { $format, $locale, i18n } from '../../i18n';
 import { $appState, setComparisonUi } from '../../stores/app.store';
 import { $canCompare } from '../../stores/predicates';
 import {
@@ -150,12 +150,12 @@ const messages = i18n('app-results-view', {
 	importanceStatistic: 'Feature and statistic',
 	importanceNegative: 'Shuffling helped',
 	importanceConsistent: 'Consistent effect',
-	noUnits: '(no units)',
+	noUnits: 'no units',
+	percentUnit: 'percent',
 	shortPercentagePoints: 'pp',
-	percentagePoints: params<{ value: string }>(
-		count({ one: '{value} percentage point', many: '{value} percentage points' })
-	),
-	rowUnit: params<{ value: string }>(count({ one: '{value} row', many: '{value} rows' })),
+	percentagePoints: count({ one: 'percentage point', many: 'percentage points' }),
+	rowUnit: count({ one: 'row', many: 'rows' }),
+	secondUnit: count({ one: 'second', many: 'seconds' }),
 	featureCount: params<{ value: string }>(
 		count({ one: '{value} feature', many: '{value} features' })
 	),
@@ -231,6 +231,7 @@ const messages = i18n('app-results-view', {
 	ropeXAxis: 'Posterior probability (%)',
 	frequencyHeading: 'Frequency',
 	inHundred: params<{ n: string }>('{n} in 100'),
+	inHundredUnit: 'in 100',
 	modelHigher: params<{ label: string }>('{label} higher'),
 	ropeDescription: params<{ a: string; b: string; values: string }>('{a} and {b}: {values}.'),
 	ropeStatus: params<{ status: string; summary: string }>('{status} {summary}'),
@@ -666,35 +667,42 @@ export class AppResultsView extends LitElement {
 
 	private evidence(format: Format): Evidence {
 		const t = this.text.value;
-		return createComparisonEvidence(this.format.value, {
-			...t,
-			reasons: {
-				'not-requested': t.reasonNotRequested,
-				'probabilities-unavailable': t.reasonProbabilities,
-				'unseen-validation-labels': t.reasonUnseenLabels,
-				'undefined-for-validation-classes': t.reasonMissingClasses,
-				'all-targets-zero': t.reasonAllZero,
-				'negative-targets': t.reasonNegative,
-				'not-applicable': t.notApplicable,
-				'insufficient-degrees-of-freedom': t.reasonFewRows,
-				'single-class': t.reasonSingleClass
+		return createComparisonEvidence(
+			this.format.value,
+			{
+				...t,
+				reasons: {
+					'not-requested': t.reasonNotRequested,
+					'probabilities-unavailable': t.reasonProbabilities,
+					'unseen-validation-labels': t.reasonUnseenLabels,
+					'undefined-for-validation-classes': t.reasonMissingClasses,
+					'all-targets-zero': t.reasonAllZero,
+					'negative-targets': t.reasonNegative,
+					'not-applicable': t.notApplicable,
+					'insufficient-degrees-of-freedom': t.reasonFewRows,
+					'single-class': t.reasonSingleClass
+				},
+				featureCount: (n) => t.featureCount({ value: format.count(n) })(n),
+				partition: (n) => t.partition({ n: format.count(n) }),
+				modelHigher: (model) =>
+					t.modelHigher({
+						label: t.numberedModel({ n: format.count(model.num), label: model.label })
+					}),
+				inHundred: (n) => t.inHundred({ n: format.count(n) }),
+				inHundredUnit: t.inHundredUnit,
+				importanceHurtIn: (positive, folds) =>
+					t.importanceHurtIn({
+						positive: format.count(positive),
+						folds: format.count(folds)
+					}),
+				percentUnit: t.percentUnit,
+				percentagePoints: (n) => t.percentagePoints(Math.abs(n)),
+				rowUnit: (n) => t.rowUnit(Math.abs(n)),
+				secondUnit: (n) => t.secondUnit(Math.abs(n)),
+				titledValue: (label, value) => t.titledValue({ label, value })
 			},
-			featureCount: (n) => t.featureCount({ value: format.count(n) })(n),
-			partition: (n) => t.partition({ n: format.count(n) }),
-			modelHigher: (model) =>
-				t.modelHigher({
-					label: t.numberedModel({ n: format.count(model.num), label: model.label })
-				}),
-			inHundred: (n) => t.inHundred({ n: format.count(n) }),
-			importanceHurtIn: (positive, folds) =>
-				t.importanceHurtIn({
-					positive: format.count(positive),
-					folds: format.count(folds)
-				}),
-			percentagePoints: (value, n) => t.percentagePoints({ value })(Math.abs(n)),
-			rowUnit: (value, n) => t.rowUnit({ value })(Math.abs(n)),
-			titledValue: (label, value) => t.titledValue({ label, value })
-		});
+			$locale.get()
+		);
 	}
 
 	private reason(reason: ComparisonBlockedReason | null): string | undefined {

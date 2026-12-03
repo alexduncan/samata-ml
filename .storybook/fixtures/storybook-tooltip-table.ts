@@ -1,11 +1,14 @@
 import { css, html, LitElement } from 'lit';
 import { customElement } from 'lit/decorators.js';
-import '../../src/components/ui-tooltip';
+import { renderResultMetric } from '../../src/features/results/result-metric-value';
+import { metricTooltipStyles } from '../../src/styles/metric-tooltip.styles';
 
 /** Demonstrates an exact value inside a native table with horizontal overflow. */
 @customElement('storybook-tooltip-table')
 export class StorybookTooltipTable extends LitElement {
 	static override styles = css`
+		${metricTooltipStyles}
+
 		:host {
 			display: block;
 		}
@@ -40,14 +43,11 @@ export class StorybookTooltipTable extends LitElement {
 				<tbody>
 					<tr>
 						<td>
-							<ui-tooltip>
-								<span tabindex="0" data-tooltip-touch aria-describedby="exact-drop"
-									>3.19 pp</span
-								>
-								<span slot="tooltip" id="exact-drop" role="tooltip"
-									>3.187526 percentage points</span
-								>
-							</ui-tooltip>
+							${renderResultMetric('exact-drop', '3.19 pp', {
+								name: 'Mean drop in balanced accuracy',
+								value: '3.187526',
+								units: 'percentage points'
+							})}
 						</td>
 						<td>2.65 pp</td>
 						<td>1.92 pp</td>

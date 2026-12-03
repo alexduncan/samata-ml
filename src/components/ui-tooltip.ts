@@ -1,6 +1,5 @@
 import { css, html, LitElement, type PropertyValues } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
-import { notificationStyles } from '../styles/notification.styles';
 
 const activeTooltips = new WeakMap<Document, UiTooltip>();
 const hoverDelay = 500;
@@ -11,42 +10,60 @@ const leaveDelay = 80;
  * The consumer associates the trigger with the tooltip text in the same DOM tree.
  *
  * @slot - The single native trigger or focusable, read-only value.
- * @slot tooltip - A single text-only span with an ID and `role="tooltip"`.
+ * @slot tooltip - A span with an ID, `role="tooltip"` and non-interactive text.
  */
 @customElement('ui-tooltip')
 export class UiTooltip extends LitElement {
-	static override styles = [
-		notificationStyles,
-		css`
-			:host {
-				display: inline;
-			}
+	static override styles = css`
+		:host {
+			display: inline;
+		}
 
-			:host([hidden]),
-			.surface[hidden] {
-				display: none;
-			}
+		:host([hidden]),
+		.surface[hidden] {
+			display: none;
+		}
 
+		.surface {
+			position: fixed;
+			z-index: 20;
+			box-sizing: border-box;
+			margin: 0;
+			inline-size: max-content;
+		}
+
+		.surface::before {
+			position: absolute;
+			inset: -6px 0;
+			content: '';
+		}
+
+		::slotted([slot='tooltip']) {
+			display: flex;
+			flex-direction: column;
+			gap: 0.125rem;
+			box-shadow:
+				0 1px 2px color-mix(in srgb, var(--model-swatch-ink) 20%, transparent),
+				0 0.25rem 0.5rem color-mix(in srgb, var(--model-swatch-ink) 30%, transparent);
+			border-radius: 0.5rem;
+			background-color: var(--neutral-900);
+			padding: 0.375rem 0.75rem;
+			min-inline-size: 0;
+			color: var(--surface);
+			font-weight: 400;
+			font-size: 0.875rem;
+			line-height: 1.125rem;
+			text-align: center;
+			overflow-wrap: anywhere;
+		}
+
+		@media (forced-colors: active) {
 			.surface {
-				position: fixed;
-				z-index: 20;
-				box-sizing: border-box;
-				margin: 0;
-				inline-size: max-content;
+				border: 1px solid CanvasText;
+				border-radius: 0.5rem;
 			}
-
-			.surface::before {
-				position: absolute;
-				inset: -6px 0;
-				content: '';
-			}
-
-			::slotted([slot='tooltip']) {
-				min-inline-size: 0;
-				overflow-wrap: anywhere;
-			}
-		`
-	];
+		}
+	`;
 
 	@state() private accessor opened = false;
 	private trigger: HTMLElement | null = null;
@@ -86,7 +103,7 @@ export class UiTooltip extends LitElement {
 	override render() {
 		return html`<slot @slotchange=${this.assignSlots}></slot>
 			<div
-				class="surface notification notification-info"
+				class="surface"
 				?hidden=${!this.opened}
 				@pointerenter=${this.enterSurface}
 				@pointerleave=${this.leaveSurface}>

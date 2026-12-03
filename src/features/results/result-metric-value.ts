@@ -16,78 +16,106 @@ export type MetricUnit =
 export interface ResultNumberLabels {
 	readonly notApplicable: string;
 	readonly noUnits: string;
+	readonly percentUnit: string;
 	readonly shortPercentagePoints: string;
-	readonly percentagePoints: (value: string, count: number) => string;
-	readonly rowUnit: (value: string, count: number) => string;
+	readonly percentagePoints: (count: number) => string;
+	readonly rowUnit: (count: number) => string;
+	readonly secondUnit: (count: number) => string;
+}
+
+/** A full-precision display value and its localised unit label. */
+export interface ExactMetricNumber {
+	readonly value: string;
+	readonly units: string;
+}
+
+/** The three text fields for an exact metric description. */
+export interface MetricTooltipContent extends ExactMetricNumber {
+	readonly name: string;
 }
 
 /** Formats result observations for compact display and exact inspection. */
-export function createResultNumberFormatter(format: NumberFormatter, labels: ResultNumberLabels) {
+export function createResultNumberFormatter(
+	format: NumberFormatter,
+	labels: ResultNumberLabels,
+	locale: string
+) {
 	const rounded = createResultsFormatters(format);
 	const fullPrecision = { maximumSignificantDigits: 21 };
+	const exactPercentage = new Intl.NumberFormat(locale, { ...fullPrecision, style: 'percent' });
 
 	function numeric(
 		value: number | null | undefined,
 		unit: MetricUnit,
 		reason = labels.notApplicable
-	): { text: string; kind: 'unavailable' } | { text: string; kind: 'number'; exactText: string } {
+	):
+		| { text: string; kind: 'unavailable' }
+		| { text: string; kind: 'number'; exact: ExactMetricNumber } {
 		if (value == null || !Number.isFinite(value)) return { text: reason, kind: 'unavailable' };
 		const text = rounded[unit === 'rank' ? 'count' : unit](value);
+		let exactValue = value;
+		let units = labels.noUnits;
+		let display = text;
+		let signDisplay: Intl.NumberFormatOptions['signDisplay'] = 'auto';
 		switch (unit) {
 			case 'points':
-			case 'signedPoints': {
-				const points = value * 100;
-				const exact = format.number(points, {
-					...fullPrecision,
-					signDisplay: unit === 'signedPoints' ? 'exceptZero' : 'auto'
-				});
-				return {
-					text: `${text} ${labels.shortPercentagePoints}`,
-					kind: 'number',
-					exactText: labels.percentagePoints(exact, Math.abs(points))
-				};
-			}
+			case 'signedPoints':
+				exactValue = value * 100;
+				units = labels.percentagePoints(Math.abs(exactValue));
+				display = `${text} ${labels.shortPercentagePoints}`;
+				signDisplay = unit === 'signedPoints' ? 'exceptZero' : 'auto';
+				break;
 			case 'percent':
 				return {
-					text,
 					kind: 'number',
-					exactText: format.number(value, { ...fullPrecision, style: 'percent' })
+					text,
+					exact: {
+						value: exactPercentage
+							.formatToParts(value)
+							.filter(({ type }) => type !== 'percentSign')
+							.map(({ value }) => value)
+							.join('')
+							.trim(),
+						units: labels.percentUnit
+					}
 				};
 			case 'seconds':
-				return {
-					text,
-					kind: 'number',
-					exactText: format.number(value / 1_000, {
-						...fullPrecision,
-						style: 'unit',
-						unit: 'second',
-						unitDisplay: 'long'
-					})
-				};
+				exactValue = value / 1_000;
+				units = labels.secondUnit(Math.abs(exactValue));
+				break;
 			case 'count':
-				return {
-					text,
-					kind: 'number',
-					exactText: labels.rowUnit(format.number(value, fullPrecision), value)
-				};
-			case 'rank':
-			case 'decimal':
-				return {
-					text,
-					kind: 'number',
-					exactText: `${format.number(value, fullPrecision)} ${labels.noUnits}`
-				};
+				units = labels.rowUnit(value);
+				break;
 		}
+		return {
+			kind: 'number',
+			text: display,
+			exact: { value: format.number(exactValue, { ...fullPrecision, signDisplay }), units }
+		};
 	}
 
 	return numeric;
+}
+
+/** Renders the slotted description that a metric's trigger references. */
+function renderMetricTooltipSurface(id: string, content: MetricTooltipContent | string) {
+	if (typeof content === 'string') {
+		return html`<span class="tooltip-surface" slot="tooltip" role="tooltip" id=${id}
+			>${content}</span
+		>`;
+	}
+	return html`<span class="tooltip-surface" slot="tooltip" role="tooltip" id=${id}>
+		<span class="metric-name">${content.name}</span>
+		<span class="metric-value">${content.value}</span>
+		<span class="metric-units">${content.units}</span>
+	</span>`;
 }
 
 /** Renders a single exact-value trigger, optionally within a table's roving focus group. */
 export function renderResultMetric(
 	id: string,
 	display: string,
-	description: string,
+	description: MetricTooltipContent | string,
 	tabIndex = 0,
 	className = '',
 	labelId = ''
@@ -102,7 +130,7 @@ export function renderResultMetric(
 			data-tooltip-touch
 			>${display}</span
 		>
-		<span slot="tooltip" id=${tooltipId} role="tooltip">${description}</span>
+		${renderMetricTooltipSurface(tooltipId, description)}
 	</ui-tooltip>`;
 }
 

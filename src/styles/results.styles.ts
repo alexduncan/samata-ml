@@ -1,10 +1,13 @@
 import { css, type CSSResult } from 'lit';
+import { metricTooltipStyles } from './metric-tooltip.styles';
 
 /**
  * Shared rules for results elements, including chart figures, native disclosures and
  * keyboard-scrollable table regions. Follows COMPONENTS.md §6.2.
  */
 export const resultsStyles: CSSResult = css`
+	${metricTooltipStyles}
+
 	:host {
 		display: block;
 	}

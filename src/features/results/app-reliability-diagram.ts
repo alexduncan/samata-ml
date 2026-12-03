@@ -8,7 +8,8 @@ import { integerTicks } from './charts/chart-encoding';
 import {
 	focusResultTableMetric,
 	moveResultTableMetric,
-	renderResultMetric
+	renderResultMetric,
+	type MetricTooltipContent
 } from './result-metric-value';
 import type { CalibrationView, ChartCaption } from './results-view-model';
 
@@ -37,7 +38,11 @@ export interface ReliabilityDiagramLabels {
 	/** Shown in a table cell for a bin with no rows. */
 	readonly emptyBin: string;
 	/** Localised exact-value description for inline evidence. */
-	readonly exactValue?: (label: string, value: number, unit: 'percent' | 'count') => string;
+	readonly exactValue?: (
+		label: string,
+		value: number,
+		unit: 'percent' | 'count'
+	) => MetricTooltipContent | string;
 }
 
 /** Empty labels: the parent supplies every string. */

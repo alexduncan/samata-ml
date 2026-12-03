@@ -7,7 +7,7 @@ import { chicletStyles } from '../../styles/chiclet.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import { resultsStyles } from '../../styles/results.styles';
 import type { ModelColor } from '../../types/state';
-import '../../components/ui-tooltip';
+import { renderResultMetric, type ExactMetricNumber } from './result-metric-value';
 
 /** A model or evidence column in display order. */
 export interface ComparisonTableColumn {
@@ -36,6 +36,8 @@ export interface ComparisonMetricCell {
 	text: string;
 	kind: 'text' | 'number' | 'unavailable' | 'note';
 	exactText?: string;
+	exact?: ExactMetricNumber;
+	metricName?: string;
 	mark?: string;
 }
 
@@ -51,8 +53,9 @@ function exactValueId(group: string, row: string, column: string): string {
 	return `exact-${encodeURIComponent(JSON.stringify([group, row, column]))}`;
 }
 
-function exactTextFor(cell: ComparisonMetricCell | undefined): string | undefined {
-	return cell?.kind === 'number' && cell.exactText?.trim() ? cell.exactText : undefined;
+function exactValueFor(cell: ComparisonMetricCell | undefined) {
+	if (cell?.kind !== 'number') return;
+	return cell.exact ?? (cell.exactText?.trim() ? cell.exactText : undefined);
 }
 
 /** Displays model columns and grouped measures as one native, scrollable table. */
@@ -260,7 +263,7 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 		const valueIds = this.groups.flatMap(({ id, rows }) =>
 			rows.flatMap((row) =>
 				this.columns
-					.filter((column) => exactTextFor(row.cells[column.id]))
+					.filter((column) => exactValueFor(row.cells[column.id]))
 					.map((column) => exactValueId(id, row.id, column.id))
 			)
 		);
@@ -358,7 +361,8 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 	) {
 		const cell = row.cells[column.id];
 		const mark = column.id.startsWith('model:') ? cell?.mark : undefined;
-		const exactText = exactTextFor(cell);
+		const exact = exactValueFor(cell);
+		const id = exactValueId(groupId, row.id, column.id);
 		const isNote = cell?.kind === 'unavailable' || cell?.kind === 'note';
 		const text = cell?.text || nothing;
 		return html`<td
@@ -368,31 +372,19 @@ export class AppComparisonMetricTable extends LitElement implements ComparisonMe
 				best: Boolean(mark)
 			})}
 			aria-description=${ifDefined(mark)}>
-			${exactText
-				? this.renderExactValue(
-						exactValueId(groupId, row.id, column.id),
+			${exact
+				? renderResultMetric(
+						id,
 						cell!.text,
-						exactText
+						typeof exact === 'string'
+							? exact
+							: { ...exact, name: cell!.metricName ?? row.label },
+						this.activeValueId === id ? 0 : -1
 					)
 				: isEvaluationMethod || isNote
 					? html`<span class="cell-copy">${text}</span>`
 					: text}
 		</td>`;
-	}
-
-	private renderExactValue(id: string, text: string, exactText: string) {
-		const descriptionId = `${id}-description`;
-		return html`<ui-tooltip>
-			<span
-				class="exact-value"
-				id=${id}
-				tabindex=${this.activeValueId === id ? '0' : '-1'}
-				aria-describedby=${descriptionId}
-				data-tooltip-touch
-				>${text}</span
-			>
-			<span slot="tooltip" role="tooltip" id=${descriptionId}>${exactText}</span>
-		</ui-tooltip>`;
 	}
 
 	private renderRow(groupId: string, row: ComparisonMetricRow) {

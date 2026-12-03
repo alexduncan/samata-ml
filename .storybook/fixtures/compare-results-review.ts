@@ -42,7 +42,11 @@ import { germanCreditModels, germanCreditRope } from './compare-results-evidence
 import { buttonStyles } from '../../src/styles/button.styles';
 import { metricTileStyles } from '../../src/styles/metric-tile.styles';
 import { metricTileHelpIcon } from '../../src/styles/metric-tile-help-icon';
-import '../../src/components/ui-tooltip';
+import {
+	createResultNumberFormatter,
+	renderResultMetric,
+	type MetricUnit
+} from '../../src/features/results/result-metric-value';
 import { notificationStyles } from '../../src/styles/notification.styles';
 import { pageHeaderStyles } from '../../src/styles/page-header.styles';
 import { resultsStyles } from '../../src/styles/results.styles';
@@ -94,39 +98,19 @@ const signed = new Intl.NumberFormat('en-GB', {
 	maximumFractionDigits: 1
 }).format;
 
-type MetricUnit = 'percent' | 'decimal' | 'count' | 'rank' | 'seconds' | 'points' | 'signedPoints';
-
-function numeric(
-	value: number | null | undefined,
-	unit: MetricUnit,
-	reason = notApplicable
-): ComparisonMetricCell {
-	if (value == null || !Number.isFinite(value)) return { text: reason, kind: 'unavailable' };
-	const opts = { maximumSignificantDigits: 21 };
-	if (unit === 'points' || unit === 'signedPoints') {
-		const points = value * 100;
-		const fullUnit = Math.abs(points) === 1 ? 'percentage point' : 'percentage points';
-		return {
-			kind: 'number',
-			text: `${format[unit](value)} pp`,
-			exactText: `${number(points, { ...opts, signDisplay: unit === 'signedPoints' ? 'exceptZero' : 'auto' })} ${fullUnit}`
-		};
-	}
-	const exactText =
-		unit === 'percent'
-			? number(value, { ...opts, style: 'percent' })
-			: unit === 'seconds'
-				? number(value / 1_000, {
-						...opts,
-						style: 'unit',
-						unit: 'second',
-						unitDisplay: 'long'
-					})
-				: unit === 'count'
-					? `${number(value, opts)} ${value === 1 ? 'row' : 'rows'}`
-					: `${number(value, opts)} (no units)`;
-	return { text: format[unit === 'rank' ? 'count' : unit](value), kind: 'number', exactText };
-}
+const numeric = createResultNumberFormatter(
+	{ number },
+	{
+		notApplicable,
+		noUnits: 'no units',
+		percentUnit: 'percent',
+		shortPercentagePoints: 'pp',
+		percentagePoints: (count) => (count === 1 ? 'percentage point' : 'percentage points'),
+		rowUnit: (count) => (count === 1 ? 'row' : 'rows'),
+		secondUnit: (count) => (count === 1 ? 'second' : 'seconds')
+	},
+	'en-GB'
+);
 
 function copy(text: string): ComparisonMetricCell {
 	return { text, kind: 'text' };
@@ -230,17 +214,7 @@ function row(
 	return {
 		id,
 		label,
-		cells: Object.fromEntries(
-			columns.map((col, i) => {
-				const value = cell(col, i);
-				return [
-					col.id,
-					value.exactText
-						? { ...value, exactText: `${label}: ${value.exactText}` }
-						: value
-				];
-			})
-		)
+		cells: Object.fromEntries(columns.map((col, i) => [col.id, cell(col, i)]))
 	};
 }
 
@@ -1134,18 +1108,11 @@ export class AppCompareResultsReview extends LitElement {
 						Understand Metric${metricTileHelpIcon}
 					</a>
 					<div class="metric-tile-value">
-						${share.exactText
-							? html`<ui-tooltip>
-									<span
-										tabindex="0"
-										data-tooltip-touch
-										aria-describedby="agreement-tile-exact">
-										${share.text}</span
-									>
-									<span slot="tooltip" id="agreement-tile-exact" role="tooltip">
-										Instance agreement: ${share.exactText}
-									</span>
-								</ui-tooltip>`
+						${share.kind === 'number'
+							? renderResultMetric('agreement-tile', share.text, {
+									name: 'Instance agreement',
+									...share.exact
+								})
 							: share.text}
 					</div>
 					<div class="metric-tile-label">

@@ -176,7 +176,12 @@ test('BETA-ERR-5: production data, training, results and dialogs stay clean unde
 	const exact = score.locator('.exact-value').first();
 	await expect(exact).toHaveText(/^\d+(?:\.\d+)?%$/);
 	await exact.hover();
-	await expect(comparison.getByRole('tooltip')).toHaveText(/^Balanced accuracy: \d+(?:\.\d+)?%$/);
+	const tooltip = comparison.getByRole('tooltip');
+	await expect(tooltip).toBeVisible();
+	await expect(tooltip).toHaveClass('tooltip-surface');
+	await expect(tooltip.locator('.metric-name')).toHaveText('Balanced accuracy');
+	await expect(tooltip.locator('.metric-value')).toHaveText(/^\d+(?:\.\d+)?$/);
+	await expect(tooltip.locator('.metric-units')).toHaveText('percent');
 
 	await page.evaluate(
 		() =>

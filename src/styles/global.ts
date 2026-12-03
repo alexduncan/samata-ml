@@ -1,6 +1,7 @@
 import { buttonStyles } from './button.styles';
 import { chicletStyles } from './chiclet.styles';
 import { dialogStyles } from './dialog.styles';
+import { metricTooltipStyles } from './metric-tooltip.styles';
 import { pageHeaderStyles } from './page-header.styles';
 import { notificationStyles } from './notification.styles';
 import { tableStyles } from './table.styles';
@@ -18,6 +19,7 @@ export function initGlobalStyles(): void {
 		buttonStyles,
 		chicletStyles,
 		dialogStyles,
+		metricTooltipStyles,
 		pageHeaderStyles,
 		tableStyles,
 		notificationStyles,

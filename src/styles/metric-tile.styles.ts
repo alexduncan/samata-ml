@@ -58,8 +58,8 @@ export const metricTileStyles: CSSResult = css`
 	.metric-tile-help-link .icon {
 		flex: none;
 		margin-inline-start: 0.25rem;
-		inline-size: 1rem;
-		block-size: 1rem;
+		inline-size: 1.5rem;
+		block-size: 1.5rem;
 		color: var(--stone-800);
 	}
 

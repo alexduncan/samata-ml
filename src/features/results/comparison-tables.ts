@@ -17,10 +17,10 @@ import {
 	type FoldSeries,
 	type NumberFormatter
 } from './results-view-model';
-import { createResultNumberFormatter } from './result-metric-value';
+import { createResultNumberFormatter, type ResultNumberLabels } from './result-metric-value';
 
 /** Localised labels and units for the saved-run comparison evidence tables. */
-export interface ComparisonEvidenceLabels {
+export interface ComparisonEvidenceLabels extends ResultNumberLabels {
 	measure: string;
 	modelScores: string;
 	evaluationMethod: string;
@@ -49,7 +49,6 @@ export interface ComparisonEvidenceLabels {
 	sd: string;
 	iqr: string;
 	bestValue: string;
-	notApplicable: string;
 	unavailable: string;
 	noFolds: string;
 	noHeldOutRows: string;
@@ -91,16 +90,13 @@ export interface ComparisonEvidenceLabels {
 	correctModels: string;
 	rowCount: string;
 	shareHeading: string;
-	noUnits: string;
-	shortPercentagePoints: string;
+	inHundredUnit: string;
 	reasons: Readonly<Record<MetricUnavailableReason, string>>;
 	featureCount: (n: number) => string;
 	partition: (n: number) => string;
 	modelHigher: (model: ComparisonModel) => string;
 	inHundred: (n: number) => string;
 	importanceHurtIn: (positive: number, folds: number) => string;
-	percentagePoints: (value: string, count: number) => string;
-	rowUnit: (value: string, count: number) => string;
 	titledValue: (label: string, value: string) => string;
 }
 
@@ -159,9 +155,10 @@ export function projectComparisonClassErrors(
 /** Formats saved results for the comparison's grouped native evidence tables. */
 export function createComparisonEvidence(
 	format: NumberFormatter,
-	labels: ComparisonEvidenceLabels
+	labels: ComparisonEvidenceLabels,
+	locale: string
 ) {
-	const numeric = createResultNumberFormatter(format, labels);
+	const numeric = createResultNumberFormatter(format, labels, locale);
 	const rounded = createResultsFormatters(format);
 
 	function row(
@@ -179,14 +176,8 @@ export function createComparisonEvidence(
 					const cell = getCell(column);
 					return [
 						column.id,
-						cell.exactText
-							? {
-									...cell,
-									exactText: labels.titledValue(
-										metricName?.(column) ?? label,
-										cell.exactText
-									)
-								}
+						cell.exact && metricName
+							? { ...cell, metricName: metricName(column) }
 							: cell
 					];
 				})
@@ -533,7 +524,7 @@ export function createComparisonEvidence(
 						return {
 							kind: 'number',
 							text: labels.inHundred(frequency),
-							exactText: labels.inHundred(frequency)
+							exact: { value: rounded.count(frequency), units: labels.inHundredUnit }
 						};
 					return { ...numeric(value, 'percent'), text: rounded.percent(frequency / 100) };
 				},

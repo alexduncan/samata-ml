@@ -40,7 +40,9 @@ function description(root: ShadowRoot, id: string) {
 	const trigger = root.getElementById(id);
 	expect(trigger?.closest('ui-tooltip')).not.toBeNull();
 	const descriptions = trigger!.getAttribute('aria-describedby')!.split(' ');
-	return root.getElementById(descriptions.at(-1)!)!.textContent!.trim();
+	const surface = root.getElementById(descriptions.at(-1)!)!;
+	expect(surface).toHaveClass('tooltip-surface');
+	return Array.from(surface.children, (field) => field.textContent!.trim()).join(' ');
 }
 
 function expectVerticalMatrixLegend(figure: HTMLElement) {
@@ -130,12 +132,12 @@ function story(index: number): Story {
 					expect(training.querySelectorAll('dd')[4]!.querySelectorAll('li')).toHaveLength(
 						20
 					);
-					expect(description(root, 'source-count')).toBe('Source Records: 1,000 rows');
-					expect(description(root, 'held-out-count')).toBe('Held-out Rows: 1,000 rows');
-					expect(description(root, 'source-class-0')).toBe('good source rows: 700 rows');
-					expect(description(root, 'source-class-1')).toBe('bad source rows: 300 rows');
+					expect(description(root, 'source-count')).toBe('Source Records 1,000 rows');
+					expect(description(root, 'held-out-count')).toBe('Held-out Rows 1,000 rows');
+					expect(description(root, 'source-class-0')).toBe('good source rows 700 rows');
+					expect(description(root, 'source-class-1')).toBe('bad source rows 300 rows');
 					for (let fold = 0; fold < 4; fold += 1) {
-						expect(description(root, `train-${fold}`)).toMatch(/: 750 rows$/);
+						expect(description(root, `train-${fold}`)).toMatch(/ 750 rows$/);
 					}
 					await userEvent.click(training.querySelector('summary')!);
 				}
@@ -187,15 +189,15 @@ function story(index: number): Story {
 						maximumSignificantDigits: 21
 					});
 					expect(description(root, 'tile-bal')).toBe(
-						`Pooled balanced accuracy: ${f.format(evaluation.pooled.test.balancedAccuracy)}`
+						`Pooled balanced accuracy ${f.format(evaluation.pooled.test.balancedAccuracy).replace('%', '')} percent`
 					);
 					expect(description(root, 'tile-macro')).toBe(
-						`Pooled Macro-F1: ${f.format(evaluation.pooled.test.macroF1)}`
+						`Pooled Macro-F1 ${f.format(evaluation.pooled.test.macroF1).replace('%', '')} percent`
 					);
 					expect(description(root, 'fold-sd')).toMatch(/percentage points?$/);
 					expect(description(root, 'fold-time-0')).toMatch(/seconds?$/);
 					expect(description(root, 'confusion-1-0')).toMatch(
-						/^False Negative: \d+ rows?$/
+						/^False Negative \d+ rows?$/
 					);
 					const accuracy = root.getElementById('accuracy')!;
 					accuracy.focus();
@@ -212,14 +214,19 @@ function story(index: number): Story {
 					expect(link).toHaveAccessibleName(
 						'Understand Metric: Pooled balanced accuracy'
 					);
-					expect(link.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
+					expect(link.querySelector('svg circle')).toHaveAttribute(
+						'stroke',
+						'currentColor'
+					);
+					expect(getComputedStyle(link.querySelector('svg')!).width).toBe('24px');
+					expect(getComputedStyle(link.querySelector('svg')!).height).toBe('24px');
 					await userEvent.click(link);
 					expect(root.activeElement).toBe(root.getElementById('balanced-definition'));
 					if (index === 7) {
 						expect(root.textContent).toContain('Unavailable');
 						expect(root.getElementById('brier')).toBeNull();
 					} else {
-						expect(description(root, 'brier')).toMatch(/^Brier score: .* no units$/);
+						expect(description(root, 'brier')).toMatch(/^Brier score .* no units$/);
 					}
 				}
 			);

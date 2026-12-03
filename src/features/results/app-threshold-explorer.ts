@@ -8,7 +8,8 @@ import { integerTicks, truncateLabel } from './charts/chart-encoding';
 import {
 	focusResultTableMetric,
 	moveResultTableMetric,
-	renderResultMetric
+	renderResultMetric,
+	type MetricTooltipContent
 } from './result-metric-value';
 import type { ChartCaption, ThresholdView, ThresholdReadout } from './results-view-model';
 
@@ -44,7 +45,11 @@ export interface ThresholdExplorerLabels {
 	readonly rangeHeading: string;
 	readonly range: (lower: string, upper: string) => string;
 	/** Localised exact-value description for the split evidence. */
-	readonly exactValue?: (label: string, value: number, unit: 'percent' | 'count') => string;
+	readonly exactValue?: (
+		label: string,
+		value: number,
+		unit: 'percent' | 'count'
+	) => MetricTooltipContent | string;
 }
 
 /** Empty labels: the parent supplies every string. */

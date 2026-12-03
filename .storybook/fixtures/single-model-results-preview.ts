@@ -49,17 +49,23 @@ const number = {
 		new Intl.NumberFormat('en-GB', options).format(value)
 };
 const format = createResultsFormatters(number);
-const numeric = createResultNumberFormatter(number, {
-	notApplicable: 'Unavailable',
-	noUnits: 'no units',
-	shortPercentagePoints: 'pp',
-	percentagePoints: (display, count) => `${display} percentage point${count === 1 ? '' : 's'}`,
-	rowUnit: (display, count) => `${display} ${count === 1 ? 'row' : 'rows'}`
-});
+const numeric = createResultNumberFormatter(
+	number,
+	{
+		notApplicable: 'Unavailable',
+		noUnits: 'no units',
+		percentUnit: 'percent',
+		shortPercentagePoints: 'pp',
+		percentagePoints: (count) => (count === 1 ? 'percentage point' : 'percentage points'),
+		rowUnit: (count) => (count === 1 ? 'row' : 'rows'),
+		secondUnit: (count) => (count === 1 ? 'second' : 'seconds')
+	},
+	'en-GB'
+);
 
-function exactValue(label: string, value: number, unit: 'percent' | 'count'): string {
+function exactValue(label: string, value: number, unit: 'percent' | 'count') {
 	const formatted = numeric(value, unit);
-	return formatted.kind === 'number' ? `${label}: ${formatted.exactText}` : formatted.text;
+	return formatted.kind === 'number' ? { name: label, ...formatted.exact } : formatted.text;
 }
 
 type Case = (typeof evidence)[number] & { modelNum: number; modelColour: ModelColor };
@@ -101,7 +107,7 @@ function valueTemplate(metric: Metric, tabIndex = 0, className = '', labelId = '
 		? renderResultMetric(
 				metric.id,
 				n.text,
-				`${metric.label}: ${n.exactText}`,
+				{ name: metric.label, ...n.exact },
 				tabIndex,
 				className,
 				labelId

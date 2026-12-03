@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, fn, userEvent } from 'storybook/test';
 import { metricTileStyles } from './metric-tile.styles';
 import { metricTileHelpIcon } from './metric-tile-help-icon';
-import '../components/ui-tooltip';
+import { renderResultMetric } from '../features/results/result-metric-value';
 
 type Args = {
 	value: string;
@@ -18,7 +18,7 @@ const meta = {
 	title: 'Primitives/Metric Tile',
 	args: {
 		value: '85%',
-		exactValue: 'Instance agreement: 85 percent',
+		exactValue: '85',
 		label: 'Matched rows all selected models classified correctly',
 		dir: 'ltr'
 	},
@@ -51,17 +51,11 @@ const meta = {
 					</a>
 					<div class="metric-tile-value">
 						${exactValue
-							? html`<ui-tooltip>
-									<span
-										tabindex="0"
-										data-tooltip-touch
-										aria-describedby="metric-tile-exact"
-										>${value}</span
-									>
-									<span slot="tooltip" id="metric-tile-exact" role="tooltip"
-										>${exactValue}</span
-									>
-								</ui-tooltip>`
+							? renderResultMetric('metric-tile-exact', value, {
+									name: 'Instance agreement',
+									value: exactValue,
+									units: 'percent'
+								})
 							: value}
 					</div>
 					<div class="metric-tile-label">${label}</div>
@@ -84,11 +78,14 @@ export const Value: Story = {
 		const link = canvas.getByRole('link', { name: linkName });
 		expect(canvas.getByRole('listitem')).toHaveTextContent('85%');
 		expect(link).toHaveTextContent(/^Understand Metric$/);
-		expect(link.querySelector('svg')).toHaveAttribute('fill-rule', 'evenodd');
-		expect(link.querySelector('svg path')).not.toBeNull();
-		expect(canvasElement.querySelector('[data-tooltip-touch]')).toHaveAccessibleDescription(
-			'Instance agreement: 85 percent'
-		);
+		const icon = link.querySelector('svg')!;
+		expect(icon).toHaveAttribute('viewBox', '0 0 24 24');
+		expect(icon.querySelector('circle')).toHaveAttribute('stroke-width', '1.5');
+		expect(icon.querySelector('path')).toHaveAttribute('fill', 'currentColor');
+		expect(getComputedStyle(icon).width).toBe('24px');
+		expect(getComputedStyle(icon).height).toBe('24px');
+		const trigger = canvasElement.querySelector<HTMLElement>('[data-tooltip-touch]')!;
+		expect(trigger).toHaveAccessibleDescription('Instance agreement 85 percent');
 		expect(link).toHaveAttribute('href', `#${fixtureHelp}`);
 		expect(getComputedStyle(link).position).toBe('absolute');
 		expect(getComputedStyle(link).paddingBlockStart).toBe('4px');
@@ -106,6 +103,21 @@ export const Value: Story = {
 		expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
 		await userEvent.keyboard('{Enter}');
 		expect(activated).toHaveBeenCalledTimes(1);
+
+		await userEvent.tab();
+		expect(trigger).toHaveFocus();
+		const surface = canvas.getByRole('tooltip');
+		const style = getComputedStyle(surface);
+		expect(surface).toHaveClass('tooltip-surface');
+		expect(style.backgroundColor).toBe('rgb(15, 23, 42)');
+		expect(style.flexDirection).toBe('column');
+		expect(style.borderRadius).toBe('8px');
+		expect(style.boxShadow).not.toBe('none');
+		expect(surface.querySelector('.metric-name')).toHaveTextContent('Instance agreement');
+		expect(surface.querySelector('.metric-units')).toHaveTextContent('percent');
+		expect(getComputedStyle(surface.querySelector('.metric-value')!).fontVariantNumeric).toBe(
+			'tabular-nums'
+		);
 	}
 };
 

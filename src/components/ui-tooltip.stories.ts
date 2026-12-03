@@ -14,7 +14,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Use one trigger and one text-only tooltip span. Set aria-describedby on the trigger to the tooltip ID in the same DOM tree. Keep existing links and buttons native. For read-only values, provide focus and opt in to taps with data-tooltip-touch. Keep explanations short and put interactive content in a separate Help article.'
+					'Use one trigger and one non-interactive tooltip span. Set aria-describedby on the trigger to the tooltip ID in the same DOM tree. Keep existing links and buttons native. For read-only values, provide focus and opt in to taps with data-tooltip-touch. Keep explanations short and put interactive content in a separate Help article.'
 			}
 		}
 	},
