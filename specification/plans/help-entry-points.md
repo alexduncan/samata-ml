@@ -8,7 +8,7 @@
 
 ## Goal
 
-**Current behaviour** — After [comprehensive-help-documentation](comprehensive-help-documentation.md), Help articles exist in a validated index, and `HELP_ROUTES` names the four fixed Help links. Configure Model shows one-sentence hints only. Model Description opens the separate `app-model-description-dialog` from the `models` content domain. Column Details, Training Progress and both results views have no Help links.
+**Current behaviour** — After [comprehensive-help-documentation](archive/comprehensive-help-documentation.md), Help articles exist in a validated index, and `HELP_ROUTES` names the four fixed Help links. Configure Model shows one-sentence hints only. Model Description opens the separate `app-model-description-dialog` from the `models` content domain. Column Details, Training Progress and both results views have no Help links.
 
 **Target behaviour** — Every exposed hyperparameter with a published article shows a **Learn more** link to it, found through the Help index by (model, option), so pending options show no link and no link can be dead. Fixed-option notes link to their concept. Steps 1, 2, 3.5, 3.6 and 4 link to their guides. Model Description opens `/help/models/{family}/{model-id}` in the Help modal.
 

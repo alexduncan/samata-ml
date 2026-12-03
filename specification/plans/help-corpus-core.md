@@ -8,7 +8,7 @@
 
 ## Goal
 
-**Current behaviour** — After [comprehensive-help-documentation](comprehensive-help-documentation.md), Help has the hub, three migrated workflow guides, two section indexes, the Neural networks family page, the MLP `activation` article and the Sigmoid concept, all governed by `specification/help-documentation.md`.
+**Current behaviour** — After [comprehensive-help-documentation](archive/comprehensive-help-documentation.md), Help has the hub, three migrated workflow guides, two section indexes, the Neural networks family page, the MLP `activation` article and the Sigmoid concept, all governed by `specification/help-documentation.md`.
 
 **Target behaviour** — Workflow guides for every step (`inspect-data`, `set-target`, `training-progress`, plus the three existing guides brought up to the workflow archetype). Results guides `/help/metrics/understanding-results` and `/help/metrics/comparing-models`, which embed result terms from `RESULT_TERM_COPY` through a new `::terms[{surface}]` directive rather than copying them, and use **practical equivalence**. About 16 concept articles (sigmoid already exists): regularisation, solvers and gradient descent, stopping tolerance, overfitting and underfitting, class weights and imbalance, distance metrics, prior probability, smoothing, kernels, impurity, random seed, multiclass strategies, data leakage, stratified splitting and probability calibration.
 

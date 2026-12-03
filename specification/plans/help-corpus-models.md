@@ -8,7 +8,7 @@
 
 ## Goal
 
-**Current behaviour** — After [comprehensive-help-documentation](comprehensive-help-documentation.md), `content/help-docs.lock.json` lists 8 classifiers and 39 exposed options as pending. `bun run audit:docs` reports them per family.
+**Current behaviour** — After [comprehensive-help-documentation](archive/comprehensive-help-documentation.md), `content/help-docs.lock.json` lists 8 classifiers and 39 exposed options as pending. `bun run audit:docs` reports them per family.
 
 **Target behaviour** — The pending list is empty. Each of the six families (`linear-models`, `neural-networks`, `decision-trees`, `nearest-neighbours`, `naive-bayes`, `support-vector-machines`) has a family page. Each classifier has a model article using `::model-settings`. Each exposed option has a hyperparameter article using `::option-facts`, placed at the family or model path according to `specification/help-documentation.md` §4.
 
