@@ -65,11 +65,14 @@ test('DOC-AUD-4: impact includes changed UI surfaces and catalogue fact sources'
 		entry: { ...configuration.entry, docType: 'model', path: '/help/models/example' }
 	} as const;
 	expect(
-		helpImpact([configuration, model], ['src/features/models/app-model-builder-view.ts'])
+		helpImpact([configuration, model], ['src/features/models/app-model-configuration.ts'])
 	).toContain(configuration.entry.path);
 	expect(
-		helpImpact([configuration, model], ['src/features/models/model-option-copy.ts'])
+		helpImpact([configuration, model], ['src/features/models/model-presentation-policy.ts'])
 	).toEqual([model.entry.path]);
+	expect(
+		helpImpact([configuration, model], ['src/features/models/model-option-copy.ts'])
+	).toEqual([configuration.entry.path, model.entry.path]);
 });
 
 test('DOC-AUD-6: locking and acceptance reject writing errors and permit warnings', async () => {
