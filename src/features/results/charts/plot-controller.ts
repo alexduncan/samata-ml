@@ -15,6 +15,7 @@ export const CHART_TOKEN_NAMES = [
 	'--surface',
 	'--stone-50',
 	'--stone-100',
+	'--stone-800',
 	'--stone-900',
 	'--model-swatch-ink',
 	'--amber-500',

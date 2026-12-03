@@ -89,8 +89,10 @@ export class AppFoldStrip extends LitElement {
 	/** Chart title and takeaway. */
 	@property({ attribute: false }) accessor caption: ChartCaption | null = null;
 	/** Use the chart-only presentation when the comparison host owns the data table. */
-	@property({ attribute: false }) accessor presentation: 'default' | 'comparison-summary' =
-		'default';
+	@property({ attribute: false }) accessor presentation:
+		| 'default'
+		| 'comparison-summary'
+		| 'single-model-summary' = 'default';
 	/** Formats a 0 to 1 score as a percentage. */
 	@property({ attribute: false }) accessor formatPercent: (value: number) => string = String;
 	/** Localised text. */
@@ -122,13 +124,17 @@ export class AppFoldStrip extends LitElement {
 	) {
 		const rows = this.series;
 		if (rows.length === 0 || !this.caption) return null;
-		const summary = this.presentation === 'comparison-summary';
-		const axisColour = summary ? 'var(--stone-800)' : tokens['--chart-axis'];
+		const single = this.presentation === 'single-model-summary';
+		const summary = this.presentation !== 'default';
+		const axisColour = summary ? tokens['--stone-800'] : tokens['--chart-axis'];
 		const count = rows.length;
 		const indexed = rows.map((row, index) => ({
 			row,
 			index,
-			colour: row.color ? resolveModelMarkStyle(row.color, tokens).fill : tokens['--chart-1']
+			colour:
+				row.color && !single
+					? resolveModelMarkStyle(row.color, tokens).fill
+					: tokens['--chart-1']
 		}));
 		const spread = indexed.filter(({ row }) => row.sd !== null);
 		const needsOutline = ({ row }: (typeof indexed)[number]) =>
@@ -191,7 +197,7 @@ export class AppFoldStrip extends LitElement {
 			height: 30 + count * 52 + marginBottom,
 			marginTop: sorted.length > 0 ? 34 : 14,
 			marginBottom,
-			marginLeft: margin,
+			marginLeft: single ? Math.ceil(fontSize) : margin,
 			marginRight,
 			x: {
 				domain: [0, 1],
@@ -264,7 +270,8 @@ export class AppFoldStrip extends LitElement {
 					strokeWidth: meanWidth
 				}),
 				...indexed.map(({ row, index }) => {
-					const style = row.color ? resolveModelMarkStyle(row.color, tokens) : null;
+					const style =
+						row.color && !single ? resolveModelMarkStyle(row.color, tokens) : null;
 					return chart.dot(row.values, {
 						x: 'score',
 						y: () => index,
@@ -282,7 +289,7 @@ export class AppFoldStrip extends LitElement {
 				})
 			]
 		});
-		if (summary) {
+		if (summary && !single) {
 			const scale = graphic.scale('y');
 			const root = graphic instanceof SVGSVGElement ? graphic : graphic.querySelector('svg');
 			if (root && scale) {
@@ -320,11 +327,19 @@ export class AppFoldStrip extends LitElement {
 	override render() {
 		if (this.series.length === 0 || !this.caption) return nothing;
 		const { labels, formatPercent } = this;
-		const summary = this.presentation === 'comparison-summary';
+		const single = this.presentation === 'single-model-summary';
+		const summary = this.presentation !== 'default';
 		return html`
 			<figure class=${summary ? 'comparison-summary-chart results-chart' : nothing}>
 				<figcaption>
-					<span class="caption-title">${this.caption.title}</span>
+					<span class="caption-title"
+						>${single && this.series[0]?.num !== undefined && this.series[0]?.color
+							? html`<span class=${`swatch swatch-${this.series[0].color}`}
+										>${this.series[0].num}</span
+									>
+									<span class="step-model-name">${this.series[0].label}</span> `
+							: nothing}${this.caption.title}</span
+					>
 					${summary ? nothing : html`<span class="muted">${this.caption.takeaway}</span>`}
 				</figcaption>
 				<p class="visually-hidden" id="description">

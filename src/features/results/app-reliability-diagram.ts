@@ -119,7 +119,7 @@ export class AppReliabilityDiagram extends LitElement {
 		const view = this.calibration;
 		if (!view || !this.caption) return null;
 		const inline = this.tablePresentation === 'inline';
-		const axis = inline ? 'var(--stone-800)' : tokens['--chart-axis'];
+		const axis = inline ? tokens['--stone-800'] : tokens['--chart-axis'];
 		let run = 0;
 		let previousDefined = false;
 		const points = view.bins.flatMap((bin) => {
@@ -147,7 +147,7 @@ export class AppReliabilityDiagram extends LitElement {
 			height: size,
 			marginLeft,
 			marginRight,
-			marginTop: 32,
+			marginTop: inline ? marginLeft + marginRight - Math.ceil(fontSize * 3.5) : 32,
 			marginBottom: inline
 				? Math.ceil(fontSize * 3.5)
 				: width < 400
@@ -158,19 +158,21 @@ export class AppReliabilityDiagram extends LitElement {
 				label: inline ? this.labels.xAxis : null,
 				labelAnchor: 'center',
 				labelArrow: 'none',
+				labelOffset: inline ? Math.ceil(fontSize * 3.5) - fontSize / 2 : undefined,
 				ticks: [0, 0.2, 0.4, 0.6, 0.8, 1],
 				tickRotate: width < 400 ? -90 : 0,
 				tickFormat: this.formatPercent,
-				grid: true
+				grid: !inline
 			},
 			y: {
 				domain: [0, 1],
 				label: inline ? this.labels.yAxis : null,
 				labelAnchor: 'center',
 				labelArrow: 'none',
+				labelOffset: inline ? marginLeft - fontSize / 2 : undefined,
 				ticks: [0, 0.2, 0.4, 0.6, 0.8, 1],
 				tickFormat: this.formatPercent,
-				grid: true
+				grid: !inline
 			},
 			ariaLabel: this.caption.title,
 			ariaDescription: this.caption.takeaway,
@@ -180,6 +182,16 @@ export class AppReliabilityDiagram extends LitElement {
 				fontSize: '0.8125rem'
 			},
 			marks: [
+				...(inline
+					? [
+							chart.ruleX([0, 0.2, 0.4, 0.6, 0.8, 1], {
+								stroke: tokens['--chart-grid']
+							}),
+							chart.ruleY([0, 0.2, 0.4, 0.6, 0.8, 1], {
+								stroke: tokens['--chart-grid']
+							})
+						]
+					: []),
 				chart.lineY(
 					[
 						{ x: 0, y: 0 },
@@ -217,7 +229,7 @@ export class AppReliabilityDiagram extends LitElement {
 		const view = this.calibration;
 		if (!view || !this.caption) return null;
 		const inline = this.tablePresentation === 'inline';
-		const axis = inline ? 'var(--stone-800)' : tokens['--chart-axis'];
+		const axis = inline ? tokens['--stone-800'] : tokens['--chart-axis'];
 		const maxCount = Math.max(0, ...view.bins.map((bin) => bin.count));
 		const countTicks = integerTicks(0, maxCount);
 		const marginTop = Math.max(32, Math.ceil(fontSize));
@@ -231,7 +243,15 @@ export class AppReliabilityDiagram extends LitElement {
 		return chart.plot({
 			width: inline ? width : Math.min(width, 420),
 			height: Math.max(
-				inline ? Math.round((width * 9) / 16) : 154,
+				inline
+					? marginTop +
+							marginBottom +
+							Math.round(
+								((width - Math.ceil(fontSize * 4.5) - Math.ceil(fontSize * 1.5)) *
+									9) /
+									16
+							)
+					: 154,
 				marginTop + plotHeight + marginBottom
 			),
 			marginLeft: Math.ceil(fontSize * (inline ? 4.5 : 3.5)),
@@ -243,19 +263,21 @@ export class AppReliabilityDiagram extends LitElement {
 				label: inline ? this.labels.xAxis : null,
 				labelAnchor: 'center',
 				labelArrow: 'none',
+				labelOffset: inline ? Math.ceil(fontSize * 3.5) - fontSize / 2 : undefined,
 				ticks: [0, 0.2, 0.4, 0.6, 0.8, 1],
 				tickRotate: width < 400 ? -90 : 0,
 				tickFormat: this.formatPercent,
-				grid: true
+				grid: !inline
 			},
 			y: {
 				label: inline ? this.labels.countsAxis : null,
 				labelAnchor: 'center',
 				labelArrow: 'none',
+				labelOffset: inline ? Math.ceil(fontSize * 4.5) - fontSize / 2 : undefined,
 				zero: true,
 				nice: true,
 				ticks: countTicks,
-				grid: true,
+				grid: !inline,
 				tickFormat: this.formatCount
 			},
 			ariaLabel: this.labels.countsTitle,
@@ -265,6 +287,14 @@ export class AppReliabilityDiagram extends LitElement {
 				fontSize: '0.8125rem'
 			},
 			marks: [
+				...(inline
+					? [
+							chart.ruleX([0, 0.2, 0.4, 0.6, 0.8, 1], {
+								stroke: tokens['--chart-grid']
+							}),
+							chart.ruleY(countTicks, { stroke: tokens['--chart-grid'] })
+						]
+					: []),
 				chart.rectY(view.bins, {
 					x1: 'lower',
 					x2: 'upper',

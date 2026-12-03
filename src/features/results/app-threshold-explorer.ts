@@ -92,6 +92,12 @@ export class AppThresholdExplorer extends LitElement {
 		tableStyles,
 		resultsStyles,
 		css`
+			.chart-legend .negative {
+				fill: var(--chart-neutral);
+			}
+			.chart-legend .positive {
+				fill: var(--chart-1);
+			}
 			.control {
 				display: grid;
 				gap: 0.25rem;
@@ -234,7 +240,7 @@ export class AppThresholdExplorer extends LitElement {
 		if (!view || !this.caption) return null;
 		const { labels } = this;
 		const summary = this.presentation === 'summary';
-		const axis = summary ? 'var(--stone-800)' : tokens['--chart-axis'];
+		const axis = summary ? tokens['--stone-800'] : tokens['--chart-axis'];
 		const names = [view.negative, view.positive];
 		const data = view.bins.flatMap((bin) => [
 			{
@@ -270,7 +276,9 @@ export class AppThresholdExplorer extends LitElement {
 		);
 		return chart.plot({
 			width,
-			height: summary ? Math.max(340, Math.round((width * 9) / 16)) : 340,
+			height: summary
+				? 32 + Math.ceil(fontSize * 3.5) + Math.round((plotWidth * 9) / 16)
+				: 340,
 			marginLeft,
 			marginRight,
 			marginTop: 32,
@@ -280,6 +288,7 @@ export class AppThresholdExplorer extends LitElement {
 				label: summary ? labels.xAxis : null,
 				labelAnchor: 'center',
 				labelArrow: 'none',
+				labelOffset: summary ? Math.ceil(fontSize * 3.5) - fontSize / 2 : undefined,
 				ticks: [0, 0.25, 0.5, 0.75, 1],
 				tickFormat: this.formatPercent
 			},
@@ -287,10 +296,11 @@ export class AppThresholdExplorer extends LitElement {
 				label: summary ? labels.yAxis : null,
 				labelAnchor: 'center',
 				labelArrow: 'none',
+				labelOffset: summary ? marginLeft - fontSize / 2 : undefined,
 				zero: true,
 				nice: true,
 				ticks: integerTicks(0, view.maxBinCount),
-				grid: true,
+				grid: !summary,
 				tickFormat: this.formatCount
 			},
 			fy: { domain: names, axis: null, padding: 0.35 },
@@ -302,6 +312,13 @@ export class AppThresholdExplorer extends LitElement {
 				fontSize: '0.8125rem'
 			},
 			marks: [
+				...(summary
+					? [
+							chart.ruleY(integerTicks(0, view.maxBinCount), {
+								stroke: tokens['--chart-grid']
+							})
+						]
+					: []),
 				chart.rectY(data, {
 					x1: 'lower',
 					x2: 'upper',
@@ -363,12 +380,12 @@ export class AppThresholdExplorer extends LitElement {
 			<ul class="chart-legend" aria-label=${labels.legendLabel}>
 				<li>
 					<svg aria-hidden="true" width="16" height="16">
-						<rect width="16" height="16" fill="var(--chart-neutral)"></rect></svg
+						<rect class="negative" width="16" height="16"></rect></svg
 					>${labels.trueClass(view.negative)}
 				</li>
 				<li>
 					<svg aria-hidden="true" width="16" height="16">
-						<rect width="16" height="16" fill="var(--chart-1)"></rect></svg
+						<rect class="positive" width="16" height="16"></rect></svg
 					>${labels.trueClass(view.positive)}
 				</li>
 			</ul>

@@ -5,6 +5,7 @@ import {
 	irisCrossValidation,
 	svcBinaryNoProbabilities
 } from '../../../tests/fixtures/results/evaluations';
+import { expectQuantitativeChart } from '../../../tests/fixtures/results/chart-presentation';
 import { englishReliabilityLabels } from '../../../tests/fixtures/results/labels';
 import { withEmptyCalibrationBin, withLongLabels } from '../../../tests/fixtures/results/variants';
 import type { StoredEvaluation } from '../../types/model-evaluation';
@@ -18,6 +19,7 @@ const format = createResultsFormatters({
 interface ReliabilityArgs {
 	evaluation: StoredEvaluation;
 	dir?: 'ltr' | 'rtl';
+	narrow?: boolean;
 	tablePresentation?: HTMLElementTagNameMap['app-reliability-diagram']['tablePresentation'];
 }
 
@@ -35,9 +37,15 @@ const meta = {
 		}
 	},
 	argTypes: { evaluation: { control: false } },
-	render: ({ evaluation, dir = 'ltr', tablePresentation = 'disclosure' }: ReliabilityArgs) => {
+	render: ({
+		evaluation,
+		dir = 'ltr',
+		narrow = false,
+		tablePresentation = 'disclosure'
+	}: ReliabilityArgs) => {
 		const wrapper = document.createElement('div');
 		wrapper.dir = dir;
+		if (narrow) wrapper.style.inlineSize = '20rem';
 		const element = document.createElement('app-reliability-diagram');
 		element.calibration = buildCalibrationView(evaluation, format);
 		element.tablePresentation = tablePresentation;
@@ -86,7 +94,47 @@ export const Inline: Story = {
 		const element = canvasElement.querySelector('app-reliability-diagram')!;
 		await element.whenSettled();
 		expect(element.shadowRoot?.querySelectorAll('figure.results-chart')).toHaveLength(2);
+		const plots = [
+			...element.shadowRoot!.querySelectorAll<SVGSVGElement>('.chart svg[role="img"]')
+		];
+		expect(plots).toHaveLength(2);
+		expectQuantitativeChart(plots[0]!, englishReliabilityLabels.yAxis, true, false);
+		expectQuantitativeChart(plots[1]!, englishReliabilityLabels.countsAxis, true);
+		const frame = plots[0]!
+			.querySelector<SVGRectElement>('rect[fill="none"][stroke]')!
+			.getBoundingClientRect();
+		expect(frame.width / frame.height).toBeCloseTo(1, 1);
+		const countFrame = plots[1]!
+			.querySelector<SVGRectElement>('rect[fill="none"][stroke]')!
+			.getBoundingClientRect();
+		expect(countFrame.width / countFrame.height).toBeCloseTo(16 / 9, 1);
 		expect(element.shadowRoot?.querySelector('table.table-compact')).not.toBeNull();
 		expect(element.shadowRoot?.querySelector('details')).toBeNull();
+	}
+};
+
+/** SMR-G03: Both calibration figures retain named local scroll regions. */
+export const NarrowInline: Story = {
+	args: { evaluation: irisCrossValidation(), tablePresentation: 'inline', narrow: true },
+	play: async ({ canvasElement }) => {
+		const el = canvasElement.querySelector('app-reliability-diagram')!;
+		await el.whenSettled();
+		const regions = [...el.shadowRoot!.querySelectorAll<HTMLElement>('.results-chart-scroll')];
+		expect(regions).toHaveLength(2);
+		for (const region of regions) {
+			expect(region.getAttribute('aria-labelledby')).toBeTruthy();
+			expect(region.scrollWidth).toBeGreaterThan(region.clientWidth);
+		}
+		expectQuantitativeChart(
+			regions[0]!.querySelector('svg[role="img"]')!,
+			englishReliabilityLabels.yAxis,
+			true,
+			false
+		);
+		expectQuantitativeChart(
+			regions[1]!.querySelector('svg[role="img"]')!,
+			englishReliabilityLabels.countsAxis,
+			true
+		);
 	}
 };

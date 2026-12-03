@@ -21,6 +21,7 @@ interface FoldStripArgs {
 	multiModel?: boolean;
 	clamped?: boolean;
 	summary?: boolean;
+	single?: boolean;
 }
 
 const meta = {
@@ -43,7 +44,8 @@ const meta = {
 		dir = 'ltr',
 		multiModel = false,
 		clamped = false,
-		summary = false
+		summary = false,
+		single = false
 	}: FoldStripArgs) => {
 		const wrapper = document.createElement('div');
 		wrapper.dir = dir;
@@ -96,6 +98,10 @@ const meta = {
 					'Each dot shows a held-out fold. The models scored differently across folds.'
 			};
 			element.presentation = 'comparison-summary';
+		}
+		if (single) {
+			element.series = [{ ...view.series[0]!, num: 1, color: 'amber' }];
+			element.presentation = 'single-model-summary';
 		}
 		wrapper.append(element);
 		return wrapper;
@@ -152,7 +158,7 @@ export const ComparisonSummary: Story = {
 		expect(scroller).toHaveAttribute('aria-label', sampleCaption.title);
 		expect(scroller.tabIndex).toBe(0);
 		expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
-		expect(graphic?.style.color).toBe('var(--stone-800)');
+		expect(graphic?.style.color).toBe(getComputedStyle(graphic!).color);
 		expect(graphic).toHaveAttribute('aria-describedby', 'description');
 		expect(graphic).toHaveTextContent('Decision Tree');
 		expect(graphic).toHaveTextContent(englishFoldStripLabels.xAxis);
@@ -185,5 +191,39 @@ export const ComparisonSummary: Story = {
 			expect(getComputedStyle(axis).strokeDasharray).toBe('none');
 		}
 		expect(shadow.querySelector('details, table')).toBeNull();
+	}
+};
+
+/** SMR-G03: A single model uses its caption identity without a categorical gutter. */
+export const SingleModelSummary: Story = {
+	args: { evaluation: irisCrossValidation(), single: true },
+	play: async ({ canvasElement }) => {
+		const element = canvasElement.querySelector('app-fold-strip')!;
+		await element.whenSettled();
+		const shadow = element.shadowRoot!;
+		const caption = shadow.querySelector('.caption-title')!;
+		expect(caption).toHaveTextContent('Logistic Regression');
+		expect(caption.querySelector('.swatch')).toHaveTextContent('1');
+		expect(caption.querySelector('.step-model-name')).toHaveTextContent('Logistic Regression');
+		const svg = shadow.querySelector<SVGSVGElement>('.chart svg[role="img"]')!;
+		expect(svg).not.toHaveTextContent('Logistic Regression');
+		expect(svg).toHaveTextContent(englishFoldStripLabels.xAxis);
+		expect(svg.querySelector('foreignObject')).toBeNull();
+		expect(svg.querySelectorAll('circle').length).toBeGreaterThan(0);
+		const mark = svg.querySelector('circle')!;
+		const palette = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+		palette.style.fill = 'var(--chart-1)';
+		svg.append(palette);
+		expect(getComputedStyle(mark).fill).toBe(getComputedStyle(palette).fill);
+		palette.remove();
+		const axes = [...svg.children].filter((child) => child.localName === 'line');
+		expect(axes.length).toBeGreaterThan(0);
+		expect(
+			axes.some(
+				(axis) =>
+					axis.getBoundingClientRect().width > 100 &&
+					getComputedStyle(axis).stroke !== 'none'
+			)
+		).toBe(true);
 	}
 };

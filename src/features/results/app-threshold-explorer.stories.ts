@@ -4,6 +4,7 @@ import {
 	breastCancerOneShot,
 	svcBinaryNoProbabilities
 } from '../../../tests/fixtures/results/evaluations';
+import { expectQuantitativeChart } from '../../../tests/fixtures/results/chart-presentation';
 import { englishThresholdLabels } from '../../../tests/fixtures/results/labels';
 import { withLongLabels } from '../../../tests/fixtures/results/variants';
 import type { StoredEvaluation } from '../../types/model-evaluation';
@@ -21,6 +22,7 @@ interface ExplorerArgs {
 	smallCounts?: boolean;
 	dir?: 'ltr' | 'rtl';
 	onChange?: (event: Event) => void;
+	narrow?: boolean;
 	presentation?: AppThresholdExplorer['presentation'];
 }
 
@@ -43,11 +45,13 @@ const meta = {
 		thresholdIndex = 50,
 		smallCounts = false,
 		presentation = 'default',
+		narrow = false,
 		dir = 'ltr',
 		onChange
 	}: ExplorerArgs) => {
 		const wrapper = document.createElement('div');
 		wrapper.dir = dir;
+		if (narrow) wrapper.style.inlineSize = '20rem';
 		const element = document.createElement('app-threshold-explorer');
 		const view = buildThresholdView(evaluation, 'diagnosis');
 		element.explorer =
@@ -115,7 +119,13 @@ export const SmallCounts: Story = {
 };
 /** A model without probability estimates has no explorer. */
 export const NoProbabilities: Story = {
-	args: { evaluation: svcBinaryNoProbabilities() }
+	args: { evaluation: svcBinaryNoProbabilities(), presentation: 'summary' },
+	play: async ({ canvasElement }) => {
+		const el = canvasElement.querySelector('app-threshold-explorer')!;
+		await el.whenSettled();
+		expect(el.shadowRoot!.querySelector('svg')).toBeNull();
+		expect(el.shadowRoot).toHaveTextContent(englishThresholdLabels.unavailable);
+	}
 };
 /** Long class and facet names wrap and remain complete. */
 export const LongLabel: Story = { args: { evaluation: withLongLabels(breastCancerOneShot()) } };
@@ -129,7 +139,29 @@ export const LongLabelRTL: Story = {
 
 /** Chart-only presentation for a results summary. */
 export const Summary: Story = {
-	args: { evaluation: breastCancerOneShot(), presentation: 'summary' }
+	args: { evaluation: breastCancerOneShot(), presentation: 'summary' },
+	play: async ({ canvasElement }) => {
+		const el = canvasElement.querySelector('app-threshold-explorer')!;
+		await el.whenSettled();
+		const shadow = el.shadowRoot!;
+		const svg = shadow.querySelector<SVGSVGElement>('.chart svg[role="img"]')!;
+		expectQuantitativeChart(svg, englishThresholdLabels.yAxis, false);
+		const frames = [...svg.querySelectorAll<SVGRectElement>('rect[fill="none"][stroke]')];
+		const totalHeight =
+			frames.at(-1)!.getBoundingClientRect().bottom - frames[0]!.getBoundingClientRect().top;
+		expect(frames[0]!.getBoundingClientRect().width / totalHeight).toBeCloseTo(16 / 9, 1);
+		const bars = [
+			...svg.querySelectorAll<SVGRectElement>('rect[fill]:not([fill="none"])')
+		].filter((r) => r.width.baseVal.value > 0 && r.height.baseVal.value > 0);
+		const fills = new Set(bars.map((r) => getComputedStyle(r).fill));
+		const legend = [...shadow.querySelectorAll('.chart-legend rect')].map(
+			(r) => getComputedStyle(r).fill
+		);
+		expect(new Set(legend).size).toBe(2);
+		expect(fills).toEqual(new Set(legend));
+		expect(getComputedStyle(bars[0]!).fill).toBe(legend[0]);
+		expect(getComputedStyle(bars.at(-1)!).fill).toBe(legend[1]);
+	}
 };
 
 /** Inline cutoff control and evidence for section Details. */
@@ -141,5 +173,22 @@ export const Details: Story = {
 		expect(element.shadowRoot?.querySelector('input[type="range"]')).not.toBeNull();
 		expect(element.shadowRoot?.querySelector('table.table-compact')).not.toBeNull();
 		expect(element.shadowRoot?.querySelector('details')).toBeNull();
+	}
+};
+
+/** SMR-G03: Narrow plots retain a named local scroll region. */
+export const NarrowSummary: Story = {
+	args: { evaluation: breastCancerOneShot(), presentation: 'summary', narrow: true },
+	play: async ({ canvasElement }) => {
+		const el = canvasElement.querySelector('app-threshold-explorer')!;
+		await el.whenSettled();
+		const region = el.shadowRoot!.querySelector<HTMLElement>('.results-chart-scroll')!;
+		expect(region).toHaveAttribute('aria-labelledby', 'histogram-caption');
+		expect(region.scrollWidth).toBeGreaterThan(region.clientWidth);
+		expectQuantitativeChart(
+			region.querySelector('svg[role="img"]')!,
+			englishThresholdLabels.yAxis,
+			false
+		);
 	}
 };
