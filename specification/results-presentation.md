@@ -49,7 +49,7 @@ A **metric definition** states its meaning, calculation authority and version, r
 
 The evaluation context identifies the dataset and target, saved class mapping, run and configuration, and evaluation strategy. Include held-out row and fold identities, prediction rule, capabilities and other provenance when the operation depends on them. Label a One-Shot test score, a pooled held-out score and a fold mean distinctly. A fold spread describes variation across folds. A confidence interval requires its own defined method.
 
-Use the [Metric Tile](components/metric-tile.md) for headline metrics with a registered Help article. Use the same named observation and exact-value tooltip in Summary text while an article is pending. Render the same observation with the same locale-aware units and precision in tiles, tables and chart data alternatives. Axis tick formatting may differ for readability. Interpret stored units explicitly before unit conversion. A proportion can display as a percentage, score differences can display in percentage points, and durations can display in seconds. A duration label identifies what was timed, such as **Fit time** or **Fit and scoring time across folds**. Use raw values for ordering, plotting and comparison.
+Use the [Metric Tile](components/metric-tile.md) for headline metrics and deliver its registered Help article with the tile. Render the same observation with the same locale-aware units and precision in tiles, tables and chart data alternatives. Axis tick formatting may differ for readability. Interpret stored units explicitly before unit conversion. A proportion can display as a percentage, score differences can display in percentage points, and durations can display in seconds. A duration label identifies what was timed, such as **Fit time** or **Fit and scoring time across folds**. Use raw values for ordering, plotting and comparison.
 
 Each displayed metric observation in results HTML provides a shared [Tooltip](components/tooltip.md) with its metric name, full precision in the displayed unit and that unit, including **no units** where applicable. Axis ticks and configuration settings are labels and metadata. Exact observations from SVG marks are available in the associated HTML data. A named unavailable state gives the reason in the visible content.
 
@@ -65,6 +65,7 @@ Methodological notices are visible, concise and non-blocking. Place a caveat alo
 
 - Use `.table.table-compact` for results-section tables. The confusion matrix uses its dedicated table styles. Put each group in its own `tbody` and give secondary group headings `scope="rowgroup"`. Chart figures, their controls and data sit in the section Summary or Details. The section button is the disclosure for that evidence.
 - Use native data tables with a caption and scoped row and column headers. Keep distinct run identities visible when algorithm names repeat. Use a named, keyboard-scrollable region when the table needs local overflow. Cap the numbered Classification Performance table region and table at 30rem. Leave 1rem between consecutive sibling figures and table regions, including between two of the same kind.
+- Cap numbered results table regions at `calc(60rem + 2rem + 2px)`; comparison tables may use the full available width. In numbered figure captions leave 0.25rem between the swatch and its label, and after the caption.
 - Place the plotted data table within `.results-section-details`, including inline tables rendered by a chart component. It is visible as soon as the section Details open. A visual already presented as a native data table carries its own values.
 - In a confusion matrix, rows are actual classes and columns are predicted classes. Carry the saved class order and positive-class mapping. Label explicitly whether cells show counts or shares of an actual class. Keep a diverging scale for signed pairwise differences.
 - Give each chart a native figure, visible caption and accessible SVG name and description. The comparison and numbered presentations share the figure styles. The fold and confusion figures include the numbered swatch and model name.
@@ -75,7 +76,7 @@ Methodological notices are visible, concise and non-blocking. Place a caveat alo
 
 The matrix in Class Predictions Summary uses the saved held-out test counts for One-Shot and pooled held-out counts for Cross-Validation. Validate the class mapping, counts, shape and totals. Give empty, malformed or ambiguously mapped data a named unavailable state. Name the table and the local scroll region from the numbered figure caption.
 
-Group the native class headers and associate data cells with their actual and predicted headers. For binary targets, show the positive class first on both axes with the four named outcomes. Give the row-header columns fixed widths, keep outcome cells square and display the vertical count legend alongside the matrix. Visually ellipsise long matrix labels and retain their full text in the native headers.
+Group the native class headers and associate data cells with their actual and predicted headers. For binary targets, show the positive class first on both axes with the four named outcomes. Boolean targets use positive and negative labels; categorical or unverifiable target types use plain class labels and correct/incorrect outcomes. Give the row-header columns fixed widths, keep outcome cells square and display the vertical count legend alongside the matrix. Visually ellipsise long matrix labels and retain their full text in the native headers.
 
 Multiclass cells show a share of the actual class, plus the raw count. The row label supplies the support. A true zero is 0%, a positive value below display precision is <0.1%, and zero support gives a named unavailable share. Above twenty classes, initially show the twenty largest actual-class supports with ties broken by canonical index, rendered in canonical order. Filtering keeps every predicted column and the full colour scale.
 
@@ -84,6 +85,8 @@ Use a white–teal–blue magnitude scale at 0, 0.5 and 1, backed by `--surface`
 ## Adding a result or metric
 
 Specify the learner question, the public computation source or saved field, evaluation scope and dimensions, display unit and precision, and the states the learner can encounter. For comparison, state what evidence makes the operation valid. Put page placement and concrete component APIs in the owning specs. Use fixtures that distinguish zero from missing data and pooled scores from fold means. For new visuals, include equivalence between the chart and its table.
+
+Verify structural, navigation, availability and geometry acceptance on this checkout's production build in the blocking browser matrix, including resolvable Help destinations.
 
 ### Follow-up decisions
 

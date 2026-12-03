@@ -29,7 +29,7 @@ The five plot components accept unreflected `presentation: 'default' | 'comparis
 
 ## 4. Usage and states
 
-With fewer than two trained models, show the Models link. While run resources settle, explain loading, legacy, missing and error states with the applicable recovery action. A selected run whose saved result becomes unavailable keeps its preference and Overview column with a reason. A single usable selected model can show individual evidence; joint work requires at least two usable runs. Keep interim metric definitions in the native terms disclosure after the sections until the Help articles are available.
+With fewer than two trained models, show the Models link. While run resources settle, explain loading, legacy, missing and error states with the applicable recovery action. A selected run whose saved result becomes unavailable keeps its preference and Overview column with a reason. A single usable selected model can show individual evidence; joint work requires at least two usable runs. Help presents the metric definitions and abbreviations.
 
 All sections start collapsed on a fresh route visit. Opening one section preserves the others. Selection changes retain expansion for the mounted owner. Overview keeps one native table and changes its row groups. The other Details panels mount and release their controls, charts and tables on disclosure.
 
@@ -46,7 +46,7 @@ All sections start collapsed on a fresh route visit. Opening one section preserv
 
 ## 5. Visual specification
 
-Use the Summary and Details placement in [Workflow steps](../workflow-steps.md#4-compare-results), the [grouped table contract](results-comparison-t1.md) and [Chart design](../charts.md). The same model number, label and swatch identify a run across the model picker, table and charts. Highlight eligible cells with green-600 and weight 500. The live Instance Agreement Summary uses text pending the registered Help article for the linked tile.
+Use the Summary and Details placement in [Workflow steps](../workflow-steps.md#4-compare-results), the [grouped table contract](results-comparison-t1.md) and [Chart design](../charts.md). The same model number, label and swatch identify a run across the model picker, table and charts. Highlight eligible cells with green-600 and weight 500. Instance Agreement Summary uses a linked Metric Tile, including when evidence is unavailable.
 
 The Aligned, Mixed Protocols and Comparison States HTML documents are draft references. Formal comparison parity follows their promotion. [Visual design](../visual-design.md#11-draft-mockups)
 
@@ -58,11 +58,13 @@ Summary plots have accessible names and evidence descriptions. Put their data ta
 
 ## 7. Internationalisation
 
-Use the route dictionary and shared formatter. Keep percentages, percentage points, seconds, row counts and dimensionless values distinct. The practical-equivalence width displays 0.1–10 percentage points in 0.1-point steps and is stored as a fraction (0.001–0.1, default 0.01). Keep the full label and exact unit in each numeric tooltip. The shared `RESULT_TERM_COPY` supplies the metric names, definitions and abbreviation expansions in the interim glossary.
+Use the route dictionary and shared formatter. Keep percentages, percentage points, seconds, row counts and dimensionless values distinct. The practical-equivalence width displays 0.1–10 percentage points in 0.1-point steps and is stored as a fraction (0.001–0.1, default 0.01). Keep the full label and exact unit in each numeric tooltip. `RESULT_TERM_COPY` remains the terminology inventory for Help.
 
 ## 8. Acceptance criteria
 
 `MCR-04`–`MCR-10` cover connected selection and migration, the persistent Overview, plot and table evidence, and route accessibility. `MCR-C14` and `MCR-C15` cover the exact-value interactions. The Iris and Penguins journeys exercise a real trained pair with Cross-Validation and One-Shot respectively. The comparison, controls, ROPE, chart accessibility and axe suites cover the supported states and applications of these contracts.
+
+RF-COMPARE-1–2 and RF-HELP-1 verify the production tile, unavailable state, Help navigation and focus return without an inline glossary. Production-route width and reflow tests retain table and keyboard access.
 
 ## 9. Stories
 
@@ -78,4 +80,4 @@ Shared fold configuration, new timing measurements, model training and statistic
 
 ## 12. Open questions
 
-The linked live Instance Agreement tile awaits a registered Help article. The [maintainer queue](../HUMAN.md) tracks draft promotion and the deferred contrast checks.
+The [maintainer queue](../HUMAN.md) tracks draft promotion and the deferred contrast checks.

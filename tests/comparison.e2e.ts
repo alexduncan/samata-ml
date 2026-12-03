@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DIST_URL } from '../scripts/ports';
+import { expectReservedModalClosed } from './helpers/e2e-settlement';
 import {
 	interceptResultReads,
 	downgradeEvaluationToV1,
@@ -154,12 +155,14 @@ test.describe('Production Agreement', () => {
 			'Instance agreement'
 		);
 		await page.keyboard.press('Escape');
+		await expectReservedModalClosed(page, page.locator('app-content-modal dialog'), '/results');
 		await expect(link).toBeFocused();
 		await link.tap();
 		await expect(page.locator('app-content-modal dialog')).toHaveAccessibleName(
 			'Instance agreement'
 		);
 		await page.keyboard.press('Escape');
+		await expectReservedModalClosed(page, page.locator('app-content-modal dialog'), '/results');
 		await expect(view.locator('.comparison-terms')).toHaveCount(0);
 		await page.reload();
 		await expect(view.locator('.comparison-terms')).toHaveCount(0);

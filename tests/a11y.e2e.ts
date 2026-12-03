@@ -72,7 +72,7 @@ test('DOT-AC-7: a static suggested link keeps its name, description and accessib
 	expect(violations).toEqual([]);
 });
 
-test('MCR-06 / TERM-AC-9: expanded comparison evidence and terms have no unexpected findings', async ({
+test('MCR-06 / TERM-AC-9: expanded comparison evidence and metric Help have no unexpected findings', async ({
 	page
 }) => {
 	await seedComparablePair(page);
@@ -86,12 +86,19 @@ test('MCR-06 / TERM-AC-9: expanded comparison evidence and terms have no unexpec
 	await expect(
 		view.locator('#instance-agreement .results-section-details > app-comparison-metric-table')
 	).toBeVisible();
-	const terms = view.locator('details.terms-disclosure').filter({
-		has: page.getByText('What do these results terms mean?', { exact: true })
-	});
-	await terms.locator('summary').press('Enter');
-	await expect(terms.locator('dl')).toBeVisible();
+	await expect(view.locator('.terms-disclosure')).toHaveCount(0);
+	const help = view.locator('#instance-agreement a.metric-tile-help-link');
+	await expect(help).toHaveAttribute('href', '/help/metrics/instance-agreement');
 	await assertNoUnexpectedViolations(page);
+	await help.press('Enter');
+	const modal = page.locator('app-content-modal dialog');
+	await expect(modal).toHaveAccessibleName('Instance agreement');
+	await expect(modal.locator('.modal-content')).toHaveAttribute('aria-busy', 'false');
+	const { violations } = await new AxeBuilder({ page })
+		.include('app-content-modal')
+		.withTags(AXE_TAGS)
+		.analyze();
+	expect(violations).toEqual([]);
 });
 
 async function createDraftForAxe(page: Page) {
@@ -592,7 +599,7 @@ test.describe('Accessibility Audits (WCAG 2.2 AA)', () => {
 				.evaluate((builder) =>
 					(builder as unknown as { whenSettled(): Promise<void> }).whenSettled()
 				);
-			// Include Training Details, definitions and any native table disclosure.
+			// Include Training Details and any native table disclosure.
 			await page.evaluate(() => {
 				const open = (root: ParentNode) => {
 					for (const node of root.querySelectorAll('*')) {
@@ -602,7 +609,11 @@ test.describe('Accessibility Audits (WCAG 2.2 AA)', () => {
 				};
 				open(document);
 			});
-			await expect(results.locator('.terms-disclosure dl')).toBeVisible();
+			await expect(results.locator('.terms-disclosure')).toHaveCount(0);
+			await expect(results.locator('a.metric-tile-help-link').first()).toHaveAttribute(
+				'href',
+				'/help/metrics/balanced-accuracy'
+			);
 			const audit = await new AxeBuilder({ page })
 				.include('app-model-builder-view')
 				.options({

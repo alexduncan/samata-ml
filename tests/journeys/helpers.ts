@@ -186,7 +186,8 @@ export async function expectPopulatedResults(
 		/^Overview$/i,
 		/^Fold Scores$/i,
 		/^Class Predictions$/i,
-		/^Calibration$/i
+		/^Calibration$/i,
+		/^Feature Importance$/i
 	]);
 	const training = results.locator('details.training-summary');
 	await training.locator('summary').click();

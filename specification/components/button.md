@@ -4,7 +4,7 @@
 
 ## 1. Summary
 
-A visual style for native `<button>` elements, in two variants: **default** and
+A visual style for native `<button>` elements and the Training Details Dataset Preview link, in two variants: **default** and
 **primary**, plus an independent icon-only `.btn-icon` treatment. Delivered as a shared style module usable in the document and inside
 any component's shadow root.
 
@@ -26,14 +26,14 @@ state with an announced status). That requires a new spec, not an agent's judgem
 
 ## 3. Public API (closed)
 
-| Item                      | Description                                                                                                                |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `class="btn"`             | Default variant. Valid only on `<button>`.                                                                                 |
-| `class="btn btn-primary"` | Primary variant. `btn-primary` has no effect without `btn`.                                                                |
-| `class="btn btn-small"`   | Compact modifier for native Set Target row actions. Combines with the default, primary or disabled state.                  |
-| `class="btn btn-red"`     | Destructive variant, only for destructive or discarding actions (for example Change Dataset). Has no effect without `btn`. |
-| `class="btn-icon"`        | Independent native icon button, without `.btn`; direct decorative SVG and a translated accessible name are required.       |
-| `buttonStyles`            | `CSSResult` exported from `src/styles/button.styles.ts`.                                                                   |
+| Item                      | Description                                                                                                                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `class="btn"`             | Default variant on a native `<button>`; Dataset Preview also uses it on its native link.                                                                                                                                        |
+| `class="btn btn-primary"` | Primary variant. `btn-primary` has no effect without `btn`.                                                                                                                                                                     |
+| `class="btn btn-small"`   | Compact modifier for native Set Target and Training Details actions. Datasheet and Model Description are buttons; Dataset Preview is a native link with the same classes. Combines with the default, primary or disabled state. |
+| `class="btn btn-red"`     | Destructive variant, only for destructive or discarding actions (for example Change Dataset). Has no effect without `btn`.                                                                                                      |
+| `class="btn-icon"`        | Independent native icon button, without `.btn`; direct decorative SVG and a translated accessible name are required.                                                                                                            |
+| `buttonStyles`            | `CSSResult` exported from `src/styles/button.styles.ts`.                                                                                                                                                                        |
 
 Nothing else is public. No other classes, modifiers, custom properties or exports.
 
@@ -242,10 +242,10 @@ Docs page: purpose, the usage rules from §4 as Do / Don't, and the rationale in
 
 ## 11. Non-goals
 
-The commissioned Set Target control is the only size modifier. The primitive has no custom button element or generic icon system.
+The compact modifier is the only size modifier. The primitive has no custom button element or generic icon system.
 Further scope excludes:
 loading or busy state; toggle buttons (`aria-pressed`); button groups;
-danger, ghost or other variants; links styled as buttons; dark-mode values
+danger, ghost or other variants; generic links styled as buttons; dark-mode values
 (handled by tokens, if at all); a pressed/active style (unless Q6 says otherwise).
 
 ## 12. Open questions (human to answer; agents must not resolve)

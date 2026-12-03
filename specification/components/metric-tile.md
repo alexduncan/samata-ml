@@ -1,6 +1,6 @@
 # Metric Tile
 
-**Status:** partial · Tier: **Style primitive**. The shared style and stories are implemented. Numbered results and Instance Agreement use accessible Summary values while metric-specific Help articles are pending.
+**Status:** implemented · Tier: **Style primitive**. Numbered Overview and Calibration and comparison Instance Agreement use the shared tile.
 
 A Metric Tile shows one named result, its value or availability state, and a Help link. Use it for headline metrics in the [results presentation](../results-presentation.md#metrics-formats-and-evaluation-context).
 
@@ -13,8 +13,8 @@ A Metric Tile shows one named result, its value or availability state, and a Hel
 
 The visual references are the [binary results draft](../mockups/03-7a_results-binary-one-shot.html), the [multiclass results draft](../mockups/03-7b_results-multiclass-cross-validation.html) and [Instance Agreement in the Aligned comparison draft](../mockups/04-1_results-comparison-aligned.html#compatible-agreement). The [shared style](../../src/styles/metric-tile.styles.ts) is exercised under **Primitives → Metric Tile** and in the Aligned comparison canvas. The Help link sits 0.25rem from the top and inline end. It has a 0.5rem radius, 0.25rem block padding, 0.5rem start padding and 0.25rem end padding. Set the label to 0.75rem at weight 500 and leave 0.25rem before the icon. Its text appears on hover or keyboard focus and remains visible on devices without hover. It wraps when space is limited. A production tile requires a registered Help article for the named metric. [Metric Tile stories](../../src/styles/metric-tile.stories.ts)
 
-The Aligned canvas and German Credit preview stories use fixture Help destinations. While metric articles are pending, the live numbered Overview shows balanced accuracy and Macro-F1 as labelled values with their exact-value tooltips and a separate terms disclosure. Compare Results presents Instance Agreement with its formatted share in Summary. Publish and register each metric's article before enabling its live tile link. [Help entry points](../plans/help-entry-points.md)
+The live numbered Overview links balanced accuracy and Macro-F1 to `/help/metrics/balanced-accuracy` and `/help/metrics/macro-f1`; Calibration links expected calibration error to `/help/metrics/expected-calibration-error`. Compare Results links Instance Agreement to `/help/metrics/instance-agreement`. Unavailable tiles retain their links. The German Credit previews use the same captured evidence as the numbered view.
 
 ## Verification
 
-Check that every tile has a metric-specific Help destination and accessible name. Verify link activation by keyboard and touch, focus return from Help, and legibility of the label with long names, narrow layouts and forced colours.
+Check that every tile has a metric-specific Help destination and accessible name. RF-MODEL-1, RF-MODEL-2, RF-COMPARE-1 and RF-COMPARE-2 exercise the production routes, including unavailable states, keyboard and touch activation, focus return, narrow layouts and forced colours.

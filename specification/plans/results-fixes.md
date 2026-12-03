@@ -1,6 +1,6 @@
 # Restore and refine Results displays
 
-**Status:** ready | **Updated:** 2026-12-03T21:52:14Z
+**Status:** ready | **Updated:** 2026-12-03T22:34:48Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-03T18:48:39Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-03T19:47:05Z | **Verification:** approved
 **Verified hash:** sha256:8fa656123b353a398805aae7f6a7800ef211ce98947273472ab7dcc6f76193b6
@@ -96,17 +96,17 @@ This delivery includes the Feature Importance addition and records the other dis
 
 ## Specification changes
 
-- [ ] `specification/workflow-steps.md` §§3.6 and 4 — describe the live headline tiles, Training Details actions, binary matrix labels and numbered Feature Importance. Results definitions are in Help & Guide. Status remains partial.
-- [ ] `specification/results-presentation.md` §§Metrics, Tables and figures, Numbered confusion matrix and Adding a result or metric — establish the live tile requirement, same-delivery Help, caption and table geometry, binary label mapping, and acceptance on the built route. Status remains implemented.
-- [ ] `specification/components/metric-tile.md` §§Markup and behaviour and Verification, and `specification/README.md` component rows — state the actual production placement and link contracts, remove the interim prose rule and update Metric Tile status from partial to implemented. Keep the results route component statuses implemented.
-- [ ] `specification/components/model-results.md` and `specification/components/results-comparison.md` §§Public API, Usage, Visual specification, Acceptance criteria and Open questions — specify Summary markup, unavailable states, Model Description intent and acceptance IDs. Remove inline disclosure and pending Help language. Statuses remain implemented.
-- [ ] `specification/charts.md` §Numbered results presentation — specify the geometry and shared dot plot with capped Summary and complete Details evidence. Status remains implemented.
-- [ ] `specification/components/button.md` §Public API — record the existing compact variant's Training Details use for both modal buttons and the dataset link. Status remains draft.
-- [ ] `specification/visual-design.md` §1.1 Results references and `specification/testing.md` §End-to-End (E2E) Testing — update the obsolete preview/live distinction. For reviewed Results decisions state what structural and navigation checks belong in the blocking production-route tests, and record any approved visible difference with its acceptance check. Statuses remain partial.
-- [ ] `content/en/help/metrics/index.md` and four articles under `content/en/help/metrics/` — publish the Metrics section, both sets of terms and the four metric Help destinations. Verify Help impact with `bun run audit:docs --since main` after the actual surface changes. Update any impacted authored article under its review procedure. The Help documentation standard stays partial.
-- [ ] `specification/content-and-i18n.md` §Static Content — state that Help presents the Results definitions and abbreviations and the inventory remains their terminology source. Status remains partial.
-- [ ] `specification/mockups/03-7d_results-feature-importance.html` — add a draft for the numbered Feature Importance section with eligible, at-or-below-baseline and unavailable fragments. Use the draft metadata and state comments in visual-design §1.1. Draft styles and promotion are maintainer-owned.
-- [ ] `specification/HUMAN.md` §§1 and 6 — close the Results fixes review item, switch the terminology touch check to the new Results Help links and queue the Feature Importance draft for styling. Record the Phase 6 T5/T13 reconciliation before its review. Retain other draft promotion, outstanding physical-device verification and broader Help work.
+- [x] `specification/workflow-steps.md` §§3.6 and 4 — describe the live headline tiles, Training Details actions, binary matrix labels and numbered Feature Importance. Results definitions are in Help & Guide. Status remains partial.
+- [x] `specification/results-presentation.md` §§Metrics, Tables and figures, Numbered confusion matrix and Adding a result or metric — establish the live tile requirement, same-delivery Help, caption and table geometry, binary label mapping, and acceptance on the built route. Status remains implemented.
+- [x] `specification/components/metric-tile.md` §§Markup and behaviour and Verification, and `specification/README.md` component rows — state the actual production placement and link contracts, remove the interim prose rule and update Metric Tile status from partial to implemented. Keep the results route component statuses implemented.
+- [x] `specification/components/model-results.md` and `specification/components/results-comparison.md` §§Public API, Usage, Visual specification, Acceptance criteria and Open questions — specify Summary markup, unavailable states, Model Description intent and acceptance IDs. Remove inline disclosure and pending Help language. Statuses remain implemented.
+- [x] `specification/charts.md` §Numbered results presentation — specify the geometry and shared dot plot with capped Summary and complete Details evidence. Status remains implemented.
+- [x] `specification/components/button.md` §Public API — record the existing compact variant's Training Details use for both modal buttons and the dataset link. Status remains draft.
+- [x] `specification/visual-design.md` §1.1 Results references and `specification/testing.md` §End-to-End (E2E) Testing — update the obsolete preview/live distinction. For reviewed Results decisions state what structural and navigation checks belong in the blocking production-route tests, and record any approved visible difference with its acceptance check. Statuses remain partial.
+- [x] `content/en/help/metrics/index.md` and four articles under `content/en/help/metrics/` — publish the Metrics section, both sets of terms and the four metric Help destinations. Verify Help impact with `bun run audit:docs --since main` after the actual surface changes. Update any impacted authored article under its review procedure. The Help documentation standard stays partial.
+- [x] `specification/content-and-i18n.md` §Static Content — state that Help presents the Results definitions and abbreviations and the inventory remains their terminology source. Status remains partial.
+- [x] `specification/mockups/03-7d_results-feature-importance.html` — add a draft for the numbered Feature Importance section with eligible, at-or-below-baseline and unavailable fragments. Use the draft metadata and state comments in visual-design §1.1. Draft styles and promotion are maintainer-owned.
+- [x] `specification/HUMAN.md` §§1 and 6 — close the Results fixes review item, switch the terminology touch check to the new Results Help links and queue the Feature Importance draft for styling. Record the Phase 6 T5/T13 reconciliation before its review. Retain other draft promotion, outstanding physical-device verification and broader Help work.
 - **Decision checklist:** Help impact is in scope. Use the compiled Help index for discovery and `HELP_ROUTES` for Help anchors. The Model Description intent is the only connected component API addition. Upstream, saved data and worker contracts stay unchanged. Task boundaries are below. Implementation commit IDs belong in this plan's history upon execution.
 
 ## Implementation tasks
@@ -188,19 +188,19 @@ This delivery includes the Feature Importance addition and records the other dis
 - **Must not touch:** `specification/mockups/`, `specification/plans/archive/`, `specification/plans/help-corpus-core.md`, `specification/plans/help-entry-points.md`
 - **Implementation:** Complete the specification changes above and update the status index. Record the IDs, browser evidence and test commands in history. Confirm the new functional assertions execute in the blocking CI matrix without an advisory override. Run the existing visual parity and token checks without adding exemptions. Record any pre-existing advisory findings separately from new regressions.
 - **Acceptance criteria:**
-  - [ ] RF-MODEL-1, RF-MODEL-2, RF-COMPARE-1, RF-COMPARE-2, RF-HELP-1, RF-TRAIN-1–3, RF-MATRIX-1, RF-LAYOUT-1 and RF-IMPORTANCE-1–2 execute from this checkout against its production build and pass in Chromium, Firefox and WebKit. Reintroducing the interim summaries, either glossary or an unresolvable Help href fails the corresponding assertion.
-  - [ ] Live placement, approved preview references and Help expectations agree across the governing specs. The Metric Tile component index shows its implemented status. The new draft and Phase 6 reconciliation are recorded in the human queue, with unrelated draft promotion entries retained.
+  - [x] RF-MODEL-1, RF-MODEL-2, RF-COMPARE-1, RF-COMPARE-2, RF-HELP-1, RF-TRAIN-1–3, RF-MATRIX-1, RF-LAYOUT-1 and RF-IMPORTANCE-1–2 execute from this checkout against its production build and pass in Chromium, Firefox and WebKit. Reintroducing the interim summaries, either glossary or an unresolvable Help href fails the corresponding assertion.
+  - [x] Live placement, approved preview references and Help expectations agree across the governing specs. The Metric Tile component index shows its implemented status. The new draft and Phase 6 reconciliation are recorded in the human queue, with unrelated draft promotion entries retained.
 - **Verification:** `bun run check`, `bun run lint`, `bun run build`, `bun run content:check`, `bun run audit:docs --since main`, `bun run audit:docs --require-reviewed`, `bun run test:e2e:blocking`, `bun run test:e2e:advisory`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`, `bun run plans:check specification/plans/results-fixes.md`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T22:34:48Z)
 
 ## Verification and definition of done
 
-- [ ] All task acceptance criteria met and mapped to live assertions where applicable.
-- [ ] Relevant verification commands from `AGENTS.md` pass with no new failures.
-- [ ] Type-check, lint and build checks pass. The staged-file hook and landing gate enforce formatting.
-- [ ] Accessibility, registered Help content, privacy/security and compatibility checks completed where applicable.
-- [ ] Every item under _Specification changes_ is ticked and the specifications agree with the implemented code.
-- [ ] No unintended changes outside the tasks' likely files.
+- [x] All task acceptance criteria met and mapped to live assertions where applicable.
+- [x] Relevant verification commands from `AGENTS.md` pass with no new failures.
+- [x] Type-check, lint and build checks pass. The staged-file hook and landing gate enforce formatting.
+- [x] Accessibility, registered Help content, privacy/security and compatibility checks completed where applicable.
+- [x] Every item under _Specification changes_ is ticked and the specifications agree with the implemented code.
+- [x] No unintended changes outside the tasks' likely files.
 
 ## Risks and open questions
 
