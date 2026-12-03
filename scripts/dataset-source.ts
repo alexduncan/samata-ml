@@ -13,7 +13,7 @@ const buildUrls = new Set([
 	'https://archive.ics.uci.edu/ml/machine-learning-databases/adult/adult.data',
 	'https://archive.ics.uci.edu/ml/machine-learning-databases/00222/bank.zip',
 	'https://archive.ics.uci.edu/static/public/17/data.csv',
-	'https://www.openml.org/data/get_csv/31/credit-g.csv',
+	'https://raw.githubusercontent.com/datasets/openml-datasets/1e58ec568e0c1ad07909bc0f967a1fd3f5a9e5b3/data/credit-g/credit-g.csv',
 	'https://archive.ics.uci.edu/static/public/45/data.csv',
 	'https://archive.ics.uci.edu/static/public/53/data.csv',
 	'https://archive.ics.uci.edu/static/public/697/data.csv',
