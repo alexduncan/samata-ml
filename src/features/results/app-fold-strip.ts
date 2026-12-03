@@ -133,11 +133,13 @@ export class AppFoldStrip extends LitElement {
 			if (labels) labels.push(label);
 			else byValue.set(value, [label]);
 		}
-		return Array.from(byValue, ([value, labels], index) => ({
-			value,
-			labels,
-			dash: REFERENCE_DASHES[index % REFERENCE_DASHES.length]!
-		}));
+		return Array.from(byValue)
+			.sort(([first], [second]) => first - second)
+			.map(([value, labels], index) => ({
+				value,
+				labels,
+				dash: REFERENCE_DASHES[index % REFERENCE_DASHES.length]!
+			}));
 	}
 
 	private draw(

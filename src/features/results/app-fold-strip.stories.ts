@@ -147,17 +147,24 @@ function assertBaselineLegend(element: AppFoldStrip, count: number) {
 	expect(samples.map((line) => getComputedStyle(line).strokeDasharray)).toEqual(
 		dashedRules.map((line) => getComputedStyle(line).strokeDasharray)
 	);
+	const positions = dashedRules.map((line) => line.getBoundingClientRect().left);
+	expect(positions).toEqual([...positions].sort((first, second) => first - second));
 	expect(root.querySelector('details, table')).toBeNull();
 }
 
 /** Separate dashed references keep their names visible on a narrow Summary. */
 export const NarrowNamedBaselines: Story = {
-	args: { evaluation: irisCrossValidation(), single: true, baselineValues: [0.35, 0.65] },
+	args: { evaluation: irisCrossValidation(), single: true, baselineValues: [0.65, 0.35] },
 	play: async ({ canvasElement }) => {
 		const element = canvasElement.querySelector('app-fold-strip')!;
 		await element.whenSettled();
 		assertBaselineLegend(element, 2);
 		const root = element.shadowRoot!;
+		expect(
+			Array.from(root.querySelectorAll('.fold-reference-legend li span'), (label) =>
+				label.textContent?.trim()
+			)
+		).toEqual(['Random by class share', 'Most frequent class']);
 		const scroller = root.querySelector('.comparison-chart-scroll')!;
 		expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
 	}
