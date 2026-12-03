@@ -42,80 +42,89 @@ function publishedPreferences(page: Page) {
 	return page.evaluate(() => JSON.parse(localStorage.getItem('samata-ml:state')!).results.ui);
 }
 
-test('MCR-04 / MCR-05: named sections keep the same native Overview table through disclosure', async ({
-	page
-}) => {
-	await seedComparablePair(page, 'divergent-binary-cv');
-	await page.setViewportSize({ width: 320, height: 900 });
-	await page.goto('/results');
-	const view = comparison(page);
-	const overview = section(view, 'Overview');
-	const table = overviewTable(view);
-	await expect(table).toBeVisible();
-	await expect(table.locator('.compare-table-scroll')).toHaveCSS('max-inline-size', '100%');
-	await expect(view.locator('section.results-section > header h2')).toHaveText([
-		'Overview',
-		'Fold Scores',
-		'Class Errors',
-		'Pairwise Comparison',
-		'Practical Equivalence',
-		'Instance Agreement',
-		'Feature Importance'
-	]);
-	await expect(
-		view.locator('section.results-section > header .results-section-description')
-	).toHaveCount(7);
-	await expect(view.locator('section.results-section section.results-section')).toHaveCount(0);
-	await expect(view.locator('app-comparison-model-selector .swatch')).toHaveText(['1', '2']);
-	for (const num of [1, 2]) {
+test.describe('Production comparison width', () => {
+	test.use({ baseURL: DIST_URL });
+	test('MCR-04 / MCR-05: named sections keep the same native Overview table through disclosure', async ({
+		page
+	}) => {
+		await seedComparablePair(page, 'divergent-binary-cv');
+		await page.setViewportSize({ width: 320, height: 900 });
+		await page.goto('/results');
+		const view = comparison(page);
+		const overview = section(view, 'Overview');
+		const table = overviewTable(view);
+		await expect(table).toBeVisible();
+		await expect(table.locator('.compare-table-scroll')).toHaveCSS('max-inline-size', '100%');
+		await expect(view.locator('section.results-section > header h2')).toHaveText([
+			'Overview',
+			'Fold Scores',
+			'Class Errors',
+			'Pairwise Comparison',
+			'Practical Equivalence',
+			'Instance Agreement',
+			'Feature Importance'
+		]);
 		await expect(
-			table.getByRole('columnheader', { name: new RegExp(`^${num} Logistic Regression`) })
-		).toBeVisible();
-	}
-	await expect(table.getByRole('columnheader', { name: /baseline/i })).toHaveCount(0);
-	await expect(table.locator('.bar')).toHaveCount(0);
-	await expect(table.locator('td.best')).toHaveCount(0);
-	const score = metricRow(table, 'Balanced accuracy').locator('.exact-value').first();
-	await expect(score).toHaveText('83.3%');
-	await expect(score).toHaveAccessibleDescription(/^Balanced accuracy 83\.3\d+ percent$/i);
-	await expect(metricRow(table, 'Train–test balanced-accuracy gap')).toHaveCount(0);
-	const button = toggleDetails(overview);
-	await expect(button).toHaveAttribute('aria-expanded', 'false');
-	const tableId = await table.getAttribute('id');
-	expect(tableId).toBeTruthy();
-	await expect(button).toHaveAttribute('aria-controls', tableId!);
-	const tableIdentity = await table.elementHandle();
-	const firstColumn = await table
-		.getByRole('columnheader', { name: /^1 Logistic Regression/ })
-		.elementHandle();
-	const region = table.getByRole('region');
-	const scrollPosition = await region.evaluate((el) => {
-		el.scrollLeft = 32;
-		return el.scrollLeft;
+			view.locator('section.results-section > header .results-section-description')
+		).toHaveCount(7);
+		await expect(view.locator('section.results-section section.results-section')).toHaveCount(
+			0
+		);
+		await expect(view.locator('app-comparison-model-selector .swatch')).toHaveText(['1', '2']);
+		for (const num of [1, 2]) {
+			await expect(
+				table.getByRole('columnheader', { name: new RegExp(`^${num} Logistic Regression`) })
+			).toBeVisible();
+		}
+		await expect(table.getByRole('columnheader', { name: /baseline/i })).toHaveCount(0);
+		await expect(table.locator('.bar')).toHaveCount(0);
+		await expect(table.locator('td.best')).toHaveCount(0);
+		const score = metricRow(table, 'Balanced accuracy').locator('.exact-value').first();
+		await expect(score).toHaveText('83.3%');
+		await expect(score).toHaveAccessibleDescription(/^Balanced accuracy 83\.3\d+ percent$/i);
+		await expect(metricRow(table, 'Train–test balanced-accuracy gap')).toHaveCount(0);
+		const button = toggleDetails(overview);
+		await expect(button).toHaveAttribute('aria-expanded', 'false');
+		const tableId = await table.getAttribute('id');
+		expect(tableId).toBeTruthy();
+		await expect(button).toHaveAttribute('aria-controls', tableId!);
+		const tableIdentity = await table.elementHandle();
+		const firstColumn = await table
+			.getByRole('columnheader', { name: /^1 Logistic Regression/ })
+			.elementHandle();
+		const region = table.getByRole('region');
+		const scrollPosition = await region.evaluate((el) => {
+			el.scrollLeft = 32;
+			return el.scrollLeft;
+		});
+		expect(scrollPosition).toBeGreaterThan(0);
+		await button.press('Enter');
+		await expect(button).toHaveAttribute('aria-expanded', 'true');
+		await expect(overview.locator('app-comparison-metric-table')).toHaveCount(1);
+		await expect(
+			metricRow(table, 'Train–test balanced-accuracy gap').locator('.exact-value').first()
+		).toHaveAccessibleDescription(
+			/^Train–test balanced-accuracy gap \+?25 percentage points$/i
+		);
+		for (const label of [
+			'Ranking Performance',
+			'Probability Quality',
+			'Classification Counts',
+			'Generalisation & Stability'
+		]) {
+			await expect(table.getByText(label, { exact: true })).toBeVisible();
+		}
+		await button.press('Enter');
+		await expect(button).toBeFocused();
+		await expect(metricRow(table, 'Train–test balanced-accuracy gap')).toHaveCount(0);
+		await expect
+			.poll(() => table.evaluate((element, original) => element === original, tableIdentity))
+			.toBe(true);
+		await expect.poll(() => firstColumn!.evaluate((element) => element.isConnected)).toBe(true);
+		await expect
+			.poll(() => region.evaluate((element) => element.scrollLeft))
+			.toBe(scrollPosition);
 	});
-	expect(scrollPosition).toBeGreaterThan(0);
-	await button.press('Enter');
-	await expect(button).toHaveAttribute('aria-expanded', 'true');
-	await expect(overview.locator('app-comparison-metric-table')).toHaveCount(1);
-	await expect(
-		metricRow(table, 'Train–test balanced-accuracy gap').locator('.exact-value').first()
-	).toHaveAccessibleDescription(/^Train–test balanced-accuracy gap \+?25 percentage points$/i);
-	for (const label of [
-		'Ranking Performance',
-		'Probability Quality',
-		'Classification Counts',
-		'Generalisation & Stability'
-	]) {
-		await expect(table.getByText(label, { exact: true })).toBeVisible();
-	}
-	await button.press('Enter');
-	await expect(button).toBeFocused();
-	await expect(metricRow(table, 'Train–test balanced-accuracy gap')).toHaveCount(0);
-	await expect
-		.poll(() => table.evaluate((element, original) => element === original, tableIdentity))
-		.toBe(true);
-	await expect.poll(() => firstColumn!.evaluate((element) => element.isConnected)).toBe(true);
-	await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBe(scrollPosition);
 });
 
 test.describe('Production Agreement', () => {
@@ -398,44 +407,48 @@ test('MCR-06: charts and evidence follow the seven section disclosures', async (
 	await expect(pair.locator('.results-section-details > app-confusion-delta')).toBeVisible();
 });
 
-test('MCR-06: comparison reflows with 200% zoom, RTL, forced colours and keyboard operation', async ({
-	page,
-	browserName
-}) => {
-	await seedComparablePair(page);
-	await page.setViewportSize({ width: 640, height: 900 });
-	await page.goto('/results');
-	await page.evaluate(() => {
-		document.documentElement.dir = 'rtl';
-		document.documentElement.style.zoom = '2';
-	});
-	if (browserName !== 'webkit') await page.emulateMedia({ forcedColors: 'active' });
-	const view = comparison(page);
-	const first = modelChoice(view, 1);
-	await expect(first).toBeChecked();
-	await first.focus();
-	await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-	await expect(modelChoice(view, 2)).toBeFocused();
-	const button = toggleDetails(section(view, 'Overview'));
-	await button.press('Enter');
-	await expect(button).toBeFocused();
-	await expect(button).toHaveAttribute('aria-expanded', 'true');
-	await expect(overviewTable(view).getByRole('region')).toBeVisible();
-	const size = await button.evaluate((element) => ({
-		width: element.clientWidth,
-		height: element.clientHeight,
-		outline: getComputedStyle(element).outlineStyle
-	}));
-	expect(size.width).toBeGreaterThanOrEqual(24);
-	expect(size.height).toBeGreaterThanOrEqual(24);
-	expect(size.outline).toBe('solid');
-	await expect
-		.poll(() =>
-			page.evaluate(
-				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+test.describe('Production comparison reflow', () => {
+	test.use({ baseURL: DIST_URL });
+	test('MCR-06: comparison reflows with 200% zoom, RTL, forced colours and keyboard operation', async ({
+		page,
+		browserName
+	}) => {
+		await seedComparablePair(page);
+		await page.setViewportSize({ width: 640, height: 900 });
+		await page.goto('/results');
+		await page.evaluate(() => {
+			document.documentElement.dir = 'rtl';
+			document.documentElement.style.zoom = '2';
+		});
+		if (browserName !== 'webkit') await page.emulateMedia({ forcedColors: 'active' });
+		const view = comparison(page);
+		const first = modelChoice(view, 1);
+		await expect(first).toBeChecked();
+		await first.focus();
+		await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+		await expect(modelChoice(view, 2)).toBeFocused();
+		const button = toggleDetails(section(view, 'Overview'));
+		await button.press('Enter');
+		await expect(button).toBeFocused();
+		await expect(button).toHaveAttribute('aria-expanded', 'true');
+		await expect(overviewTable(view).getByRole('region')).toBeVisible();
+		const size = await button.evaluate((element) => ({
+			width: element.clientWidth,
+			height: element.clientHeight,
+			outline: getComputedStyle(element).outlineStyle
+		}));
+		expect(size.width).toBeGreaterThanOrEqual(24);
+		expect(size.height).toBeGreaterThanOrEqual(24);
+		expect(size.outline).toBe('solid');
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() =>
+						document.documentElement.scrollWidth <= document.documentElement.clientWidth
+				)
 			)
-		)
-		.toBe(true);
+			.toBe(true);
+	});
 });
 
 test.describe('Production Agreement shares', () => {

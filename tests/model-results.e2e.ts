@@ -585,30 +585,33 @@ test.describe('Section 6 shared results', () => {
 		});
 	});
 
-	test('RF-MODEL-2: limitations remain available without a terms disclosure', async ({
-		page
-	}) => {
-		await seedTrainedModel(page, 'svc-no-probabilities');
-		await waitForResults(page);
-		const host = results(page);
-		const overview = section(page, 'overview');
-		const folds = section(page, 'folds');
-		await expect(host.locator('.terms-disclosure')).toHaveCount(0);
-		await expect(sectionToggle(overview)).toHaveAttribute('aria-expanded', 'false');
-		await expect(sectionToggle(folds)).toHaveAttribute('aria-expanded', 'false');
-		await sectionToggle(overview).press('Enter');
-		await expect(
-			overview.getByRole('table', { name: 'Classification Performance' })
-		).toBeVisible();
-		await expect(overview).toContainText(/without probability estimates/i);
-		await sectionToggle(folds).press('Enter');
-		await expect(folds.locator('.results-section-details table').first()).toBeVisible();
-		await expect(host.locator('.terms-disclosure')).toHaveCount(0);
-		await page.reload();
-		await waitForResults(page);
-		await expect(host.locator('.terms-disclosure')).toHaveCount(0);
-		await expect(sectionToggle(overview)).toHaveAttribute('aria-expanded', 'false');
-		await expect(sectionToggle(folds)).toHaveAttribute('aria-expanded', 'false');
+	test.describe('Production limitations', () => {
+		test.use({ baseURL: DIST_URL });
+		test('RF-MODEL-2: limitations remain available without a terms disclosure', async ({
+			page
+		}) => {
+			await seedTrainedModel(page, 'svc-no-probabilities');
+			await waitForResults(page);
+			const host = results(page);
+			const overview = section(page, 'overview');
+			const folds = section(page, 'folds');
+			await expect(host.locator('.terms-disclosure')).toHaveCount(0);
+			await expect(sectionToggle(overview)).toHaveAttribute('aria-expanded', 'false');
+			await expect(sectionToggle(folds)).toHaveAttribute('aria-expanded', 'false');
+			await sectionToggle(overview).press('Enter');
+			await expect(
+				overview.getByRole('table', { name: 'Classification Performance' })
+			).toBeVisible();
+			await expect(overview).toContainText(/without probability estimates/i);
+			await sectionToggle(folds).press('Enter');
+			await expect(folds.locator('.results-section-details table').first()).toBeVisible();
+			await expect(host.locator('.terms-disclosure')).toHaveCount(0);
+			await page.reload();
+			await waitForResults(page);
+			await expect(host.locator('.terms-disclosure')).toHaveCount(0);
+			await expect(sectionToggle(overview)).toHaveAttribute('aria-expanded', 'false');
+			await expect(sectionToggle(folds)).toHaveAttribute('aria-expanded', 'false');
+		});
 	});
 
 	test('SMR-01: View Results opens the numbered route with the six binary sections', async ({
@@ -685,107 +688,110 @@ test.describe('Section 6 shared results', () => {
 		}
 	});
 
-	test('RF-MATRIX-1 / SMR-04: categorical binary matrix preserves class order and exact counts', async ({
-		page
-	}) => {
-		await seedTrainedModel(page, 'breast-cancer');
-		await waitForResults(page);
-		const predictions = section(page, 'predictions');
-		const matrix = predictions.locator('.results-section-summary app-confusion-matrix');
-		const table = matrix.getByRole('table', { name: /Confusion Matrix.*Test Split/i });
-		await expect(table).toBeVisible();
-		await expect(matrix.locator('figcaption .swatch')).toHaveText('1');
-		await expect(matrix.locator('figcaption .step-model-name')).toHaveText(
-			'Logistic Regression'
-		);
-		await expect(table.getByRole('columnheader', { name: /^(Malignant|Benign)$/ })).toHaveText([
-			'Malignant',
-			'Benign'
-		]);
-		await expect(table.getByRole('rowheader', { name: /^(Malignant|Benign)$/ })).toHaveText([
-			'Malignant',
-			'Benign'
-		]);
-		const cells = table.locator('tbody td');
-		await expect(cells.locator('.confusion-label')).toHaveText([
-			'Correct prediction',
-			'Incorrect prediction',
-			'Incorrect prediction',
-			'Correct prediction'
-		]);
-		await expect(cells.locator('.confusion-value')).toHaveText(['39', '4', '3', '68']);
-		for (const [actual, predicted, name, count] of [
-			[1, 1, 'Correct prediction.*Malignant.*Malignant', 39],
-			[1, 0, 'Incorrect prediction.*Malignant.*Benign', 4],
-			[0, 1, 'Incorrect prediction.*Benign.*Malignant', 3],
-			[0, 0, 'Correct prediction.*Benign.*Benign', 68]
-		] as const) {
-			const headers = `actual-group actual-${actual} predicted-group predicted-${predicted}`;
-			const cell = table.locator(`td[headers="${headers}"]`);
-			await expect(cell.locator('ui-tooltip .confusion-value')).toHaveAccessibleDescription(
-				new RegExp(`${name}.*${count}.*rows`, 'i')
+	test.describe('Production binary matrix', () => {
+		test.use({ baseURL: DIST_URL });
+		test('RF-MATRIX-1 / SMR-04: categorical binary matrix preserves class order and exact counts', async ({
+			page
+		}) => {
+			await seedTrainedModel(page, 'breast-cancer');
+			await waitForResults(page);
+			const predictions = section(page, 'predictions');
+			const matrix = predictions.locator('.results-section-summary app-confusion-matrix');
+			const table = matrix.getByRole('table', { name: /Confusion Matrix.*Test Split/i });
+			await expect(table).toBeVisible();
+			await expect(matrix.locator('figcaption .swatch')).toHaveText('1');
+			await expect(matrix.locator('figcaption .step-model-name')).toHaveText(
+				'Logistic Regression'
 			);
-			expect(
-				await cell.evaluate((element) => {
-					const ids = element.getAttribute('headers')!.split(/\s+/);
-					const table = element.closest('table')!;
-					return ids.every((id) => table.querySelector(`th[id="${id}"]`));
-				})
-			).toBe(true);
-			await expect(cell.locator('.confusion-cell.not-confused')).toHaveCount(
-				actual === predicted ? 1 : 0
+			await expect(
+				table.getByRole('columnheader', { name: /^(Malignant|Benign)$/ })
+			).toHaveText(['Malignant', 'Benign']);
+			await expect(table.getByRole('rowheader', { name: /^(Malignant|Benign)$/ })).toHaveText(
+				['Malignant', 'Benign']
 			);
-		}
-	});
+			const cells = table.locator('tbody td');
+			await expect(cells.locator('.confusion-label')).toHaveText([
+				'Correct prediction',
+				'Incorrect prediction',
+				'Incorrect prediction',
+				'Correct prediction'
+			]);
+			await expect(cells.locator('.confusion-value')).toHaveText(['39', '4', '3', '68']);
+			for (const [actual, predicted, name, count] of [
+				[1, 1, 'Correct prediction.*Malignant.*Malignant', 39],
+				[1, 0, 'Incorrect prediction.*Malignant.*Benign', 4],
+				[0, 1, 'Incorrect prediction.*Benign.*Malignant', 3],
+				[0, 0, 'Correct prediction.*Benign.*Benign', 68]
+			] as const) {
+				const headers = `actual-group actual-${actual} predicted-group predicted-${predicted}`;
+				const cell = table.locator(`td[headers="${headers}"]`);
+				await expect(
+					cell.locator('ui-tooltip .confusion-value')
+				).toHaveAccessibleDescription(new RegExp(`${name}.*${count}.*rows`, 'i'));
+				expect(
+					await cell.evaluate((element) => {
+						const ids = element.getAttribute('headers')!.split(/\s+/);
+						const table = element.closest('table')!;
+						return ids.every((id) => table.querySelector(`th[id="${id}"]`));
+					})
+				).toBe(true);
+				await expect(cell.locator('.confusion-cell.not-confused')).toHaveCount(
+					actual === predicted ? 1 : 0
+				);
+			}
+		});
 
-	test('RF-MATRIX-1 and RF-TRAIN-2: Boolean upload retains outcomes and offers preview', async ({
-		page
-	}) => {
-		await seedBooleanUpload(page);
-		await waitForResults(page);
-		const matrix = section(page, 'predictions').locator('app-confusion-matrix');
-		const table = matrix.getByRole('table', { name: /Confusion Matrix.*Test Split/i });
-		await expect(
-			table.getByRole('columnheader').filter({ hasText: /Positive|Negative/ })
-		).toHaveText(['Positive (true)', 'Negative (false)']);
-		await expect(
-			table.getByRole('rowheader').filter({ hasText: /Positive|Negative/ })
-		).toHaveText(['Positive (true)', 'Negative (false)']);
-		await expect(table.locator('.confusion-label')).toHaveText([
-			'True Positive',
-			'False Negative',
-			'False Positive',
-			'True Negative'
-		]);
-		await expect(table.locator('.confusion-value')).toHaveText(['39', '4', '3', '68']);
-		for (const [actual, predicted, count] of [
-			[1, 1, 39],
-			[1, 0, 4],
-			[0, 1, 3],
-			[0, 0, 68]
-		] as const) {
-			const ids = `actual-group actual-${actual} predicted-group predicted-${predicted}`;
-			const cell = table.locator(`td[headers="${ids}"]`);
-			await expect(cell.locator('.confusion-value')).toHaveAccessibleDescription(
-				new RegExp(`${count}.*rows`, 'i')
+		test('RF-MATRIX-1 and RF-TRAIN-2: Boolean upload retains outcomes and offers preview', async ({
+			page
+		}) => {
+			await seedBooleanUpload(page);
+			await waitForResults(page);
+			const matrix = section(page, 'predictions').locator('app-confusion-matrix');
+			const table = matrix.getByRole('table', { name: /Confusion Matrix.*Test Split/i });
+			await expect(
+				table.getByRole('columnheader').filter({ hasText: /Positive|Negative/ })
+			).toHaveText(['Positive (true)', 'Negative (false)']);
+			await expect(
+				table.getByRole('rowheader').filter({ hasText: /Positive|Negative/ })
+			).toHaveText(['Positive (true)', 'Negative (false)']);
+			await expect(table.locator('.confusion-label')).toHaveText([
+				'True Positive',
+				'False Negative',
+				'False Positive',
+				'True Negative'
+			]);
+			await expect(table.locator('.confusion-value')).toHaveText(['39', '4', '3', '68']);
+			for (const [actual, predicted, count] of [
+				[1, 1, 39],
+				[1, 0, 4],
+				[0, 1, 3],
+				[0, 0, 68]
+			] as const) {
+				const ids = `actual-group actual-${actual} predicted-group predicted-${predicted}`;
+				const cell = table.locator(`td[headers="${ids}"]`);
+				await expect(cell.locator('.confusion-value')).toHaveAccessibleDescription(
+					new RegExp(`${count}.*rows`, 'i')
+				);
+				expect(
+					await cell.evaluate((element) =>
+						element
+							.getAttribute('headers')!
+							.split(/\s+/)
+							.every((id) =>
+								element.closest('table')!.querySelector(`th[id="${id}"]`)
+							)
+					)
+				).toBe(true);
+			}
+			const details = results(page).locator('.training-summary');
+			await details.locator('summary').click();
+			await expect(details.getByRole('button', { name: 'Datasheet' })).toHaveCount(0);
+			await expect(details.getByRole('link', { name: 'Dataset Preview' })).toHaveAttribute(
+				'href',
+				'/data'
 			);
-			expect(
-				await cell.evaluate((element) =>
-					element
-						.getAttribute('headers')!
-						.split(/\s+/)
-						.every((id) => element.closest('table')!.querySelector(`th[id="${id}"]`))
-				)
-			).toBe(true);
-		}
-		const details = results(page).locator('.training-summary');
-		await details.locator('summary').click();
-		await expect(details.getByRole('button', { name: 'Datasheet' })).toHaveCount(0);
-		await expect(details.getByRole('link', { name: 'Dataset Preview' })).toHaveAttribute(
-			'href',
-			'/data'
-		);
-		await expect(details.getByRole('button', { name: 'Model Description' })).toBeVisible();
+			await expect(details.getByRole('button', { name: 'Model Description' })).toBeVisible();
+		});
 	});
 
 	test('SMR-04: a seeded multiclass model uses Classee strips and full class metrics in Details', async ({
