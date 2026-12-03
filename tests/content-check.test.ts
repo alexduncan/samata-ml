@@ -18,6 +18,7 @@ const PAGE = 'content/en/pages/about.md';
 const ASSET = 'public/assets/diagram.svg';
 const DATASHEET = 'content/datasets/sample/datasheet.md';
 const HELP_HUB = 'content/en/help/index.md';
+const HELP_FIGURE = 'content/en/help/fixture-diagram.svg';
 const HELP_WORKFLOW = 'content/en/help/example.md';
 const FRENCH_HELP_WORKFLOW = 'content/fr/help/example.md';
 const LOCALES_SOURCE = 'src/config/locales.ts';
@@ -216,6 +217,25 @@ describe('content:check', () => {
 });
 
 describe('pre-commit content validation', () => {
+	test('DOC-FIG-2: rejects a staged Help figure deletion even when its working-tree copy is valid', () => {
+		const figure =
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 5" width="10" height="5"><title>Fixture diagram</title><rect width="10" height="5" fill="#fff"/></svg>';
+		write(HELP_HUB, `${HUB_HEADER}![Fixture figures](./fixture-diagram.svg)\n`);
+		write(HELP_FIGURE, figure);
+		git('add', '--', HELP_HUB, HELP_FIGURE);
+		expect(commit().code).toBe(0);
+
+		git('rm', '--', HELP_FIGURE);
+		write(HELP_FIGURE, figure);
+		const removal = check('--staged');
+		expect(removal.code).toBe(1);
+		expect(removal.err).toContain(
+			"HELP-FIG-1: en/help/index.md: referenced figure './fixture-diagram.svg'"
+		);
+		expect(check().code).toBe(0);
+		expectSnapshotRemoved();
+	});
+
 	test('rejects invalid staged content even after a fix in the working tree', () => {
 		write(PAGE, INVALID_PAGE);
 		git('add', '--', PAGE);

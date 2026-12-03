@@ -12,6 +12,17 @@ import {
 
 const MAX_DESCRIPTION_CODE_POINTS = 160;
 const LANGUAGE_CLASS_TOKEN_PATTERN = /^[a-z0-9-]+$/;
+const HELP_IMAGE = /^\.\/[a-z0-9]+(?:-[a-z0-9]+)*\.svg$/;
+
+/** Validated Help figure rendered as a standalone figure. */
+export interface MarkdownHelpFigure {
+	/** Cache-busted URL of the optimised SVG. */
+	readonly src: string;
+	/** Intrinsic width from the authored SVG. */
+	readonly width: number;
+	/** Intrinsic height from the authored SVG. */
+	readonly height: number;
+}
 
 /** Options for {@link compileMarkdownFragment}. */
 export interface CompileOptions {
@@ -26,6 +37,7 @@ export interface CompileOptions {
 		readonly title: string;
 		readonly articlePaths: ReadonlySet<string>;
 		readonly directives: MarkedExtension;
+		readonly resolveFigure: (reference: string) => Promise<MarkdownHelpFigure | undefined>;
 	};
 }
 
@@ -215,6 +227,17 @@ function validateRenderedHtml(html: string, sourcePath: string, errors: string[]
 	rewriter.transform(html);
 }
 
+function imageAlt(image: Tokens.Image): string {
+	return (image.tokens ? plainTextFromTokens(image.tokens) : image.text).trim();
+}
+
+function standaloneImage(paragraph: Tokens.Paragraph): Tokens.Image | undefined {
+	const [only] = paragraph.tokens;
+	return paragraph.tokens.length === 1 && only?.type === 'image'
+		? (only as Tokens.Image)
+		: undefined;
+}
+
 /** Front matter and body from the Markdown source before tokenisation. */
 export interface ParsedMarkdownSource {
 	/** Parsed YAML front matter mapping. */
@@ -263,12 +286,24 @@ export async function compileMarkdownFragment(
 	const headingIds = new WeakMap<Tokens.Heading, string>();
 	const headingIdSet = new Set<string>();
 	const headings: { id: string; text: string; level: number }[] = [];
+	const resolvedFigures = new WeakMap<Tokens.Image, MarkdownHelpFigure>();
 	const slugFor = createSlugger();
 
 	const instance = new Marked({ gfm: true });
 	if (help) instance.use(help.directives);
 	instance.use({
 		renderer: {
+			paragraph(paragraph): string | false {
+				if (!help) return false;
+				const image = standaloneImage(paragraph);
+				if (!image) return false;
+				const figure = resolvedFigures.get(image);
+				if (!figure) return '';
+				const caption = image.title
+					? `<figcaption>${escapeHtml(image.title)}</figcaption>`
+					: '';
+				return `<figure class="help-figure"><img class="help-figure-image" src="${escapeHtml(figure.src)}" width="${figure.width}" height="${figure.height}" alt="${escapeHtml(imageAlt(image))}">${caption}</figure>\n`;
+			},
 			heading(headingToken): string {
 				const id =
 					headingIds.get(headingToken) ??
@@ -288,6 +323,7 @@ export async function compileMarkdownFragment(
 				return `<a href="${escapeHtml(trimmedHref)}"${titleAttr}${externalAttrs}>${inner}</a>`;
 			},
 			image({ href, title, text, tokens }): string {
+				if (help) return '';
 				const alt = (tokens ? plainTextFromTokens(tokens) : text).trim();
 				if (!alt || !isAllowedImageSrc(href)) {
 					return '';
@@ -320,6 +356,7 @@ export async function compileMarkdownFragment(
 	const tokens = instance.lexer(body);
 
 	let leadingTitle: string | undefined;
+	let leadingHelpHeading: Tokens.Heading | undefined;
 	const firstContentIndex = tokens.findIndex((token) => token.type !== 'space');
 	if (firstContentIndex !== -1) {
 		const firstToken = tokens[firstContentIndex];
@@ -335,6 +372,7 @@ export async function compileMarkdownFragment(
 			if (help && extracted !== help.title) {
 				errors.push(`${sourcePath}: leading '# H1' must equal the front matter title`);
 			}
+			if (help) leadingHelpHeading = firstToken as Tokens.Heading;
 			tokens.splice(firstContentIndex, 1);
 		}
 	}
@@ -347,10 +385,13 @@ export async function compileMarkdownFragment(
 		: undefined;
 
 	const linksToCheck: string[] = [];
-	const imagesToCheck: { src: string; alt: string }[] = [];
+	const imagesToCheck: Tokens.Image[] = [];
+	const standaloneImages = new WeakSet<Tokens.Image>();
 	let previousHeadingLevel = 1;
 
-	instance.walkTokens(tokens, (token) => {
+	const validationTokens = leadingHelpHeading ? [leadingHelpHeading, ...tokens] : tokens;
+	instance.walkTokens(validationTokens, (token) => {
+		if (token === leadingHelpHeading) return;
 		if (token.type === 'html') {
 			errors.push(`${sourcePath}: raw HTML is not allowed`);
 			return;
@@ -389,11 +430,11 @@ export async function compileMarkdownFragment(
 			return;
 		}
 		if (token.type === 'image') {
-			const imageToken = token as Tokens.Image;
-			const alt = (
-				imageToken.tokens ? plainTextFromTokens(imageToken.tokens) : imageToken.text
-			).trim();
-			imagesToCheck.push({ src: imageToken.href, alt });
+			imagesToCheck.push(token as Tokens.Image);
+		}
+		if (help && token.type === 'paragraph') {
+			const image = standaloneImage(token as Tokens.Paragraph);
+			if (image) standaloneImages.add(image);
 		}
 	});
 
@@ -425,7 +466,20 @@ export async function compileMarkdownFragment(
 		}
 	}
 
-	for (const { src, alt } of imagesToCheck) {
+	for (const image of imagesToCheck) {
+		const src = image.href;
+		const alt = imageAlt(image);
+		if (help) {
+			if (!standaloneImages.has(image) || !HELP_IMAGE.test(src) || !alt) {
+				errors.push(
+					`HELP-FIG-1: ${sourcePath}: image "${src}" must be a standalone, co-located './{name}.svg' with non-empty alt text`
+				);
+			} else {
+				const figure = await help.resolveFigure(src);
+				if (figure) resolvedFigures.set(image, figure);
+			}
+			continue;
+		}
 		if (!alt) {
 			errors.push(`${sourcePath}: image "${src}" must have non-empty alt text`);
 		}

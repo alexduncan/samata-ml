@@ -1,28 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { SaxNamespaceParser } from '@federicocarboni/saxe';
 import { optimize } from 'svgo';
 import { copyDirContents } from './filesystem';
-
-function validateSvgDocument(source: string): void {
-	let sawRoot = false;
-	const parser = new SaxNamespaceParser(
-		{
-			startTag(name) {
-				if (sawRoot) return;
-				if (!name.matches('svg', 'http://www.w3.org/2000/svg')) {
-					throw new SyntaxError('Expected an <svg> root in the SVG namespace.');
-				}
-				sawRoot = true;
-			},
-			endTag() {},
-			text() {}
-		},
-		// Preserve internal XML entities. The parser does not fetch external entities.
-		{ dtd: 'process' }
-	);
-	parser.parse(source);
-}
+import { validateSvgDocument } from './help/svg-document';
 
 /**
  * Copies public files to the production output, optimising lowercase SVG files in place

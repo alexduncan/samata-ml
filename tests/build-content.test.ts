@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { buildContent, ContentValidationError } from '../scripts/build-content';
+import { processHelpFigure } from '../scripts/help/svg-figures';
 import { contentTypeFromPath, serveStaticFile } from '../scripts/static-server';
 import type { ContentIndex, HelpDocType } from '../src/types/content';
 
@@ -554,5 +555,125 @@ describe('Hierarchical Help compiler', () => {
 		await buildContent(outDir, { contentDir });
 		const html = readFileSync(path.join(outDir, 'content/en/help/index.html'), 'utf8');
 		expect(html).toContain('<code class="language-md">::children');
+	});
+});
+
+const VALID_HELP_SVG =
+	'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50" viewBox="0 0 80 50"><title>Fixture diagram</title><rect width="80" height="50" fill="#fff"/><circle cx="40" cy="25" r="10" fill="#1d4ed8"/></svg>';
+
+describe('Help SVG figures', () => {
+	it('DOC-FIG-1: emits one co-located SVG with versioned bytes, original dimensions and a caption', async () => {
+		const contentDir = helpFixture();
+		writeHelpArticle(contentDir, 'index', 'hub');
+		writeHelpArticle(
+			contentDir,
+			'models/index',
+			'section',
+			{},
+			'![A circle & its centre](./diagram.svg "Figure caption")'
+		);
+		writeFileSync(path.join(contentDir, 'en/help/models/diagram.svg'), VALID_HELP_SVG);
+		const outDir = makeTempDir();
+		await buildContent(outDir, { contentDir });
+		const svg = readFileSync(path.join(outDir, 'content/en/help/models/diagram.svg'), 'utf8');
+		const html = readFileSync(path.join(outDir, 'content/en/help/models/index.html'), 'utf8');
+		expect(svg).toContain('<title>Fixture diagram</title>');
+		expect(svg).toContain('viewBox="0 0 80 50"');
+		const image = `<img class="help-figure-image" src="/content/en/help/models/diagram.svg?v=${sha256Prefix12(svg)}" width="80" height="50" alt="A circle &amp; its centre">`;
+		expect(html).toBe(
+			`<figure class="help-figure">${image}<figcaption>Figure caption</figcaption></figure>\n`
+		);
+		const validateDir = makeTempDir();
+		await buildContent(validateDir, { contentDir, validateOnly: true });
+		expect(existsSync(path.join(validateDir, 'content'))).toBe(false);
+	});
+
+	it.each([
+		[
+			'inline style attribute',
+			VALID_HELP_SVG.replace('<rect ', '<rect style="fill:red" '),
+			/'style' is not allowed/
+		],
+		[
+			'style element',
+			VALID_HELP_SVG.replace('<title>', '<style>rect{fill:red}</style><title>'),
+			/<style> is not allowed/
+		],
+		[
+			'script element',
+			VALID_HELP_SVG.replace('<title>', '<script>void 0</script><title>'),
+			/<script> is not allowed/
+		],
+		[
+			'event attribute',
+			VALID_HELP_SVG.replace('<svg ', '<svg onload="void 0" '),
+			/'onload' is not allowed/
+		],
+		[
+			'external href',
+			VALID_HELP_SVG.replace(
+				'<title>',
+				'<use href="https://example.invalid/fixture.svg#shape"/><title>'
+			),
+			/must reference a local SVG fragment/
+		],
+		[
+			'external CSS URL',
+			VALID_HELP_SVG.replace(
+				'fill="#fff"',
+				'fill="url(https://example.invalid/figure.svg#paint)"'
+			),
+			/External SVG URL/
+		],
+		[
+			'image element',
+			VALID_HELP_SVG.replace('<title>', '<image href="#shape"/><title>'),
+			/<image> is not allowed/
+		],
+		[
+			'foreign object',
+			VALID_HELP_SVG.replace('<title>', '<foreignObject/><title>'),
+			/<foreignObject> is not allowed/
+		],
+		['missing viewBox', VALID_HELP_SVG.replace(' viewBox="0 0 80 50"', ''), /valid viewBox/],
+		[
+			'percentage width',
+			VALID_HELP_SVG.replace('width="80"', 'width="100%"'),
+			/positive integer 'width'/
+		]
+	] as const)('DOC-FIG-2: rejects %s before optimisation', async (_label, svg, error) => {
+		const contentDir = helpFixture();
+		writeHelpArticle(contentDir, 'index', 'hub', {}, '![Alt](./diagram.svg)');
+		writeFileSync(path.join(contentDir, 'en/help/diagram.svg'), svg);
+		const diagnostics = await helpDiagnostics(contentDir);
+		expect(
+			diagnostics.some(
+				(message) =>
+					message.startsWith('HELP-FIG-2: en/help/diagram.svg:') && error.test(message)
+			)
+		).toBe(true);
+	});
+
+	it.each([
+		['a missing file', '![Alt](./diagram.svg)', false, 'HELP-FIG-1'],
+		['an inline image', 'Describe ![Alt](./diagram.svg) in this sentence.', true, 'HELP-FIG-1'],
+		['an image with empty alt', '![](./diagram.svg)', true, 'HELP-FIG-1'],
+		['a root-absolute image', '![Alt](/diagram.svg)', true, 'HELP-FIG-1'],
+		['an orphan SVG', 'No figure is referenced.', true, 'HELP-FIG-3']
+	] as const)('DOC-FIG-2: rejects %s', async (_label, body, exists, rule) => {
+		const contentDir = helpFixture();
+		writeHelpArticle(contentDir, 'index', 'hub', {}, body);
+		if (exists) writeFileSync(path.join(contentDir, 'en/help/diagram.svg'), VALID_HELP_SVG);
+		const diagnostics = await helpDiagnostics(contentDir);
+		expect(diagnostics.some((message) => message.startsWith(`${rule}:`))).toBe(true);
+	});
+
+	it('DOC-FIG-2: validates the optimiser output independently of the source', () => {
+		const stripTitle = (source: string) => ({
+			data: source.replace(/<title>.*?<\/title>/, '')
+		});
+		expect(() => processHelpFigure(VALID_HELP_SVG, 'diagram.svg', stripTitle)).toThrow(
+			/Post-optimisation validation: .*<title>/
+		);
 	});
 });

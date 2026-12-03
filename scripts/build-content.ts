@@ -14,9 +14,14 @@ import type {
 } from '../src/types/content';
 import type { HelpPath } from '../src/types/routes';
 import { ROOT_DIR } from './config';
-import { collectHelpArticleSources, type HelpArticleSource } from './help/article-sources';
+import {
+	collectHelpArticleSources,
+	type HelpArticleSource,
+	type HelpLocaleSources
+} from './help/article-sources';
 import { createHelpDirectives, validateHelpLayout } from './help/markdown-directives';
-import { compileMarkdownFragment, escapeHtml } from './markdown';
+import { processHelpFigure } from './help/svg-figures';
+import { compileMarkdownFragment, escapeHtml, type MarkdownHelpFigure } from './markdown';
 
 /** Domains that build a versioned per-locale content index. */
 export const CONTENT_DOMAINS: readonly ContentDomain[] = ['pages', 'models', 'glossary', 'help'];
@@ -449,19 +454,65 @@ async function compileDomainIntoMap<D extends FlatDomain>(params: {
 }
 
 async function compileHelpEntries(params: {
-	articles: ReadonlyMap<HelpPath, HelpArticleSource>;
+	sources: HelpLocaleSources;
 	available: ReadonlyMap<HelpPath, HelpArticleSource>;
 	target: Map<string, HelpEntry>;
 	locale: string;
+	contentDir: string;
 	assetRoot: string;
 	outDir: string;
 	pendingFragments: PendingFragment[];
 	errors: string[];
 }): Promise<void> {
-	const { articles, available, target, locale, assetRoot, outDir, pendingFragments, errors } =
-		params;
+	const {
+		sources,
+		available,
+		target,
+		locale,
+		contentDir,
+		assetRoot,
+		outDir,
+		pendingFragments,
+		errors
+	} = params;
+	const helpDir = path.join(contentDir, locale, 'help');
+	const figureCache = new Map<string, MarkdownHelpFigure | undefined>();
+	async function resolveFigure(
+		article: HelpArticleSource,
+		reference: string
+	): Promise<MarkdownHelpFigure | undefined> {
+		const filename = path.resolve(path.dirname(article.filePath), reference);
+		if (!sources.figures.has(filename)) {
+			errors.push(
+				`HELP-FIG-1: ${article.sourcePath}: referenced figure '${reference}' does not exist beside the article`
+			);
+			return undefined;
+		}
+		if (figureCache.has(filename)) return figureCache.get(filename);
+		try {
+			const svgSource = new TextDecoder('utf-8', { fatal: true }).decode(
+				await readFile(filename)
+			);
+			const processed = processHelpFigure(svgSource, filename);
+			const figurePath = `content/${locale}/help/${path.relative(helpDir, filename).split(path.sep).join('/')}`;
+			const figure = {
+				src: `/${figurePath}?v=${processed.version}`,
+				width: processed.width,
+				height: processed.height
+			};
+			pendingFragments.push({ outPath: path.join(outDir, figurePath), html: processed.svg });
+			figureCache.set(filename, figure);
+			return figure;
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			errors.push(`HELP-FIG-2: ${path.relative(contentDir, filename)}: ${message}`);
+			figureCache.set(filename, undefined);
+			return undefined;
+		}
+	}
+
 	const articlePaths = new Set<string>(available.keys());
-	for (const article of articles.values()) {
+	for (const article of sources.articles.values()) {
 		const { sourcePath, fragmentPath, entry, markdown } = article;
 		const report = (reason: string) => {
 			errors.push(`HELP-MD-1: ${sourcePath}: ${reason}`);
@@ -477,10 +528,15 @@ async function compileHelpEntries(params: {
 			sourcePath,
 			locale,
 			outDir: assetRoot,
-			help: { title: entry.title, articlePaths, directives }
+			help: {
+				title: entry.title,
+				articlePaths,
+				directives,
+				resolveFigure: (reference) => resolveFigure(article, reference)
+			}
 		});
 		for (const message of compiled.errors) {
-			errors.push(message.startsWith('HELP-LINK-1:') ? message : `HELP-MD-1: ${message}`);
+			errors.push(/^HELP-(?:LINK|FIG)-1:/.test(message) ? message : `HELP-MD-1: ${message}`);
 		}
 		const fragment = `content/${locale}/help/${fragmentPath}.html`;
 		pendingFragments.push({ outPath: path.join(outDir, fragment), html: compiled.html });
@@ -489,6 +545,13 @@ async function compileHelpEntries(params: {
 			url: `/${fragment}?v=${hashFragment(compiled.html)}`,
 			headings: toContentHeadings(compiled.headings)
 		});
+	}
+	for (const figure of sources.figures) {
+		if (!figureCache.has(figure)) {
+			errors.push(
+				`HELP-FIG-3: ${path.relative(contentDir, figure)}: SVG figure has no referring Help article`
+			);
+		}
 	}
 }
 
@@ -540,10 +603,11 @@ export async function buildContent(
 	}
 	const baseHelp = await collectHelpArticleSources(contentDir, baseLocale, errors);
 	await compileHelpEntries({
-		articles: baseHelp,
-		available: baseHelp,
+		sources: baseHelp,
+		available: baseHelp.articles,
 		target: baseMaps.help,
 		locale: baseLocale,
+		contentDir,
 		assetRoot,
 		outDir,
 		pendingFragments,
@@ -605,13 +669,14 @@ export async function buildContent(
 			contentDir,
 			locale,
 			errors,
-			baseHelp
+			baseHelp.articles
 		);
 		await compileHelpEntries({
-			articles: translatedHelp,
-			available: new Map([...baseHelp, ...translatedHelp]),
+			sources: translatedHelp,
+			available: new Map([...baseHelp.articles, ...translatedHelp.articles]),
 			target: translatedMaps.help,
 			locale,
+			contentDir,
 			assetRoot,
 			outDir,
 			pendingFragments,

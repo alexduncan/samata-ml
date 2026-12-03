@@ -132,10 +132,19 @@ interface HelpFile {
 	readonly segments: readonly string[];
 }
 
+/** Input files discovered in one locale's Help content directory. */
+export interface HelpLocaleSources {
+	/** Parsed article metadata keyed by its routed path. */
+	readonly articles: ReadonlyMap<HelpPath, HelpArticleSource>;
+	/** Absolute paths of the locale's authored, co-located SVG files. */
+	readonly figures: ReadonlySet<string>;
+}
+
 async function discoverHelpFiles(
 	contentDir: string,
 	locale: string,
-	errors: string[]
+	errors: string[],
+	figures: Set<string>
 ): Promise<HelpFile[]> {
 	const files: HelpFile[] = [];
 	async function visit(directory: string, relativeSegments: readonly string[]): Promise<void> {
@@ -170,7 +179,10 @@ async function discoverHelpFiles(
 				errors.push(`HELP-PATH-1: ${sourcePath}: expected a kebab-case .md or .svg file`);
 				continue;
 			}
-			if (match[2] === 'svg') continue;
+			if (match[2] === 'svg') {
+				figures.add(filePath);
+				continue;
+			}
 			const stem = match[1]!;
 			const segments = stem === 'index' ? relativeSegments : [...relativeSegments, stem];
 			if (segments.length > 4) {
@@ -325,10 +337,11 @@ export async function collectHelpArticleSources(
 	locale: string,
 	errors: string[],
 	base?: ReadonlyMap<HelpPath, HelpArticleSource>
-): Promise<Map<HelpPath, HelpArticleSource>> {
+): Promise<HelpLocaleSources> {
 	const articles = new Map<HelpPath, HelpArticleSource>();
+	const figures = new Set<string>();
 	const seen = new Set<HelpPath>();
-	for (const file of await discoverHelpFiles(contentDir, locale, errors)) {
+	for (const file of await discoverHelpFiles(contentDir, locale, errors, figures)) {
 		const relative = file.segments.join('/');
 		const articlePath: HelpPath = relative ? `/help/${relative}` : '/help';
 		if (seen.has(articlePath)) {
@@ -352,5 +365,5 @@ export async function collectHelpArticleSources(
 			errors.push(`HELP-PATH-2: ${sourcePath}: missing parent article '${entry.parentPath}'`);
 		}
 	}
-	return articles;
+	return { articles, figures };
 }
