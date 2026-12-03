@@ -738,6 +738,8 @@ interface ResultsViews {
 /**
  * Connected Section 6: reads the saved evaluation of one trained model and composes the shared
  * single-model results. Display preferences persist through `setModelResultsUi`.
+ *
+ * @fires app-model-description-open - Requests the active classifier description with `{ modelId, name }`; neither bubbles nor crosses shadow boundaries.
  */
 @customElement('app-model-results')
 export class AppModelResults extends LitElement {
