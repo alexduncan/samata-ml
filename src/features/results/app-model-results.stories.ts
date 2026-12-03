@@ -313,9 +313,13 @@ export const MissingCalibrationBins: Story = {
 	play: async ({ canvasElement }) => {
 		const element = await settled(canvasElement);
 		const root = element.shadowRoot!;
-		expect(root.querySelector('#calibration .results-section-summary')).toHaveTextContent(
-			/did not save calibration bins/i
+		const unavailable = root.querySelector('#calibration .results-section-summary p')!;
+		expect(unavailable).toHaveTextContent(/did not save calibration bins/i);
+		await userEvent.click(root.querySelector<HTMLButtonElement>('#overview button')!);
+		const ece = Array.from(root.querySelectorAll('#overview-details tbody tr')).find((row) =>
+			row.querySelector('th')?.textContent?.includes('Expected calibration error')
 		);
+		expect(ece?.querySelector('td')?.textContent?.trim()).toBe(unavailable.textContent?.trim());
 		await userEvent.click(root.querySelector<HTMLButtonElement>('#threshold button')!);
 		await element.whenSettled();
 		const threshold = root.querySelector(

@@ -1400,14 +1400,13 @@ export class AppModelResults extends LitElement {
 				};
 	}
 
-	private renderOverview(evaluation: StoredEvaluation) {
+	private renderOverview(evaluation: StoredEvaluation, calibrationMetric: ResultObservation) {
 		const t = this.text.value;
 		const testSplit = evaluation.protocol.kind === 'one_shot';
 		const scope = testSplit ? t.testSplitObservation : t.pooledObservation;
 		const report = evaluation.pooled.test;
 		const baseline = evaluation.pooled.baselines.mostFrequent.accuracy;
 		const gap = trainTestGapWarning(evaluation);
-		const calibration = evaluation.curves.calibration;
 		const balancedAccuracy = scope({ metric: t.balancedAccuracy });
 		const macroF1 = scope({ metric: t.macroF1 });
 		const classification = [
@@ -1484,15 +1483,9 @@ export class AppModelResults extends LitElement {
 				scope({ metric: t.metricBrier })
 			),
 			{
+				...calibrationMetric,
 				id: 'ece',
-				label: t.metricEce,
-				value: calibration?.expectedCalibrationError,
-				unit: 'percent',
-				exactLabel: scope({ metric: t.metricEce }),
-				reason:
-					evaluation.outputs.probabilities === null
-						? t.reasonProbabilities
-						: t.reasonNotApplicable
+				exactLabel: scope({ metric: t.metricEce })
 			}
 		] satisfies ResultObservation[];
 		const summary = html`<dl class="result-headline">
@@ -1846,7 +1839,8 @@ export class AppModelResults extends LitElement {
 		return keyed(
 			this.runIdentity,
 			html`
-				${this.renderTrainingDetails(model, resource)} ${this.renderOverview(evaluation)}
+				${this.renderTrainingDetails(model, resource)}
+				${this.renderOverview(evaluation, calibrationMetric)}
 				${this.renderTerms(oneShot, binary)}
 				${this.renderSection(
 					'folds',
