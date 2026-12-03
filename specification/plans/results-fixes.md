@@ -1,6 +1,6 @@
 # Restore and refine Results displays
 
-**Status:** ready | **Updated:** 2026-12-03T19:58:20Z
+**Status:** ready | **Updated:** 2026-12-03T20:11:04Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-03T18:48:39Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-03T19:47:05Z | **Verification:** approved
 **Verified hash:** sha256:8fa656123b353a398805aae7f6a7800ef211ce98947273472ab7dcc6f76193b6
@@ -209,7 +209,7 @@ This delivery includes the Feature Importance addition and records the other dis
 
 ## Escalations
 
-None.
+- [ ] **E1 (T2):** The second full browser verification attempt failed the new narrow RTL focus assertion in WebKit after the first attempt required correction of obsolete markup and focus-style assertions. The task cannot be completed under the implement retry limit. **Decision needed:** Should a fresh implementation session verify the WebKit-specific focus adjustment and resume T2? **Evidence:** First full E2E attempt was interrupted after legacy term-role and narrow-focus failures; the term assertion was corrected and focused Chromium reflow passed. Second full run: 63 passed, 2 skipped, 1 WebKit failure because Shift+Tab then Tab did not return focus to the Help anchor. A WebKit-specific explicit focus was added after that result but has not been verified. Storybook: 1203 passed; style-token tests: 12 passed. T2 source and test edits remain uncommitted.
 
 ## Review fixes
 
