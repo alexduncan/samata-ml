@@ -32,7 +32,7 @@
   <!-- Step 1: Raw score -->
   <rect x="200" y="66" width="134" height="88" rx="8" fill="#fff" stroke="#334155" stroke-width="1.5"/>
   <text x="267" y="86" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#334155">STEP 1</text>
-  <text x="267" y="106" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#332923">Add weighted inputs</text>
+  <text x="267" y="106" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#332923">Weighted sum</text>
   <text x="267" y="124" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#334155">Then add a learned</text>
   <text x="267" y="139" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#334155">offset (bias)</text>
 

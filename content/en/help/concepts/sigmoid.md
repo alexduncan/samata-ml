@@ -21,4 +21,4 @@ The Iris Flower Species sample includes measurements such as petal width. Imagin
 
 ## Where it matters
 
-In a hidden layer, the flat ends can slow learning because a change in the input has little effect on the output. Read about the [activation setting](/help/models/neural-networks/activation) to compare the logistic curve with other ways a unit can pass along a signal.
+In a hidden layer, the flat ends can slow learning because a change in the input has little effect on the output. Read about the [activation setting](/help/models/neural-networks/activation) to compare the logistic curve with other ways a unit can pass along a signal. [Deep Learning, chapter 6, section 6.3.2](https://www.deeplearningbook.org/contents/mlp.html)

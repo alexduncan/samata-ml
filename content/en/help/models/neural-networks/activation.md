@@ -35,6 +35,8 @@ Multiplying by fixed weights and adding offsets can describe straight-line patte
 
 Each choice gives the unit a different rule for turning its raw score into an output.
 
+For more on how the rules affect learning, see [Deep Learning’s chapter on feedforward networks](https://www.deeplearningbook.org/contents/mlp.html), sections 6.1 and 6.3.
+
 ### `identity` keeps the score
 
 Whatever number goes in comes straight back out. Use this choice to test whether a straight-line relationship is enough for your data. Hidden layers that all keep their scores unchanged cannot add a bend.
@@ -69,8 +71,8 @@ The rectified linear unit (ReLU) gives zero for negative scores and passes posit
 
 ## When to change it
 
-Start with the preset and change one setting at a time. Try `tanh` if you want to test a smooth response around zero. Use `logistic` to compare a smooth response with only positive outputs. Try `identity` to see whether adding a bend makes a difference.
+Start with the setting shown in the form and change one setting at a time. Try `tanh` if you want to test a smooth response around zero. Use `logistic` to compare a smooth response with only positive outputs. Try `identity` to see whether adding a bend makes a difference.
 
-Load the Iris Flower Species sample and set `class` as the target. Train two MLP classifiers using the same input columns, :ui[Random seed] and training strategy. Keep the preset activation in one and choose `identity` in the other. Compare their scores on rows held back from training. [Iris dataset description](https://archive.ics.uci.edu/dataset/53/iris)
+Load the Iris Flower Species sample and set `class` as the target. Set up two MLP classifiers using the same input columns and training strategy. Enter the same whole number, such as `42`, in :ui[Random seed] for both. Keep the starting activation in one and choose `identity` in the other. Train both and compare their scores on rows held back from training. [Iris dataset description](https://archive.ics.uci.edu/dataset/53/iris)
 
 If the scores are close with :ui[One-Shot], repeat the comparison with :ui[Cross-Validation] on both models and use the same fold count. Compare the models within the same [training strategy](/help/training-setup), so both are judged on the same held-out groups.

@@ -44,7 +44,7 @@ A decision tree asks a series of yes-or-no questions about your data. **Impurity
 
 **Neighbours** are training rows close to a new row. With a higher :ui[Number of neighbours], more rows vote on each prediction. That can make predictions less sensitive to a single row, but it can also make small groups harder to distinguish.
 
-:ui[Distance metric] determines how you measure closeness. Euclidean measures straight-line distance. Manhattan adds the differences along each feature. Minkowski distance includes both as special cases. Use the form note to see when Samata lets you edit :ui[Minkowski power (p)].
+:ui[Distance metric] determines how you measure closeness. Euclidean measures straight-line distance. Manhattan adds the absolute differences across input columns, using the size of each difference. Minkowski distance includes both as special cases. Use the form note to see when Samata lets you edit :ui[Minkowski power (p)].
 
 :::details[Mathematical detail]
 
@@ -62,7 +62,7 @@ For Minkowski distance, `p = 1` gives Manhattan distance and `p = 2` gives Eucli
 
 ## Support vector machines
 
-The :ui[Kernel] is how the classifier compares rows. A linear kernel separates classes with a straight boundary. A radial basis function (RBF) kernel can draw a curved boundary by giving nearby training rows more influence. Use the form notes to see which settings Samata makes available for the selected kernel.
+The :ui[Kernel] is how the classifier compares rows. A linear kernel separates a pair of classes with a straight boundary. A radial basis function (RBF) kernel can draw a curved boundary by giving nearby training rows more influence. Use the form notes to see which settings Samata makes available for the selected kernel.
 
 :ui[Probability estimates] give you an estimated chance for each possible answer. Enabling them for a support vector classifier takes longer to train.
 

@@ -24,7 +24,7 @@ Choose a Multi-layer Perceptron (MLP) classifier to predict a category, such as 
 
 Layers can combine several small signals to learn a more complex pattern. More layers alone give you no guarantee of better predictions on new data.
 
-A decision tree reaches a prediction through a path of questions. In a neural network, many weights and units contribute to each answer, so you have more interactions to account for when explaining an individual prediction. Use held-out scores to judge how well the model predicts on other rows.
+A decision tree reaches a prediction through a path of questions. In a neural network, many weights and units contribute to each answer, so you have more interactions to account for when explaining an individual prediction. Use held-out scores to judge how well the model predicts on other rows. [Decision tree strengths and limitations](https://scikit-learn.org/stable/modules/tree.html)
 
 ## When to use them
 
