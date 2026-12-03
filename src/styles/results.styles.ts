@@ -103,8 +103,11 @@ export const resultsStyles: CSSResult = css`
 		text-align: center;
 	}
 
-	.results-evidence-table .cell-subheading {
-		border-block-start: 1px solid var(--stone-300);
+	.results-evidence-table.table-compact th.cell-subheading {
+		border: none;
+		background-color: var(--stone-800);
+		padding: 0.5rem;
+		color: var(--surface);
 	}
 
 	.chart-sides {

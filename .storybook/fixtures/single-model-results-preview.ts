@@ -7,9 +7,11 @@ import { buttonStyles } from '../../src/styles/button.styles';
 import { chicletStyles } from '../../src/styles/chiclet.styles';
 import { metricTileStyles } from '../../src/styles/metric-tile.styles';
 import { metricTileHelpIcon } from '../../src/styles/metric-tile-help-icon';
+import { modelSwatchStyles } from '../../src/styles/model-swatch.styles';
+import { pageHeaderStyles } from '../../src/styles/page-header.styles';
 import { foldSummary } from '../../src/common/evaluation/fold-statistics';
 import type { StoredEvaluation, StoredMetric } from '../../src/types/model-evaluation';
-import type { HyperparameterValue } from '../../src/types/state';
+import { MODEL_COLORS, type HyperparameterValue, type ModelColor } from '../../src/types/state';
 import { isClassifierId } from '../../src/features/models/model-catalogue';
 import { getModelDocument } from '../../src/features/models/model-documents';
 import { flatOptionMessages } from '../../src/features/models/model-option-copy';
@@ -60,7 +62,7 @@ function exactValue(label: string, value: number, unit: 'percent' | 'count'): st
 	return formatted.kind === 'number' ? `${label}: ${formatted.exactText}` : formatted.text;
 }
 
-type Case = (typeof evidence)[number];
+type Case = (typeof evidence)[number] & { modelNum: number; modelColour: ModelColor };
 const names: Record<string, string> = {
 	'logistic-regression': 'Logistic Regression',
 	'decision-tree-classifier': 'Decision Tree',
@@ -141,7 +143,7 @@ function optionValue(name: string, value: HyperparameterValue): string {
 
 /** Returns one frozen, captured case for the Storybook-only host. */
 export function previewCase(index: number): Case {
-	return evidence[index]!;
+	return { ...evidence[index]!, modelNum: index + 1, modelColour: MODEL_COLORS[index]! };
 }
 
 /** Local, store-free workbench for reviewing the proposed single-model results layout. */
@@ -153,9 +155,33 @@ export class AppSingleModelResultsPreview extends LitElement {
 		buttonStyles,
 		chicletStyles,
 		metricTileStyles,
+		modelSwatchStyles,
+		pageHeaderStyles,
 		css`
+			.model-results,
+			.confusion-figure > .caption-title {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.25rem 0.5rem;
+			}
+
 			.training-summary {
 				margin-inline: min(2rem, 5%);
+				margin-block: 0 2rem;
+				border: 1px solid var(--stone-300);
+				border-radius: 0.5rem;
+				background-color: var(--stone-100);
+				padding: 0.75rem;
+			}
+
+			.training-summary > summary {
+				color: var(--stone-800);
+				font-weight: bold;
+			}
+
+			.training-summary[open] > summary {
+				margin-block-end: 0.5rem;
 			}
 
 			.description-list {
@@ -201,8 +227,10 @@ export class AppSingleModelResultsPreview extends LitElement {
 				border-collapse: collapse;
 			}
 
-			.table-region .confusion-matrix {
-				min-inline-size: 0;
+			.confusion-layout {
+				display: flex;
+				gap: 0.75rem;
+				inline-size: max-content;
 			}
 
 			.confusion-matrix th {
@@ -229,11 +257,20 @@ export class AppSingleModelResultsPreview extends LitElement {
 				white-space: normal;
 			}
 
-			.confusion-matrix .confusion-cell {
+			.confusion-matrix td[data-intensity] {
 				border: 1px solid var(--stone-900);
+				padding: 0;
+				inline-size: 7rem;
+			}
+
+			.confusion-cell {
+				display: grid;
+				place-content: center;
+				place-items: center;
+				box-sizing: border-box;
 				padding: 1rem;
-				inline-size: 5rem;
-				block-size: 5rem;
+				aspect-ratio: 1;
+				inline-size: 100%;
 				text-align: center;
 			}
 
@@ -251,30 +288,21 @@ export class AppSingleModelResultsPreview extends LitElement {
 				font-variant-numeric: tabular-nums;
 			}
 
-			.key {
-				margin-block: 0.5rem;
+			.confusion-matrix-legend {
+				display: grid;
+				grid-template-columns: 0.75rem max-content;
+				gap: 0.5rem;
 			}
 
 			.legend {
 				display: flex;
+				flex-direction: column;
 				justify-content: space-between;
-				max-inline-size: 24rem;
 			}
 
 			.gradient {
 				background: linear-gradient(
-					to right,
-					var(--surface),
-					var(--teal-500),
-					var(--blue-600)
-				);
-				max-inline-size: 24rem;
-				block-size: 1rem;
-			}
-
-			:host(:dir(rtl)) .gradient {
-				background: linear-gradient(
-					to left,
+					to bottom,
 					var(--surface),
 					var(--teal-500),
 					var(--blue-600)
@@ -797,7 +825,14 @@ export class AppSingleModelResultsPreview extends LitElement {
 		);
 	}
 
-	private confusionMatrix() {
+	private modelIdentity(modelName: string, large = false) {
+		const { modelNum, modelColour } = this.item;
+		const sizeClass = large ? ' swatch-large' : '';
+		return html`<span class=${`swatch${sizeClass} swatch-${modelColour}`}>${modelNum}</span>
+			<span class="step-model-name">${modelName}</span>`;
+	}
+
+	private confusionMatrix(modelName: string) {
 		const {
 			classLabels,
 			positiveClassIndex,
@@ -823,86 +858,103 @@ export class AppSingleModelResultsPreview extends LitElement {
 		const label = (index: number) =>
 			html`${index === positiveClassIndex ? 'Positive' : 'Negative'} (${classLabels[index]})`;
 
-		return html`<div
-				class="table-region"
-				role="region"
-				tabindex="0"
-				aria-labelledby="confusion-caption">
-				<table
-					class="table table-compact confusion-matrix"
-					@focusin=${focusResultTableMetric}
-					@keydown=${moveResultTableMetric}>
-					<caption id="confusion-caption">
-						Confusion matrix: pooled held-out rows
-					</caption>
-					<colgroup span="2"></colgroup>
-					<colgroup span="2"></colgroup>
-					<thead>
-						<tr>
-							<td rowspan="2" colspan="2"></td>
-							<th id="predicted-group" scope="colgroup" colspan="2">
-								Predicted Class
-							</th>
-						</tr>
-						<tr>
-							${order.map(
-								(col) =>
-									html`<th id=${`predicted-${col}`} scope="col">
-										${label(col)}
-									</th>`
-							)}
-						</tr>
-					</thead>
-					<tbody>
-						${order.map(
-							(row, i) =>
-								html`<tr>
-									${i === 0
-										? html`<th id="actual-group" scope="rowgroup" rowspan="2">
-												<span>Actual Class</span>
-											</th>`
-										: nothing}
-									<th id=${`actual-${row}`} scope="row">
-										<span>${label(row)}</span>
+		return html`
+			<figure class="comparison-summary-chart results-chart confusion-figure">
+				<figcaption class="caption-title" id="confusion-caption">
+					${this.modelIdentity(modelName)} Confusion Matrix from Pooled Held-out Rows
+				</figcaption>
+				<div
+					class="table-region"
+					role="region"
+					tabindex="0"
+					aria-labelledby="confusion-caption">
+					<div class="confusion-layout">
+						<table
+							class="confusion-matrix"
+							aria-labelledby="confusion-caption"
+							@focusin=${focusResultTableMetric}
+							@keydown=${moveResultTableMetric}>
+							<colgroup span="2"></colgroup>
+							<colgroup span="2"></colgroup>
+							<thead>
+								<tr>
+									<td rowspan="2" colspan="2"></td>
+									<th id="predicted-group" scope="colgroup" colspan="2">
+										Predicted Class
 									</th>
-									${order.map((col, j) => {
-										const count = counts[row * 2 + col]!;
-										const id = `confusion-${row}-${col}`;
-										const name = outcomes[i]![j]!;
-										return html`<td
-											class=${row === col
-												? 'confusion-cell not-confused'
-												: 'confusion-cell'}
-											headers=${`actual-group actual-${row} predicted-group predicted-${col}`}
-											data-intensity=${count / max}>
-											<span class="confusion-label" id=${`${id}-label`}
-												>${name}</span
-											>
-											${valueTemplate(
-												{ id, label: name, value: count, unit: 'count' },
-												i === 0 && j === 0 ? 0 : -1,
-												'confusion-value',
-												`${id}-label`
-											)}
-										</td>`;
-									})}
-								</tr>`
-						)}
-					</tbody>
-				</table>
-			</div>
-			<p class="key">
-				Inset borders mark correctly predicted classes. Colour intensity shows the number of
-				rows.
-			</p>
-			<div class="gradient" aria-hidden="true"></div>
-			<div class="legend" aria-label="Rows">
-				<span>0</span><span>${number.number(max / 2)}</span
-				><span>${format.count(max)}</span>
-			</div>`;
+								</tr>
+								<tr>
+									${order.map(
+										(col) =>
+											html`<th id=${`predicted-${col}`} scope="col">
+												${label(col)}
+											</th>`
+									)}
+								</tr>
+							</thead>
+							<tbody>
+								${order.map(
+									(row, i) =>
+										html`<tr>
+											${i === 0
+												? html`<th
+														id="actual-group"
+														scope="rowgroup"
+														rowspan="2">
+														<span>Actual Class</span>
+													</th>`
+												: nothing}
+											<th id=${`actual-${row}`} scope="row">
+												<span>${label(row)}</span>
+											</th>
+											${order.map((col, j) => {
+												const count = counts[row * 2 + col]!;
+												const id = `confusion-${row}-${col}`;
+												const name = outcomes[i]![j]!;
+												return html`<td
+													headers=${`actual-group actual-${row} predicted-group predicted-${col}`}
+													data-intensity=${count / max}>
+													<div
+														class=${row === col
+															? 'confusion-cell not-confused'
+															: 'confusion-cell'}>
+														<span
+															class="confusion-label"
+															id=${`${id}-label`}
+															>${name}</span
+														>
+														${valueTemplate(
+															{
+																id,
+																label: name,
+																value: count,
+																unit: 'count'
+															},
+															i === 0 && j === 0 ? 0 : -1,
+															'confusion-value',
+															`${id}-label`
+														)}
+													</div>
+												</td>`;
+											})}
+										</tr>`
+								)}
+							</tbody>
+						</table>
+						<aside class="confusion-matrix-legend" aria-label="Rows">
+							<div class="gradient" aria-hidden="true"></div>
+							<div class="legend">
+								<span>0</span><span>${number.number(max / 2)}</span>
+								<span>${format.count(max)}</span>
+							</div>
+						</aside>
+					</div>
+				</div>
+			</figure>
+		`;
 	}
 
-	private classPredictions() {
+	private classPredictions(modelName: string) {
 		const e = this.evaluation;
 		const report = e.pooled.test;
 		const labels = englishClassMetricsLabels;
@@ -911,7 +963,7 @@ export class AppSingleModelResultsPreview extends LitElement {
 			'predictions',
 			'Class predictions',
 			'Actual and predicted classes on held-out rows.',
-			this.confusionMatrix(),
+			this.confusionMatrix(modelName),
 			html`<app-confusion-flowchart
 					.flow=${buildBinaryFlowView(e, this.item.target, format)}
 					.labels=${{
@@ -1030,9 +1082,13 @@ export class AppSingleModelResultsPreview extends LitElement {
 
 	override render() {
 		const modelName = names[this.item.model.modelId ?? ''] ?? 'Classifier';
-		return html`<h1>${modelName} results</h1>
+		return html`<header class="page-header">
+				<h1 class="model-results" tabindex="-1">
+					${this.modelIdentity(modelName, true)} Results
+				</h1>
+			</header>
 			${this.training(modelName)} ${this.overview()} ${this.folds(modelName)}
-			${this.classPredictions()} ${this.probabilities()} ${this.calibration()}
+			${this.classPredictions(modelName)} ${this.probabilities()} ${this.calibration()}
 			<section>
 				<h2>Preview definitions</h2>
 				<p id="balanced-definition" tabindex="-1">

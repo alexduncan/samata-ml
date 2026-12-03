@@ -38,6 +38,21 @@ function description(root: ShadowRoot, id: string) {
 	return root.getElementById(descriptions.at(-1)!)!.textContent!.trim();
 }
 
+function expectVerticalMatrixLegend(figure: HTMLElement) {
+	const table = figure.querySelector('table')!;
+	const legend = figure.querySelector('aside')!;
+	const tableRect = table.getBoundingClientRect();
+	const legendRect = legend.getBoundingClientRect();
+	const rtl = getComputedStyle(figure).direction === 'rtl';
+	const gap = rtl ? tableRect.left - legendRect.right : legendRect.left - tableRect.right;
+	expect(gap).toBeGreaterThanOrEqual(0);
+	const labels = [...legend.querySelectorAll('.legend span')];
+	expect(labels).toHaveLength(3);
+	const labelTops = labels.map((label) => label.getBoundingClientRect().top);
+	expect(labelTops[1]).toBeGreaterThan(labelTops[0]!);
+	expect(labelTops[2]).toBeGreaterThan(labelTops[1]!);
+}
+
 function story(index: number): Story {
 	return {
 		render: () => new AppSingleModelResultsPreview(previewCase(index)),
@@ -51,7 +66,26 @@ function story(index: number): Story {
 			const buttons = [
 				...root.querySelectorAll<HTMLButtonElement>('.results-section-actions button')
 			];
-			const evaluation = previewCase(index).evaluation;
+			const { evaluation, modelNum, modelColour } = previewCase(index);
+			const heading = root.querySelector('header.page-header > h1.model-results')!;
+			const matrix = root.querySelector<HTMLElement>('figure.confusion-figure')!;
+			const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+			await step('SMR-G01: Sticky numbered header and consistent model identity', () => {
+				expect(heading).toHaveAttribute('tabindex', '-1');
+				expect(getComputedStyle(heading.parentElement!).position).toBe('sticky');
+				expect(heading.querySelector('.swatch-large')).toHaveClass(`swatch-${modelColour}`);
+				expect(heading.querySelector('.swatch-large')).toHaveTextContent(String(modelNum));
+				expect(heading.querySelector('.step-model-name')).not.toHaveTextContent(
+					/ Results$/
+				);
+				expect(heading).toHaveTextContent(/ Results$/);
+				const caption = matrix.querySelector('figcaption.caption-title')!;
+				expect(caption.querySelector('.swatch')).toHaveClass(`swatch-${modelColour}`);
+				expect(caption.querySelector('.swatch')).toHaveTextContent(String(modelNum));
+				expect(caption.querySelector('.step-model-name')?.textContent).toBe(
+					heading.querySelector('.step-model-name')?.textContent
+				);
+			});
 
 			await step(
 				'SMR-F01: Source counts and configured settings use the native training disclosure',
@@ -60,6 +94,15 @@ function story(index: number): Story {
 					expect(training.querySelector('summary')).toHaveTextContent('Training Details');
 					await userEvent.click(training.querySelector('summary')!);
 					expect(training.open).toBe(true);
+					const box = getComputedStyle(training);
+					const summary = getComputedStyle(training.querySelector('summary')!);
+					expect(box.borderTopWidth).toBe('1px');
+					expect(box.borderTopStyle).toBe('solid');
+					expect(box.borderTopLeftRadius).toBe(`${rem * 0.5}px`);
+					expect(box.paddingBlockStart).toBe(`${rem * 0.75}px`);
+					expect(box.marginBlockEnd).toBe(`${rem * 2}px`);
+					expect(summary.marginBlockEnd).toBe(`${rem * 0.5}px`);
+					expect(summary.fontWeight).toBe('700');
 					expect(
 						[...training.querySelectorAll('dt')].map((term) => term.textContent?.trim())
 					).toEqual([
@@ -118,8 +161,16 @@ function story(index: number): Story {
 					expect(root.querySelector('.results-section details')).toBeNull();
 					expect(root.textContent).not.toContain('Ranking source:');
 					expect(root.textContent).not.toContain('Majority-class accuracy:');
-					for (const t of root.querySelectorAll('.results-section table'))
-						expect(t).toHaveClass('table', 'table-compact');
+					const subheading = getComputedStyle(table.querySelector('th.cell-subheading')!);
+					expect(subheading.borderBlockStartStyle).toBe('none');
+					expect(subheading.paddingBlockStart).toBe(`${rem * 0.5}px`);
+					expect(
+						luminance(subheading.color) - luminance(subheading.backgroundColor)
+					).toBeGreaterThan(0.5);
+					for (const table of root.querySelectorAll(
+						'.results-section table:not(.confusion-matrix)'
+					))
+						expect(table).toHaveClass('table', 'table-compact');
 				}
 			);
 
@@ -184,7 +235,11 @@ function story(index: number): Story {
 					for (const [i, cell] of cells.entries()) {
 						const row = order[Math.floor(i / 2)]!;
 						const col = order[i % 2]!;
-						const style = getComputedStyle(cell);
+						const td = cell.closest('td')!;
+						const style = getComputedStyle(td);
+						const { width, height } = cell.getBoundingClientRect();
+						expect(width).toBeGreaterThan(0);
+						expect(Math.abs(width - height)).toBeLessThan(1);
 						const foreground = luminance(style.color);
 						const background = luminance(style.backgroundColor);
 						expect(
@@ -198,12 +253,20 @@ function story(index: number): Story {
 							String(evaluation.pooled.test.confusionMatrix[row * 2 + col])
 						);
 						expect(
-							cell
+							td
 								.getAttribute('headers')!
 								.split(' ')
 								.every((id) => root.getElementById(id))
 						).toBe(true);
 					}
+					expect(matrix.querySelector('table')).toHaveAttribute(
+						'class',
+						'confusion-matrix'
+					);
+					expect(matrix).not.toHaveTextContent(
+						'Inset borders mark correctly predicted classes.'
+					);
+					expectVerticalMatrixLegend(matrix);
 					const folds = root.querySelector('app-fold-strip')!;
 					await folds.whenSettled();
 					expect(
@@ -241,7 +304,7 @@ function story(index: number): Story {
 			for (const button of buttons) button.click();
 			await host.updateComplete;
 			(root.activeElement as HTMLElement | null)?.blur();
-			root.querySelector('h1')!.scrollIntoView({ block: 'start' });
+			host.scrollIntoView({ block: 'start' });
 		}
 	};
 }
@@ -281,6 +344,7 @@ export const LongLabelRTL: Story = {
 		)!;
 		await host.updateComplete;
 		expect(getComputedStyle(host).direction).toBe('rtl');
+		expectVerticalMatrixLegend(host.shadowRoot!.querySelector('figure.confusion-figure')!);
 		expect(host.shadowRoot!.querySelector('.confusion-matrix')!.textContent).toContain(
 			'long descriptive label'
 		);

@@ -46,6 +46,23 @@ Use solid plot edges and axis labels in `--stone-800`. Put the x-axis title at t
 
 Use the numbered model identity alongside the plotted encodings and scoped table headers. Fold Scores uses numbered row labels and eligible reference lines. Class Errors labels actual classes once and identifies the model series in the legend. Practical Equivalence puts percentages in the legend and frequencies in the table. The comparison presentation omits contrasting outlines on bars and dots. The default chart presentations retain their outlines. The [post-V1 contrast review](HUMAN.md#6-style-or-fix-mockups) covers the affected marks and fills.
 
+### Numbered results presentation
+
+Use the shared results figure styling and the comparison axis conventions above. The fold chart puts the numbered model swatch, model name and chart title together in the caption. Its quantitative axis carries the balanced-accuracy label and units. The sole model series needs no categorical axis label or legend entry.
+
+| Chart                                   | Display                                                                                                                                                                                             |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fold scores                             | Draw a solid quantitative axis with visible ticks. Keep the saved fold observations and available reference marks.                                                                                  |
+| Predicted probabilities by actual class | Draw solid x and y axes, ticks on both quantitative axes and horizontal count guides. Use two distinct class colours. Each legend swatch uses the same fill as its bars and names the actual class. |
+| Reliability of predicted probabilities  | Use a square plot. Draw solid axes, ticks and guides in both directions. Keep the identity reference and the original calibration observations.                                                     |
+| Rows in each probability bin            | Use a wide plot with solid axes, ticks and guides in both directions. Start the count axis at zero.                                                                                                 |
+
+Centre the quantitative x-axis title below the plot. Rotate the quantitative y-axis title and fit it in the left gutter. The plotted region uses the available width after reserving space for tick labels and titles. Cap wide plots at 60rem and square plots at 45rem. Histograms use a 16:9 frame with the same 300–540px height range as comparison. Maintain a named local scrolling region when the available width drops below 34rem for wide charts or 28rem for square charts.
+
+### Rendered chart verification
+
+Verify these rules in a real browser after the plot settles. Check that the axis and required grid marks span the intended direction, have visible computed stroke and retain visible ticks. Check each quantitative title's position relative to the data frame and the y title's rotation. Measure the rendered chart at representative wide and narrow widths. Compare the computed fills of each visible legend swatch and its data marks, and verify that different class series remain distinguishable. Use saved cases with probability observations and an unavailable case. Assert the single-model fold caption identity and the absence of its categorical axis label. Test the comparison mode alongside changes to shared chart components.
+
 ## 6. Observable Plot
 
 Pin Observable Plot exactly at 0.6.18 and check its changelog before upgrading. The shared `PlotController` supplies width, at least 12px text, accessible naming and description, removes descendant Plot aria labels and hides data-mark groups, measures text, and rerenders on resize, font load and root text-size changes. Its measurement probe is cleaned up on disconnect. The type-only bridge in `src/types/observable-plot.d.ts` maps bundled declarations for TypeScript bundler resolution without changing runtime imports; reassess it on a future Plot upgrade.
