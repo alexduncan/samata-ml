@@ -21,6 +21,7 @@ import {
 	type HelpLocaleSources
 } from './help/article-sources';
 import { createHelpDirectives, validateHelpLayout } from './help/markdown-directives';
+import type { HelpFactSources } from './help/option-facts';
 import { processHelpFigure } from './help/svg-figures';
 import { compileMarkdownFragment, escapeHtml, type MarkdownHelpFigure } from './markdown';
 
@@ -53,6 +54,8 @@ export interface BuildContentOptions {
 	validateOnly?: boolean;
 	/** Root for authored image paths. Defaults to the build output directory. */
 	assetRoot?: string;
+	/** @internal Override the sources for generated Help facts in build fixtures. */
+	helpFactSources?: HelpFactSources;
 }
 
 /** Per-domain entry counts returned inside {@link ContentBuildReport}. */
@@ -457,6 +460,7 @@ async function compileDomainIntoMap<D extends FlatDomain>(params: {
 async function compileHelpEntries(params: {
 	sources: HelpLocaleSources;
 	available: ReadonlyMap<HelpPath, HelpArticleSource>;
+	factsSources?: HelpFactSources;
 	target: Map<string, HelpEntry>;
 	locale: string;
 	contentDir: string;
@@ -468,6 +472,7 @@ async function compileHelpEntries(params: {
 	const {
 		sources,
 		available,
+		factsSources,
 		target,
 		locale,
 		contentDir,
@@ -522,6 +527,7 @@ async function compileHelpEntries(params: {
 		const directives = createHelpDirectives({
 			article,
 			articles: available,
+			factsSources,
 			escape: escapeHtml,
 			report
 		});
@@ -606,6 +612,7 @@ export async function buildContent(
 	await compileHelpEntries({
 		sources: baseHelp,
 		available: baseHelp.articles,
+		factsSources: options?.helpFactSources,
 		target: baseMaps.help,
 		locale: baseLocale,
 		contentDir,
@@ -682,6 +689,7 @@ export async function buildContent(
 		await compileHelpEntries({
 			sources: translatedHelp,
 			available: new Map([...baseHelp.articles, ...translatedHelp.articles]),
+			factsSources: options?.helpFactSources,
 			target: translatedMaps.help,
 			locale,
 			contentDir,

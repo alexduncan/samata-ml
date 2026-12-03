@@ -2,6 +2,7 @@ import type { MarkedExtension } from 'marked';
 import type { HelpPath } from '../../src/types/routes';
 import { HELP_DOC_TYPES, type HelpArticleSource } from './article-sources';
 import { helpGeneratedText } from './generated-text';
+import { renderModelSettings, renderOptionFacts, type HelpFactSources } from './option-facts';
 
 const BLOCK_DIRECTIVE = /^:{2,3}[a-z]|^:::[ \t]*$/;
 const PREFIX = /^(?:[ \t]+|>[ \t]*|(?:[-*+]|\d{1,9}[.)])[ \t]+)/;
@@ -57,14 +58,37 @@ export interface HelpDirectiveContext {
 	readonly escape: (text: string) => string;
 	/** Records a build-time Markdown diagnostic. */
 	readonly report: (reason: string) => void;
+	/** Overrides the authoritative model facts for a fixture or alternate catalogue. */
+	readonly factsSources?: HelpFactSources;
 }
 
 /** Creates the Marked extension for Help's inline, block and container directives. */
 export function createHelpDirectives(context: HelpDirectiveContext): MarkedExtension {
-	const { article, articles, escape, report } = context;
+	const { article, articles, escape, report, factsSources } = context;
 	const { docType, path, lang } = article.entry;
 	const copy = helpGeneratedText(lang);
 	const blockToken = (raw: string, html = '') => ({ type: 'helpBlock', raw, html, tokens: [] });
+	const rendered = new Set<string>();
+	const renderGenerated = (directive: '::option-facts' | '::model-settings'): string => {
+		const expected = directive === '::option-facts' ? 'hyperparameter' : 'model';
+		if (docType !== expected) {
+			report(`${directive} is only allowed in a '${expected}' article`);
+			return '';
+		}
+		if (rendered.has(directive)) {
+			report(`${directive} is allowed only once per article`);
+			return '';
+		}
+		rendered.add(directive);
+		try {
+			return directive === '::option-facts'
+				? renderOptionFacts(article, escape, factsSources)
+				: renderModelSettings(article, articles.values(), escape, factsSources);
+		} catch (error) {
+			report(`${directive}: ${error instanceof Error ? error.message : String(error)}`);
+			return '';
+		}
+	};
 	const renderConcept = (slug: string): string => {
 		const target: HelpPath = `/help/concepts/${slug}`;
 		if (target === path) {
@@ -155,6 +179,9 @@ export function createHelpDirectives(context: HelpDirectiveContext): MarkedExten
 					if (concept) return blockToken(first[0], renderConcept(concept[1]!));
 					const children = /^::children(?:\[([^\]]*)\])?$/.exec(line);
 					if (children) return blockToken(first[0], renderChildren(children[1]?.trim()));
+					if (line === '::option-facts' || line === '::model-settings') {
+						return blockToken(first[0], renderGenerated(line));
+					}
 					report(`unknown or malformed block directive '${line}'`);
 					return blockToken(first[0]);
 				},

@@ -11,8 +11,11 @@ export const HELP_FAMILY_SLUGS = {
 } as const;
 
 /** Looks up the Help slug for a classifier's catalogue family, when mapped. */
-export function getHelpModelFamily(model: ClassifierId): string | undefined {
-	const document = MODEL_DOCUMENTS[model];
+export function getHelpModelFamily(
+	model: ClassifierId,
+	catalogue: Readonly<Record<string, unknown>> = MODEL_DOCUMENTS
+): string | undefined {
+	const document = catalogue[model];
 	if (!document || typeof document !== 'object' || !('familyId' in document)) return undefined;
 	const { familyId } = document;
 	return typeof familyId === 'string' && Object.hasOwn(HELP_FAMILY_SLUGS, familyId)

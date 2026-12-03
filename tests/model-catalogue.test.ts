@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'bun:test';
+import indexJson from 'web-ml/model-specifications';
 import {
+	MODEL_DOCUMENTS,
 	SUPERVISED_MODELS,
+	UNSUPPORTED_CLASSIFICATION_MODELS,
 	isClassifierId,
 	type ClassifierId,
 	modelsForTarget
@@ -42,5 +45,45 @@ describe('Model Catalogue Adapter (MOD-CAT-1)', () => {
 		expect(isClassifierId('logistic-regression')).toBe(true);
 		expect(isClassifierId('linear-regression')).toBe(false);
 		expect(isClassifierId('constructor')).toBe(false);
+	});
+});
+
+function assertClassificationParity(
+	index: readonly { id: string; taskType: string }[],
+	unsupported: Readonly<Record<string, string>>
+): void {
+	const supported = Object.keys(MODEL_DOCUMENTS);
+	const idsInApp = [...supported, ...Object.keys(unsupported)].sort();
+	const classificationIds = index
+		.filter(({ taskType }) => taskType === 'classification')
+		.map(({ id }) => id);
+	if (JSON.stringify(idsInApp) !== JSON.stringify(classificationIds.sort())) {
+		throw new Error(
+			`MOD-CAT-2: installed classification IDs differ from supported and explicitly unsupported IDs (${classificationIds.join(', ')})`
+		);
+	}
+	for (const [id, reason] of Object.entries(unsupported)) {
+		if (!reason.trim())
+			throw new Error(`MOD-CAT-2: unsupported classifier '${id}' requires a reason`);
+	}
+}
+
+describe('Classification catalogue parity', () => {
+	it('MOD-CAT-2: every installed classifier is supported or has an explicit reason', () => {
+		assertClassificationParity(indexJson.models, UNSUPPORTED_CLASSIFICATION_MODELS);
+	});
+
+	it('MOD-CAT-2: a new classifier needs support or a recorded reason', () => {
+		const id = 'new-fixture-classifier';
+		const models = [...indexJson.models, { id, taskType: 'classification' }];
+		expect(() => assertClassificationParity(models, UNSUPPORTED_CLASSIFICATION_MODELS)).toThrow(
+			/MOD-CAT-2.*new-fixture-classifier/
+		);
+		expect(() =>
+			assertClassificationParity(models, {
+				...UNSUPPORTED_CLASSIFICATION_MODELS,
+				[id]: 'Future app integration'
+			})
+		).not.toThrow();
 	});
 });

@@ -42,6 +42,9 @@ export const MODEL_DOCUMENTS: Readonly<Record<ClassifierId, unknown>> = {
 	'support-vector-classifier': supportVectorClassifier
 };
 
+/** Public classification IDs unavailable in the app, each with a reason for its exclusion. */
+export const UNSUPPORTED_CLASSIFICATION_MODELS: Readonly<Record<string, string>> = {};
+
 /** The eight classifiers in library index order. */
 export const SUPERVISED_MODELS: readonly ModelCatalogueEntry[] = indexJson.models
 	.filter((m) => m.taskType === 'classification' && isClassifierId(m.id))

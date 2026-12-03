@@ -109,6 +109,7 @@ beforeEach(() => {
 		LOCALES_SOURCE,
 		'src/features/models/classifier-ids.ts',
 		'src/features/models/model-catalogue.ts',
+		'src/features/models/model-option-copy.ts',
 		'src/features/models/model-presentation-policy.ts',
 		'src/router/reserved-content.ts'
 	]) {

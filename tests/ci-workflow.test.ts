@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { DPRINT_VERSION } from '../scripts/help/lock';
 
 interface WorkflowStep {
 	name?: string;
@@ -167,7 +168,9 @@ function collectWorkflowViolations(rawYaml: string): string[] {
 			!formatStep?.run?.includes(
 				'git diff --name-only --diff-filter=ACMR -z "$BASE" HEAD -- \'*.md\' |\n    xargs -0 -r "$RUNNER_TEMP/dprint/dprint" check --config dprint.json --incremental=false --allow-no-files --'
 			) ||
-			!formatStep?.run?.includes('gh release download 0.65.0 --repo dprint/dprint') ||
+			!formatStep?.run?.includes(
+				`gh release download ${DPRINT_VERSION} --repo dprint/dprint`
+			) ||
 			!formatStep?.run?.includes(
 				'gh attestation verify "$dprint_zip" --repo dprint/dprint'
 			) ||

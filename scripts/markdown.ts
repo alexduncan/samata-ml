@@ -266,6 +266,19 @@ export function parseMarkdownSource(source: string): ParsedMarkdownSource {
 	}
 }
 
+/** Returns the distinct local figure filenames referenced by a validated Help article. */
+export function helpFigureReferences(markdown: ParsedMarkdownSource): readonly string[] {
+	const parser = new Marked({ gfm: true });
+	const references = new Set<string>();
+	parser.walkTokens(parser.lexer(markdown.body), (token) => {
+		if (token.type === 'image') {
+			const { href } = token as Tokens.Image;
+			if (HELP_IMAGE.test(href)) references.add(href.slice(2));
+		}
+	});
+	return [...references].sort();
+}
+
 /**
  * Compiles a Markdown document into a validated HTML fragment without touching the global `marked` instance.
  * Collects all front-matter, token, link, image and allow-list errors into `errors` rather than throwing.

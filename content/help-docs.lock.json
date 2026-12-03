@@ -1,0 +1,87 @@
+{
+	"version": 1,
+	"pending": {
+		"models": [
+			"bernoulli-nb",
+			"decision-tree-classifier",
+			"gaussian-nb",
+			"k-neighbors-classifier",
+			"logistic-regression",
+			"mlp-classifier",
+			"multinomial-nb",
+			"support-vector-classifier"
+		],
+		"options": [
+			"bernoulli-nb.alpha",
+			"bernoulli-nb.binarize",
+			"bernoulli-nb.fitPrior",
+			"bernoulli-nb.forceAlpha",
+			"decision-tree-classifier.criterion",
+			"decision-tree-classifier.maxDepth",
+			"decision-tree-classifier.minImpurityDecrease",
+			"decision-tree-classifier.minSamplesLeaf",
+			"decision-tree-classifier.minSamplesSplit",
+			"gaussian-nb.varSmoothing",
+			"k-neighbors-classifier.metric",
+			"k-neighbors-classifier.nNeighbors",
+			"k-neighbors-classifier.p",
+			"k-neighbors-classifier.weights",
+			"logistic-regression.C",
+			"logistic-regression.fitIntercept",
+			"logistic-regression.l1Ratio",
+			"logistic-regression.learningRate",
+			"logistic-regression.maxIter",
+			"logistic-regression.penalty",
+			"logistic-regression.solver",
+			"logistic-regression.tol",
+			"mlp-classifier.activation",
+			"mlp-classifier.hiddenLayerSizes",
+			"mlp-classifier.learningRate",
+			"mlp-classifier.maxIter",
+			"mlp-classifier.randomState",
+			"mlp-classifier.solver",
+			"mlp-classifier.tol",
+			"multinomial-nb.alpha",
+			"multinomial-nb.fitPrior",
+			"multinomial-nb.forceAlpha",
+			"support-vector-classifier.C",
+			"support-vector-classifier.classWeight",
+			"support-vector-classifier.coef0",
+			"support-vector-classifier.degree",
+			"support-vector-classifier.gamma",
+			"support-vector-classifier.kernel",
+			"support-vector-classifier.probability",
+			"support-vector-classifier.tol"
+		]
+	},
+	"articles": {
+		"/help": {
+			"contentHash": "sha256:551b236ed9467879f13627a8667e08323b5d569bb31d32685492f9ede2402fe8",
+			"factsHash": "none",
+			"status": "unreviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-03"
+		},
+		"/help/configure-model": {
+			"contentHash": "sha256:a77beb31aa562ecd4de2bcf2189a78fe8d60d5f0a71edea826f4df02d7423d3c",
+			"factsHash": "none",
+			"status": "unreviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-03"
+		},
+		"/help/select-features": {
+			"contentHash": "sha256:64365875893108eaff07430db2e66f105fc30d0b6bac774062f0f5bcae99725f",
+			"factsHash": "none",
+			"status": "unreviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-03"
+		},
+		"/help/training-setup": {
+			"contentHash": "sha256:e02cb30a07bc14d460ccd24e8672b0a49bca31fdd6c622d89eba91942177dc74",
+			"factsHash": "none",
+			"status": "unreviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-03"
+		}
+	}
+}

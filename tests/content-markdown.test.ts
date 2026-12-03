@@ -1,8 +1,22 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { compileMarkdownFragment } from '../scripts/markdown';
+import { buildContent } from '../scripts/build-content';
+import { collectHelpArticleSources, type HelpArticleSource } from '../scripts/help/article-sources';
+import { computeHelpArticleHashes } from '../scripts/help/lock';
+import { createHelpDirectives, validateHelpLayout } from '../scripts/help/markdown-directives';
+import {
+	buildOptionFacts,
+	HELP_FACT_SOURCES,
+	type HelpFactSources
+} from '../scripts/help/option-facts';
+import { compileMarkdownFragment, escapeHtml } from '../scripts/markdown';
+import { getModelDocument } from '../src/features/models/model-documents';
+import { flatOptionMessages } from '../src/features/models/model-option-copy';
+import type { OptionPolicy } from '../src/features/models/model-presentation-policy';
+import type { HelpDocType } from '../src/types/content';
+import type { HelpPath } from '../src/types/routes';
 
 const tempDirs: string[] = [];
 
@@ -12,11 +26,244 @@ function makeOutDir(): string {
 	return dir;
 }
 
+const SVC = 'support-vector-classifier';
+const SVC_PATH = `models/support-vector-machines/${SVC}`;
+const ACTIVATION_PATH = 'models/neural-networks/activation';
+
+function makeSettingsContent(): string {
+	const root = makeOutDir();
+	cpSync(path.join(import.meta.dir, 'fixtures/content/valid-en'), root, { recursive: true });
+	const writeArticle = (slug: string, docType: HelpDocType, extra = '', body = '') => {
+		const filename = path.join(root, 'en/help', `${slug}.md`);
+		mkdirSync(path.dirname(filename), { recursive: true });
+		writeFileSync(
+			filename,
+			`---\ndocType: ${docType}\ntitle: Fixture\ndescription: Help for this fixture.\n${extra}---\n\n${body}`
+		);
+	};
+	writeArticle('models/index', 'section');
+	for (const family of [
+		'naive-bayes',
+		'nearest-neighbours',
+		'linear-models',
+		'neural-networks',
+		'support-vector-machines'
+	]) {
+		writeArticle(`models/${family}/index`, 'model-family');
+	}
+	writeArticle(SVC_PATH, 'model', '', '## Settings\n\n::model-settings\n');
+	const writeOption = (slug: string, option: string, ...models: string[]) => {
+		writeArticle(
+			slug,
+			'hyperparameter',
+			`option: ${option}\nmodels: [${models.join(', ')}]\n`,
+			'## Settings at a glance\n\n::option-facts\n'
+		);
+	};
+	writeOption('models/naive-bayes/alpha', 'alpha', 'multinomial-nb', 'bernoulli-nb');
+	writeOption('models/nearest-neighbours/n-neighbors', 'nNeighbors', 'k-neighbors-classifier');
+	writeOption('models/linear-models/learning-rate', 'learningRate', 'logistic-regression');
+	writeOption('models/neural-networks/hidden-layer-sizes', 'hiddenLayerSizes', 'mlp-classifier');
+	writeOption(`${SVC_PATH}/class-weight`, 'classWeight', SVC);
+	writeOption(`${SVC_PATH}/gamma`, 'gamma', SVC);
+	writeOption(ACTIVATION_PATH, 'activation', 'mlp-classifier');
+	return root;
+}
+
+function tableRow(html: string, label: string): string {
+	return html.split(`<th scope="row">${label}</th>`)[1]?.split('</tr>')[0] ?? '';
+}
+
+async function compileFixtureDirective(
+	article: HelpArticleSource,
+	articles: ReadonlyMap<HelpPath, HelpArticleSource>,
+	body: string
+) {
+	const reports: string[] = [];
+	const { sourcePath, entry } = article;
+	const report = (reason: string) => reports.push(`HELP-MD-1: ${sourcePath}: ${reason}`);
+	validateHelpLayout(body, report);
+	const result = await compileMarkdownFragment(body, {
+		sourcePath,
+		locale: 'en',
+		outDir: makeOutDir(),
+		help: {
+			title: entry.title,
+			articlePaths: new Set(articles.keys()),
+			directives: createHelpDirectives({ article, articles, escape: escapeHtml, report }),
+			resolveFigure: async () => undefined
+		}
+	});
+	return { ...result, errors: [...result.errors, ...reports] };
+}
+
 afterEach(() => {
 	while (tempDirs.length > 0) {
 		const dir = tempDirs.pop()!;
 		rmSync(dir, { recursive: true, force: true });
 	}
+});
+
+describe('Generated Help settings', () => {
+	it('DOC-SYNC-1: builds real catalogue facts and model settings from a hierarchical fixture corpus', async () => {
+		const contentDir = makeSettingsContent();
+		const outDir = makeOutDir();
+		await buildContent(outDir, { contentDir, locales: ['en'] });
+		const html = (slug: string) =>
+			readFileSync(path.join(outDir, 'content/en/help', `${slug}.html`), 'utf8');
+		const factsFor = buildOptionFacts(HELP_FACT_SOURCES);
+
+		const alpha = html('models/naive-bayes/alpha');
+		expect(
+			[...alpha.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(([, value]) => value)
+		).toEqual([
+			escapeHtml(getModelDocument('multinomial-nb').name),
+			escapeHtml(getModelDocument('bernoulli-nb').name)
+		]);
+		expect(tableRow(alpha, 'Code name')).toBe(
+			'<td><code>alpha</code></td><td><code>alpha</code></td>'
+		);
+		expect(tableRow(alpha, 'Choices')).toBe('');
+
+		expect(tableRow(html('models/nearest-neighbours/n-neighbors'), 'Allowed values')).toBe(
+			'<td>Whole numbers from 1 up to the number of rows used for training</td>'
+		);
+		const learningRate = html('models/linear-models/learning-rate');
+		expect(tableRow(learningRate, 'Default')).toMatch(
+			/When <code>solver<\/code> is <code>[^<]+<\/code>: <code>[^<]+<\/code>/
+		);
+		expect(tableRow(html('models/neural-networks/hidden-layer-sizes'), 'Allowed values')).toBe(
+			'<td>One whole number of 1 or more for each hidden layer</td>'
+		);
+		expect(tableRow(html(`${SVC_PATH}/class-weight`), 'Choices')).toBe(
+			'<td><ul><li><code>balanced</code></li><li><code>null</code></li></ul></td>'
+		);
+		expect(tableRow(html(`${SVC_PATH}/class-weight`), 'Allowed values')).toBe('');
+		const gamma = html(`${SVC_PATH}/gamma`);
+		const gammaDescriptions = factsFor(SVC, 'gamma').catalogue.enumDescriptions as Record<
+			string,
+			string
+		>;
+		expect(tableRow(gamma, 'Choices')).toBe(
+			`<td><ul><li><code>scale</code> ${escapeHtml(gammaDescriptions.scale!)}</li><li><code>auto</code> ${escapeHtml(gammaDescriptions.auto!)}</li></ul></td>`
+		);
+		expect(tableRow(gamma, 'Allowed values')).toBe('<td>Or a number from 0</td>');
+
+		const activation = html(ACTIVATION_PATH);
+		const mlpOption = getModelDocument('mlp-classifier').options.find(
+			({ name }) => name === 'activation'
+		)!;
+		const activationDescriptions = factsFor('mlp-classifier', 'activation').catalogue
+			.enumDescriptions as Record<string, string>;
+		const messages = flatOptionMessages();
+		expect(tableRow(activation, 'Name in the app')).toBe(
+			`<td>${escapeHtml(messages['opt.activation.name']!)}</td>`
+		);
+		expect(tableRow(activation, 'Code name')).toBe('<td><code>activation</code></td>');
+		expect(tableRow(activation, 'Default')).toBe(
+			`<td><code>${escapeHtml(String(mlpOption.default))}</code></td>`
+		);
+		const activationChoices = mlpOption.enumValues!.map(
+			(value) =>
+				`<li><code>${escapeHtml(String(value))}</code> ${escapeHtml(activationDescriptions[String(value)]!)}</li>`
+		);
+		expect(tableRow(activation, 'Choices')).toBe(
+			`<td><ul>${activationChoices.join('')}</ul></td>`
+		);
+		expect(tableRow(activation, 'What the app says')).toBe(
+			`<td>${escapeHtml(messages['opt.activation.description']!)}</td>`
+		);
+		const settings = html(SVC_PATH);
+		const gammaLink = `<a href="/help/${SVC_PATH}/gamma">${escapeHtml(messages['opt.gamma.name']!)}</a>`;
+		expect(settings).toContain(`<li>${gammaLink}</li>`);
+		expect(settings).toContain(`<li>${escapeHtml(messages['opt.kernel.name']!)}</li>`);
+		expect(settings.indexOf(messages['opt.kernel.name']!)).toBeLessThan(
+			settings.indexOf(gammaLink)
+		);
+		expect(settings).not.toContain('coming soon');
+	});
+
+	it('DOC-SYNC-1: an injected default changes the table and review hash, and an unknown policy fails the build', async () => {
+		const sourceErrors: string[] = [];
+		const contentDir = makeSettingsContent();
+		const outDir = makeOutDir();
+		const { articles } = await collectHelpArticleSources(contentDir, 'en', sourceErrors);
+		expect(sourceErrors).toEqual([]);
+		const article = articles.get(`/help/${ACTIVATION_PATH}`)!;
+		const model = 'mlp-classifier';
+		const document = HELP_FACT_SOURCES.catalogue[model] as {
+			hyperparameters: Record<string, unknown>[];
+		};
+		const sources: HelpFactSources = {
+			...HELP_FACT_SOURCES,
+			catalogue: {
+				...HELP_FACT_SOURCES.catalogue,
+				[model]: {
+					...document,
+					hyperparameters: document.hyperparameters.map((option) =>
+						option.name === 'activation'
+							? { ...option, default: 'injected <text>' }
+							: option
+					)
+				}
+			}
+		};
+		await buildContent(outDir, { contentDir, locales: ['en'], helpFactSources: sources });
+		const changed = readFileSync(
+			path.join(outDir, 'content/en/help', `${ACTIVATION_PATH}.html`),
+			'utf8'
+		);
+		expect(tableRow(changed, 'Default')).toBe('<td><code>injected &lt;text&gt;</code></td>');
+		expect(buildOptionFacts(HELP_FACT_SOURCES)(model, 'activation').catalogue.default).not.toBe(
+			'injected <text>'
+		);
+		const currentHashes = await computeHelpArticleHashes(article);
+		const changedHashes = await computeHelpArticleHashes(article, sources);
+		expect(changedHashes.contentHash).toBe(currentHashes.contentHash);
+		expect(changedHashes.factsHash).not.toBe(currentHashes.factsHash);
+		const unsupported = buildContent(outDir, {
+			contentDir,
+			locales: ['en'],
+			validateOnly: true,
+			helpFactSources: {
+				...sources,
+				policy: {
+					...sources.policy,
+					[model]: {
+						...sources.policy[model],
+						activation: { kind: 'new-kind' } as unknown as OptionPolicy
+					}
+				}
+			}
+		});
+		await expect(unsupported).rejects.toMatchObject({
+			diagnostics: [
+				`HELP-MD-1: ${article.sourcePath}: ::option-facts: Unsupported option policy kind 'new-kind'`
+			]
+		});
+	});
+
+	it('HELP-MD-1: generated settings directives are restricted to their article type and to one occurrence', async () => {
+		const errors: string[] = [];
+		const { articles } = await collectHelpArticleSources(makeSettingsContent(), 'en', errors);
+		expect(errors).toEqual([]);
+		const optionArticle = articles.get(`/help/${ACTIVATION_PATH}`)!;
+		const modelArticle = articles.get(`/help/${SVC_PATH}`)!;
+		for (const [article, valid, invalid] of [
+			[optionArticle, '::option-facts', '::model-settings'],
+			[modelArticle, '::model-settings', '::option-facts']
+		] as const) {
+			const result = await compileFixtureDirective(
+				article,
+				articles,
+				`${valid}\n\n${valid}\n\n${invalid}`
+			);
+			expect(result.errors).toEqual([
+				`HELP-MD-1: ${article.sourcePath}: ${valid} is allowed only once per article`,
+				`HELP-MD-1: ${article.sourcePath}: ${invalid} is only allowed in a '${article.entry.docType === 'model' ? 'hyperparameter' : 'model'}' article`
+			]);
+		}
+	});
 });
 
 describe('Markdown fragment compiler', () => {
