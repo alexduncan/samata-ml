@@ -31,6 +31,7 @@ export const resultsStyles: CSSResult = css`
 	.caption-title {
 		display: block;
 		font-weight: 600;
+		overflow-wrap: anywhere;
 	}
 
 	.chart {
@@ -235,6 +236,69 @@ export const resultsStyles: CSSResult = css`
 		color: var(--stone-900);
 		font-size: 1rem;
 		font-family: inherit;
+	}
+
+	.training-summary {
+		margin-inline: min(2rem, 5%);
+		margin-block: 0 2rem;
+		border: 1px solid var(--stone-300);
+		border-radius: 0.5rem;
+		background-color: var(--stone-100);
+		padding: 0.75rem;
+	}
+
+	.training-summary > summary {
+		min-block-size: 0;
+		color: var(--stone-800);
+		font-weight: bold;
+	}
+
+	.training-summary[open] > summary {
+		margin-block-end: 0.5rem;
+	}
+
+	.description-list {
+		display: grid;
+		grid-template-columns: minmax(0, 10rem) minmax(0, 40rem);
+		align-items: stretch;
+		margin: 0;
+	}
+
+	.description-list > :is(dt, dd) {
+		border-block-end: 1px solid var(--stone-300);
+		padding-block: 0.5rem;
+		font-size: 0.875rem;
+	}
+
+	.description-list > dt {
+		display: flex;
+		align-items: center;
+		padding-inline-end: 1rem;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.description-list > dd {
+		margin: 0;
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.description-list > :is(dt:last-of-type, dd:last-child) {
+		border-block-end: none;
+	}
+
+	.description-list dd > :first-child {
+		margin-block-start: 0;
+	}
+
+	.description-list .chiclet {
+		margin-inline-start: 0.5rem;
+	}
+
+	.classification-performance,
+	.classification-performance .table {
+		max-inline-size: 30rem;
 	}
 
 	.results-section {

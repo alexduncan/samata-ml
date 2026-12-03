@@ -526,13 +526,24 @@ test.describe('Accessibility Audits (WCAG 2.2 AA)', () => {
 		}) => {
 			await seedTrainedModel(page, seed);
 			const results = page.locator('app-model-results');
-			await expect(results.locator('app-results-summary')).toBeVisible({ timeout: 15_000 });
+			await expect(results.locator('#overview')).toBeVisible({ timeout: 15_000 });
+			const toggles = results.locator(
+				'section.results-section > header button[aria-expanded]'
+			);
+			for (const toggle of await toggles.all()) {
+				if (
+					(await toggle.isEnabled()) &&
+					(await toggle.getAttribute('aria-expanded')) === 'false'
+				) {
+					await toggle.press('Enter');
+				}
+			}
 			await page
 				.locator('app-model-builder-view')
 				.evaluate((builder) =>
 					(builder as unknown as { whenSettled(): Promise<void> }).whenSettled()
 				);
-			// Open every native disclosure, in any nested shadow root, so tables are scanned too.
+			// Include Training Details, definitions and any native table disclosure.
 			await page.evaluate(() => {
 				const open = (root: ParentNode) => {
 					for (const node of root.querySelectorAll('*')) {

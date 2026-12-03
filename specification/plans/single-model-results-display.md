@@ -1,6 +1,6 @@
 # Single-model results display
 
-**Status:** ready | **Updated:** 2026-12-03T11:12:19Z
+**Status:** ready | **Updated:** 2026-12-03T11:40:38Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-03T11:08:37Z | **Verification:** approved
 **Verified hash:** sha256:dc368d9921434d3eabea8e3354f0c2ab7832cbe6193aaf67de6ca1550bd92541
@@ -176,11 +176,11 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 - **Must not touch:** `src/features/models/training/`, `src/workers/`, `vendor/`, `bun.lock`
 - **Implementation:** Start only after the maintainer has reviewed the corrected T7 Storybook previews and confirmed that implementation should continue. Build the accepted summary and Details composition in the current host and update its labels and view models. Preserve existing outcomes for failed or missing results and keep active Summary mounted during internal state changes.
 - **Acceptance criteria:**
-  - [ ] SMR-01. The wizard's View Results action opens the numbered route. The numbered page uses one page heading and a short h2 title plus a purpose description for each results section.
-  - [ ] SMR-02. A fixture with differing pooled and fold-mean values shows the correct result under each label. A finite zero is visible. Legacy and read-error paths remain actionable. Every existing scalar metric and training observation remains available with its scope, exact-value tooltip or named state. The visible summary uses the native training disclosure and source class distribution.
-  - [ ] SMR-03. Closed Details have no chart DOM, listeners, observers or requests. Expand, collapse and switch results repeatedly without lost focus, duplicates or stale content.
+  - [x] SMR-01. The wizard's View Results action opens the numbered route. The numbered page uses one page heading and a short h2 title plus a purpose description for each results section.
+  - [x] SMR-02. A fixture with differing pooled and fold-mean values shows the correct result under each label. A finite zero is visible. Legacy and read-error paths remain actionable. Every existing scalar metric and training observation remains available with its scope, exact-value tooltip or named state. The visible summary uses the native training disclosure and source class distribution.
+  - [x] SMR-03. Closed Details have no chart DOM, listeners, observers or requests. Expand, collapse and switch results repeatedly without lost focus, duplicates or stale content.
 - **Verification:** `bun test tests/results-view-model.test.ts`, `bun run test:e2e tests/model-results.e2e.ts`, `bun run test:stories`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T11:40:38Z)
 
 ### T3 — Present class errors and score evidence
 

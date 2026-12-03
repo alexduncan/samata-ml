@@ -739,9 +739,7 @@ export const ModelResultsShown: Story = {
 		const builder = canvasElement.querySelector('app-model-builder-view')!;
 		await builder.whenSettled();
 		const results = builder.shadowRoot!.querySelector('app-model-results')!;
-		await waitFor(() =>
-			expect(results.shadowRoot!.querySelector('app-results-summary')).not.toBeNull()
-		);
+		await waitFor(() => expect(results.shadowRoot!.querySelector('#overview')).not.toBeNull());
 	}
 };
 
@@ -754,6 +752,9 @@ export const NumberedModelResults: Story = {
 		const root = builder.shadowRoot!;
 		expect(root.querySelector('h1.model-results')).toHaveTextContent(
 			'1 Logistic Regression Results'
+		);
+		expect(root.querySelector('h1.model-results .step-model-name')).toHaveTextContent(
+			/^Logistic Regression$/
 		);
 		expect(root.querySelector('.swatch-large')).toHaveClass('swatch-blue');
 		const results = root.querySelector('app-model-results')!;

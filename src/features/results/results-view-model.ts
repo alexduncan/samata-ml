@@ -143,6 +143,14 @@ export function trainTestGap(evaluation: StoredEvaluation): {
 	};
 }
 
+/** Returns the saved-run diagnostic only when it crosses the existing warning threshold. */
+export function trainTestGapWarning(
+	evaluation: StoredEvaluation
+): ReturnType<typeof trainTestGap> | null {
+	const gap = trainTestGap(evaluation);
+	return gap.gap >= GAP_THRESHOLD - GAP_TOLERANCE ? gap : null;
+}
+
 /** Builds the summary view from a stored evaluation. No metric is computed here. */
 export function buildSummaryView(
 	evaluation: StoredEvaluation,
@@ -155,7 +163,7 @@ export function buildSummaryView(
 	const fold = foldSummary(scores);
 	const binary = evaluation.classLabels.length === 2;
 	const delta = pooled.accuracy - evaluation.pooled.baselines.mostFrequent.accuracy;
-	const gap = trainTestGap(evaluation);
+	const gap = trainTestGapWarning(evaluation);
 	const calibration = evaluation.curves.calibration;
 	const eceReason: MetricUnavailableReason =
 		evaluation.outputs.probabilities === null ? 'probabilities-unavailable' : 'not-applicable';
@@ -197,14 +205,13 @@ export function buildSummaryView(
 		accuracyDelta: format.signedPoints(delta),
 		accuracyDirection: Math.abs(delta) < 5e-4 ? 'level' : delta > 0 ? 'above' : 'below',
 		macroF1: binary ? null : format.percent(pooled.macroF1),
-		gap:
-			gap.gap >= GAP_THRESHOLD - GAP_TOLERANCE
-				? {
-						fitted: format.percent(gap.fitted),
-						heldOut: format.percent(gap.heldOut),
-						points: format.points(gap.gap)
-					}
-				: null,
+		gap: gap
+			? {
+					fitted: format.percent(gap.fitted),
+					heldOut: format.percent(gap.heldOut),
+					points: format.points(gap.gap)
+				}
+			: null,
 		more
 	};
 }

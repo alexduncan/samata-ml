@@ -11,6 +11,20 @@ import {
 
 test.setTimeout(90_000);
 
+async function openNumberedEvidence(page: Page): Promise<void> {
+	const results = page.locator('app-model-results');
+	await expect(results.locator('#overview')).toBeVisible();
+	const buttons = results.locator('section.results-section > header button[aria-expanded]');
+	for (const button of await buttons.all()) {
+		if (
+			(await button.isEnabled()) &&
+			(await button.getAttribute('aria-expanded')) === 'false'
+		) {
+			await button.click();
+		}
+	}
+}
+
 async function openTables(page: Page): Promise<void> {
 	await page.evaluate(() => {
 		const open = (root: ParentNode) => {
@@ -61,6 +75,7 @@ for (const [seed, kind] of [
 	}, testInfo) => {
 		await seedTrainedModel(page, seed);
 		await expect(page.locator('app-model-results')).toBeVisible();
+		await openNumberedEvidence(page);
 		await openTables(page);
 		await checkCharts(page, 'app-model-results');
 		await runAdvisoryAxe(
@@ -163,6 +178,7 @@ for (const route of ['binary', 'multiclass', 'comparison'] as const) {
 			).toBeVisible();
 		} else {
 			await seedTrainedModel(page, route === 'binary' ? 'breast-cancer' : 'iris');
+			await openNumberedEvidence(page);
 		}
 		await page.addStyleTag({ content: 'html { font-size: 32px }' });
 		await page.evaluate(() => (document.documentElement.dir = 'rtl'));
@@ -260,8 +276,9 @@ test('CHT-A11Y-1: forced colours retain chart marks and keyboard focus', async (
 }) => {
 	await page.emulateMedia({ forcedColors: 'active' });
 	await seedTrainedModel(page, 'breast-cancer');
-	const host = page.locator('app-threshold-explorer');
-	const slider = host.getByRole('slider');
+	const threshold = page.locator('app-model-results #threshold');
+	await threshold.locator('header button[aria-expanded]').click();
+	const slider = threshold.locator('.results-section-details').getByRole('slider');
 	for (
 		let index = 0;
 		index < 100 && !(await slider.evaluate((element) => element.matches(':focus')));
@@ -276,7 +293,7 @@ test('CHT-A11Y-1: forced colours retain chart marks and keyboard focus', async (
 	});
 	expect(outline.style).not.toBe('none');
 	expect(outline.width).toBeGreaterThan(0);
-	const marks = host.locator('svg[role="img"] rect');
+	const marks = threshold.locator('.results-section-summary svg[role="img"] rect');
 	await expect(marks.first()).toBeVisible();
 	const fill = await marks.first().evaluate((element) => getComputedStyle(element).fill);
 	expect(fill).not.toBe('none');
@@ -284,9 +301,11 @@ test('CHT-A11Y-1: forced colours retain chart marks and keyboard focus', async (
 
 test('CHT-A11Y-1: threshold updates a polite announcement', async ({ page }) => {
 	await seedTrainedModel(page, 'breast-cancer');
-	const threshold = page.locator('app-threshold-explorer');
-	await threshold.getByRole('slider').fill('75');
-	await expect(threshold.locator('[aria-live="polite"]')).not.toBeEmpty();
+	const threshold = page.locator('app-model-results #threshold');
+	await threshold.locator('header button[aria-expanded]').click();
+	const details = threshold.locator('.results-section-details');
+	await details.getByRole('slider').fill('75');
+	await expect(details.locator('[aria-live="polite"]')).not.toBeEmpty();
 });
 
 test('CHT-A11Y-1: comparison class filter updates a polite announcement', async ({ page }) => {

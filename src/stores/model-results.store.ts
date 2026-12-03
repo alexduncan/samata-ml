@@ -1,8 +1,9 @@
 import { map } from 'nanostores';
-import { openSamataDb } from '../common/storage/db';
+import { getMetadata, openSamataDb } from '../common/storage/db';
 import { getTrainingConfigurationKey } from '../features/models/training/training-service';
 import { readModelResult } from '../features/models/training/result-repository';
 import { sameTrainingRun } from '../features/models/training/result-validation';
+import type { ColumnStats } from '../types/dataset';
 import type { StoredEvaluation } from '../types/model-evaluation';
 import type { TrainingRunIdentity } from '../types/model-result';
 import { $appState } from './app.store';
@@ -17,6 +18,12 @@ export interface ModelResultsResource {
 	readonly status: ModelResultsStatus;
 	/** Present only when `status` is `ready`. */
 	readonly evaluation: StoredEvaluation | null;
+	/** Source target profile from the matching dataset, when available. */
+	readonly targetProfile?: ColumnStats;
+	/** Saved library revision used to decide whether catalogue defaults apply. */
+	readonly webMlRevision?: string;
+	/** End-to-end elapsed training time recorded in the saved result. */
+	readonly durationMs?: number;
 	/** A safe, non-technical sentence when `status` is `error`; otherwise empty. */
 	readonly error: string;
 }
@@ -67,14 +74,35 @@ async function read(num: number, identity: TrainingRunIdentity): Promise<void> {
 		const db = await openSamataDb();
 		try {
 			const result = await readModelResult(db, identity.datasetId, num, identity);
+			// Training Details is supplementary. A metadata read problem must not hide a valid run.
+			const metadata = result
+				? await getMetadata(db, identity.datasetId).catch(() => undefined)
+				: undefined;
+			const targetProfile = metadata?.columns.find(
+				(column) => column.name === identity.target
+			);
+			const details = result
+				? {
+						targetProfile,
+						webMlRevision: result.webMlRevision,
+						durationMs: result.durationMs
+					}
+				: {};
 			next =
 				result?.schemaVersion === 2
-					? { identity, status: 'ready', evaluation: result.evaluation, error: '' }
+					? {
+							identity,
+							status: 'ready',
+							evaluation: result.evaluation,
+							error: '',
+							...details
+						}
 					: {
 							identity,
 							status: result ? 'legacy' : 'lost',
 							evaluation: null,
-							error: ''
+							error: '',
+							...details
 						};
 		} finally {
 			db.close();
