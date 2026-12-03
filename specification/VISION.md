@@ -6,6 +6,8 @@
 
 `web-ml-app` is a browser based app for training machine learning models primarily for the purpose of education. All model training is provided by the sister repository `web-ml`. This library provides a user interface to upload or select datasets, choose hyperparameters, run training and display results in a clear and user-friendly interface.
 
+Samatā supports university students learning machine learning and Responsible AI. The interface presents evidence and gives students controls to investigate it. Help explains definitions, methods and limitations. Warnings identify specific problems that affect results or their use. Students analyse their results and draw their own conclusions about model performance and responsible use.
+
 ## High Level Requirements
 
 ### 1. Zero-Install

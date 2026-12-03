@@ -18,16 +18,18 @@ The workflow and component specs describe the current app. The [single-model pla
 
 ## Results sections
 
+Results views present observations learners can investigate. Captions describe what is measured and identify the evaluation scope. Help defines terms, explains methods and gives learners questions to consider. Warnings identify a concrete problem and describe its effect or the available recovery. Students interpret the observations and draw their own conclusions about performance and Responsible AI. Keep qualitative verdicts and prose interpreting model scores out of results pages.
+
 Results sections are peers on the page. Each section uses an `h2` beneath the page's `h1`. A results section cannot contain another results section or appear inside the training wizard.
 
 Each `.results-section` is named by its heading and contains these elements in reading order:
 
-| Element                         | Contract                                                                                                                                                                                                                                             |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `header.results-section-header` | Always contains an `h2.results-section-title` and a `p.results-section-description`. Use a short title such as **Overview** or **Class predictions**. In the description, explain what the section shows and why it matters in one concise sentence. |
-| `.results-section-actions`      | Holds the section's controls when applicable. A **Learn more** link requires a valid Help article. A native **Show details** / **Hide details** button includes the current visible text and the section title in its accessible name.               |
-| `.results-section-summary`      | Shows the main findings and any notice needed to interpret them. It stays visible and mounted while Details is open.                                                                                                                                 |
-| `.results-section-details`      | Holds the optional supporting metrics, figures and controls. Give its instance a unique ID and link the button to that ID with `aria-controls` while the panel exists.                                                                               |
+| Element                         | Contract                                                                                                                                                                                                                               |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `header.results-section-header` | Always contains an `h2.results-section-title` and a `p.results-section-description`. Use a short title such as **Overview** or **Class predictions**. Describe the evidence and its scope in one concise sentence.                     |
+| `.results-section-actions`      | Holds the section's controls when applicable. A **Learn more** link requires a valid Help article. A native **Show details** / **Hide details** button includes the current visible text and the section title in its accessible name. |
+| `.results-section-summary`      | Shows primary observations and any notice needed to understand what they represent. It stays visible and mounted while Details is open.                                                                                                |
+| `.results-section-details`      | Holds the optional supporting metrics, figures and controls. Give its instance a unique ID and link the button to that ID with `aria-controls` while the panel exists.                                                                 |
 
 The production view mounts Details on activation and removes it on collapse. The button exposes its current state through `aria-expanded`. Sections open independently. On collapse, dispose of Details resources and return focus to the button if a focused child is being removed. Ignore late responses from closed or superseded content. The plans decide which UI preferences survive reopening or reload.
 
@@ -49,6 +51,8 @@ The evaluation context identifies the dataset and target, saved class mapping, r
 
 Use the [Metric Tile](components/metric-tile.md) for headline metrics shown as tiles. Render the same observation with the same locale-aware units and precision in tiles, tables and chart data alternatives. Axis tick formatting may differ for readability. Interpret stored units explicitly before unit conversion. A proportion can display as a percentage, score differences can display in percentage points, and durations can display in seconds. A duration label identifies what was timed, such as **Fit time** or **Fit and scoring time across folds**. Use raw values for ordering, plotting and comparison.
 
+Each displayed metric observation in results HTML provides a shared [Tooltip](components/tooltip.md) with its metric name, full precision in the displayed unit and that unit, including **no units** where applicable. Axis ticks and configuration settings are labels and metadata. Exact observations from SVG marks are available in the associated HTML data. A named unavailable state gives the reason in the visible content.
+
 | Question                                       | Display rule                                                                                                                                                                                                                             |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Does it apply?**                             | Omit a whole component only when its applicability rule excludes it. In an applicable table, label an inapplicable cell **Not applicable**.                                                                                              |
@@ -59,6 +63,7 @@ Methodological notices are visible, concise and non-blocking. Place a caveat alo
 
 ## Tables and figures
 
+- Use `.table.table-compact` for results-section tables. Put each group in its own `tbody` and give secondary group headings `scope="rowgroup"`. Chart figures, their controls and data sit in the section Summary or Details. The section button is the disclosure for that evidence.
 - Use native data tables with a caption and scoped row and column headers. Keep distinct run identities visible when algorithm names repeat. Use a named, keyboard-scrollable region when the table needs local overflow.
 - Place the plotted data table directly in `.results-section-details`. It is visible as soon as the section Details open. If a separate chart data table is unnecessary because the visual is already a semantic data table, keep the values in that table.
 - In a confusion matrix, rows are actual classes and columns are predicted classes. Carry the saved class order and positive-class mapping. Label explicitly whether cells show counts or shares of an actual class. An actual class with zero held-out rows has an undefined row share. Use the [single-model confusion-matrix contract](plans/single-model-results-display.md#confusion-matrix) for the grouped headers, precise sRGB scale, visible values, contrast and filters. Keep a diverging scale for signed pairwise differences.
@@ -72,4 +77,4 @@ Specify the learner question, the public computation source or saved field, eval
 
 ### Follow-up decisions
 
-The display plans own headline metrics and first-release analyses. The proposed named percentage and duration formats belong in a formatting plan. That plan can specify compact rounding, unit changes and semantic `data` and `time` markup. Verify zero, signed values, rounding and unit boundaries against the stored observation. New computation or diagnostics go through the `web-ml` request workflow.
+The display plans own headline metrics and available evidence. The proposed named percentage and duration formats belong in a formatting plan. That plan can specify compact rounding, unit changes and semantic `data` and `time` markup. Verify zero, signed values, rounding and unit boundaries against the stored observation. New computation or diagnostics go through the `web-ml` request workflow.

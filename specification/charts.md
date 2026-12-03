@@ -20,7 +20,7 @@ ROC, precision–recall and calibration plots are square, use 0–1 axes and sho
 
 ## 3. Words and annotations
 
-For default presentations, give each chart a neutral, factual takeaway derived from the data and a note naming metric, row count, folds and interval when relevant. Compare Results uses the [comparison presentation](#comparison-presentation). Use domain nouns, define abbreviations and name axis units and direction. Label marks directly when practical; otherwise use a legend ordered like the visible data. Label reference baselines. Use sentence case and live SVG or HTML text at least 12px. Keep shadows, gradients and decorative icons outside the plotting area.
+Describe the measurement, row count, folds and interval where relevant. Use domain nouns, define abbreviations and name the axis units and direction. Label marks directly where practical or order the legend like the visible data. Students analyse the chart observations and draw their own conclusions. Help explains what the method measures and how to interpret it. Keep figure captions and accessible descriptions observational. See [Results presentation](results-presentation.md#results-sections). Label reference baselines. Use sentence case and live SVG or HTML text at least 12px. Keep shadows, gradients and decorative icons outside the plotting area.
 
 ## 4. Colour and identity
 
@@ -34,7 +34,7 @@ The general fixed per-classifier reference palette is: Bernoulli Naive Bayes ora
 
 The default component presentations retain their chart-owned data disclosures. Compare Results uses the [comparison presentation](#comparison-presentation) below. See [Results presentation](results-presentation.md#tables-and-figures) for the shared layout and numbered results proposal.
 
-Wrap each chart in a `figure` with a `figcaption` and a heading at the page's correct level. Each chart SVG is one `role="img"` with a short `aria-label` and an `aria-describedby` reference to a nonempty visible or visually hidden description. The description covers chart type, axes and units, comparison, key numbers and lesson, derived from the displayed data. Hide data mark groups from assistive technology; the accompanying native table in a `details` element has a caption, scoped headers, plotted values, folds and baselines. Information is never tooltip-only.
+Wrap each chart in a `figure` with a `figcaption` and a heading at the page's correct level. Each chart SVG is one `role="img"` with a short `aria-label` and an `aria-describedby` reference to a nonempty visible or visually hidden description. Describe the chart type, axes, units and evaluation context. Hide data mark groups from assistive technology; the accompanying native table in a `details` element has a caption, scoped headers, plotted values, folds and baselines. Information is never tooltip-only.
 
 Text contrast is at least 4.5:1 (3:1 for large text); marks, separators, controls and focus rings are at least 3:1 against adjacent colours. Do not refer to a series by colour alone. Controls use native semantics, accessible names and visible focus and are at least 24 × 24 CSS pixels. Charts remain usable at 200% text and 400% zoom without two-dimensional chart scrolling; data tables may scroll within a named region. Everything available by pointer is available by keyboard. Hover or focus content is dismissible, hoverable and persistent and is also available in the table or description. Announce committed interactive changes in a polite live region. Respect reduced motion and provide a static equivalent; animations over five seconds need pause or stop.
 
@@ -56,7 +56,7 @@ Override default `turbo` and `observable10` schemes with explicit domains and to
 
 ## 7. Pre-merge checklist
 
-- [ ] Metric, rows, folds and interval are stated where relevant. Default presentations include a neutral, data-derived takeaway.
+- [ ] Metric, rows, folds and interval are stated where relevant. Captions and accessible descriptions identify the observations and their evaluation scope.
 - [ ] The chart type matches the learner question; no 3D, radar, dual axes or area encoding is used.
 - [ ] Axes have names, units and directions, comparable domains are shared, bars start at zero, and reference baselines are labelled.
 - [ ] Fold observations and interval types are visible; supported counts or frequency framing accompany probabilities.
