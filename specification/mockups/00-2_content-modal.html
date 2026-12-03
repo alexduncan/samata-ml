@@ -254,7 +254,11 @@
 
 		<!-- Help Topic Not Found -->
 		<!-- This will display when a well-formed /help/... path has no article in the Help index (open with #not-found). It is not a failure, so it has no alert role. -->
-		<dialog id="not-found" class="modal" closedby="any" aria-labelledby="content-not-found-title">
+		<dialog
+			id="not-found"
+			class="modal"
+			closedby="any"
+			aria-labelledby="content-not-found-title">
 			<header class="modal-header">
 				<h1 id="content-not-found-title" tabindex="-1">Help topic not found</h1>
 				<button type="button" class="btn-icon" aria-label="Close">
@@ -272,7 +276,11 @@
 
 		<!-- Help Prose -->
 		<!-- This will display when a Help article uses figures, concept callouts, details, child lists, facts tables and interface labels (open with #help-prose). -->
-		<dialog id="help-prose" class="modal" closedby="any" aria-labelledby="content-help-prose-title">
+		<dialog
+			id="help-prose"
+			class="modal"
+			closedby="any"
+			aria-labelledby="content-help-prose-title">
 			<header class="modal-header">
 				<h1 id="content-help-prose-title" tabindex="-1">Activation function</h1>
 				<button type="button" class="btn-icon" aria-label="Close">
@@ -294,7 +302,9 @@
 						alt="A line that stays flat at zero for negative inputs, then rises steadily for positive inputs."
 						width="240"
 						height="120" />
-					<figcaption>The ReLU function is zero for negative inputs and rises for positive ones.</figcaption>
+					<figcaption>
+						The ReLU function is zero for negative inputs and rises for positive ones.
+					</figcaption>
 				</figure>
 				<aside class="concept-callout" aria-label="Concept: Sigmoid">
 					<p><strong>Sigmoid</strong></p>
@@ -303,7 +313,10 @@
 				</aside>
 				<details class="help-details">
 					<summary>Mathematical detail</summary>
-					<p>ReLU(x) = max(0, x). In words: keep positive numbers and replace negative ones with zero.</p>
+					<p>
+						ReLU(x) = max(0, x). In words: keep positive numbers and replace negative
+						ones with zero.
+					</p>
 				</details>
 				<ul class="help-children">
 					<li>
@@ -316,7 +329,9 @@
 					</li>
 				</ul>
 				<table class="option-facts">
-					<caption>Activation function at a glance</caption>
+					<caption>
+						Activation function at a glance
+					</caption>
 					<thead>
 						<tr>
 							<th scope="col">Setting</th>
@@ -338,7 +353,10 @@
 						</tr>
 						<tr>
 							<th scope="row">Choices</th>
-							<td><code>identity</code>, <code>logistic</code>, <code>tanh</code>, <code>relu</code></td>
+							<td>
+								<code>identity</code>, <code>logistic</code>, <code>tanh</code>,
+								<code>relu</code>
+							</td>
 						</tr>
 					</tbody>
 				</table>

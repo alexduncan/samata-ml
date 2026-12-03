@@ -44,6 +44,10 @@ same install works in standalone clones, worktrees and CI.
    Check the catalogue against samata-ml's model option policy.
 5. Run `bun run check`, `bun run lint`, `bun run build` and
    `bun run test:e2e tests/training-runtime.e2e.ts tests/classification-training.e2e.ts tests/analysis-worker.e2e.ts`.
+   Run `bun test tests/help-coverage.test.ts tests/help-facts.test.ts` and use the
+   maintenance triggers in the [Help documentation standard](specification/help-documentation.md#11-maintenance-triggers)
+   to resolve changes to model facts and coverage. Complete the independent Help
+   reviews and run `bun run audit:docs --require-reviewed` before landing the upgrade.
    Start `bun run server` and verify the HTTPS app route and versioned runtime module.
    Commit the new tarball and checksum along with the lockfile and integration changes.
 

@@ -45,7 +45,7 @@ These rules apply whenever a spec changes, whether in a plan's `Sync specificati
 | [preview-dataset.md](preview-dataset.md)                             | implemented | Dataset preview, in-page loading, datasheet and column inspector                                                         |
 | [machine-learning-orchestrator.md](machine-learning-orchestrator.md) | implemented | Browser worker, evaluation and durable classification training                                                           |
 | [content-and-i18n.md](content-and-i18n.md)                           | partial     | Markdown content pipeline, localisation and contextual Help definitions                                                  |
-| [help-documentation.md](help-documentation.md)                       | target      | Writing, reviewing or checking Help articles: archetypes, rules, figures, sources of truth, maintenance                  |
+| [help-documentation.md](help-documentation.md)                       | partial     | Writing, reviewing or checking Help articles: archetypes, rules, figures, sources of truth, maintenance                  |
 | [testing.md](testing.md)                                             | partial     | Writing or running tests                                                                                                 |
 | [mockup-review.md](mockup-review.md)                                 | implemented | Reviewing and promoting mockups, requesting markup changes and commissioning an app port                                 |
 | [standards-and-documentation.md](standards-and-documentation.md)     | implemented | Any exported TypeScript (TSDoc rules)                                                                                    |

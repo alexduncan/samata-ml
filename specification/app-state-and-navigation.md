@@ -79,7 +79,7 @@ The layout has three regions plus overlays. There is **no `<app-root>` wrapper**
 └───────────────┴────────────────────────────────────────────┘
   Overlays (native <dialog>, top layer):
     <app-welcome-modal>   first load only, no URL
-    <app-content-modal>   reserved routes /about /privacy /help
+    <app-content-modal>   reserved routes /about /privacy /help /help/…
     transient modals      datasheet, upload, model description (no URL, not persisted)
 ```
 
@@ -94,41 +94,38 @@ The three shell owners have closed component specs linked above and live in `src
 
 ## 3. Route Table
 
-| Path                    | Section  | Sidebar label       | View                                         | Notes                                                                                                                             |
-| :---------------------- | :------- | :------------------ | :------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                     | –        | –                   | none (redirect)                              | Resolves to the resume path (§9.2) with `replaceState`.                                                                           |
-| `/data`                 | 1        | Load Data           | Dataset picker **or** dataset preview (§6.1) | Default resume path on first load.                                                                                                |
-| `/target`               | 2        | Set Target          | Column table (§6.2)                          | Always reachable. Shows a `.notification` instead of the table if no dataset is loaded (§4.3).                                    |
-| `/models`               | 3        | All Trained Models  | Table of models and Train New Model (§6.3)   | Always reachable. Shows a notification if dataset or target is missing. Compare Results is disabled until two models are trained. |
-| `/models/new`           | 3        | Training New Model… | Provisional model wizard (§6.3, §7)          | Explicit navigation may allocate. Each acknowledged entry binds to one model in the current project context.                      |
-| `/models/{num}`         | 3        | Saved model name    | Trained result or historical draft (§6.3)    | Positive integer allocated once. A missing well-formed number keeps its URL and shows a recovery link.                            |
-| `/results`              | 4        | Compare Results     | Cross-model comparison (§6.5)                | Always reachable. Shows a `.notification` if fewer than two models are trained.                                                   |
-| `/about`                | reserved | footer              | Static content modal                         | Never persisted.                                                                                                                  |
-| `/privacy`              | reserved | footer              | Static content modal                         | Never persisted.                                                                                                                  |
-| `/help`                 | reserved | footer              | Static content modal                         | Never persisted.                                                                                                                  |
-| `/help/select-features` | reserved | Step 2              | Static content modal                         | What are features? opens over the current wizard entry.                                                                           |
-| `/help/configure-model` | reserved | Step 3              | Static content modal                         | What do these settings mean? opens over the current wizard entry.                                                                 |
-| `/help/training-setup`  | reserved | Section 4           | Static content modal                         | Opens from What is this? or Learn more. Closing returns to the same builder.                                                      |
-| anything else           | –        | –                   | none (redirect)                              | `replaceState` to the resume path plus a transient notification.                                                                  |
+| Path                         | Section  | Sidebar label       | View                                         | Notes                                                                                                                             |
+| :--------------------------- | :------- | :------------------ | :------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                          | –        | –                   | none (redirect)                              | Resolves to the resume path (§9.2) with `replaceState`.                                                                           |
+| `/data`                      | 1        | Load Data           | Dataset picker **or** dataset preview (§6.1) | Default resume path on first load.                                                                                                |
+| `/target`                    | 2        | Set Target          | Column table (§6.2)                          | Always reachable. Shows a `.notification` instead of the table if no dataset is loaded (§4.3).                                    |
+| `/models`                    | 3        | All Trained Models  | Table of models and Train New Model (§6.3)   | Always reachable. Shows a notification if dataset or target is missing. Compare Results is disabled until two models are trained. |
+| `/models/new`                | 3        | Training New Model… | Provisional model wizard (§6.3, §7)          | Explicit navigation may allocate. Each acknowledged entry binds to one model in the current project context.                      |
+| `/models/{num}`              | 3        | Saved model name    | Trained result or historical draft (§6.3)    | Positive integer allocated once. A missing well-formed number keeps its URL and shows a recovery link.                            |
+| `/results`                   | 4        | Compare Results     | Cross-model comparison (§6.5)                | Always reachable. Shows a `.notification` if fewer than two models are trained.                                                   |
+| `/about`                     | reserved | footer              | Static content modal                         | Never persisted.                                                                                                                  |
+| `/privacy`                   | reserved | footer              | Static content modal                         | Never persisted.                                                                                                                  |
+| `/help`                      | reserved | footer              | Help article modal                           | Opens the Help hub from the footer and Set Target.                                                                                |
+| `/help/{1–4 kebab segments}` | reserved | –                   | Help article modal                           | An unlisted topic keeps its URL and shows a link back to the Help hub.                                                            |
+| `/help/select-features`      | reserved | Step 2              | Help article modal                           | What are features? opens over the current wizard entry.                                                                           |
+| `/help/configure-model`      | reserved | Step 3              | Help article modal                           | What do these settings mean? opens over the current wizard entry.                                                                 |
+| `/help/training-setup`       | reserved | Section 4           | Help article modal                           | Opens from What is this? or Learn more. Closing returns to the same builder.                                                      |
+| anything else                | –        | –                   | none (redirect)                              | `replaceState` to the resume path plus a transient notification.                                                                  |
 
 Rules:
 
 - Matching is on `location.pathname` only. Query strings and hashes are ignored, not generated and not persisted. A trailing slash is normalised away by `replaceState`.
 - `new` is the one reserved workflow segment under `/models`. Other segments must be positive integers. Unknown paths follow §9.2. A positive integer with no matching model is a valid page URL with the model-not-found notification (§4.3).
-- Reserved paths are the six fixed entries in the table. `RESERVED_CONTENT` in `src/router/reserved-content.ts` maps each to the page ID of its final segment, with `/privacy` using `privacy-policy`. The [content pipeline](content-and-i18n.md#static-content) compiles and validates the required default articles.
+- `RESERVED_CONTENT` maps `/about` to `about` and `/privacy` to `privacy-policy` in the `pages` domain. `/help` and `/help/` followed by one to four lowercase kebab-case segments use the `help` domain. Each segment matches `^[a-z0-9]+(?:-[a-z0-9]+)*$`. A malformed Help path follows the unknown-route redirect.
+- `HELP_ROUTES` defines the contextual destinations listed in the table. The [content pipeline](content-and-i18n.md#static-content) requires a base-locale article for each of those paths, and an entry for each reserved `pages` mapping. A well-formed Help path absent from a loaded Help index shows the not-found state inside the modal.
 
 ### 3.1 Types
 
 ```typescript
 export type SectionNumber = 1 | 2 | 3 | 4;
 
-export type ReservedPath =
-	| '/about'
-	| '/privacy'
-	| '/help'
-	| '/help/select-features'
-	| '/help/configure-model'
-	| '/help/training-setup';
+export type HelpPath = '/help' | `/help/${string}`;
+export type ReservedPath = '/about' | '/privacy' | HelpPath;
 
 export type WorkflowPath =
 	| '/data'
@@ -279,12 +276,12 @@ Traversals without a valid shared stack/index, document reload and cross-documen
 ### 5.4 Reserved routes as modals
 
 - Content is rendered in a native `<dialog>` opened with `showModal()` (not `show()` or the `open` attribute). Invoker commands (`command="show-modal"`) are _not_ Baseline Widely available, so they are not used; the router opens the dialog from script. No `role="dialog"`, `aria-modal`, focus trap or `Esc` handler is added; the platform provides them.
-- The dialog is named with `aria-labelledby` pointing at its visible `<h2>`. Heading/body receive entry lang/dir only when ready. A native `.btn-icon` Close has translated aria-label and decorative SVG. Loading sets body aria-busy; error displays one labelled alert while Close stays usable.
+- The dialog is named by its visible `<h2>` via `aria-labelledby`. The ready heading and body receive the article's language and direction. A native `.btn-icon` Close has a translated accessible name and decorative SVG. Loading sets `aria-busy` on the body. A load failure shows an alert. Only a Help topic absent from a successfully loaded index uses a plain not-found message and a recovery link to the Help hub.
 - Dismissal: `Esc` and the mobile back gesture (modal default) and the close button. Light-dismiss (`closedby="any"`) is permitted as progressive enhancement only (Safari lacks it).
-- Native user dismissal produces one `app-content-dialog-close` intent; the connected owner calls closeReserved only for the corresponding active reserved route (§5.2). Property/history-driven closing emits no intent. Route-keyed child instances and abort/sequence/path load guards prevent an old queued close or response from affecting a newer reserved route. This keeps native dismissal and the URL aligned without echoing Back/Forward navigation.
+- Native user dismissal produces one `app-content-dialog-close` intent for the connected owner to call `closeReserved` on the active reserved route (§5.2). Property- or history-driven closing emits no intent. Each reserved overlay keeps its dialog across topic links. After a topic change the dialog resets scroll and moves focus to the heading. Overlay identity and abort, sequence and path guards prevent queued closes or old responses from affecting a newer overlay.
 - While any native modal dialog is open, the shell locks user scrolling on the document root and reserves an existing scrollbar gutter. Dialog content can still scroll, and the page retains its scroll offset. Closing or removing the last modal restores ordinary page scrolling. Dialogs and backdrops retain their shared overscroll containment.
 - The underlay view stays mounted while the modal is open, so the workflow page's DOM, scroll position and focus return are unaffected.
-- A fixed reserved entry pushed in this document records its `modalDocumentId`. Close and Escape go Back on every visit, including after Forward. Topic switches retain the owner and the underlay's identity. Direct loads, reloads and legacy ownerless entries replace to the validated underlay. The reserved URL never becomes the persisted resume path.
+- A reserved entry pushed in this document records its `modalDocumentId`. Close and Escape go Back on every visit, including after Forward. Topic switches retain the owner and the underlay's identity. Direct loads, reloads and legacy ownerless entries replace to the validated underlay. The reserved URL stays out of the persisted resume path.
 - A reserved entry retains the same wizard source via `underlayEntryId`. If the underlying pending wizard binds while Help is open, the router retains the acknowledgement against that source and updates the active overlay's underlay metadata. Returning to the source restores only the matching entry before rendering.
 - If the user first lands on a reserved URL, the welcome modal is not shown on top of it; it appears when the reserved modal is closed (if still undismissed).
 
@@ -296,6 +293,7 @@ Traversals without a valid shared stack/index, document reload and cross-documen
 ### 5.6 Document title and focus
 
 - On every route change the router sets `document.title` to `samatā.ml | {Page}` (e.g. `samatā.ml | Train Models`, `samatā.ml | Model 3`, `samatā.ml | About`), so history entries are distinguishable in the browser's history list and by screen readers.
+- Help uses `samatā.ml | Help` for the hub and other topics, including an unlisted topic. The contextual workflow destinations use the existing document titles ending in **What are features?**, **What do these settings mean?** and **Training Setup**. The modal's h2 uses the loaded article title. A cached Help index supplies the title during a topic switch. When the index has no title yet the modal uses the route fallback, and an unlisted topic uses **Help topic not found**.
 - After a workflow route change initiated by the user, focus moves to the `<h1>` in `.page-header` (`tabindex="-1"`, `focus({ preventScroll: true })`). It does **not** move on hydration/reload or while restoring scroll, and never when `popstate` was caused by closing a modal (the dialog returns focus to its invoker itself).
 - The router decides whether to request focus. The shell consumes that request once and delegates it to the rendered route element's `focusHeading(signal)`; it aborts the previous pending request at every shell render, including route/data-mode replacement and reserved-route opening. Data, target, models overview, model builder and results each await their own Lit render, recheck cancellation/connection and query only their own heading. In preview mode data delegates to the nested preview's method, which performs the same checks. The shell never queries another component's markup to find or focus a heading. For reset focus ownership only, it observes the native `activeElement` chain and whether that focused node remains connected; it neither selects nor focuses internal component nodes.
 - Focus readiness is independent of whenSettled, metadata/network/rows and the scroll-restoration algorithm. Ordinary resource renders, duplicate current links, hydration/reload and reserved open/close create no extra request. Already-aborted/disconnected calls resolve without action; removed targets cannot steal focus, and a new call after reattachment works. Loading/ready/error body updates do not refocus. The shared 2px token outline changes no normal heading geometry; preventScroll preserves document/table offsets while scroll restoration retains its independent decisions.
@@ -622,6 +620,6 @@ For a human to answer; implementers must not resolve these silently.
 2. ~~**Changing the target or dataset with existing models**~~ (§6.4) — answered: confirm-and-discard (`setTarget` rejects with models present; explicit `confirmDiscardModels` action clears them).
 3. **Transient dialogs on reload:** should an open Datasheet / Model Description dialog be restored? (Currently not; "exact same UI" could be read to include them.)
 4. ~~**Scroll semantics**~~ (§8.4) — answered: latest-per-step scroll memory is accepted.
-5. **Reserved content mapping:** Fixed Help and Privacy articles are live. Should Terms and Conditions have a reserved route?
+5. **Reserved content mapping:** Should Terms and Conditions have a reserved route alongside About, Privacy and Help?
 6. ~~**File rename** to `app-state-and-navigation.md`~~ — done 2026-11-12.
 7. ~~**Results**~~ — numbered trained results and workflow comparison are implemented. See [Workflow Steps](workflow-steps.md#6-single-model-results).

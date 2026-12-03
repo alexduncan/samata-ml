@@ -1,6 +1,6 @@
 # Help documentation standard
 
-**Status:** target
+**Status:** partial — the rules and checks are implemented. The pending list in `content/help-docs.lock.json` tracks corpus coverage.
 
 Defines what good Help looks like in samatā.ml, how it is written, how it is checked and how it stays accurate as the model catalogue and the interface change. The `help` content pipeline, the audit commands and the lock file implement these rules. Rule IDs are permanent: a rule is never renumbered or reused, and a retired rule keeps its ID with the text _Retired._
 
@@ -226,6 +226,6 @@ This is the contract the `write-help` and `review-help` skills implement. They c
 2. Get facts from `bun run audit:docs --facts {model-id}[.{option}]`.
 3. Copy the archetype template from [`templates/help/`](templates/help/).
 4. Write the article and its figures.
-5. Run `bun run build`, then `bun run audit:docs` until there are no errors.
+5. Run `bun run content:check` to compile and validate the authored articles and figures. Run `bun run audit:docs` to check the writing rules and identify coverage and review work.
 6. Run `bun run docs:lock --agent '{Agent (model)}' {path…}`. This records the hashes as `unreviewed` and removes the pending keys the article now documents. The writer never runs `docs:accept`.
 7. An independent reviewer in a fresh session scores the rubric with evidence. On a pass, the reviewer runs `bun run docs:accept --reviewer '{Agent (model)}' {path…}`, which refuses if the hashes are stale. On a fail, the reviewer returns findings by rule ID, and the writer revises and locks again.
