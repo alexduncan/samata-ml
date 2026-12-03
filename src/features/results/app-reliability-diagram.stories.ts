@@ -98,16 +98,24 @@ export const Inline: Story = {
 			...element.shadowRoot!.querySelectorAll<SVGSVGElement>('.chart svg[role="img"]')
 		];
 		expect(plots).toHaveLength(2);
-		expectQuantitativeChart(plots[0]!, englishReliabilityLabels.yAxis, true, false);
-		expectQuantitativeChart(plots[1]!, englishReliabilityLabels.countsAxis, true);
-		const frame = plots[0]!
-			.querySelector<SVGRectElement>('rect[fill="none"][stroke]')!
-			.getBoundingClientRect();
+		const frame = expectQuantitativeChart(
+			plots[0]!,
+			englishReliabilityLabels.yAxis,
+			true,
+			false
+		);
 		expect(frame.width / frame.height).toBeCloseTo(1, 1);
-		const countFrame = plots[1]!
-			.querySelector<SVGRectElement>('rect[fill="none"][stroke]')!
-			.getBoundingClientRect();
+		const countFrame = expectQuantitativeChart(
+			plots[1]!,
+			englishReliabilityLabels.countsAxis,
+			true
+		);
 		expect(countFrame.width / countFrame.height).toBeCloseTo(16 / 9, 1);
+		const identity = [...plots[0]!.querySelectorAll('path[d]')].find((path) => {
+			const style = getComputedStyle(path);
+			return style.strokeDasharray !== 'none' && style.stroke !== 'none';
+		});
+		expect(identity).toBeDefined();
 		expect(element.shadowRoot?.querySelector('table.table-compact')).not.toBeNull();
 		expect(element.shadowRoot?.querySelector('details')).toBeNull();
 	}

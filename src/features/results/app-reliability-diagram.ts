@@ -189,10 +189,10 @@ export class AppReliabilityDiagram extends LitElement {
 			marks: [
 				...(inline
 					? [
-							chart.ruleX([0, 0.2, 0.4, 0.6, 0.8, 1], {
+							chart.ruleX([0.2, 0.4, 0.6, 0.8], {
 								stroke: tokens['--chart-grid']
 							}),
-							chart.ruleY([0, 0.2, 0.4, 0.6, 0.8, 1], {
+							chart.ruleY([0.2, 0.4, 0.6, 0.8], {
 								stroke: tokens['--chart-grid']
 							})
 						]
@@ -225,7 +225,12 @@ export class AppReliabilityDiagram extends LitElement {
 					strokeWidth: 2
 				}),
 				chart.dot(points, { x: 'x', y: 'y', r: 4, fill: tokens['--chart-1'] }),
-				...(inline ? [chart.frame({ stroke: axis, strokeWidth: 1 })] : [])
+				...(inline
+					? [
+							chart.frame({ anchor: 'bottom', stroke: axis, strokeWidth: 1 }),
+							chart.frame({ anchor: 'left', stroke: axis, strokeWidth: 1 })
+						]
+					: [])
 			]
 		});
 	}
@@ -294,10 +299,13 @@ export class AppReliabilityDiagram extends LitElement {
 			marks: [
 				...(inline
 					? [
-							chart.ruleX([0, 0.2, 0.4, 0.6, 0.8, 1], {
+							chart.ruleX([0.2, 0.4, 0.6, 0.8], {
 								stroke: tokens['--chart-grid']
 							}),
-							chart.ruleY(countTicks, { stroke: tokens['--chart-grid'] })
+							chart.ruleY(
+								countTicks.filter((count) => count > 0 && count < maxCount),
+								{ stroke: tokens['--chart-grid'] }
+							)
 						]
 					: []),
 				chart.rectY(view.bins, {
@@ -308,8 +316,12 @@ export class AppReliabilityDiagram extends LitElement {
 					insetLeft: 0.5,
 					insetRight: 0.5
 				}),
-				chart.ruleY([0], { stroke: axis }),
-				...(inline ? [chart.frame({ stroke: axis, strokeWidth: 1 })] : [])
+				...(inline
+					? [
+							chart.frame({ anchor: 'bottom', stroke: axis, strokeWidth: 1 }),
+							chart.frame({ anchor: 'left', stroke: axis, strokeWidth: 1 })
+						]
+					: [chart.ruleY([0], { stroke: axis })])
 			]
 		});
 	}

@@ -182,6 +182,7 @@ export class AppSingleModelResultsPreview extends LitElement {
 			}
 
 			.training-summary > summary {
+				min-block-size: 0;
 				color: var(--stone-800);
 				font-weight: bold;
 			}
@@ -229,19 +230,43 @@ export class AppSingleModelResultsPreview extends LitElement {
 				margin-inline-start: 0.5rem;
 			}
 
+			.classification-performance,
+			.classification-performance .table {
+				max-inline-size: 30rem;
+			}
+
 			.confusion-matrix {
+				flex: none;
 				border-collapse: collapse;
+				inline-size: 18rem;
+				table-layout: fixed;
+			}
+
+			.confusion-matrix .actual-columns {
+				inline-size: 2rem;
+			}
+
+			.confusion-matrix .predicted-columns {
+				inline-size: 7rem;
 			}
 
 			.confusion-layout {
 				display: flex;
-				gap: 0.75rem;
+				gap: 1.5rem;
+				margin-block: 0.75rem;
 				inline-size: max-content;
 			}
 
 			.confusion-matrix th {
 				color: var(--stone-800);
 				font-weight: 500;
+				font-size: 0.875rem;
+			}
+
+			.confusion-matrix th > span {
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
 			}
 
 			.confusion-matrix thead th {
@@ -249,24 +274,32 @@ export class AppSingleModelResultsPreview extends LitElement {
 				text-align: center;
 			}
 
+			.confusion-matrix thead th > span {
+				display: block;
+			}
+
 			.confusion-matrix tbody th {
 				vertical-align: middle;
-				padding-inline-start: 0.5rem;
+				padding-inline: 0.25rem;
 				text-align: center;
 			}
 
-			.confusion-matrix tbody th span {
+			.confusion-matrix tbody th > span {
 				display: inline-block;
+				vertical-align: middle;
 				transform: rotate(180deg);
-				max-inline-size: 10rem;
+				max-inline-size: 6.875rem;
 				writing-mode: vertical-rl;
-				white-space: normal;
+				text-align: start;
+			}
+
+			.confusion-matrix th[scope='rowgroup'] > span {
+				max-inline-size: 13.5rem;
 			}
 
 			.confusion-matrix td[data-intensity] {
 				border: 1px solid var(--stone-900);
 				padding: 0;
-				inline-size: 7rem;
 			}
 
 			.confusion-cell {
@@ -307,6 +340,8 @@ export class AppSingleModelResultsPreview extends LitElement {
 			}
 
 			.gradient {
+				border: 1px solid var(--neutral-800);
+				border-radius: 0.125rem;
 				background: linear-gradient(
 					to bottom,
 					var(--surface),
@@ -651,7 +686,7 @@ export class AppSingleModelResultsPreview extends LitElement {
 				${this.tile({ ...f1, id: 'tile-macro' }, 'f1-definition')}
 			</ul>`,
 			html`<div
-					class="table-region"
+					class="table-region classification-performance"
 					role="region"
 					tabindex="0"
 					aria-labelledby="classification-caption">
@@ -884,20 +919,24 @@ export class AppSingleModelResultsPreview extends LitElement {
 							aria-labelledby="confusion-caption"
 							@focusin=${focusResultTableMetric}
 							@keydown=${moveResultTableMetric}>
-							<colgroup span="2"></colgroup>
-							<colgroup span="2"></colgroup>
+							<colgroup>
+								<col class="actual-columns" span="2" />
+							</colgroup>
+							<colgroup>
+								<col class="predicted-columns" span="2" />
+							</colgroup>
 							<thead>
 								<tr>
 									<td rowspan="2" colspan="2"></td>
 									<th id="predicted-group" scope="colgroup" colspan="2">
-										Predicted Class
+										<span>Predicted Class</span>
 									</th>
 								</tr>
 								<tr>
 									${order.map(
 										(col) =>
 											html`<th id=${`predicted-${col}`} scope="col">
-												${label(col)}
+												<span>${label(col)}</span>
 											</th>`
 									)}
 								</tr>

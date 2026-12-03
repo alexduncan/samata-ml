@@ -247,22 +247,27 @@ export class AppThresholdExplorer extends LitElement {
 		const summary = this.presentation === 'summary';
 		const axis = summary ? tokens['--stone-800'] : tokens['--chart-axis'];
 		const names = [view.negative, view.positive];
-		const data = view.bins.flatMap((bin) => [
-			{
-				cls: view.negative,
-				lower: bin.lower,
-				upper: bin.upper,
-				count: bin.negative,
-				fill: tokens['--chart-neutral']
-			},
-			{
-				cls: view.positive,
-				lower: bin.lower,
-				upper: bin.upper,
-				count: bin.positive,
-				fill: tokens['--chart-1']
-			}
-		]);
+		const countTicks = integerTicks(0, view.maxBinCount);
+		const data = view.bins.flatMap((bin) => {
+			const midpoint = (bin.lower + bin.upper) / 2;
+			const groupInset = (bin.upper - bin.lower) * 0.06;
+			return [
+				{
+					cls: view.negative,
+					lower: summary ? bin.lower + groupInset : bin.lower,
+					upper: summary ? midpoint : bin.upper,
+					count: bin.negative,
+					fill: tokens['--chart-neutral']
+				},
+				{
+					cls: view.positive,
+					lower: summary ? midpoint : bin.lower,
+					upper: summary ? bin.upper - groupInset : bin.upper,
+					count: bin.positive,
+					fill: tokens['--chart-1']
+				}
+			];
+		});
 		const threshold = view.readouts[this.index]!.threshold;
 		const marginLeft = Math.ceil(fontSize * (summary ? 4.5 : 3));
 		const marginRight = Math.ceil(
@@ -304,11 +309,11 @@ export class AppThresholdExplorer extends LitElement {
 				labelOffset: summary ? marginLeft - fontSize / 2 : undefined,
 				zero: true,
 				nice: true,
-				ticks: integerTicks(0, view.maxBinCount),
+				ticks: countTicks,
 				grid: !summary,
 				tickFormat: this.formatCount
 			},
-			fy: { domain: names, axis: null, padding: 0.35 },
+			...(summary ? {} : { fy: { domain: names, axis: null, padding: 0.35 } }),
 			ariaLabel: this.caption.title,
 			ariaDescription: this.caption.takeaway,
 			style: {
@@ -319,22 +324,31 @@ export class AppThresholdExplorer extends LitElement {
 			marks: [
 				...(summary
 					? [
-							chart.ruleY(integerTicks(0, view.maxBinCount), {
-								stroke: tokens['--chart-grid']
-							})
+							chart.ruleY(
+								countTicks.filter((count) => count > 0 && count < view.maxBinCount),
+								{ stroke: tokens['--chart-grid'] }
+							)
 						]
 					: []),
 				chart.rectY(data, {
 					x1: 'lower',
 					x2: 'upper',
-					y: 'count',
-					fy: 'cls',
+					...(summary ? { y1: 0, y2: 'count' } : { y: 'count', fy: 'cls' }),
 					fill: 'fill',
 					insetLeft: 0.5,
 					insetRight: 0.5
 				}),
-				chart.ruleX([threshold], { stroke: axis, strokeWidth: 2 }),
-				...(summary ? [chart.frame({ stroke: axis, strokeWidth: 1 })] : []),
+				chart.ruleX([threshold], {
+					stroke: axis,
+					strokeWidth: 2,
+					strokeDasharray: summary ? '4 3' : undefined
+				}),
+				...(summary
+					? [
+							chart.frame({ anchor: 'bottom', stroke: axis, strokeWidth: 1 }),
+							chart.frame({ anchor: 'left', stroke: axis, strokeWidth: 1 })
+						]
+					: []),
 				chart.text([cutoff], {
 					x: cutoffX,
 					frameAnchor: 'top',
@@ -342,17 +356,22 @@ export class AppThresholdExplorer extends LitElement {
 					fill: tokens['--chart-axis'],
 					dy: -18
 				}),
-				chart.text(names, {
-					fy: (name: string) => name,
-					text: (name: string) => labels.trueClass(name),
-					frameAnchor: 'top',
-					textAnchor: 'middle',
-					lineAnchor: 'bottom',
-					lineWidth: Math.max(1, ((width - marginLeft - marginRight) / fontSize) * 0.7),
-					dy: -4,
-					fill: tokens['--chart-axis'],
-					fontWeight: 600
-				})
+				summary
+					? null
+					: chart.text(names, {
+							fy: (name: string) => name,
+							text: (name: string) => labels.trueClass(name),
+							frameAnchor: 'top',
+							textAnchor: 'middle',
+							lineAnchor: 'bottom',
+							lineWidth: Math.max(
+								1,
+								((width - marginLeft - marginRight) / fontSize) * 0.7
+							),
+							dy: -4,
+							fill: tokens['--chart-axis'],
+							fontWeight: 600
+						})
 			]
 		});
 	}
@@ -386,12 +405,12 @@ export class AppThresholdExplorer extends LitElement {
 				<li>
 					<svg aria-hidden="true" width="16" height="16">
 						<rect class="negative" width="16" height="16"></rect></svg
-					>${labels.trueClass(view.negative)}
+					>${summary ? view.negative : labels.trueClass(view.negative)}
 				</li>
 				<li>
 					<svg aria-hidden="true" width="16" height="16">
 						<rect class="positive" width="16" height="16"></rect></svg
-					>${labels.trueClass(view.positive)}
+					>${summary ? view.positive : labels.trueClass(view.positive)}
 				</li>
 			</ul>
 

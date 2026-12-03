@@ -20,6 +20,10 @@ export const resultsStyles: CSSResult = css`
 		margin: 0;
 	}
 
+	:is(figure, .table-region) + :is(figure, .table-region) {
+		margin-block-start: 1rem;
+	}
+
 	figcaption {
 		margin-block-end: 0.5rem;
 	}

@@ -1,6 +1,6 @@
 # Single-model results display
 
-**Status:** ready | **Updated:** 2026-12-03T11:08:37Z
+**Status:** ready | **Updated:** 2026-12-03T11:12:19Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-03T11:08:37Z | **Verification:** approved
 **Verified hash:** sha256:dc368d9921434d3eabea8e3354f0c2ab7832cbe6193aaf67de6ca1550bd92541
@@ -162,11 +162,11 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 - **Must not touch:** `src/features/results/app-model-results.ts`, `src/features/results/app-results-view.ts`, `src/features/models/training/`, `src/workers/`, `src/stores/`, `vendor/`, `bun.lock`, `specification/mockups/`
 - **Implementation:** Apply the updated spacing, disclosure, confusion and chart rules to the eight previews. Use existing Tier 2 component properties, labels, events and plot settlement. Project the saved bin endpoints into adjacent half-width Plot rectangles with the same counts, class ordering, colour tokens and zero baseline. Preserve the threshold index, slider and exact count table. Keep the default threshold and calibration presentations, and use the shared sibling spacing rule in results styles. Record the presentation conventions in the existing chart and results specifications. Pause after T7.
 - **Acceptance criteria:**
-  - [ ] SMR-L01. The matrix's fixed-width side tracks contain the full normal labels and truncate long labels visually without shifting square outcomes. Measure 0.875rem header size, matrix and legend spacing, gradient border, header containment and narrow RTL local overflow. All accessible headers, original counts and tooltip relationships remain.
-  - [ ] SMR-L02. The Overview table stays within 30rem, consecutive figure and table-region siblings have a 1rem gap, and Training Details has no 24px minimum applied but remains a keyboard-operable target at least 24 CSS pixels tall.
-  - [ ] SMR-L03. The Summary histogram has one shared bottom and left axis and side-by-side non-stacked bars. Rendered positive and negative colours match the legend, and bar extents agree with the saved bins and counts. One cutoff rule tracks the selected x value and one label is legible at 0%, 50% and 100%. Calibration retains lighter grids and the identity rule with only bottom and left solid axes. Browser story assertions cover rendered stroke and geometry, default threshold facets, and missing probability evidence.
+  - [x] SMR-L01. The matrix's fixed-width side tracks contain the full normal labels and truncate long labels visually without shifting square outcomes. Measure 0.875rem header size, matrix and legend spacing, gradient border, header containment and narrow RTL local overflow. All accessible headers, original counts and tooltip relationships remain.
+  - [x] SMR-L02. The Overview table stays within 30rem, consecutive figure and table-region siblings have a 1rem gap, and Training Details has no 24px minimum applied but remains a keyboard-operable target at least 24 CSS pixels tall.
+  - [x] SMR-L03. The Summary histogram has one shared bottom and left axis and side-by-side non-stacked bars. Rendered positive and negative colours match the legend, and bar extents agree with the saved bins and counts. One cutoff rule tracks the selected x value and one label is legible at 0%, 50% and 100%. Calibration retains lighter grids and the identity rule with only bottom and left solid axes. Browser story assertions cover rendered stroke and geometry, default threshold facets, and missing probability evidence.
 - **Verification:** `bun run test:stories`, `bun run storybook:build`, `bun test tests/style-tokens.test.ts`, `bun run check`. Review the normal and narrow preview canvases.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T11:12:19Z)
 
 ### T2 — Recompose the saved numbered overview
 

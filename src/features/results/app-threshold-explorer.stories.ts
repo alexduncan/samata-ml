@@ -97,6 +97,13 @@ export const Binary: Story = {
 		const element =
 			canvasElement.querySelector<AppThresholdExplorer>('app-threshold-explorer')!;
 		await element.whenSettled();
+		const plot = element.shadowRoot!.querySelector('.chart svg')!;
+		expect(plot).toHaveTextContent(
+			englishThresholdLabels.trueClass(element.explorer!.negative)
+		);
+		expect(plot).toHaveTextContent(
+			englishThresholdLabels.trueClass(element.explorer!.positive)
+		);
 		const slider = element.shadowRoot!.querySelector('input')!;
 		// The Playwright suite covers real arrow keys; here the input event stands in for them.
 		slider.value = '51';
@@ -145,22 +152,66 @@ export const Summary: Story = {
 		await el.whenSettled();
 		const shadow = el.shadowRoot!;
 		const svg = shadow.querySelector<SVGSVGElement>('.chart svg[role="img"]')!;
-		expectQuantitativeChart(svg, englishThresholdLabels.yAxis, false);
-		const frames = [...svg.querySelectorAll<SVGRectElement>('rect[fill="none"][stroke]')];
-		const totalHeight =
-			frames.at(-1)!.getBoundingClientRect().bottom - frames[0]!.getBoundingClientRect().top;
-		expect(frames[0]!.getBoundingClientRect().width / totalHeight).toBeCloseTo(16 / 9, 1);
-		const bars = [
-			...svg.querySelectorAll<SVGRectElement>('rect[fill]:not([fill="none"])')
-		].filter((r) => r.width.baseVal.value > 0 && r.height.baseVal.value > 0);
-		const fills = new Set(bars.map((r) => getComputedStyle(r).fill));
+		const frame = expectQuantitativeChart(svg, englishThresholdLabels.yAxis, false);
+		expect(frame.width / frame.height).toBeCloseTo(16 / 9, 1);
+		const bars = [...svg.querySelectorAll<SVGRectElement>('rect[fill]:not([fill="none"])')];
 		const legend = [...shadow.querySelectorAll('.chart-legend rect')].map(
 			(r) => getComputedStyle(r).fill
 		);
+		const view = el.explorer!;
 		expect(new Set(legend).size).toBe(2);
-		expect(fills).toEqual(new Set(legend));
-		expect(getComputedStyle(bars[0]!).fill).toBe(legend[0]);
-		expect(getComputedStyle(bars.at(-1)!).fill).toBe(legend[1]);
+		expect(
+			[...shadow.querySelectorAll('.chart-legend li')].map((item) => item.textContent!.trim())
+		).toEqual([view.negative, view.positive]);
+		expect(svg).not.toHaveTextContent(englishThresholdLabels.trueClass(view.negative));
+		expect(svg).not.toHaveTextContent(englishThresholdLabels.trueClass(view.positive));
+		expect(bars).toHaveLength(view.bins.length * 2);
+		const pixelsPerRow =
+			Math.max(...bars.map((bar) => bar.height.baseVal.value)) / view.maxBinCount;
+		expect(pixelsPerRow).toBeGreaterThan(0);
+		for (const [index, bin] of view.bins.entries()) {
+			const barsInBin = bars.slice(index * 2, index * 2 + 2);
+			const midpoint = frame.left + ((bin.lower + bin.upper) / 2) * frame.width;
+			for (const [seriesIndex, bar] of barsInBin.entries()) {
+				const x = bar.x.baseVal.value;
+				const y = bar.y.baseVal.value;
+				const width = bar.width.baseVal.value;
+				const height = bar.height.baseVal.value;
+				expect(getComputedStyle(bar).fill).toBe(legend[seriesIndex]);
+				expect(width).toBeGreaterThan(0);
+				expect(y + height).toBeCloseTo(frame.bottom);
+				expect(height).toBeCloseTo(
+					pixelsPerRow * [bin.negative, bin.positive][seriesIndex]!
+				);
+				expect(x).toBeGreaterThanOrEqual(frame.left + bin.lower * frame.width);
+				expect(x + width).toBeLessThanOrEqual(frame.left + bin.upper * frame.width);
+				if (seriesIndex === 0) expect(x + width).toBeLessThan(midpoint);
+				else expect(x).toBeGreaterThan(midpoint);
+			}
+		}
+
+		for (const threshold of [0.5, 0, 1]) {
+			el.thresholdIndex = threshold * 100;
+			await el.whenSettled();
+			const plot = shadow.querySelector<SVGSVGElement>('.chart svg[role="img"]')!;
+			const cutoffText = englishThresholdLabels.cutoffLabel(format.percent(threshold));
+			const labels = [...plot.querySelectorAll('text')].filter(
+				(text) => text.textContent === cutoffText
+			);
+			expect(labels).toHaveLength(1);
+			const labelBounds = labels[0]!.getBoundingClientRect();
+			const svgBounds = plot.getBoundingClientRect();
+			expect(labelBounds.left).toBeGreaterThanOrEqual(svgBounds.left);
+			expect(labelBounds.right).toBeLessThanOrEqual(svgBounds.right);
+			expect(labelBounds.bottom).toBeLessThan(
+				svgBounds.top + (frame.top / plot.viewBox.baseVal.height) * svgBounds.height
+			);
+			const cutoffs = [...plot.querySelectorAll<SVGLineElement>('line')].filter(
+				(line) => getComputedStyle(line).strokeDasharray !== 'none'
+			);
+			expect(cutoffs).toHaveLength(1);
+			expect(cutoffs[0]!.x1.baseVal.value).toBeCloseTo(frame.left + threshold * frame.width);
+		}
 	}
 };
 

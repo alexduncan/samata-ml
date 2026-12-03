@@ -45,19 +45,61 @@ function description(root: ShadowRoot, id: string) {
 	return Array.from(surface.children, (field) => field.textContent!.trim()).join(' ');
 }
 
-function expectVerticalMatrixLegend(figure: HTMLElement) {
+function expectMatrixLayout(figure: HTMLElement, longLabels = false) {
 	const table = figure.querySelector('table')!;
 	const legend = figure.querySelector('aside')!;
+	const layout = getComputedStyle(figure.querySelector('.confusion-layout')!);
+	const gradient = getComputedStyle(legend.querySelector('.gradient')!);
+	const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
 	const tableRect = table.getBoundingClientRect();
 	const legendRect = legend.getBoundingClientRect();
 	const rtl = getComputedStyle(figure).direction === 'rtl';
 	const gap = rtl ? tableRect.left - legendRect.right : legendRect.left - tableRect.right;
-	expect(gap).toBeGreaterThanOrEqual(0);
+	expect(gap).toBeCloseTo(rem * 1.5, 0);
+	expect(layout.marginBlockStart).toBe(`${rem * 0.75}px`);
+	expect(layout.marginBlockEnd).toBe(`${rem * 0.75}px`);
+	expect(gradient.borderTopWidth).toBe('1px');
+	expect(gradient.borderTopStyle).toBe('solid');
+	expect(gradient.borderTopColor).toBe('rgb(30, 41, 59)');
+	expect(gradient.borderTopLeftRadius).toBe(`${rem * 0.125}px`);
+	expect(getComputedStyle(table).tableLayout).toBe('fixed');
+	for (const header of table.querySelectorAll('th')) {
+		const label = header.querySelector('span')!;
+		const vertical = Boolean(header.closest('tbody'));
+		const bounds = header.getBoundingClientRect();
+		const labelBounds = label.getBoundingClientRect();
+		expect(getComputedStyle(header).fontSize).toBe(`${rem * 0.875}px`);
+		expect(getComputedStyle(label).textOverflow).toBe('ellipsis');
+		if (vertical) expect(bounds.width).toBeCloseTo(rem * 2, 0);
+		expect(labelBounds.left).toBeGreaterThanOrEqual(bounds.left - 1);
+		expect(labelBounds.right).toBeLessThanOrEqual(bounds.right + 1);
+		expect(labelBounds.top).toBeGreaterThanOrEqual(bounds.top - 1);
+		expect(labelBounds.bottom).toBeLessThanOrEqual(bounds.bottom + 1);
+		const overflow = vertical
+			? label.scrollHeight - label.clientHeight
+			: label.scrollWidth - label.clientWidth;
+		if (longLabels && label.textContent!.includes('long descriptive label')) {
+			expect(overflow).toBeGreaterThan(1);
+		} else {
+			expect(overflow).toBeLessThanOrEqual(1);
+		}
+	}
 	const labels = [...legend.querySelectorAll('.legend span')];
 	expect(labels).toHaveLength(3);
 	const labelTops = labels.map((label) => label.getBoundingClientRect().top);
 	expect(labelTops[1]).toBeGreaterThan(labelTops[0]!);
 	expect(labelTops[2]).toBeGreaterThan(labelTops[1]!);
+}
+
+function expectEvidenceSpacing(root: ShadowRoot, count: number, rem: number) {
+	const items = root.querySelectorAll(':is(figure, .table-region) + :is(figure, .table-region)');
+	expect(items).toHaveLength(count);
+	for (const item of items) {
+		const gap =
+			item.getBoundingClientRect().top -
+			item.previousElementSibling!.getBoundingClientRect().bottom;
+		expect(gap).toBeCloseTo(rem, 0);
+	}
 }
 
 function story(index: number): Story {
@@ -110,6 +152,10 @@ function story(index: number): Story {
 					expect(box.marginBlockEnd).toBe(`${rem * 2}px`);
 					expect(summary.marginBlockEnd).toBe(`${rem * 0.5}px`);
 					expect(summary.fontWeight).toBe('700');
+					expect(summary.minBlockSize).toBe('0px');
+					expect(
+						training.querySelector('summary')!.getBoundingClientRect().height
+					).toBeGreaterThanOrEqual(24);
 					expect(
 						[...training.querySelectorAll('dt')].map((term) => term.textContent?.trim())
 					).toEqual([
@@ -139,7 +185,11 @@ function story(index: number): Story {
 					for (let fold = 0; fold < 4; fold += 1) {
 						expect(description(root, `train-${fold}`)).toMatch(/ 750 rows$/);
 					}
-					await userEvent.click(training.querySelector('summary')!);
+					const summaryControl = training.querySelector('summary')!;
+					summaryControl.focus();
+					expect(root.activeElement).toBe(summaryControl);
+					await userEvent.click(summaryControl);
+					expect(training.open).toBe(false);
 				}
 			);
 
@@ -161,6 +211,11 @@ function story(index: number): Story {
 					const overview = root.getElementById('overview-details')!;
 					const table = overview.querySelector('table')!;
 					expect(table.caption).toHaveTextContent('Classification Performance');
+					expect(getComputedStyle(table).maxInlineSize).toBe(`${rem * 30}px`);
+					expect(table.getBoundingClientRect().width).toBeLessThanOrEqual(rem * 30);
+					expect(table.parentElement!.getBoundingClientRect().width).toBeLessThanOrEqual(
+						rem * 30
+					);
 					expect(table.tBodies).toHaveLength(3);
 					expect(
 						table.querySelectorAll('tbody[data-comparison-detail] th[scope="rowgroup"]')
@@ -278,7 +333,7 @@ function story(index: number): Story {
 					expect(matrix).not.toHaveTextContent(
 						'Inset borders mark correctly predicted classes.'
 					);
-					expectVerticalMatrixLegend(matrix);
+					expectMatrixLayout(matrix);
 					const folds = root.querySelector('app-fold-strip')!;
 					await folds.whenSettled();
 					const foldFigure = folds.shadowRoot!.querySelector('figure.results-chart')!;
@@ -319,6 +374,7 @@ function story(index: number): Story {
 							reliability.shadowRoot?.querySelectorAll('figure.results-chart')
 						).toHaveLength(2);
 						expect(reliability.shadowRoot?.querySelector('details')).toBeNull();
+						expectEvidenceSpacing(reliability.shadowRoot!, 2, rem);
 						expect(reliability.shadowRoot?.querySelector('table')).toHaveClass(
 							'table',
 							'table-compact'
@@ -349,6 +405,7 @@ function story(index: number): Story {
 				}
 			);
 
+			expectEvidenceSpacing(root, 1, rem);
 			for (const button of buttons) button.click();
 			await host.updateComplete;
 			(root.activeElement as HTMLElement | null)?.blur();
@@ -392,10 +449,13 @@ export const LongLabelRTL: Story = {
 		)!;
 		await host.updateComplete;
 		expect(getComputedStyle(host).direction).toBe('rtl');
-		expectVerticalMatrixLegend(host.shadowRoot!.querySelector('figure.confusion-figure')!);
-		expect(host.shadowRoot!.querySelector('.confusion-matrix')!.textContent).toContain(
-			'long descriptive label'
-		);
+		const figure = host.shadowRoot!.querySelector<HTMLElement>('figure.confusion-figure')!;
+		expectMatrixLayout(figure, true);
+		const table = figure.querySelector('table')!;
+		expect(table).toHaveTextContent('Positive (bad with a long descriptive label)');
+		expect(table).toHaveTextContent('Negative (good with a long descriptive label)');
+		const scroll = figure.querySelector('.table-region')!;
+		expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth);
 		expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
 	}
 };
