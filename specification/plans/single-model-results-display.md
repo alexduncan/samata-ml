@@ -1,9 +1,9 @@
 # Single-model results display
 
-**Status:** ready-for-review | **Updated:** 2026-12-03T09:52:08Z
+**Status:** ready | **Updated:** 2026-12-03T09:55:12Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
-**Verified by:** — | **Verified:** — | **Verification:** pending
-**Verified hash:** —
+**Verified by:** Codex (gpt-6.2-astra) | **Verified:** 2026-12-03T09:55:12Z | **Verification:** approved
+**Verified hash:** sha256:fe5d25b83a85f287e3884b22ac189d3ad57cdebaa265afa270debee0d2caf355
 **Implementation verified by:** — | **Implementation verified:** —
 
 **History:** [history/single-model-results-display.md](history/single-model-results-display.md)
