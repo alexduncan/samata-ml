@@ -8,6 +8,7 @@
 		"content:check": "bun run scripts/check-content.ts",
 		"docs:lock": "bun run scripts/lock-docs.ts",
 		"docs:accept": "bun run scripts/accept-docs.ts",
+		"audit:docs": "bun run scripts/audit-docs.ts",
 		"version:release": "bun run scripts/release.ts",
 		"deploy": "bun run build && wrangler deploy",
 		"deploy:dry-run": "bun run build && wrangler deploy --dry-run",

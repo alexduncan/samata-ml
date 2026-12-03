@@ -44,6 +44,7 @@ Bun only: never npm, yarn, pnpm, or `npx` (use `bunx`).
 - `bun run content:check` — Validate authored pages, model descriptions, glossary and datasheets. The pre-commit hook uses `bun run content:check --staged` to validate the candidate commit after formatting.
 - `bun run docs:lock --agent '<Agent (model)>' <help-path…>` — Format authored Help, validate it and record its current content and facts hashes. Use `bun run docs:lock --add-pending <key…>` to record explicit pending coverage.
 - `bun run docs:accept --reviewer '<Agent (model)>' <help-path…>` — Accept an independent review when the article and facts hashes are current.
+- `bun run audit:docs` — Check Help writing rules, coverage and review locks. Use `--json` for a structured report, `--since <git-ref>` for impact, `--facts <model-id>[.<option>]` for source facts or `--require-reviewed` to enforce independent review.
 - `bun run version:release prerelease --dry-run` — Preview the next SemVer version and changelog section without modifying files.
 - `bun run deploy:dry-run` — Run the production build and validate the Cloudflare Workers bundle without deploying.
 - `bun run format` and `bun run format:check` — Whole-repository formatting for maintainer, CI and baseline work.

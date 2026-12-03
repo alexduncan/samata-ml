@@ -65,11 +65,57 @@ async function addModelArticles(): Promise<void> {
 	);
 	await writeArticle(
 		'models/neural-networks/index.md',
-		'---\ndocType: model-family\ntitle: Neural networks\ndescription: Learn about neural networks.\n---\n\nNeural networks.\n'
+		`---
+docType: model-family
+title: Neural networks
+description: Learn about neural networks.
+---
+
+## How these models learn
+
+They learn in layers.
+
+## Models in this family
+
+::children[model]
+
+## Strengths and limitations
+
+They can learn curved patterns.
+
+## When to use them
+
+Use them when simpler tools fall short.
+`
 	);
 	await writeArticle(
 		'models/neural-networks/mlp-classifier.md',
-		'---\ndocType: model\ntitle: Perceptron\ndescription: Help with a model.\n---\n\nA classifier.\n'
+		`---
+docType: model
+title: Perceptron
+description: Help with a model.
+---
+
+## What it does
+
+It predicts a class.
+
+## How it makes predictions
+
+It uses a set of layers.
+
+## Settings
+
+::model-settings
+
+## Strengths and limitations
+
+The model may be hard to inspect.
+
+## When to choose it
+
+Use it to explore patterns in the data.
+`
 	);
 	await writeArticle(
 		'models/neural-networks/activation.md',
@@ -81,7 +127,21 @@ title: Activation
 description: Help with activation.
 ---
 
+## What it does
+
 Activation controls a layer.
+
+## Settings at a glance
+
+::option-facts
+
+## How it changes the model
+
+It changes how a layer handles each value.
+
+## When to change it
+
+Try the default first.
 `
 	);
 }

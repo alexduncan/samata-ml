@@ -1,5 +1,6 @@
-import type { MarkedExtension } from 'marked';
+import { Marked, type MarkedExtension } from 'marked';
 import type { HelpPath } from '../../src/types/routes';
+import { escapeHtml } from '../markdown';
 import { HELP_DOC_TYPES, type HelpArticleSource } from './article-sources';
 import { helpGeneratedText } from './generated-text';
 import { renderModelSettings, renderOptionFacts, type HelpFactSources } from './option-facts';
@@ -60,6 +61,18 @@ export interface HelpDirectiveContext {
 	readonly report: (reason: string) => void;
 	/** Overrides the authoritative model facts for a fixture or alternate catalogue. */
 	readonly factsSources?: HelpFactSources;
+}
+
+/** Tokenises a Help source for audits using the same directive grammar as the build. */
+export function parseHelpArticleTokens(
+	article: HelpArticleSource,
+	articles: ReadonlyMap<HelpPath, HelpArticleSource>
+) {
+	const parser = new Marked({ gfm: true });
+	parser.use(
+		createHelpDirectives({ article, articles, escape: escapeHtml, report: () => undefined })
+	);
+	return parser.lexer(article.markdown.body);
 }
 
 /** Creates the Marked extension for Help's inline, block and container directives. */

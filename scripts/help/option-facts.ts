@@ -6,6 +6,7 @@ import {
 	type NumberDomain,
 	type OptionPolicy
 } from '../../src/features/models/model-presentation-policy';
+import type { HelpEntry } from '../../src/types/content';
 import type { HelpArticleSource } from './article-sources';
 import { exposedOptionNames } from './coverage';
 import { helpGeneratedText } from './generated-text';
@@ -68,7 +69,7 @@ export function buildOptionFacts({ catalogue, policy, messages }: HelpFactSource
 
 /** Returns the authoritative facts whose changes require a fresh review of this article. */
 export function articleFactsBundle(
-	{ entry }: HelpArticleSource,
+	{ entry }: { readonly entry: Pick<HelpEntry, 'docType' | 'path' | 'option' | 'models'> },
 	sources: HelpFactSources = HELP_FACT_SOURCES
 ): unknown | undefined {
 	const { catalogue, policy } = sources;
@@ -232,6 +233,39 @@ function choicesAndRange(
 	}
 }
 
+/** Renders the settings cells shared by the Help table and the facts command. */
+export function renderOptionFactRows(
+	facts: OptionFacts,
+	option: string,
+	locale: string,
+	escape: (text: string) => string
+) {
+	const { catalogue, policy, messages } = facts;
+	const copy = helpGeneratedText(locale);
+	const code: Code = (value) =>
+		`<code>${escape(typeof value === 'string' ? value : (JSON.stringify(value) ?? ''))}</code>`;
+	return {
+		label: escape(messages[`opt.${option}.name`] ?? ''),
+		codeName: code(option),
+		defaultValue: defaultText(catalogue, copy, escape, code),
+		usedWhen: list(
+			Array.isArray(catalogue.appliesWhen)
+				? catalogue.appliesWhen
+						.filter((value): value is string => typeof value === 'string')
+						.map(escape)
+				: []
+		),
+		notes: list(
+			policy.notes?.flatMap(({ key }) => {
+				const note = messages[`note.${key}`];
+				return note ? [escape(note)] : [];
+			}) ?? []
+		),
+		description: escape(messages[`opt.${option}.description`] ?? ''),
+		...choicesAndRange(facts, copy, escape, code)
+	};
+}
+
 /** Renders a generated settings table using the article's declared classifier order. */
 export function renderOptionFacts(
 	{ entry }: HelpArticleSource,
@@ -243,31 +277,9 @@ export function renderOptionFacts(
 		throw new Error('Option facts need a catalogue option and at least one classifier');
 	const factsFor = buildOptionFacts(sources);
 	const copy = helpGeneratedText(lang);
-	const code: Code = (value) =>
-		`<code>${escape(typeof value === 'string' ? value : (JSON.stringify(value) ?? ''))}</code>`;
 	const columns = models.map((model) => {
 		const facts = factsFor(model, option);
-		const { modelName, catalogue, policy, messages } = facts;
-		return {
-			modelName,
-			label: escape(messages[`opt.${option}.name`] ?? ''),
-			codeName: code(option),
-			defaultValue: defaultText(catalogue, copy, escape, code),
-			usedWhen: list(
-				Array.isArray(catalogue.appliesWhen)
-					? catalogue.appliesWhen
-							.filter((value): value is string => typeof value === 'string')
-							.map(escape)
-					: []
-			),
-			notes: list(
-				policy.notes?.flatMap(({ key }) =>
-					messages[`note.${key}`] ? [escape(messages[`note.${key}`]!)] : []
-				) ?? []
-			),
-			description: escape(messages[`opt.${option}.description`] ?? ''),
-			...choicesAndRange(facts, copy, escape, code)
-		};
+		return { modelName: facts.modelName, ...renderOptionFactRows(facts, option, lang, escape) };
 	});
 	const modelHeadings = columns
 		.map(({ modelName }) => `<th scope="col">${escape(modelName)}</th>`)

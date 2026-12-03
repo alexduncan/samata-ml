@@ -19,8 +19,10 @@ import { buildContent, ContentValidationError } from '../build-content';
 import { CONTENT_DIR, PUBLIC_DIR, ROOT_DIR } from '../config';
 import { helpFigureReferences } from '../markdown';
 import { collectHelpArticleSources, type HelpArticleSource } from './article-sources';
+import { auditHelpArticles } from './audit';
 import { getDocumentedHelpKeys, getExposedHelpKeys, type HelpKeys } from './coverage';
 import { articleFactsBundle, type HelpFactSources } from './option-facts';
+import { checkHelpUiLabels } from './ui-labels';
 
 /** Formatter version shared by the Help review commands and the CI format check. */
 export const DPRINT_VERSION = '0.65.0';
@@ -262,6 +264,16 @@ async function validatedArticles(
 	const errors: string[] = [];
 	const { articles } = await collectHelpArticleSources(contentDir, BASE_LOCALE, errors);
 	if (errors.length) throw new Error(errors.join('\n'));
+	const [editorial, labels] = await Promise.all([
+		auditHelpArticles(articles),
+		checkHelpUiLabels(articles)
+	]);
+	const blocking = [...editorial, ...labels].filter(({ level }) => level === 'error');
+	if (blocking.length) {
+		throw new Error(
+			blocking.map(({ rule, path, message }) => `${rule}: ${path}: ${message}`).join('\n')
+		);
+	}
 	return articles;
 }
 

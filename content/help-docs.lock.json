@@ -56,7 +56,7 @@
 	},
 	"articles": {
 		"/help": {
-			"contentHash": "sha256:551b236ed9467879f13627a8667e08323b5d569bb31d32685492f9ede2402fe8",
+			"contentHash": "sha256:3dd7d6af832ef6c06a50486e6a528649a3b69570170a435ea904a9acdf9c1a8e",
 			"factsHash": "none",
 			"status": "unreviewed",
 			"lockedBy": "Codex (GPT-6)",
