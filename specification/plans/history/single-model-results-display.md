@@ -4,9 +4,10 @@
 
 ## Implementation and verification log
 
-| When (UTC) | Task | Agent (model) | Outcome / commands / evidence |
-| ---------- | ---- | ------------- | ----------------------------- |
-| —          | —    | —             | Not started                   |
+| When (UTC)           | Task | Agent (model)         | Outcome / commands / evidence                                                                                                                                                                                                                                                                               |
+| -------------------- | ---- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| —                    | —    | —                     | Not started                                                                                                                                                                                                                                                                                                 |
+| 2026-12-03T01:12:05Z | T1   | Codex (gpt-6.1-terra) | Capture and fresh-run Chromium E2E each 1 passed; Storybook full 1116 passed, final preview 27 passed; storybook build passed; style tokens 12 passed; check 841 passed; content check passed; eight canvases manually reviewed. Added preview fixture, evidence, stories, journey and HUMAN feedback link. |
 
 ## Plan review history
 
