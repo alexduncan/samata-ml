@@ -1,9 +1,15 @@
 import { BASE_LOCALE, isLocale, type Locale } from '../../config/locales';
-import type { ContentDomain, ContentEntryMap, ContentIndex } from '../../types/content';
+import type { ContentDomain, ContentEntryMap, ContentIndex, HelpEntry } from '../../types/content';
+import type { HelpPath } from '../../types/routes';
 import { sanitiseFragment } from './sanitise-fragment';
 
 /** Error codes thrown by {@link loadContentIndex} and {@link loadContentEntry}. */
-export type ContentLoadErrorCode = 'NETWORK' | 'NOT_FOUND' | 'INVALID_INDEX' | 'INVALID_FRAGMENT';
+export type ContentLoadErrorCode =
+	| 'NETWORK'
+	| 'NOT_FOUND'
+	| 'NOT_LISTED'
+	| 'INVALID_INDEX'
+	| 'INVALID_FRAGMENT';
 
 /** Typed error thrown when loading or validating static content fails. */
 export class ContentLoadError extends Error {
@@ -219,7 +225,7 @@ async function fetchAndSanitiseFragment(
  * Caches the in-flight or resolved index promise per `(locale, domain)` for the session,
  * evicting failed or aborted fetches so subsequent attempts can retry.
  *
- * @param domain - Content domain (`pages`, `models`, or `glossary`).
+ * @param domain - Content domain (`pages`, `models`, `glossary` or `help`).
  * @param init - Optional locale and abort signal.
  * @returns The validated {@link ContentIndex}.
  * @throws {@link ContentLoadError} when the request fails, is missing, or has an invalid schema.
@@ -270,7 +276,7 @@ export async function loadContentIndex<D extends ContentDomain>(
  * @returns The matching index entry and a cloned `DocumentFragment`.
  * @throws {@link ContentLoadError} when the index or fragment cannot be loaded or validated.
  */
-export async function loadContentEntry<D extends ContentDomain>(
+export async function loadContentEntry<D extends Exclude<ContentDomain, 'help'>>(
 	domain: D,
 	id: string,
 	init?: ContentLoadInit
@@ -286,38 +292,62 @@ export async function loadContentEntry<D extends ContentDomain>(
 			`Content entry '${id}' not found in ${index.locale}/${domain}`
 		);
 	}
+	return { entry, content: await loadEntryFragment(entry.url, init?.signal) };
+}
 
-	let pendingFragment = fragmentCache.get(entry.url);
+/**
+ * Loads a Help article from its permanent path and returns a fresh fragment clone.
+ *
+ * @param path - Routed Help article path.
+ * @param init - Optional locale and abort signal.
+ * @returns The matching Help entry and a cloned, sanitised fragment.
+ * @throws {@link ContentLoadError} with `NOT_LISTED` if the loaded index lacks this path.
+ */
+export async function loadHelpEntry(
+	path: HelpPath,
+	init?: ContentLoadInit
+): Promise<{ entry: HelpEntry; content: DocumentFragment }> {
+	const index = await loadContentIndex('help', init);
+	throwIfAborted(init?.signal);
+	const entries = new Map(index.entries.map((entry) => [entry.id, entry]));
+	const entry = entries.get(path);
+	if (!entry) {
+		throw new ContentLoadError(
+			'NOT_LISTED',
+			`Help article '${path}' is not listed in ${index.locale}`
+		);
+	}
+	return { entry, content: await loadEntryFragment(entry.url, init?.signal) };
+}
+
+async function loadEntryFragment(url: string, signal?: AbortSignal): Promise<DocumentFragment> {
+	let pendingFragment = fragmentCache.get(url);
 	if (!pendingFragment) {
-		const created = fetchAndSanitiseFragment(entry.url, init?.signal).catch((error) => {
-			if (fragmentCache.get(entry.url) === created) {
-				fragmentCache.delete(entry.url);
+		const created = fetchAndSanitiseFragment(url, signal).catch((error) => {
+			if (fragmentCache.get(url) === created) {
+				fragmentCache.delete(url);
 			}
 			throw error;
 		});
 		pendingFragment = created;
-		fragmentCache.set(entry.url, created);
-		if (init?.signal) {
+		fragmentCache.set(url, created);
+		if (signal) {
 			const onAbort = () => {
-				if (fragmentCache.get(entry.url) === created) {
-					fragmentCache.delete(entry.url);
+				if (fragmentCache.get(url) === created) {
+					fragmentCache.delete(url);
 				}
 			};
-			init.signal.addEventListener('abort', onAbort, { once: true });
+			signal.addEventListener('abort', onAbort, { once: true });
 			void created.then(
-				() => init.signal?.removeEventListener('abort', onAbort),
-				() => init.signal?.removeEventListener('abort', onAbort)
+				() => signal.removeEventListener('abort', onAbort),
+				() => signal.removeEventListener('abort', onAbort)
 			);
 		}
 	}
 
-	const template = await raceWithAbort(pendingFragment, init?.signal);
-	throwIfAborted(init?.signal);
-
-	return {
-		entry,
-		content: template.cloneNode(true) as DocumentFragment
-	};
+	const template = await raceWithAbort(pendingFragment, signal);
+	throwIfAborted(signal);
+	return template.cloneNode(true) as DocumentFragment;
 }
 
 /**

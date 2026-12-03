@@ -3,6 +3,7 @@ import {
 	ContentLoadError,
 	loadContentEntry,
 	loadContentIndex,
+	loadHelpEntry,
 	resetContentCache
 } from '../src/common/content/content-loader';
 import { sanitiseFragment } from '../src/common/content/sanitise-fragment';
@@ -37,6 +38,32 @@ function makePageIndex(overrides: Partial<ContentIndex<'pages'>> = {}): ContentI
 		],
 		...overrides
 	};
+}
+
+const helpIndex = {
+	version: 1,
+	locale: 'en',
+	domain: 'help',
+	entries: [
+		{
+			id: '/help',
+			path: '/help',
+			lang: 'en',
+			title: 'Help fixture',
+			description: 'Find help with your workflow.',
+			url: '/content/en/help/index.html?v=abc123def456',
+			headings: [],
+			docType: 'hub',
+			order: 1000,
+			parentPath: null
+		}
+	]
+} as const satisfies ContentIndex<'help'>;
+
+function stubHelpFragment(fragment: () => Response | Promise<Response>): void {
+	stubFetch((url) =>
+		url === '/content/en/help/index.json' ? Response.json(helpIndex) : fragment()
+	);
 }
 
 describe('Content loader and fragment sanitiser', () => {
@@ -264,5 +291,99 @@ describe('Content loader and fragment sanitiser', () => {
 		const result = await loadContentEntry('pages', 'about');
 		expect(requestedUrls[0]).toBe('/content/en/pages/index.json');
 		expect(result.entry.lang).toBe('en');
+	});
+
+	it('DOC-PIPE-3: sanitises Help elements and retains only their supported attributes', () => {
+		const fragment = sanitiseFragment(`
+			<aside class="concept-callout" aria-label="Concept: Training" onclick="bad()"><p>Definition</p></aside>
+			<details class="help-details" style="display:none"><summary>More detail</summary><p>Details</p></details>
+			<ul class="help-children"><li><a href="/help/example" target="_blank">Example</a></li></ul>
+			<figure class="help-figure"><img class="help-figure-image" src="/assets/figure.svg" alt="Example figure" width="240" height="160"><figcaption>Example</figcaption></figure>
+			<table class="option-facts"><caption>Options</caption><thead><tr><th scope="col">Setting</th></tr></thead><tbody><tr><th scope="row">Option</th></tr></tbody></table>
+			<p><strong class="ui-label">Train</strong> <strong class="unknown">Plain</strong></p>
+		`);
+
+		for (const selector of [
+			'aside.concept-callout[aria-label]',
+			'details.help-details > summary',
+			'ul.help-children a[href="/help/example"]',
+			'figure.help-figure > figcaption',
+			'figure > img.help-figure-image[width="240"][height="160"]',
+			'table.option-facts > caption',
+			'th[scope="col"]',
+			'th[scope="row"]',
+			'strong.ui-label'
+		]) {
+			expect(fragment.querySelector(selector)).not.toBeNull();
+		}
+		expect(fragment.querySelector('[onclick], [style], .unknown, a[target]')).toBeNull();
+	});
+
+	it('DOC-PIPE-4: loads a listed Help entry as a cloned, sanitised fragment', async () => {
+		stubHelpFragment(
+			() =>
+				new Response('<p onclick="bad()">A fixture article</p>', {
+					headers: { 'Content-Type': 'text/html' }
+				})
+		);
+		const first = await loadHelpEntry('/help');
+		const second = await loadHelpEntry('/help');
+
+		expect(first.entry).toEqual(helpIndex.entries[0]);
+		expect(first.content.firstElementChild?.outerHTML).toBe('<p>A fixture article</p>');
+		expect(second.content).not.toBe(first.content);
+	});
+
+	it('DOC-PIPE-4: rejects unlisted and prototype-like paths after loading the Help index', async () => {
+		stubHelpFragment(() => {
+			throw new Error('Unlisted paths must not request a fragment');
+		});
+		await expect(loadHelpEntry('/help/unlisted')).rejects.toMatchObject({ code: 'NOT_LISTED' });
+		await expect(loadHelpEntry('/help/constructor')).rejects.toMatchObject({
+			code: 'NOT_LISTED'
+		});
+	});
+
+	it('DOC-PIPE-4: a missing Help index is a load failure even for an unlisted path', async () => {
+		stubFetch(() => new Response(null, { status: 404 }));
+		await expect(loadHelpEntry('/help/unlisted')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+	});
+
+	it.each([
+		['a 404', () => new Response(null, { status: 404 })],
+		['a 503', () => new Response(null, { status: 503 })],
+		[
+			'plain text',
+			() => new Response('Not HTML', { headers: { 'Content-Type': 'text/plain' } })
+		],
+		[
+			'a document',
+			() =>
+				new Response('<!doctype html><html><body>Fallback</body></html>', {
+					headers: { 'Content-Type': 'text/html' }
+				})
+		]
+	])(
+		'DOC-PIPE-4: a Help fragment response containing %s is a load failure',
+		async (_, fragment) => {
+			stubHelpFragment(fragment);
+			await expect(loadHelpEntry('/help')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+		}
+	);
+
+	it('DOC-PIPE-4: distinguishes a failed fragment request from a cancelled request', async () => {
+		stubHelpFragment(() => Promise.reject(new TypeError('offline')));
+		await expect(loadHelpEntry('/help')).rejects.toMatchObject({ code: 'NETWORK' });
+
+		const started = Promise.withResolvers<void>();
+		stubHelpFragment(() => {
+			started.resolve();
+			return new Promise<Response>(() => {});
+		});
+		const controller = new AbortController();
+		const pending = loadHelpEntry('/help', { signal: controller.signal });
+		await started.promise;
+		controller.abort();
+		await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
 	});
 });

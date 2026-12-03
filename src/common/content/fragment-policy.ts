@@ -11,6 +11,16 @@ export interface FragmentPolicy {
 
 const HEADING_ATTRS: ReadonlySet<string> = new Set(['id']);
 const CODE_CLASS_PATTERN = /^language-[a-z0-9-]+$/;
+const HELP_PATH_PATTERN = /^\/help(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){0,4}$/;
+const HELP_CLASSES: Readonly<Record<string, string>> = {
+	aside: 'concept-callout',
+	details: 'help-details',
+	ul: 'help-children',
+	figure: 'help-figure',
+	img: 'help-figure-image',
+	table: 'option-facts',
+	strong: 'ui-label'
+};
 
 /** Canonical element and attribute allow-list for first-party Markdown fragments. */
 export const FRAGMENT_POLICY: FragmentPolicy = {
@@ -33,7 +43,13 @@ export const FRAGMENT_POLICY: FragmentPolicy = {
 		'blockquote',
 		'hr',
 		'br',
+		'aside',
+		'details',
+		'summary',
+		'figure',
+		'figcaption',
 		'table',
+		'caption',
 		'thead',
 		'tbody',
 		'tr',
@@ -48,9 +64,16 @@ export const FRAGMENT_POLICY: FragmentPolicy = {
 		h5: HEADING_ATTRS,
 		h6: HEADING_ATTRS,
 		a: new Set(['href', 'title', 'target', 'rel']),
-		img: new Set(['src', 'alt', 'title']),
+		img: new Set(['src', 'alt', 'title', 'class', 'width', 'height']),
 		code: new Set(['class']),
-		ol: new Set(['start'])
+		ol: new Set(['start']),
+		aside: new Set(['class', 'aria-label']),
+		details: new Set(['class']),
+		ul: new Set(['class']),
+		figure: new Set(['class']),
+		table: new Set(['class']),
+		strong: new Set(['class']),
+		th: new Set(['scope'])
 	}
 };
 
@@ -75,7 +98,7 @@ export function isExternalHref(href: string): boolean {
 
 /**
  * Checks whether an `href` value is permitted in content fragments.
- * Permits `https:`, `http:`, `mailto:`, and same-fragment `#<id>` anchors only.
+ * Permits HTTP(S), email, same-fragment anchors and the reserved About, Privacy and Help paths.
  *
  * @param href - Candidate hyperlink target.
  * @returns True if the scheme or anchor format is allowed.
@@ -84,6 +107,12 @@ export function isAllowedHref(href: string): boolean {
 	const trimmed = href.trim();
 	if (!trimmed) {
 		return false;
+	}
+	if (trimmed.startsWith('/')) {
+		return (
+			href === trimmed &&
+			(trimmed === '/about' || trimmed === '/privacy' || HELP_PATH_PATTERN.test(trimmed))
+		);
 	}
 	if (isExternalHref(trimmed)) {
 		return true;
@@ -137,8 +166,14 @@ export function isAllowedAttribute(element: string, name: string, value: string)
 		return false;
 	}
 
-	if (tag === 'code' && attr === 'class') {
-		return CODE_CLASS_PATTERN.test(value);
+	if (attr === 'class') {
+		return tag === 'code' ? CODE_CLASS_PATTERN.test(value) : HELP_CLASSES[tag] === value;
+	}
+	if (attr === 'scope') {
+		return value === 'row' || value === 'col';
+	}
+	if (tag === 'img' && (attr === 'width' || attr === 'height')) {
+		return /^[0-9]+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
 	}
 	if (tag === 'a' && attr === 'href') {
 		return isAllowedHref(value);

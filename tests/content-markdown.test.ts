@@ -68,7 +68,11 @@ describe('Markdown fragment compiler', () => {
 			{ name: 'task list', md: '- [ ] task', expectedSubstring: /task-list/i },
 			{ name: 'second H1', md: '# First\n\n# Second', expectedSubstring: /depth-1 heading/i },
 			{ name: 'relative link', md: '[a](./b.md)', expectedSubstring: /disallowed link/i },
-			{ name: 'app-route link', md: '[a](/about)', expectedSubstring: /disallowed link/i },
+			{
+				name: 'workflow-route link',
+				md: '[a](/models)',
+				expectedSubstring: /disallowed link/i
+			},
 			{
 				name: 'broken anchor',
 				md: '[a](#missing)',

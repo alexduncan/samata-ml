@@ -2,9 +2,8 @@ import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { LOCALES } from '../src/config/locales';
-import type { ContentDomain } from '../src/types/content';
 import { toDefine, type BuildConstants } from './build-constants';
-import { buildContent, type ContentBuildReport } from './build-content';
+import { buildContent, CONTENT_DOMAINS, type ContentBuildReport } from './build-content';
 import { buildModelAssets, WEB_ML_REVISION } from './build-model-assets';
 import { copyOptimisedPublicFiles } from './build-public-assets';
 import { CSS_DIR, DEV_DIR, DIST_DIR, PUBLIC_DIR, ROOT_DIR, SRC_DIR } from './config';
@@ -15,8 +14,6 @@ import { parseSemVer } from './release';
 import { renderHeaders } from './release-headers';
 
 type BuildArtifact = Awaited<ReturnType<typeof Bun.build>>;
-
-const CONTENT_DOMAINS: readonly ContentDomain[] = ['pages', 'models', 'glossary'];
 
 /**
  * Crawler access policy applied to generated `robots.txt` and `_headers`.
@@ -112,7 +109,8 @@ function validateCrawlerPolicy(
 	return crawlerPolicy;
 }
 
-async function computeContentIndexVersion(outDir: string): Promise<string> {
+/** Hashes all built content indexes to produce the cache-busting content version. */
+export async function computeContentIndexVersion(outDir: string): Promise<string> {
 	const hash = createHash('sha256');
 	for (const locale of Object.keys(LOCALES)) {
 		for (const domain of CONTENT_DOMAINS) {

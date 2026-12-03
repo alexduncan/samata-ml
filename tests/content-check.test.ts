@@ -17,10 +17,25 @@ import { ROOT_DIR } from '../scripts/config';
 const PAGE = 'content/en/pages/about.md';
 const ASSET = 'public/assets/diagram.svg';
 const DATASHEET = 'content/datasets/sample/datasheet.md';
+const HELP_HUB = 'content/en/help/index.md';
+const HELP_WORKFLOW = 'content/en/help/example.md';
+const FRENCH_HELP_WORKFLOW = 'content/fr/help/example.md';
+const LOCALES_SOURCE = 'src/config/locales.ts';
 const VALID_PAGE = '# About\n\nUpdated copy.\n\n![Diagram](/assets/diagram.svg)\n';
 const INVALID_PAGE = '# About\n\n[Missing section](#missing)\n';
 const VALID_DATASHEET = '# Sample\n\nAn authored datasheet.\n';
 const INVALID_DATASHEET = '# Sample\n\n![Missing image](/missing.svg)\n';
+const HUB_HEADER =
+	'---\ndocType: hub\ntitle: Help fixture\ndescription: Help for this fixture.\n---\n\n';
+const WORKFLOW_ARTICLE = `---
+docType: workflow
+title: Example
+description: Help with this workflow.
+surfaces: [${LOCALES_SOURCE}]
+---
+
+A test article.
+`;
 
 let root: string;
 let scratch: string;
@@ -49,8 +64,14 @@ function git(...args: string[]): string {
 	return result.out;
 }
 
-function check() {
-	return run(process.execPath, 'run', 'content:check');
+function check(...options: string[]) {
+	return run(process.execPath, 'run', 'content:check', ...options);
+}
+
+function enableFrench(): void {
+	const configured = readFileSync(path.join(root, LOCALES_SOURCE), 'utf8');
+	const english = "en: { dir: 'ltr' }";
+	write(LOCALES_SOURCE, configured.replace(english, `${english}, fr: { dir: 'ltr' }`));
 }
 
 function commit() {
@@ -83,13 +104,19 @@ beforeEach(() => {
 		'scripts/dataset-datasheets.ts',
 		'scripts/markdown.ts',
 		'src/common/content/fragment-policy.ts',
-		'src/config/locales.ts',
+		LOCALES_SOURCE,
+		'src/features/models/classifier-ids.ts',
+		'src/features/models/model-catalogue.ts',
+		'src/features/models/model-presentation-policy.ts',
 		'src/router/reserved-content.ts'
 	]) {
 		const target = path.join(root, file);
 		mkdirSync(path.dirname(target), { recursive: true });
 		cpSync(path.join(ROOT_DIR, file), target);
 	}
+	cpSync(path.join(ROOT_DIR, 'scripts/help'), path.join(root, 'scripts/help'), {
+		recursive: true
+	});
 	cpSync(path.join(ROOT_DIR, 'tests/fixtures/content/valid-en'), path.join(root, 'content'), {
 		recursive: true
 	});
@@ -149,14 +176,42 @@ describe('content:check', () => {
 	});
 
 	test('checks for orphan translations with the configured locales', () => {
-		const locales = 'src/config/locales.ts';
-		const configured = readFileSync(path.join(root, locales), 'utf8');
-		const english = "en: { dir: 'ltr' }";
-		write(locales, configured.replace(english, `${english}, fr: { dir: 'ltr' }`));
+		enableFrench();
 		write('content/fr/pages/orphan.md', '# Orphan\n\nTranslation.\n');
 		const result = check();
 		expect(result.code).toBe(1);
 		expect(result.err).toContain("fr/pages/orphan.md: translation 'orphan' has no matching");
+	});
+
+	test('DOC-PIPE-2: checks Help links and translated metadata in both source snapshots', () => {
+		enableFrench();
+		const validHub = `${HUB_HEADER}[Open the fixture article](/help/example)\n`;
+		write(HELP_HUB, validHub);
+		write(HELP_WORKFLOW, WORKFLOW_ARTICLE);
+		write(FRENCH_HELP_WORKFLOW, WORKFLOW_ARTICLE.replace('title: Example', 'title: Exemple'));
+		git('add', '--', LOCALES_SOURCE, HELP_HUB, HELP_WORKFLOW, FRENCH_HELP_WORKFLOW);
+
+		expect(check().code).toBe(0);
+		expect(check('--staged').code).toBe(0);
+		expect(existsSync(path.join(root, 'content/en/help/index.json'))).toBe(false);
+
+		write(HELP_HUB, validHub.replace('/help/example', '/help/missing'));
+		write(
+			FRENCH_HELP_WORKFLOW,
+			WORKFLOW_ARTICLE.replace('title: Example', 'unknown: example\ntitle: Exemple')
+		);
+		const working = check();
+		expect(working.code).toBe(1);
+		expect(working.err).toContain('HELP-LINK-1');
+		expect(working.err).toContain('HELP-META-1');
+		expect(check('--staged').code).toBe(0);
+
+		git('add', '--', HELP_HUB, FRENCH_HELP_WORKFLOW);
+		const staged = check('--staged');
+		expect(staged.code).toBe(1);
+		expect(staged.err).toContain('HELP-LINK-1');
+		expect(staged.err).toContain('HELP-META-1');
+		expectSnapshotRemoved();
 	});
 });
 

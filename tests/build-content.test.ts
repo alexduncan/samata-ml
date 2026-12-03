@@ -10,9 +10,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { buildContent } from '../scripts/build-content';
+import { buildContent, ContentValidationError } from '../scripts/build-content';
 import { contentTypeFromPath, serveStaticFile } from '../scripts/static-server';
-import type { ContentIndex } from '../src/types/content';
+import type { ContentIndex, HelpDocType } from '../src/types/content';
 
 const FIXTURES_DIR = path.resolve(import.meta.dir, 'fixtures', 'content');
 const tempDirs: string[] = [];
@@ -44,7 +44,8 @@ describe('Content build pipeline', () => {
 		expect(report.locales.en).toEqual({
 			pages: { total: 6, fallbacks: 0 },
 			models: { total: 2, fallbacks: 0 },
-			glossary: { total: 0, fallbacks: 0 }
+			glossary: { total: 0, fallbacks: 0 },
+			help: { total: 0, fallbacks: 0 }
 		});
 
 		const pagesIndexRaw1 = readFileSync(
@@ -253,5 +254,305 @@ describe('Content build pipeline', () => {
 		});
 		expect(response.status).toBe(200);
 		expect(response.headers.get('content-type')).toBe('application/json; charset=utf-8');
+	});
+});
+
+function helpFixture(): string {
+	const contentDir = makeTempDir();
+	cpSync(path.join(FIXTURES_DIR, 'valid-en'), contentDir, { recursive: true });
+	return contentDir;
+}
+
+function writeHelpArticle(
+	contentDir: string,
+	file: string,
+	docType: HelpDocType,
+	fields: Record<string, unknown> = {},
+	body = 'Fixture prose.',
+	locale = 'en'
+): void {
+	const filename = path.join(contentDir, locale, 'help', `${file}.md`);
+	mkdirSync(path.dirname(filename), { recursive: true });
+	const metadata = {
+		title: 'Fixture title',
+		description: 'Fixture description.',
+		docType,
+		...fields
+	};
+	const frontMatter = Object.entries(metadata)
+		.map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
+		.join('\n');
+	writeFileSync(filename, `---\n${frontMatter}\n---\n\n${body}\n`);
+}
+
+async function helpDiagnostics(contentDir: string, locales = ['en']): Promise<readonly string[]> {
+	return buildContent(makeTempDir(), { contentDir, locales, validateOnly: true }).then(
+		() => {
+			throw new Error('Invalid Help fixture unexpectedly compiled');
+		},
+		(error: unknown) => {
+			if (!(error instanceof ContentValidationError)) throw error;
+			return error.diagnostics;
+		}
+	);
+}
+
+function readHelpIndex(outDir: string, locale: string): ContentIndex<'help'> {
+	return JSON.parse(
+		readFileSync(path.join(outDir, 'content', locale, 'help', 'index.json'), 'utf8')
+	);
+}
+
+describe('Hierarchical Help compiler', () => {
+	it('DOC-PIPE-1: compiles all eight archetypes with deterministic fragments, metadata and localised fallback', async () => {
+		const contentDir = helpFixture();
+		writeFileSync(path.join(contentDir, 'help-docs.lock.json'), '{}');
+		writeHelpArticle(contentDir, 'index', 'hub', { title: 'Help' }, '# Help\n\n::children');
+		writeHelpArticle(
+			contentDir,
+			'choose-data',
+			'workflow',
+			{
+				order: 2,
+				surfaces: ['src/config/locales.ts']
+			},
+			'[About](/about) and [Metrics](/help/metrics).'
+		);
+		writeHelpArticle(contentDir, 'models/index', 'section', { title: 'Models', order: 3 });
+		writeHelpArticle(
+			contentDir,
+			'models/neural-networks/index',
+			'model-family',
+			{ title: 'Neural networks' },
+			'::children[model]'
+		);
+		writeHelpArticle(contentDir, 'models/neural-networks/mlp-classifier', 'model', {
+			title: 'MLP'
+		});
+		writeHelpArticle(
+			contentDir,
+			'models/neural-networks/activation',
+			'hyperparameter',
+			{
+				option: 'activation',
+				models: ['mlp-classifier']
+			},
+			'::concept[sigmoid]\n\n:::details[Show *formula*]\n\nTry :ui[Fit & test] first.\n\n:::'
+		);
+		writeHelpArticle(
+			contentDir,
+			'models/neural-networks/mlp-classifier/max-iter',
+			'hyperparameter',
+			{
+				option: 'maxIter',
+				models: ['mlp-classifier']
+			}
+		);
+		writeHelpArticle(contentDir, 'concepts/index', 'section', { title: 'Concepts', order: 4 });
+		writeHelpArticle(contentDir, 'concepts/sigmoid', 'concept', {
+			title: 'Sigmoid <curve>',
+			summary: 'A curved shape.'
+		});
+		writeHelpArticle(contentDir, 'metrics/index', 'section', { title: 'Metrics', order: 1 });
+		writeHelpArticle(contentDir, 'metrics/accuracy', 'metric', { title: 'Accuracy' });
+		writeHelpArticle(
+			contentDir,
+			'index',
+			'hub',
+			{ title: 'Aide' },
+			'::children[section]',
+			'fr'
+		);
+
+		const outDir = makeTempDir();
+		const another = makeTempDir();
+		const options = { contentDir, locales: ['en', 'fr'] };
+		const report = await buildContent(outDir, options);
+		await buildContent(another, options);
+		const en = readHelpIndex(outDir, 'en');
+		const fr = readHelpIndex(outDir, 'fr');
+		expect(en.entries.map((entry) => entry.path)).toEqual([
+			'/help',
+			'/help/choose-data',
+			'/help/concepts',
+			'/help/concepts/sigmoid',
+			'/help/metrics',
+			'/help/metrics/accuracy',
+			'/help/models',
+			'/help/models/neural-networks',
+			'/help/models/neural-networks/activation',
+			'/help/models/neural-networks/mlp-classifier',
+			'/help/models/neural-networks/mlp-classifier/max-iter'
+		]);
+		expect(new Set(en.entries.map((entry) => entry.docType)).size).toBe(8);
+		expect(en.entries.every((entry) => entry.id === entry.path)).toBe(true);
+		expect(en.entries[0]).toMatchObject({ title: 'Help', parentPath: null, order: 1000 });
+		expect(en.entries[1]).toMatchObject({ parentPath: '/help', order: 2 });
+		expect(en.entries[8]).toMatchObject({
+			parentPath: '/help/models/neural-networks',
+			models: ['mlp-classifier'],
+			option: 'activation'
+		});
+		expect(en.entries[9]).toMatchObject({ docType: 'model', models: ['mlp-classifier'] });
+		expect(en.entries[10]).toMatchObject({
+			parentPath: '/help/models/neural-networks/mlp-classifier',
+			models: ['mlp-classifier'],
+			option: 'maxIter'
+		});
+		expect(report.locales.fr?.help).toEqual({ total: 11, fallbacks: 10 });
+		expect(fr.entries[0]).toMatchObject({ lang: 'fr', title: 'Aide' });
+		expect(fr.entries.slice(1)).toEqual(en.entries.slice(1));
+		expect(readHelpIndex(another, 'en')).toEqual(en);
+		expect(readHelpIndex(another, 'fr')).toEqual(fr);
+
+		const htmlByPath = new Map(
+			en.entries.map((entry) => {
+				const [fragment, query] = entry.url.slice(1).split('?');
+				const html = readFileSync(path.join(outDir, fragment!), 'utf8');
+				expect(query).toBe(`v=${sha256Prefix12(html)}`);
+				expect(readFileSync(path.join(another, fragment!), 'utf8')).toBe(html);
+				return [entry.path, html];
+			})
+		);
+		const hub = htmlByPath.get('/help')!;
+		expect(hub).not.toContain('<h1');
+		expect(hub.indexOf('href="/help/metrics"')).toBeLessThan(
+			hub.indexOf('href="/help/choose-data"')
+		);
+		expect(hub).not.toContain('href="/help/metrics/accuracy"');
+		const family = htmlByPath.get('/help/models/neural-networks')!;
+		expect(family).toContain('href="/help/models/neural-networks/mlp-classifier"');
+		expect(family).not.toContain('href="/help/models/neural-networks/activation"');
+		const option = htmlByPath.get('/help/models/neural-networks/activation')!;
+		expect(option).toContain(
+			'<aside class="concept-callout" aria-label="Concept: Sigmoid &lt;curve&gt;">'
+		);
+		expect(option).toContain('<p>A curved shape.</p>');
+		expect(option).toContain('<summary>Show *formula*</summary>');
+		expect(option).toContain('<strong class="ui-label">Fit &amp; test</strong>');
+	});
+
+	it('DOC-PIPE-2: rejects invalid path, metadata, link and directive fixtures', async () => {
+		const contentDir = helpFixture();
+		writeHelpArticle(
+			contentDir,
+			'index',
+			'hub',
+			{},
+			'# Wrong title\n\n# Second title\n\n[Fragment](#frag) and [Article fragment](/help/models#x).\n\n<abbr>Raw</abbr>\n\n::unknown\n\n::children[unknown]'
+		);
+		writeHelpArticle(
+			contentDir,
+			'choose-data',
+			'workflow',
+			{},
+			'- ::children\n\n    ```md\n    :::'
+		);
+		writeHelpArticle(contentDir, 'models/index', 'section', {});
+		writeHelpArticle(contentDir, 'models/neural-networks/index', 'model-family', {});
+		writeHelpArticle(contentDir, 'models/neural-networks/c', 'hyperparameter', {
+			option: 'C',
+			models: ['support-vector-classifier']
+		});
+		writeHelpArticle(contentDir, 'models/neural-networks/mlp-classifier', 'model', {
+			updated: '2026-12-03'
+		});
+		writeHelpArticle(contentDir, 'x', 'workflow', { surfaces: ['src/config/locales.ts'] });
+		writeHelpArticle(contentDir, 'x/index', 'workflow', {
+			surfaces: ['src/config/locales.ts']
+		});
+		writeHelpArticle(contentDir, 'unexpected', 'metric', {});
+		writeHelpArticle(
+			contentDir,
+			'concepts/sigmoid',
+			'concept',
+			{ summary: 'A curved shape.' },
+			'::children\n\n::concept[sigmoid]'
+		);
+		const diagnostics = (await helpDiagnostics(contentDir)).join('\n');
+		expect(diagnostics).toMatch(/HELP-PATH-1: .*duplicate article path '\/help\/x'/);
+		expect(diagnostics).toMatch(/HELP-PATH-2: .*missing parent article '\/help\/concepts'/);
+		expect(diagnostics).toMatch(/HELP-PATH-3: .*declared models must belong/);
+		expect(diagnostics).toMatch(/HELP-PATH-3: .*'metric' does not match article path/);
+		expect(diagnostics).toMatch(/HELP-META-1: .*'surfaces' must be a non-empty list/);
+		expect(diagnostics).toMatch(/HELP-META-1: .*unknown front matter key 'updated'/);
+		expect(diagnostics).toMatch(/HELP-LINK-1: .*"#frag"/);
+		expect(diagnostics).toMatch(/HELP-LINK-1: .*"\/help\/models#x"/);
+		expect(diagnostics).toMatch(/HELP-MD-1: .*leading '# H1' must equal/);
+		expect(diagnostics).toMatch(/HELP-MD-1: .*body depth-1 heading/);
+		expect(diagnostics).toMatch(/HELP-MD-1: .*raw HTML/);
+		expect(diagnostics).toMatch(
+			/HELP-MD-1: .*unknown or malformed block directive '::unknown'/
+		);
+		expect(diagnostics).toMatch(/HELP-MD-1: .*unknown docType 'unknown'/);
+		expect(diagnostics).toMatch(/HELP-MD-1: .*block directives must start at column 1/);
+		expect(diagnostics).toMatch(/HELP-MD-1: .*unclosed code fence/);
+		expect(diagnostics).toMatch(
+			/HELP-MD-1: .*::children is not allowed in a 'concept' article/
+		);
+		expect(diagnostics).toMatch(/HELP-MD-1: .*::concept cannot reference its own article/);
+	});
+
+	it.each([
+		[
+			'nested details',
+			':::details[Outer]\n\n:::details[Inner]\n\nA paragraph.\n\n:::\n\n:::',
+			/nested :::details/
+		],
+		['unclosed details', ':::details[Open]\n\nSome text.', /unclosed :::details/],
+		[
+			'heading in details',
+			':::details[Open]\n\n## Heading\n\n:::',
+			/details cannot contain headings/
+		],
+		['unknown inline directive', 'Try :option[Name].', /unknown or malformed inline directive/],
+		['unclosed inline directive', 'Try :ui[Name.', /unclosed inline directive/],
+		['skipped heading', '### Heading\n\nParagraph.', /heading levels cannot be skipped/],
+		[
+			'fence close followed by text',
+			'```md\nSome code.\n``` trailing text\n',
+			/unclosed code fence/
+		],
+		['indented block directive', '    ::children', /block directives must start/],
+		['list-marker directive', '- ::children', /block directives must start/],
+		['list then children', '- Item\n::children', /block directives must start/],
+		['quote then children', '> Quoted\n::children', /block directives must start/],
+		[
+			'table then children',
+			'| Column |\n| --- |\n| Value |\n::children',
+			/block directives must start/
+		],
+		[
+			'list then closing fence',
+			':::details[Label]\n\n- Item\n:::',
+			/block directives must start/
+		],
+		[
+			'quote then closing fence',
+			':::details[Label]\n\n> Quoted\n:::',
+			/block directives must start/
+		],
+		[
+			'table then closing fence',
+			':::details[Label]\n\n| Column |\n| --- |\n| Value |\n:::',
+			/block directives must start/
+		]
+	] as const)('DOC-PIPE-2: rejects %s', async (_label, markdown, diagnostic) => {
+		const contentDir = helpFixture();
+		writeHelpArticle(contentDir, 'index', 'hub', {}, markdown);
+		expect(
+			(await helpDiagnostics(contentDir)).some(
+				(message) => message.startsWith('HELP-MD-1:') && diagnostic.test(message)
+			)
+		).toBe(true);
+	});
+
+	it('DOC-PIPE-2: ignores directive-like lines inside a fence opened on a list-marker line', async () => {
+		const contentDir = helpFixture();
+		writeHelpArticle(contentDir, 'index', 'hub', {}, '- ```md\n  ::children\n  ```\n');
+		const outDir = makeTempDir();
+		await buildContent(outDir, { contentDir });
+		const html = readFileSync(path.join(outDir, 'content/en/help/index.html'), 'utf8');
+		expect(html).toContain('<code class="language-md">::children');
 	});
 });

@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import matter from 'gray-matter';
-import { Marked, type Token, type Tokens } from 'marked';
+import { Marked, type MarkedExtension, type Token, type Tokens } from 'marked';
 import {
 	FRAGMENT_POLICY,
 	isAllowedAttribute,
@@ -21,6 +21,12 @@ export interface CompileOptions {
 	outDir: string;
 	/** BCP 47 locale tag driving `Intl.Segmenter` word boundaries for description summaries. */
 	locale: string;
+	/** Help-only metadata gathered before prose rendering. */
+	help?: {
+		readonly title: string;
+		readonly articlePaths: ReadonlySet<string>;
+		readonly directives: MarkedExtension;
+	};
 }
 
 /** Result of compiling one Markdown file into a validated HTML fragment. */
@@ -39,7 +45,8 @@ export interface CompiledFragment {
 	errors: string[];
 }
 
-function escapeHtml(text: string): string {
+/** Escapes authored text for a generated fragment's text or attribute value. */
+export function escapeHtml(text: string): string {
 	return text
 		.replace(/&/g, '&amp;')
 		.replace(/</g, '&lt;')
@@ -61,7 +68,8 @@ function plainTextFromTokens(tokens: Token[] | undefined): string {
 				break;
 			}
 			case 'escape':
-			case 'codespan': {
+			case 'codespan':
+			case 'helpInline': {
 				result += (token as Tokens.Codespan | Tokens.Escape).text;
 				break;
 			}
@@ -207,35 +215,50 @@ function validateRenderedHtml(html: string, sourcePath: string, errors: string[]
 	rewriter.transform(html);
 }
 
+/** Front matter and body from the Markdown source before tokenisation. */
+export interface ParsedMarkdownSource {
+	/** Parsed YAML front matter mapping. */
+	readonly data: Record<string, unknown>;
+	/** Source Markdown without the front matter. */
+	readonly body: string;
+	/** YAML parsing diagnostic, if any. */
+	readonly error?: string;
+}
+
+/** Reads the Markdown front matter once so Help can collect metadata before rendering. */
+export function parseMarkdownSource(source: string): ParsedMarkdownSource {
+	try {
+		const parsed = matter(source);
+		if (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
+			return { data: parsed.data as Record<string, unknown>, body: parsed.content };
+		}
+		const error =
+			parsed.data === undefined || parsed.data === null
+				? undefined
+				: 'front matter must be a YAML mapping';
+		return { data: {}, body: parsed.content, ...(error ? { error } : {}) };
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		return { data: {}, body: source, error: `invalid front matter (${message})` };
+	}
+}
+
 /**
  * Compiles a Markdown document into a validated HTML fragment without touching the global `marked` instance.
  * Collects all front-matter, token, link, image and allow-list errors into `errors` rather than throwing.
  *
- * @param source - Raw Markdown source text, optionally starting with YAML front matter.
+ * @param source - Raw Markdown text or previously parsed Markdown source.
  * @param options - Compilation options specifying `sourcePath`, `outDir` and `locale`.
  * @returns The compiled HTML fragment, extracted metadata, headings and collected errors.
  */
 export async function compileMarkdownFragment(
-	source: string,
+	source: string | ParsedMarkdownSource,
 	options: CompileOptions
 ): Promise<CompiledFragment> {
-	const { sourcePath, outDir, locale } = options;
+	const { sourcePath, outDir, locale, help } = options;
 	const errors: string[] = [];
-
-	let data: Record<string, unknown> = {};
-	let markdownBody = source;
-	try {
-		const parsed = matter(source);
-		if (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
-			data = parsed.data as Record<string, unknown>;
-		} else if (parsed.data !== undefined && parsed.data !== null) {
-			errors.push(`${sourcePath}: front matter must be a YAML mapping`);
-		}
-		markdownBody = parsed.content;
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error);
-		errors.push(`${sourcePath}: invalid front matter (${message})`);
-	}
+	const { data, body, error } = typeof source === 'string' ? parseMarkdownSource(source) : source;
+	if (error) errors.push(`${sourcePath}: ${error}`);
 
 	const headingIds = new WeakMap<Tokens.Heading, string>();
 	const headingIdSet = new Set<string>();
@@ -243,6 +266,7 @@ export async function compileMarkdownFragment(
 	const slugFor = createSlugger();
 
 	const instance = new Marked({ gfm: true });
+	if (help) instance.use(help.directives);
 	instance.use({
 		renderer: {
 			heading(headingToken): string {
@@ -293,7 +317,7 @@ export async function compileMarkdownFragment(
 		}
 	});
 
-	const tokens = instance.lexer(markdownBody);
+	const tokens = instance.lexer(body);
 
 	let leadingTitle: string | undefined;
 	const firstContentIndex = tokens.findIndex((token) => token.type !== 'space');
@@ -308,6 +332,9 @@ export async function compileMarkdownFragment(
 			if (extracted) {
 				leadingTitle = extracted;
 			}
+			if (help && extracted !== help.title) {
+				errors.push(`${sourcePath}: leading '# H1' must equal the front matter title`);
+			}
 			tokens.splice(firstContentIndex, 1);
 		}
 	}
@@ -321,6 +348,7 @@ export async function compileMarkdownFragment(
 
 	const linksToCheck: string[] = [];
 	const imagesToCheck: { src: string; alt: string }[] = [];
+	let previousHeadingLevel = 1;
 
 	instance.walkTokens(tokens, (token) => {
 		if (token.type === 'html') {
@@ -331,6 +359,12 @@ export async function compileMarkdownFragment(
 			errors.push(`${sourcePath}: task-list items are not allowed`);
 			return;
 		}
+		if (token.type === 'helpBlock' && 'tokens' in token && Array.isArray(token.tokens)) {
+			instance.walkTokens(token.tokens, (nested) => {
+				if (nested.type === 'heading')
+					errors.push(`${sourcePath}: :::details cannot contain headings`);
+			});
+		}
 		if (token.type === 'heading') {
 			const headingToken = token as Tokens.Heading;
 			if (headingToken.depth === 1) {
@@ -339,6 +373,10 @@ export async function compileMarkdownFragment(
 				);
 				return;
 			}
+			if (help && headingToken.depth > previousHeadingLevel + 1) {
+				errors.push(`${sourcePath}: heading levels cannot be skipped`);
+			}
+			previousHeadingLevel = headingToken.depth;
 			const text = plainTextFromTokens(headingToken.tokens).trim();
 			const id = slugFor(text);
 			headingIds.set(headingToken, id);
@@ -361,6 +399,20 @@ export async function compileMarkdownFragment(
 
 	for (const href of linksToCheck) {
 		const trimmed = href.trim();
+		if (
+			help &&
+			(trimmed.startsWith('#') ||
+				!isAllowedHref(href) ||
+				(trimmed.startsWith('/') &&
+					trimmed !== '/about' &&
+					trimmed !== '/privacy' &&
+					!help.articlePaths.has(trimmed)))
+		) {
+			errors.push(
+				`HELP-LINK-1: ${sourcePath}: disallowed or missing Help link target "${href}"`
+			);
+			continue;
+		}
 		if (!isAllowedHref(trimmed)) {
 			errors.push(`${sourcePath}: disallowed link target "${href}"`);
 			continue;

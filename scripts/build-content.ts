@@ -8,18 +8,26 @@ import type {
 	ContentHeading,
 	ContentIndex,
 	GlossaryEntry,
+	HelpEntry,
 	ModelEntry,
 	PageEntry
 } from '../src/types/content';
+import type { HelpPath } from '../src/types/routes';
 import { ROOT_DIR } from './config';
-import { compileMarkdownFragment } from './markdown';
+import { collectHelpArticleSources, type HelpArticleSource } from './help/article-sources';
+import { createHelpDirectives, validateHelpLayout } from './help/markdown-directives';
+import { compileMarkdownFragment, escapeHtml } from './markdown';
 
-const DOMAINS: readonly ContentDomain[] = ['pages', 'models', 'glossary'];
+/** Domains that build a versioned per-locale content index. */
+export const CONTENT_DOMAINS: readonly ContentDomain[] = ['pages', 'models', 'glossary', 'help'];
+
+type FlatDomain = Exclude<ContentDomain, 'help'>;
+const FLAT_DOMAINS = CONTENT_DOMAINS.filter((domain) => domain !== 'help');
 const VALID_ID_FILENAME = /^[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_MODEL_ORDER = 1000;
 
-const ALLOWED_FRONT_MATTER: Readonly<Record<ContentDomain, ReadonlySet<string>>> = {
+const ALLOWED_FRONT_MATTER: Readonly<Record<FlatDomain, ReadonlySet<string>>> = {
 	pages: new Set(['title', 'description', 'updated']),
 	models: new Set(['title', 'description', 'order']),
 	glossary: new Set(['title', 'description', 'related'])
@@ -143,6 +151,7 @@ function sortEntries<D extends ContentDomain>(
 	locale: string
 ): ContentEntryMap[D][] {
 	return [...entries].sort((a, b) => {
+		if (domain === 'help') return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 		if (domain === 'models') {
 			const orderDiff = (a as ModelEntry).order - (b as ModelEntry).order;
 			if (orderDiff !== 0) {
@@ -189,7 +198,7 @@ async function scanDomainFiles(
 	return files;
 }
 
-async function compileDomainEntry<D extends ContentDomain>(params: {
+async function compileDomainEntry<D extends FlatDomain>(params: {
 	domain: D;
 	id: string;
 	filePath: string;
@@ -343,7 +352,10 @@ function validateDirectoryLayout(
 				return;
 			}
 			for (const entry of [...entries].sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
-				if (entry.name === '.DS_Store') {
+				if (
+					entry.name === '.DS_Store' ||
+					(entry.isFile() && entry.name === 'help-docs.lock.json')
+				) {
 					continue;
 				}
 				if (!entry.isDirectory() || !allowedRootDirs.has(entry.name)) {
@@ -353,7 +365,7 @@ function validateDirectoryLayout(
 		})
 	);
 
-	const allowedDomains = new Set<string>(DOMAINS);
+	const allowedDomains = new Set<string>(CONTENT_DOMAINS);
 	for (const locale of locales) {
 		const localeDir = path.join(contentDir, locale);
 		checks.push(
@@ -380,7 +392,7 @@ function validateDirectoryLayout(
 	return checks;
 }
 
-async function compileDomainIntoMap<D extends ContentDomain>(params: {
+async function compileDomainIntoMap<D extends FlatDomain>(params: {
 	domain: D;
 	domainDir: string;
 	contentDir: string;
@@ -436,6 +448,50 @@ async function compileDomainIntoMap<D extends ContentDomain>(params: {
 	}
 }
 
+async function compileHelpEntries(params: {
+	articles: ReadonlyMap<HelpPath, HelpArticleSource>;
+	available: ReadonlyMap<HelpPath, HelpArticleSource>;
+	target: Map<string, HelpEntry>;
+	locale: string;
+	assetRoot: string;
+	outDir: string;
+	pendingFragments: PendingFragment[];
+	errors: string[];
+}): Promise<void> {
+	const { articles, available, target, locale, assetRoot, outDir, pendingFragments, errors } =
+		params;
+	const articlePaths = new Set<string>(available.keys());
+	for (const article of articles.values()) {
+		const { sourcePath, fragmentPath, entry, markdown } = article;
+		const report = (reason: string) => {
+			errors.push(`HELP-MD-1: ${sourcePath}: ${reason}`);
+		};
+		validateHelpLayout(markdown.body, report);
+		const directives = createHelpDirectives({
+			article,
+			articles: available,
+			escape: escapeHtml,
+			report
+		});
+		const compiled = await compileMarkdownFragment(markdown, {
+			sourcePath,
+			locale,
+			outDir: assetRoot,
+			help: { title: entry.title, articlePaths, directives }
+		});
+		for (const message of compiled.errors) {
+			errors.push(message.startsWith('HELP-LINK-1:') ? message : `HELP-MD-1: ${message}`);
+		}
+		const fragment = `content/${locale}/help/${fragmentPath}.html`;
+		pendingFragments.push({ outPath: path.join(outDir, fragment), html: compiled.html });
+		target.set(entry.path, {
+			...entry,
+			url: `/${fragment}?v=${hashFragment(compiled.html)}`,
+			headings: toContentHeadings(compiled.headings)
+		});
+	}
+}
+
 /**
  * Validates and compiles all authored Markdown content into HTML fragments and versioned JSON indexes
  * under `outDir/content/{locale}/{domain}/`.
@@ -464,10 +520,11 @@ export async function buildContent(
 	const baseMaps: { [D in ContentDomain]: Map<string, ContentEntryMap[D]> } = {
 		pages: new Map(),
 		models: new Map(),
-		glossary: new Map()
+		glossary: new Map(),
+		help: new Map()
 	};
 
-	for (const domain of DOMAINS) {
+	for (const domain of FLAT_DOMAINS) {
 		await compileDomainIntoMap({
 			domain,
 			domainDir: path.join(contentDir, baseLocale, domain),
@@ -481,6 +538,17 @@ export async function buildContent(
 			errors
 		});
 	}
+	const baseHelp = await collectHelpArticleSources(contentDir, baseLocale, errors);
+	await compileHelpEntries({
+		articles: baseHelp,
+		available: baseHelp,
+		target: baseMaps.help,
+		locale: baseLocale,
+		assetRoot,
+		outDir,
+		pendingFragments,
+		errors
+	});
 
 	for (const entry of baseMaps.glossary.values()) {
 		const sourcePath = path.join(baseLocale, 'glossary', `${entry.id}.md`);
@@ -514,10 +582,11 @@ export async function buildContent(
 		const translatedMaps: { [D in ContentDomain]: Map<string, ContentEntryMap[D]> } = {
 			pages: new Map(baseMaps.pages),
 			models: new Map(baseMaps.models),
-			glossary: new Map(baseMaps.glossary)
+			glossary: new Map(baseMaps.glossary),
+			help: new Map(baseMaps.help)
 		};
 
-		for (const domain of DOMAINS) {
+		for (const domain of FLAT_DOMAINS) {
 			await compileDomainIntoMap({
 				domain,
 				domainDir: path.join(contentDir, locale, domain),
@@ -532,6 +601,22 @@ export async function buildContent(
 				errors
 			});
 		}
+		const translatedHelp = await collectHelpArticleSources(
+			contentDir,
+			locale,
+			errors,
+			baseHelp
+		);
+		await compileHelpEntries({
+			articles: translatedHelp,
+			available: new Map([...baseHelp, ...translatedHelp]),
+			target: translatedMaps.help,
+			locale,
+			assetRoot,
+			outDir,
+			pendingFragments,
+			errors
+		});
 
 		localeEntryMaps[locale] = translatedMaps;
 	}
@@ -555,7 +640,7 @@ export async function buildContent(
 
 	for (const locale of locales) {
 		const domainCounts = {} as Record<ContentDomain, DomainBuildCount>;
-		for (const domain of DOMAINS) {
+		for (const domain of CONTENT_DOMAINS) {
 			const entriesMap = localeEntryMaps[locale]![domain];
 			const sortedEntries = sortEntries(domain, [...entriesMap.values()], locale);
 			const index: ContentIndex<typeof domain> = {

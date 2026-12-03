@@ -16,8 +16,22 @@ describe('Content policy, locales and reserved-route map', () => {
 		expect(isAllowedHref('http://x.org')).toBe(true);
 		expect(isAllowedHref('mailto:a@b.c')).toBe(true);
 		expect(isAllowedHref('#intro')).toBe(true);
+		expect(isAllowedHref('/about')).toBe(true);
+		expect(isAllowedHref('/privacy')).toBe(true);
+		expect(isAllowedHref('/help')).toBe(true);
+		expect(isAllowedHref('/help/a-b/c')).toBe(true);
 
-		expect(isAllowedHref('/about')).toBe(false);
+		for (const path of [
+			'/models',
+			'/content/x',
+			'/datasets/x',
+			'//x',
+			'/help/../x',
+			'/help/A',
+			'/help/x?y'
+		]) {
+			expect(isAllowedHref(path)).toBe(false);
+		}
 		expect(isAllowedHref('./a')).toBe(false);
 		expect(isAllowedHref('//x.org')).toBe(false);
 		expect(isAllowedHref('javascript:alert(1)')).toBe(false);

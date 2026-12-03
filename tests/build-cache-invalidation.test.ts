@@ -1,14 +1,18 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
 	buildDevBundle,
 	buildProductionBundle,
+	computeContentIndexVersion,
 	type ProductionBuildResult
 } from '../scripts/build-assets';
+import { CONTENT_DOMAINS } from '../scripts/build-content';
 import { ROOT_DIR } from '../scripts/config';
 import { parseHeadersFile, resolveHeaders } from '../scripts/headers-file';
+import { LOCALES } from '../src/config/locales';
 
 const TEMP_ROOT = path.join(
 	ROOT_DIR,
@@ -203,10 +207,14 @@ describe('hashed build, headers and crawler policy', () => {
 		expect(appBundleAndChunks).toContain(defaultProd.analysisWorkerFile);
 
 		const contentHash = createHash('sha256');
-		for (const domain of ['pages', 'models', 'glossary']) {
-			contentHash.update(
-				await readFile(path.join(DEFAULT_PROD_DIR, 'content', 'en', domain, 'index.json'))
-			);
+		for (const locale of Object.keys(LOCALES)) {
+			for (const domain of CONTENT_DOMAINS) {
+				contentHash.update(
+					await readFile(
+						path.join(DEFAULT_PROD_DIR, 'content', locale, domain, 'index.json')
+					)
+				);
+			}
 		}
 		const contentVersion = contentHash.digest('hex').slice(0, 12);
 		const datasetsVersion = createHash('sha256')
@@ -416,4 +424,33 @@ describe('hashed build, headers and crawler policy', () => {
 		expect(stableCsp).toBe(baselineCsp);
 		expect(stableHeadersText).not.toContain('umami');
 	});
+});
+
+test('DOC-PIPE-5: a change to the Help index invalidates the combined content version', async () => {
+	const outDir = await mkdtemp(path.join(tmpdir(), 'samata-help-index-version-'));
+	const first = path.join(outDir, 'first');
+	const second = path.join(outDir, 'second');
+	try {
+		for (const target of [first, second]) {
+			for (const locale of Object.keys(LOCALES)) {
+				for (const domain of CONTENT_DOMAINS) {
+					const dir = path.join(target, 'content', locale, domain);
+					await mkdir(dir, { recursive: true });
+					const entries =
+						target === second && locale === 'en' && domain === 'help'
+							? [{ id: '/help', path: '/help' }]
+							: [];
+					await writeFile(
+						path.join(dir, 'index.json'),
+						JSON.stringify({ version: 1, locale, domain, entries })
+					);
+				}
+			}
+		}
+		expect(await computeContentIndexVersion(first)).not.toBe(
+			await computeContentIndexVersion(second)
+		);
+	} finally {
+		await rm(outDir, { recursive: true, force: true });
+	}
 });

@@ -1,7 +1,8 @@
 import type { Locale } from '../config/locales';
+import type { HelpPath } from './routes';
 
 /** Authored prose content domains built into `/content/{locale}/{domain}/`. */
-export type ContentDomain = 'pages' | 'models' | 'glossary';
+export type ContentDomain = 'pages' | 'models' | 'glossary' | 'help';
 
 /** Heading metadata extracted from a compiled Markdown fragment for outline navigation. */
 export interface ContentHeading {
@@ -15,7 +16,7 @@ export interface ContentHeading {
 
 /** Fields shared by all compiled content index entries. */
 interface ContentEntryBase {
-	/** Kebab-case file name without extension, unique within its domain across all locales. */
+	/** Stable identifier, unique within its domain across all locales. */
 	id: string;
 	/** Language the fragment is written in (the base locale when falling back). */
 	lang: Locale;
@@ -23,7 +24,7 @@ interface ContentEntryBase {
 	title: string;
 	/** Plain-text summary from front matter or the truncated first paragraph. */
 	description: string;
-	/** Root-absolute, cache-busted fragment URL (`/content/{lang}/{domain}/{id}.html?v={12 hex}`). */
+	/** Root-absolute, cache-busted fragment URL within the content domain. */
 	url: string;
 	/** Level-2 and level-3 headings in document order. */
 	headings: ContentHeading[];
@@ -47,11 +48,41 @@ export interface GlossaryEntry extends ContentEntryBase {
 	related: string[];
 }
 
+/** Archetype of an article in the Help content domain. */
+export type HelpDocType =
+	| 'hub'
+	| 'section'
+	| 'workflow'
+	| 'model-family'
+	| 'model'
+	| 'hyperparameter'
+	| 'concept'
+	| 'metric';
+
+/** One compiled Help article in `help/index.json`. */
+export interface HelpEntry extends ContentEntryBase {
+	/** Stable identifier, equal to the article path. */
+	readonly id: HelpPath;
+	/** Permanent routed article path. */
+	readonly path: HelpPath;
+	/** Article archetype. */
+	readonly docType: HelpDocType;
+	/** Display order among direct children. */
+	readonly order: number;
+	/** Parent article path, or `null` at the Help hub. */
+	readonly parentPath: HelpPath | null;
+	/** Exact catalogue option name on a hyperparameter article. */
+	readonly option?: string;
+	/** Classifier identifiers on hyperparameter and model articles. */
+	readonly models?: readonly string[];
+}
+
 /** Mapping from each {@link ContentDomain} to its typed index entry interface. */
 export interface ContentEntryMap {
 	pages: PageEntry;
 	models: ModelEntry;
 	glossary: GlossaryEntry;
+	help: HelpEntry;
 }
 
 /** Versioned JSON index written alongside compiled fragments for one locale and domain. */
