@@ -669,7 +669,25 @@ export class AppSingleModelResultsPreview extends LitElement {
 					color: this.item.modelColour
 				}))}
 				.baselines=${folds.baselines}
-				.labels=${englishFoldStripLabels}
+				.labels=${{
+					...englishFoldStripLabels,
+					singleModelClampedNote: (mean: number, sd: number) =>
+						html`Mean
+						${valueTemplate({
+							id: 'fold-clamped-mean',
+							label: 'Fold mean balanced accuracy',
+							value: mean,
+							unit: 'percent'
+						})}
+						±
+						${valueTemplate({
+							id: 'fold-clamped-sd',
+							label: 'Held-out fold standard deviation',
+							value: sd,
+							unit: 'points'
+						})}.
+						The interval extends beyond the score range.`
+				}}
 				.presentation=${'single-model-summary'}
 				.caption=${{
 					title: 'Held-out balanced accuracy by fold',

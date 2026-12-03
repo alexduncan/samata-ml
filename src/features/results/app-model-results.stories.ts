@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import {
 	breastCancerOneShot,
+	divergentBinaryCrossValidation,
 	irisCrossValidation,
 	manyClasses,
 	svcBinaryNoProbabilities
@@ -209,6 +210,23 @@ export const ZeroExpectedCalibrationError: Story = {
 		const trigger = row?.querySelector('.exact-value');
 		expect(trigger).toHaveTextContent(/^0%$/);
 		expect(trigger).toHaveAccessibleDescription(/Expected calibration error.*0 percent/i);
+	}
+};
+
+/** SMR-02: The numbered chart explains the clipped interval with exact values. */
+export const ClampedFoldSpread: Story = {
+	beforeEach: () => seed('ready', divergentBinaryCrossValidation()),
+	play: async ({ canvasElement }) => {
+		const element = await settled(canvasElement);
+		const chart = element.shadowRoot!.querySelector('app-fold-strip')!.shadowRoot!;
+		const note = chart.querySelector('.fold-clamped-note')!;
+		expect(note).toBeVisible();
+		expect(note.querySelector('#fold-clamped-mean')).toHaveAccessibleDescription(
+			/Fold mean balanced accuracy.*75 percent/i
+		);
+		const spread = note.querySelector('#fold-clamped-sd');
+		expect(spread).toHaveTextContent('35.4 pp');
+		expect(spread).toHaveAccessibleDescription(/35\.355339.*percentage points/i);
 	}
 };
 

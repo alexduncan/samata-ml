@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from 'lit';
+import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { resultsStyles } from '../../styles/results.styles';
@@ -27,6 +27,7 @@ export interface FoldStripLabels {
 	readonly xAxis: string;
 	readonly intervalNote: string;
 	readonly clampedNote: (mean: string, sd: string) => string;
+	readonly singleModelClampedNote?: (mean: number, sd: number) => TemplateResult;
 	readonly description: (
 		series: readonly FoldSeries[],
 		baselines: readonly BaselineMark[]
@@ -385,19 +386,21 @@ export class AppFoldStrip extends LitElement {
 							)}
 						</ul>`
 					: nothing}
-				${this.series
-					.filter(
+				${repeat(
+					this.series.filter(
 						(row) => row.sd !== null && (row.mean - row.sd < 0 || row.mean + row.sd > 1)
-					)
-					.map(
-						(row) =>
-							html`<p>
-								${labels.clampedNote(
-									formatPercent(row.mean),
-									formatPercent(row.sd!)
-								)}
-							</p>`
-					)}
+					),
+					(row) => row.id,
+					(row) =>
+						html`<p class="fold-clamped-note">
+							${single && labels.singleModelClampedNote
+								? labels.singleModelClampedNote(row.mean, row.sd!)
+								: labels.clampedNote(
+										formatPercent(row.mean),
+										formatPercent(row.sd!)
+									)}
+						</p>`
+				)}
 				${summary
 					? html`<div
 							class="comparison-chart-scroll"

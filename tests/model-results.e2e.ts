@@ -151,6 +151,18 @@ test.describe('Section 6 shared results', () => {
 		await expect(gap).toHaveAccessibleDescription(/25 percentage points/i);
 		await sectionToggle(overview).press('Enter');
 		const folds = section(page, 'folds');
+		const clampNote = folds.locator('app-fold-strip .fold-clamped-note');
+		await expect(clampNote).toContainText('extends beyond the score range');
+		const clampMean = clampNote.locator('#fold-clamped-mean');
+		const clampSpread = clampNote.locator('#fold-clamped-sd');
+		await expect(clampMean).toHaveText('75%');
+		await expect(clampMean).toHaveAccessibleDescription(
+			/Fold mean balanced accuracy.*75 percent/i
+		);
+		await expect(clampSpread).toHaveText('35.4 pp');
+		await expect(clampSpread).toHaveAccessibleDescription(
+			/Held-out fold standard deviation.*35\.355339.*percentage points/i
+		);
 		await sectionToggle(folds).press('Enter');
 		const foldMean = folds.getByRole('row', { name: /Fold mean balanced accuracy/i });
 		await expect(foldMean.locator('.exact-value')).toHaveText('75%');

@@ -80,6 +80,7 @@ import {
 	focusResultTableMetric,
 	moveResultTableMetric,
 	renderResultMetric,
+	type MetricTooltipContent,
 	type MetricUnit
 } from './result-metric-value';
 import { RESULT_TERM_COPY } from './result-term-copy';
@@ -225,6 +226,7 @@ const messages = i18n('app-model-results', {
 	foldClamped: params<{ mean: string; sd: string }>(
 		'Mean {mean} ± {sd} extends beyond the score range.'
 	),
+	foldClampedRange: 'The interval extends beyond the score range.',
 	foldAxisDescription: params<{ values: string }>('Fold scores and baselines: {values}.'),
 	foldLegend: 'Models',
 	flowchartTitle: 'Held-out outcomes',
@@ -415,7 +417,11 @@ function buildLabels(
 	format: ResultsFormatters,
 	formatNumber: NumberFormatter['number'],
 	thresholdView: ThresholdView | null,
-	exactValue: NonNullable<ThresholdExplorerLabels['exactValue']>
+	exactValue: (
+		label: string,
+		value: number,
+		unit: 'percent' | 'count' | 'points'
+	) => MetricTooltipContent | string
 ): ElementLabels {
 	const oneShot = evaluation.protocol.kind === 'one_shot';
 	const topLabel = evaluation.classLabels.length > 2;
@@ -458,6 +464,20 @@ function buildLabels(
 			xAxis: t.foldXAxis,
 			intervalNote: t.foldInterval,
 			clampedNote: (mean, sd) => t.foldClamped({ mean, sd }),
+			singleModelClampedNote: (mean, sd) =>
+				html`${t.foldMean}
+				${renderResultMetric(
+					'fold-clamped-mean',
+					format.percent(mean),
+					exactValue(t.foldMeanBalancedAccuracy, mean, 'percent')
+				)}
+				±
+				${renderResultMetric(
+					'fold-clamped-sd',
+					`${format.points(sd)} ${t.percentagePointAbbr}`,
+					exactValue(t.foldSdLabel, sd, 'points')
+				)}.
+				${t.foldClampedRange}`,
 			description: (series, baselines) =>
 				t.foldAxisDescription({
 					values: [
@@ -761,7 +781,7 @@ export class AppModelResults extends LitElement {
 	private readonly exactChartMetric = (
 		label: string,
 		value: number,
-		unit: 'percent' | 'count'
+		unit: 'percent' | 'count' | 'points'
 	) => {
 		const formatted = this.numeric(value, unit);
 		return formatted.kind === 'number' ? { name: label, ...formatted.exact } : formatted.text;
