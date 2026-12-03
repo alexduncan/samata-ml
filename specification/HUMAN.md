@@ -99,7 +99,7 @@ The obsolete preview spec (TODO-48/Gap 16) is owned by Step 1 T7. The remaining 
 
 ## 6. Style or fix mockups
 
-- [ ] **Record spoken verification of numbered results.** A real screen-reader pass of the matrix’s actual and predicted headers and the Details buttons’ names and expanded states remains open. Check that collapsing a panel returns focus from its evidence. Automated keyboard, reflow and accessibility-tree evidence is available. VoiceOver remained off at the maintainer’s request. [Verification criteria](plans/single-model-results-display.md#t4--sync-specification-and-verify-normal-entry-points)
+- [x] **Record spoken verification of numbered results.** The maintainer confirmed the screen-reader check of the confusion matrix and Details controls on 3 December 2026. [Verification criteria](plans/single-model-results-display.md#t4--sync-specification-and-verify-normal-entry-points)
 
 - [ ] **Review the shared tooltip:** Check the dark surface and stacked metric fields in the Help Link and Read Only Value examples under **Components → Tooltip** in Storybook. Promote the [structure draft](mockups/00-6_tooltip.html) when approved and commission a visual parity check. → [Storybook stories](../src/components/ui-tooltip.stories.ts) · [component spec](components/tooltip.md)
 

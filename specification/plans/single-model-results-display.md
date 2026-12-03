@@ -1,6 +1,6 @@
 # Single-model results display
 
-**Status:** ready | **Updated:** 2026-12-03T12:22:17Z
+**Status:** ready | **Updated:** 2026-12-03T12:43:25Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-03T11:08:37Z | **Verification:** approved
 **Verified hash:** sha256:dc368d9921434d3eabea8e3354f0c2ab7832cbe6193aaf67de6ca1550bd92541
@@ -204,17 +204,17 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 - **Must not touch:** `specification/mockups/mockups.css`, `vendor/`
 - **Implementation:** Reconcile all listed specification changes and validate the approved visual references. Run the existing parity suite. Add parity entries only if a relevant reference has been promoted. Keep styling and additional parity in HUMAN.md while the relevant references are drafts.
 - **Acceptance criteria:**
-  - [ ] SMR-07. The indexed specs agree on titles, preferences, availability, aggregation and the route entry points. Future items have explicit deferred scope.
-  - [ ] SMR-08. Verify keyboard activation, focus on unmount, 200% zoom, narrow local table scroll, forced colours and a real screen-reader pass of the matrix and details controls.
+  - [x] SMR-07. The indexed specs agree on titles, preferences, availability, aggregation and the route entry points. Future items have explicit deferred scope.
+  - [x] SMR-08. Verify keyboard activation, focus on unmount, 200% zoom, narrow local table scroll, forced colours and a real screen-reader pass of the matrix and details controls.
 - **Verification:** `bun run check`, `bun run lint`, `bun run build`, `bun run plans:check`, `bun run test:e2e:blocking` and `bun run test:e2e:advisory`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T12:43:25Z)
 
 ## Verification and definition of done
 
-- [ ] All task acceptance criteria met.
+- [x] All task acceptance criteria met.
 - [x] Relevant verification commands from `AGENTS.md` pass with no new failures.
 - [x] Type-check, lint and build checks pass; the staged-file hook and landing gate enforce formatting.
-- [ ] Accessibility (WCAG 2.2 AA), privacy and report-contract checks completed.
+- [x] Accessibility (WCAG 2.2 AA), privacy and report-contract checks completed.
 - [x] Every item under _Specification changes_ is ticked and the specifications match the implemented code.
 - [x] No unintended changes outside the tasks' likely files.
 
@@ -225,7 +225,7 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 
 ## Escalations
 
-- [ ] **E1 (T4):** SMR-08 requires a real screen-reader pass of native matrix headers and Details controls. The maintainer asked to leave VoiceOver off and a spoken pass remains outstanding. The numbered route code and specification updates are complete. Keep the plan ready until this acceptance check is recorded. **Decision needed:** Can the matrix header and Details announcements be recorded with a real screen reader in a later verification session? **Evidence:** Safari exposed the named confusion table and Details controls in the accessibility tree. Browser checks verified keyboard activation, focus on unmount, 200% zoom, narrow local table scroll and forced colours. bun run check passed typecheck and 841 tests. bun run lint, bun run build and bun run plans:check passed. bun run test:e2e:advisory --workers=4 reported 96 passes and the same 13 inherited visual-parity findings. bun run test:e2e:blocking --workers=6 reported 1385 passes, 41 existing skips, three stale CSP test assertions and two WebKit dataset timeouts. Updated the production smoke test to open Details and retain its CSP and console assertions. bun run test:e2e tests/csp-and-console.e2e.ts --workers=3 passed all three engines. The serial WebKit rerun of the 20,000-row preview and verified credit card download passed both cases. The full run and targeted reruns verify 1390 distinct passing cases including every initial failure. The three visual specimens remain drafts with promotion and parity in HUMAN.md.
+- [x] **E1 (T4):** SMR-08 requires a real screen-reader pass of native matrix headers and Details controls. The maintainer asked to leave VoiceOver off and a spoken pass remains outstanding. The numbered route code and specification updates are complete. Keep the plan ready until this acceptance check is recorded. **Decision needed:** Can the matrix header and Details announcements be recorded with a real screen reader in a later verification session? **Evidence:** Safari exposed the named confusion table and Details controls in the accessibility tree. Browser checks verified keyboard activation, focus on unmount, 200% zoom, narrow local table scroll and forced colours. bun run check passed typecheck and 841 tests. bun run lint, bun run build and bun run plans:check passed. bun run test:e2e:advisory --workers=4 reported 96 passes and the same 13 inherited visual-parity findings. bun run test:e2e:blocking --workers=6 reported 1385 passes, 41 existing skips, three stale CSP test assertions and two WebKit dataset timeouts. Updated the production smoke test to open Details and retain its CSP and console assertions. bun run test:e2e tests/csp-and-console.e2e.ts --workers=3 passed all three engines. The serial WebKit rerun of the 20,000-row preview and verified credit card download passed both cases. The full run and targeted reruns verify 1390 distinct passing cases including every initial failure. The three visual specimens remain drafts with promotion and parity in HUMAN.md. **Resolved 2026-12-03.** The maintainer confirmed the screen-reader check for the numbered results matrix and Details controls.
 
 ## Review fixes
 
