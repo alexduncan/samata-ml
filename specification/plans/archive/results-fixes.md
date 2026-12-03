@@ -1,10 +1,10 @@
 # Restore and refine Results displays
 
-**Status:** implemented | **Updated:** 2026-12-03T23:02:04Z
+**Status:** archived | **Updated:** 2026-12-03T23:03:39Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-03T18:48:39Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-03T19:47:05Z | **Verification:** approved
 **Verified hash:** sha256:8fa656123b353a398805aae7f6a7800ef211ce98947273472ab7dcc6f76193b6
-**Implementation verified by:** — | **Implementation verified:** —
+**Implementation verified by:** Codex (gpt-6-astra) | **Implementation verified:** 2026-12-03T23:03:39Z
 
 **History:** [history/results-fixes.md](history/results-fixes.md)
 
