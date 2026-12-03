@@ -10,6 +10,8 @@ import {
 } from '../fixtures/results/evaluations';
 import { withPooledConfusion } from '../fixtures/results/variants';
 import { configureDraft, controlTraining, openSetup } from '../fixtures/training/browser';
+import { dismissWelcomeModal } from '../journeys/helpers';
+import { waitForPublishedPreview } from './dataset-ready';
 
 /** Hand-written evaluations that can be saved as the result of a trained model. */
 export type SeedName =
@@ -41,15 +43,19 @@ async function selectEvaluationSetup(setup: Locator, evaluation: StoredEvaluatio
  * the evaluation covers plus, for One-Shot, the training rows, so the payload agrees with the
  * evaluation exactly as a real run does.
  */
-export function payloadFor(evaluation: StoredEvaluation): TrainingResultPayload {
+export function payloadFor(
+	evaluation: StoredEvaluation,
+	selectedFeatures?: readonly string[]
+): TrainingResultPayload {
 	const { outputs, partitions, pooled } = evaluation;
 	// The same columns the draft selects, so the payload matches `ModelRecord.features`.
-	const features = evaluation.featureImportance?.features ?? [
-		'sepal length',
-		'sepal width',
-		'petal length',
-		'petal width'
-	];
+	const features = selectedFeatures ??
+		evaluation.featureImportance?.features ?? [
+			'sepal length',
+			'sepal width',
+			'petal length',
+			'petal width'
+		];
 	const base = {
 		webMlRevision: 'seeded-fixture',
 		excludedTargetRows: 0,
@@ -187,8 +193,81 @@ export async function seedTrainedModel(
 	await expect(page.getByRole('heading', { level: 1, name: /Results$/ })).toBeFocused();
 }
 
+/** Publishes a Boolean-target result for a real custom upload. */
+export async function seedBooleanUpload(page: Page): Promise<void> {
+	const evaluation = { ...breastCancerOneShot(), classLabels: [false, true] };
+	const features = [
+		'sepal length',
+		'sepal width',
+		'petal length',
+		'petal width',
+		'feature five',
+		'feature six',
+		'feature seven with an exceptionally long descriptive name',
+		'feature eight',
+		'feature nine',
+		'feature ten',
+		'feature eleven',
+		'feature twelve'
+	];
+	const truth = new Map(
+		Array.from(evaluation.outputs.sourceRowIndex, (index, row) => [
+			index,
+			evaluation.outputs.trueIndex[row] === 1
+		])
+	);
+	const csv = [
+		[...features, 'class'].join(','),
+		...Array.from(
+			{ length: 569 },
+			(_, i) =>
+				`${features.map((_, n) => (i % (10 + n)) + n + 1).join(',')},${truth.get(i) ?? i % 2 === 0}`
+		)
+	].join('\n');
+	await controlTraining(page);
+	await page.goto('/data');
+	await dismissWelcomeModal(page);
+	await page.getByRole('button', { name: 'Upload Dataset' }).click();
+	await page
+		.locator('app-upload-dataset-dialog input[type="file"]')
+		.setInputFiles({ name: 'boolean.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+	await waitForPublishedPreview(page);
+	await page.goto('/target');
+	const target = page.locator('app-target-view');
+	await expect(target.getByTestId('target-ready')).toBeVisible();
+	const targetButton = target.locator('tbody tr:has(th:has-text("class")) button');
+	await targetButton.click();
+	await expect(targetButton).toHaveText('Current Target');
+	await page.goto('/models');
+	const setup = await configureDraft(page, 1);
+	await setup.getByRole('button', { name: 'Train Model' }).click();
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					window.__trainingFixture!.requests.filter(({ kind }) => kind === 'start').length
+			)
+		)
+		.toBe(1);
+	await replyEvaluation(page, evaluation, features);
+	const viewResults = page
+		.getByTestId('training-step')
+		.getByRole('button', { name: 'View Results' });
+	await expect(viewResults).toBeEnabled({ timeout: 15_000 });
+	await viewResults.click();
+	await expect(page).toHaveURL('/models/1');
+}
+
 /** Completes the currently owned worker attempt with a matching fixture evaluation. */
 export async function replyWithEvaluation(page: Page, name: SeedName): Promise<void> {
+	await replyEvaluation(page, evaluations[name]());
+}
+
+async function replyEvaluation(
+	page: Page,
+	evaluation: StoredEvaluation,
+	features?: readonly string[]
+): Promise<void> {
 	await page.evaluate(
 		(json) => {
 			const result = JSON.parse(json, (_key, value) => {
@@ -202,7 +281,7 @@ export async function replyWithEvaluation(page: Page, name: SeedName): Promise<v
 			});
 			window.__trainingFixture!.reply({ kind: 'success', result });
 		},
-		encode(payloadFor(evaluations[name]()))
+		encode(payloadFor(evaluation, features))
 	);
 }
 

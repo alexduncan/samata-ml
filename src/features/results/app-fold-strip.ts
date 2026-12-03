@@ -375,7 +375,7 @@ export class AppFoldStrip extends LitElement {
 										>${this.series[0].num}</span
 									>
 									<span class="step-model-name">${this.series[0].label}</span> `
-							: nothing}${this.caption.title}</span
+							: nothing}<span>${this.caption.title}</span></span
 					>
 					${summary ? nothing : html`<span class="muted">${this.caption.takeaway}</span>`}
 				</figcaption>

@@ -27,7 +27,8 @@ import './app-model-results';
 
 function seed(
 	status: ModelResultsStatus | 'untrained',
-	evaluation: StoredEvaluation | null = null
+	evaluation: StoredEvaluation | null = null,
+	targetType: 'categorical' | 'boolean' | 'text' = 'categorical'
 ): () => void {
 	const previous = { app: $appState.get(), results: $modelResults.get() };
 	const trained = status !== 'untrained';
@@ -66,11 +67,12 @@ function seed(
 			id: 'iris',
 			name: 'Iris',
 			source: 'sample',
+			sampleId: 'iris',
 			rowCount: 150,
 			columns: [
 				{ name: 'petal length', type: 'numeric', missingCount: 0 },
 				{ name: 'petal width', type: 'numeric', missingCount: 0 },
-				{ name: 'class', type: 'categorical', missingCount: 0 }
+				{ name: 'class', type: targetType, missingCount: 0 }
 			]
 		},
 		target: 'class',
@@ -106,7 +108,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do read the headline first, then the spread, the errors and the probability views. Do train again when a result is legacy or lost: the saved configuration is kept. Don’t read these scores as a comparison with other models; that is a separate view.'
+					'Do read the headline first, then the spread, the errors and the probability views. Training Details offers Dataset Preview and Model Description; sample datasets also offer Datasheet. Do train again when a result is legacy or lost: the saved configuration is kept. Don’t read these scores as a comparison with other models; that is a separate view.'
 			}
 		}
 	},
@@ -134,6 +136,28 @@ export const Binary: Story = {
 		expect(element.shadowRoot!.querySelector('.terms-disclosure')).toBeNull();
 		expect(element.shadowRoot!.querySelectorAll('#overview .metric-tile')).toHaveLength(2);
 		expect(element.shadowRoot!.querySelectorAll('#calibration .metric-tile')).toHaveLength(1);
+	}
+};
+
+/** Boolean targets retain positive and negative outcomes. */
+export const BooleanTarget: Story = {
+	beforeEach: () =>
+		seed('ready', { ...breastCancerOneShot(), classLabels: [false, true] }, 'boolean'),
+	play: async ({ canvasElement }) => {
+		const element = await settled(canvasElement);
+		const matrix = element.shadowRoot!.querySelector('app-confusion-matrix')!;
+		await waitFor(() => expect(matrix.shadowRoot!.textContent).toContain('Positive (true)'));
+	}
+};
+
+/** A cached result with an unverifiable target type uses saved class labels. */
+export const UnknownTargetType: Story = {
+	beforeEach: () => seed('ready', breastCancerOneShot(), 'text'),
+	play: async ({ canvasElement }) => {
+		const element = await settled(canvasElement);
+		const matrix = element.shadowRoot!.querySelector('app-confusion-matrix')!;
+		await waitFor(() => expect(matrix.shadowRoot!.textContent).toContain('Correct prediction'));
+		expect(matrix.shadowRoot!.textContent).not.toContain('Positive (');
 	}
 };
 /** Multiclass target, five-fold Cross-Validation: Classee strips, no threshold explorer. */
@@ -337,9 +361,7 @@ export const LongLabel: Story = {
 		const element = await settled(canvasElement);
 		const matrix = element.shadowRoot!.querySelector('app-confusion-matrix')!.shadowRoot!;
 		const rowLabel = matrix.querySelector('#actual-1 span')!;
-		expect(rowLabel).toHaveTextContent(
-			'Positive (Malignant with an exceptionally long class name 1)'
-		);
+		expect(rowLabel).toHaveTextContent('Malignant with an exceptionally long class name 1');
 		expect(getComputedStyle(rowLabel).textOverflow).toBe('ellipsis');
 		expect(getComputedStyle(rowLabel).fontSize).toBe('14px');
 		expect(element.shadowRoot!.querySelector('.terms-disclosure')).toBeNull();

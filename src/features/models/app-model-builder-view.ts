@@ -61,6 +61,7 @@ import { helpLinkStyles } from '../../styles/help-link.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import type { ColumnStats } from '../../types/dataset';
 import type { TrainingLogEntry, TrainingRunIdentity } from '../../types/model-result';
+import { currentResultIdentity } from '../../stores/model-results.store';
 import {
 	DEFAULT_ONE_SHOT_SETUP,
 	FIXED_ONE_SHOT_TEST_RATIO,
@@ -616,6 +617,7 @@ export class AppModelBuilderView extends LitElement {
 	private loadPromise: Promise<void> | null = null;
 	private trainingSetupChild: { element: Element; key: string } | null = null;
 	private contentAbortController = new AbortController();
+	private descriptionOwner: TrainingRunIdentity | null = null;
 	private checkedResultKey: string | null = null;
 	private logWatermark: { runId: string; id: number } | null = null;
 	private announcement = '';
@@ -663,6 +665,15 @@ export class AppModelBuilderView extends LitElement {
 				? provisional.identity
 				: undefined;
 		this.numberedRoute = workflow.kind === 'workflow' && workflow.modelNum === this.modelNum;
+		if (this.descriptionOwner) {
+			const current = this.numberedRoute ? currentResultIdentity(this.modelNum) : null;
+			if (!current || !sameTrainingRun(current, this.descriptionOwner)) {
+				this.contentAbortController.abort();
+				this.descriptionOwner = null;
+				this.activeDescribeModelId = null;
+				this.dialogOpen = false;
+			}
+		}
 
 		const appState = this.appStateController.value;
 		const datasetId = appState.dataset?.id ?? null;
@@ -905,17 +916,18 @@ export class AppModelBuilderView extends LitElement {
 
 		this.contentAbortController.abort();
 		this.contentAbortController = new AbortController();
+		const controller = this.contentAbortController;
 
 		try {
 			const result = await loadContentEntry('models', modelId, {
-				signal: this.contentAbortController.signal
+				signal: controller.signal
 			});
-			if (this.activeDescribeModelId === modelId) {
+			if (!controller.signal.aborted && this.activeDescribeModelId === modelId) {
 				this.dialogContent = result.content;
 				this.dialogStatus = 'ready';
 			}
 		} catch (err) {
-			if (this.contentAbortController.signal.aborted) return;
+			if (controller.signal.aborted) return;
 			if (this.activeDescribeModelId === modelId) {
 				if (err instanceof ContentLoadError && err.code === 'NOT_FOUND') {
 					this.dialogStatus = 'missing';
@@ -927,11 +939,32 @@ export class AppModelBuilderView extends LitElement {
 	}
 
 	private handleModelDescriptionOpen(e: CustomEvent<{ modelId: string; name: string }>): void {
+		if (this.numberedRoute) {
+			const identity = currentResultIdentity(this.modelNum);
+			if (!identity || this.currentModel?.modelId !== e.detail.modelId) return;
+			this.descriptionOwner = identity;
+		}
 		void this.openModelDescription(e.detail.modelId, e.detail.name);
 	}
 
 	private handleDescriptionClose(): void {
 		this.dialogOpen = false;
+		this.contentAbortController.abort();
+		this.descriptionOwner = null;
+		this.activeDescribeModelId = null;
+	}
+
+	private renderDescriptionDialog(): TemplateResult {
+		return html`<app-model-description-dialog
+			?open=${this.dialogOpen}
+			.heading=${this.dialogHeading}
+			.content=${this.dialogContent}
+			.fallback=${this.dialogFallback}
+			.status=${this.dialogStatus}
+			.labels=${{ close: 'Close', retry: 'Retry', status: 'Loading model description…' }}
+			@app-model-description-close=${this.handleDescriptionClose}
+			@app-model-description-retry=${this
+				.handleDescriptionRetry}></app-model-description-dialog>`;
 	}
 
 	private handleDescriptionRetry(): void {
@@ -2726,8 +2759,11 @@ export class AppModelBuilderView extends LitElement {
 				<article data-testid="results-step">
 					<app-model-results
 						model-num=${model.num}
-						.headingLevel=${2}></app-model-results>
+						.headingLevel=${2}
+						@app-model-description-open=${this
+							.handleModelDescriptionOpen}></app-model-results>
 				</article>
+				${this.renderDescriptionDialog()}
 			`;
 		}
 		if (this.provisionalBinding && model.status === 'trained' && this.resultReadFailed) {
@@ -2794,20 +2830,7 @@ export class AppModelBuilderView extends LitElement {
 			</section>
 
 			<!-- Embedded Description Dialog -->
-			<app-model-description-dialog
-				?open=${this.dialogOpen}
-				.heading=${this.dialogHeading}
-				.content=${this.dialogContent}
-				.fallback=${this.dialogFallback}
-				.status=${this.dialogStatus}
-				.labels=${{
-					close: 'Close',
-					retry: 'Retry',
-					status: 'Loading model description…'
-				}}
-				@app-model-description-close=${this.handleDescriptionClose}
-				@app-model-description-retry=${this.handleDescriptionRetry}>
-			</app-model-description-dialog>
+			${this.renderDescriptionDialog()}
 
 			<!-- Reopen Confirmation Dialog -->
 			<dialog

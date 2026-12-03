@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DIST_URL } from '../scripts/ports';
 import type { PersistedAppState } from '../src/types/state';
+import { expectReservedModalClosed } from './helpers/e2e-settlement';
 import {
 	breastCancerOneShot,
 	divergentBinaryCrossValidation,
@@ -12,6 +13,8 @@ import {
 	interceptResultReads,
 	payloadFor,
 	replyWithEvaluation,
+	seedBooleanUpload,
+	seedComparablePair,
 	seedTrainedModel
 } from './helpers/seed-results';
 
@@ -53,6 +56,187 @@ function settled(page: Page): Promise<void> {
 }
 
 test.describe('Section 6 shared results', () => {
+	test.describe('Production Training Details actions', () => {
+		test.use({ baseURL: DIST_URL, hasTouch: true });
+		test('RF-TRAIN-2 and RF-TRAIN-3: sample information and preview preserve the run', async ({
+			page
+		}) => {
+			await seedTrainedModel(page, 'iris');
+			await waitForResults(page);
+			const details = results(page).locator('.training-summary');
+			await details.locator('summary').click();
+			const datasheet = details.getByRole('button', { name: 'Datasheet' });
+			const preview = details.getByRole('link', { name: 'Dataset Preview' });
+			const description = details.getByRole('button', { name: 'Model Description' });
+			await expect(preview).toHaveAttribute('href', '/data');
+			await datasheet.focus();
+			await datasheet.press('Enter');
+			const sheetDialog = results(page).locator('app-datasheet-dialog dialog');
+			await expect(sheetDialog).toBeVisible();
+			await expect(sheetDialog.locator('.datasheet-article')).toContainText(/iris/i);
+			await page.keyboard.press('Escape');
+			await expect(datasheet).toBeFocused();
+			await description.tap();
+			const modelDialog = page.locator('app-model-description-dialog dialog');
+			await expect(modelDialog).toBeVisible();
+			await expect(modelDialog).toContainText(/Logistic Regression/i);
+			await page.keyboard.press('Escape');
+			await expect(description).toBeFocused();
+			await preview.click();
+			await expect(page).toHaveURL('/data');
+			await page.goBack();
+			await expect(page).toHaveURL('/models/1');
+			await waitForResults(page);
+		});
+		test('RF-TRAIN-1 and RF-LAYOUT-1: feature columns and numbered evidence reflow', async ({
+			page
+		}) => {
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await seedBooleanUpload(page);
+			await waitForResults(page);
+			const details = results(page).locator('.training-summary');
+			await details.locator('summary').click();
+			const list = details.locator('.selected-features');
+			await expect(list).toHaveCSS('column-count', '3');
+			const positions = await list
+				.locator('li')
+				.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().left));
+			expect(new Set(positions).size).toBe(3);
+			await expect(list.locator('li')).toHaveText([
+				'sepal length',
+				'sepal width',
+				'petal length',
+				'petal width',
+				'feature five',
+				'feature six',
+				'feature seven with an exceptionally long descriptive name',
+				'feature eight',
+				'feature nine',
+				'feature ten',
+				'feature eleven',
+				'feature twelve'
+			]);
+			const predictions = section(page, 'predictions');
+			const caption = predictions.locator('app-confusion-matrix figcaption');
+			await expect(caption).toHaveCSS('column-gap', '4px');
+			await expect(caption.locator('.swatch')).toHaveCSS('margin-inline-end', '4px');
+			await sectionToggle(section(page, 'overview')).click();
+			const region = section(page, 'overview').locator('.classification-performance');
+			await expect(region).toHaveCSS('max-inline-size', '994px');
+			expect(
+				await region
+					.locator('table')
+					.evaluate((table) => table.getBoundingClientRect().width)
+			).toBeLessThanOrEqual(480);
+			await sectionToggle(predictions).click();
+			await expect(predictions.locator('app-class-metrics-table .table-region')).toHaveCSS(
+				'max-inline-size',
+				'994px'
+			);
+			for (const [id, component] of [
+				['threshold', 'app-threshold-explorer'],
+				['calibration', 'app-reliability-diagram']
+			] as const) {
+				const panel = section(page, id);
+				await sectionToggle(panel).click();
+				await expect(
+					panel.locator(`.results-section-details ${component} .table-region`).first()
+				).toHaveCSS('max-inline-size', '994px');
+			}
+			await page.setViewportSize({ width: 320, height: 800 });
+			await page.evaluate(() => {
+				document.documentElement.dir = 'rtl';
+				document.documentElement.style.zoom = '2';
+			});
+			expect(
+				await page.evaluate(
+					() =>
+						document.documentElement.scrollWidth - document.documentElement.clientWidth
+				)
+			).toBeLessThanOrEqual(1);
+		});
+		test('RF-TRAIN-2: a failed datasheet load can be retried', async ({ page }) => {
+			await seedTrainedModel(page, 'iris');
+			await waitForResults(page);
+			let attempts = 0;
+			await page.route('**/datasets/iris/datasheet.html*', async (route) => {
+				if (++attempts === 1) await route.fulfill({ status: 503, body: 'Unavailable' });
+				else await route.continue();
+			});
+			const details = results(page).locator('.training-summary');
+			await details.locator('summary').click();
+			const button = details.getByRole('button', { name: 'Datasheet' });
+			await button.click();
+			const dialog = results(page).locator('app-datasheet-dialog dialog');
+			await expect(dialog.getByRole('alert')).toBeVisible();
+			await dialog.getByRole('button', { name: 'Retry' }).click();
+			await expect(dialog.locator('.datasheet-article')).toContainText(/iris/i);
+			await page.keyboard.press('Escape');
+			await expect(button).toBeFocused();
+		});
+		test('RF-TRAIN-3: a pending description cannot open on another result of the same classifier', async ({
+			page
+		}) => {
+			await seedComparablePair(page);
+			await page.locator('app-sidebar a[href="/models/1"]').click();
+			await waitForResults(page);
+			let release!: () => void;
+			const held = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			let requested!: () => void;
+			const started = new Promise<void>((resolve) => {
+				requested = resolve;
+			});
+			await page.route('**/content/en/models/**', async (route) => {
+				requested();
+				await held;
+				await route.continue().catch(() => {});
+			});
+			const details = results(page).locator('.training-summary');
+			await details.locator('summary').click();
+			await details.getByRole('button', { name: 'Model Description' }).click();
+			await started;
+			await page
+				.locator('app-sidebar a[href="/models/2"]')
+				.evaluate((link: HTMLAnchorElement) => link.click());
+			await expect(page).toHaveURL('/models/2');
+			release();
+			await waitForResults(page);
+			await expect(page.locator('app-model-description-dialog dialog[open]')).toHaveCount(0);
+		});
+		test('RF-TRAIN-2: a superseded datasheet request cannot reopen on another result', async ({
+			page
+		}) => {
+			await seedComparablePair(page);
+			await page.locator('app-sidebar a[href="/models/1"]').click();
+			await waitForResults(page);
+			let release!: () => void;
+			const held = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			let requested!: () => void;
+			const started = new Promise<void>((resolve) => {
+				requested = resolve;
+			});
+			await page.route('**/datasets/iris/datasheet.html*', async (route) => {
+				requested();
+				await held;
+				await route.continue().catch(() => {});
+			});
+			const details = results(page).locator('.training-summary');
+			await details.locator('summary').click();
+			await details.getByRole('button', { name: 'Datasheet' }).click();
+			await started;
+			await page
+				.locator('app-sidebar a[href="/models/2"]')
+				.evaluate((link: HTMLAnchorElement) => link.click());
+			await expect(page).toHaveURL('/models/2');
+			release();
+			await waitForResults(page);
+			await expect(results(page).locator('app-datasheet-dialog dialog[open]')).toHaveCount(0);
+		});
+	});
 	test('BETA-ERR-3: saved results settle after navigation without a Lit lifecycle warning', async ({
 		page
 	}) => {
@@ -118,7 +302,11 @@ test.describe('Section 6 shared results', () => {
 				await link.press('Enter');
 				await expect(page.locator('app-content-modal dialog')).toHaveAccessibleName(title);
 				await page.keyboard.press('Escape');
-				await expect(page).toHaveURL('/models/1');
+				await expectReservedModalClosed(
+					page,
+					page.locator('app-content-modal dialog'),
+					'/models/1'
+				);
 				await expect(link).toBeFocused();
 			}
 			await tiles.first().locator('a').tap();
@@ -126,6 +314,12 @@ test.describe('Section 6 shared results', () => {
 				'Balanced accuracy'
 			);
 			await page.keyboard.press('Escape');
+			await expectReservedModalClosed(
+				page,
+				page.locator('app-content-modal dialog'),
+				'/models/1'
+			);
+			await expect(tiles.first().locator('a')).toBeFocused();
 			await page.reload();
 			await waitForResults(page);
 			await expect(host.locator('.terms-disclosure')).toHaveCount(0);
@@ -333,7 +527,7 @@ test.describe('Section 6 shared results', () => {
 		}
 	});
 
-	test('SMR-04: binary matrix orients the saved actual and predicted classes and exposes exact counts', async ({
+	test('RF-MATRIX-1 / SMR-04: categorical binary matrix preserves class order and exact counts', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'breast-cancer');
@@ -346,26 +540,27 @@ test.describe('Section 6 shared results', () => {
 		await expect(matrix.locator('figcaption .step-model-name')).toHaveText(
 			'Logistic Regression'
 		);
-		await expect(table.getByRole('columnheader', { name: /^(Positive|Negative) / })).toHaveText(
-			['Positive (Malignant)', 'Negative (Benign)']
-		);
-		await expect(table.getByRole('rowheader', { name: /^(Positive|Negative) / })).toHaveText([
-			'Positive (Malignant)',
-			'Negative (Benign)'
+		await expect(table.getByRole('columnheader', { name: /^(Malignant|Benign)$/ })).toHaveText([
+			'Malignant',
+			'Benign'
+		]);
+		await expect(table.getByRole('rowheader', { name: /^(Malignant|Benign)$/ })).toHaveText([
+			'Malignant',
+			'Benign'
 		]);
 		const cells = table.locator('tbody td');
 		await expect(cells.locator('.confusion-label')).toHaveText([
-			'True Positive',
-			'False Negative',
-			'False Positive',
-			'True Negative'
+			'Correct prediction',
+			'Incorrect prediction',
+			'Incorrect prediction',
+			'Correct prediction'
 		]);
 		await expect(cells.locator('.confusion-value')).toHaveText(['39', '4', '3', '68']);
 		for (const [actual, predicted, name, count] of [
-			[1, 1, 'True Positive', 39],
-			[1, 0, 'False Negative', 4],
-			[0, 1, 'False Positive', 3],
-			[0, 0, 'True Negative', 68]
+			[1, 1, 'Correct prediction.*Malignant.*Malignant', 39],
+			[1, 0, 'Incorrect prediction.*Malignant.*Benign', 4],
+			[0, 1, 'Incorrect prediction.*Benign.*Malignant', 3],
+			[0, 0, 'Correct prediction.*Benign.*Benign', 68]
 		] as const) {
 			const headers = `actual-group actual-${actual} predicted-group predicted-${predicted}`;
 			const cell = table.locator(`td[headers="${headers}"]`);
@@ -385,6 +580,56 @@ test.describe('Section 6 shared results', () => {
 		}
 	});
 
+	test('RF-MATRIX-1 and RF-TRAIN-2: Boolean upload retains outcomes and offers preview', async ({
+		page
+	}) => {
+		await seedBooleanUpload(page);
+		await waitForResults(page);
+		const matrix = section(page, 'predictions').locator('app-confusion-matrix');
+		const table = matrix.getByRole('table', { name: /Confusion Matrix.*Test Split/i });
+		await expect(
+			table.getByRole('columnheader').filter({ hasText: /Positive|Negative/ })
+		).toHaveText(['Positive (true)', 'Negative (false)']);
+		await expect(
+			table.getByRole('rowheader').filter({ hasText: /Positive|Negative/ })
+		).toHaveText(['Positive (true)', 'Negative (false)']);
+		await expect(table.locator('.confusion-label')).toHaveText([
+			'True Positive',
+			'False Negative',
+			'False Positive',
+			'True Negative'
+		]);
+		await expect(table.locator('.confusion-value')).toHaveText(['39', '4', '3', '68']);
+		for (const [actual, predicted, count] of [
+			[1, 1, 39],
+			[1, 0, 4],
+			[0, 1, 3],
+			[0, 0, 68]
+		] as const) {
+			const ids = `actual-group actual-${actual} predicted-group predicted-${predicted}`;
+			const cell = table.locator(`td[headers="${ids}"]`);
+			await expect(cell.locator('.confusion-value')).toHaveAccessibleDescription(
+				new RegExp(`${count}.*rows`, 'i')
+			);
+			expect(
+				await cell.evaluate((element) =>
+					element
+						.getAttribute('headers')!
+						.split(/\s+/)
+						.every((id) => element.closest('table')!.querySelector(`th[id="${id}"]`))
+				)
+			).toBe(true);
+		}
+		const details = results(page).locator('.training-summary');
+		await details.locator('summary').click();
+		await expect(details.getByRole('button', { name: 'Datasheet' })).toHaveCount(0);
+		await expect(details.getByRole('link', { name: 'Dataset Preview' })).toHaveAttribute(
+			'href',
+			'/data'
+		);
+		await expect(details.getByRole('button', { name: 'Model Description' })).toBeVisible();
+	});
+
 	test('SMR-04: a seeded multiclass model uses Classee strips and full class metrics in Details', async ({
 		page
 	}) => {
@@ -399,6 +644,7 @@ test.describe('Section 6 shared results', () => {
 		await sectionToggle(predictions).press('Enter');
 		const strips = predictions.locator('app-classee-strips');
 		await expect(strips).toBeVisible();
+		await expect(strips.locator('.table-region')).toHaveCSS('max-inline-size', '994px');
 		await expect(strips.locator('table.table.table-compact')).toBeVisible();
 		const metrics = predictions.locator('app-class-metrics-table');
 		await expect(metrics.locator('tbody th[scope="row"]')).toHaveText([
@@ -913,7 +1159,9 @@ test.describe('Section 6 shared results', () => {
 		await expect(region).toBeFocused();
 		const matrixValues = matrix.locator('tbody td .confusion-value');
 		await matrixValues.first().focus();
-		await expect(matrixValues.first()).toHaveAccessibleDescription(/True Positive.*39.*rows/i);
+		await expect(matrixValues.first()).toHaveAccessibleDescription(
+			/Correct prediction.*Malignant.*Malignant.*39.*rows/i
+		);
 		await page.keyboard.press('ArrowLeft');
 		await expect(matrixValues.nth(1)).toBeFocused();
 		await page.keyboard.press('ArrowDown');

@@ -52,6 +52,7 @@ test('MCR-04 / MCR-05: named sections keep the same native Overview table throug
 	const overview = section(view, 'Overview');
 	const table = overviewTable(view);
 	await expect(table).toBeVisible();
+	await expect(table.locator('.compare-table-scroll')).toHaveCSS('max-inline-size', '100%');
 	await expect(view.locator('section.results-section > header h2')).toHaveText([
 		'Overview',
 		'Fold Scores',

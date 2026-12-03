@@ -284,6 +284,7 @@ export class AppConfusionMatrix extends LitElement {
 	private renderBinaryCell(
 		row: ConfusionRowView,
 		column: number,
+		columnLabel: string,
 		name: string,
 		maxCount: number,
 		first: boolean,
@@ -299,7 +300,11 @@ export class AppConfusionMatrix extends LitElement {
 				${renderResultMetric(
 					id,
 					cell.text,
-					labels.exactValue(name, cell.count, 'count'),
+					labels.exactValue(
+						`${name}: ${labels.prediction(row.label, columnLabel, cell.correct)}`,
+						cell.count,
+						'count'
+					),
 					first ? 0 : -1,
 					'confusion-value',
 					`${id}-label`
@@ -376,7 +381,7 @@ export class AppConfusionMatrix extends LitElement {
 			<figcaption class="caption-title" id="confusion-caption">
 				<span class=${`swatch swatch-${labels.model.color}`}>${labels.model.num}</span>
 				<span class="step-model-name">${labels.model.label}</span>
-				${labels.caption(matrix)}
+				<span>${labels.caption(matrix)}</span>
 			</figcaption>
 			${this.renderFilter(matrix)}
 			<div
@@ -458,6 +463,7 @@ export class AppConfusionMatrix extends LitElement {
 													? this.renderBinaryCell(
 															row,
 															column.index,
+															column.label,
 															labels.outcomes[
 																index * 2 + columnIndex
 															]!,

@@ -99,11 +99,14 @@ export const resultsStyles: CSSResult = css`
 		outline-offset: 2px;
 	}
 
-	.confusion-figure > .caption-title {
+	.caption-title:has(> .swatch) {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.25rem 0.5rem;
+		gap: 0.25rem;
+	}
+	.caption-title > .swatch {
+		margin-inline-end: 0.25rem;
 	}
 
 	.confusion-matrix {
@@ -351,6 +354,19 @@ export const resultsStyles: CSSResult = css`
 		max-inline-size: 100%;
 		overflow-x: auto;
 	}
+	:host(
+			:is(
+				app-model-results,
+				app-class-metrics-table,
+				app-classee-strips,
+				app-threshold-explorer,
+				app-reliability-diagram
+			)
+		)
+		.table-region,
+	.confusion-figure .table-region {
+		max-inline-size: calc(60rem + 2rem + 2px);
+	}
 
 	.table-region .table {
 		inline-size: max-content;
@@ -441,9 +457,28 @@ export const resultsStyles: CSSResult = css`
 		margin-inline-start: 0.5rem;
 	}
 
-	.classification-performance,
 	.classification-performance .table {
+		min-inline-size: min(100%, 30rem);
 		max-inline-size: 30rem;
+	}
+	.training-value {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.training-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-inline-start: auto;
+	}
+	.selected-features {
+		column-width: 10rem;
+		column-count: 3;
+	}
+	.selected-features > li {
+		break-inside: avoid-column;
 	}
 
 	.results-section {

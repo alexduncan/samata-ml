@@ -23,6 +23,8 @@ import { resultsStyles } from '../../styles/results.styles';
 import { metricTileStyles } from '../../styles/metric-tile.styles';
 import { metricTileHelpIcon } from '../../styles/metric-tile-help-icon';
 import { HELP_ROUTES } from '../../router/help-routes';
+import { loadSampleDatasheet, loadSampleDescriptor } from '../data/sample-datasets';
+import '../data/app-datasheet-dialog';
 import type {
 	MetricUnavailableReason,
 	StoredEvaluation,
@@ -90,6 +92,14 @@ const messages = i18n('app-model-results', {
 	...flatOptionMessages(),
 	understandMetric: 'Understand Metric',
 	understandMetricFor: params<{ metric: string }>('Understand Metric for {metric}'),
+	datasheet: 'Datasheet',
+	datasetPreview: 'Dataset Preview',
+	modelDescription: 'Model Description',
+	datasheetRemoteBefore: 'When loaded, this dataset will be downloaded from ',
+	datasheetRemoteAfter: '.',
+	closeModal: 'Close modal',
+	matrixCorrect: 'Correct prediction',
+	matrixIncorrect: 'Incorrect prediction',
 	trainingDetails: 'Training Details',
 	detailDataset: 'Dataset',
 	detailModel: 'Model',
@@ -405,6 +415,7 @@ function buildLabels(
 	evaluation: StoredEvaluation,
 	model: { num: string; label: string; color: ModelColor },
 	target: string,
+	booleanTarget: boolean,
 	format: ResultsFormatters,
 	formatNumber: NumberFormatter['number'],
 	thresholdView: ThresholdView | null,
@@ -516,14 +527,16 @@ function buildLabels(
 					view.scope === 'test' ? t.matrixTitleTest : t.matrixTitlePooled,
 				actualClass: t.matrixActualClass,
 				predictedClass: t.matrixPredictedClass,
-				positive: (label) => t.matrixPositive({ label }),
-				negative: (label) => t.matrixNegative({ label }),
-				outcomes: [
-					t.matrixTruePositive,
-					t.matrixFalseNegative,
-					t.matrixFalsePositive,
-					t.matrixTrueNegative
-				],
+				positive: (label) => (booleanTarget ? t.matrixPositive({ label }) : label),
+				negative: (label) => (booleanTarget ? t.matrixNegative({ label }) : label),
+				outcomes: booleanTarget
+					? [
+							t.matrixTruePositive,
+							t.matrixFalseNegative,
+							t.matrixFalsePositive,
+							t.matrixTrueNegative
+						]
+					: [t.matrixCorrect, t.matrixIncorrect, t.matrixIncorrect, t.matrixCorrect],
 				prediction: (actual, predicted, correct) =>
 					correct
 						? t.matrixCorrectPrediction({ actual, predicted })
@@ -753,6 +766,12 @@ export class AppModelResults extends LitElement {
 	private readonly resources = new StoreController(this, $modelResults);
 	private readonly format = new StoreController(this, $format);
 	private readonly text = new StoreController(this, messages);
+	@state() private accessor datasheetOpen = false;
+	@state() private accessor datasheetContent: DocumentFragment | null = null;
+	@state() private accessor datasheetSource: string | null = null;
+	@state() private accessor datasheetStatus: 'loading' | 'ready' | 'error' = 'loading';
+	private datasheetInvoker: HTMLElement | null = null;
+	private datasheetSequence = 0;
 	private numericFormat = this.format.value;
 	private numericMessages = this.text.value;
 	private numeric = numberFormatter(this.format.value, this.text.value);
@@ -834,6 +853,8 @@ export class AppModelResults extends LitElement {
 	}
 
 	override disconnectedCallback(): void {
+		this.datasheetSequence++;
+		this.datasheetOpen = false;
 		super.disconnectedCallback();
 		this.pendingEffect = null;
 		for (const check of [...this.waiters]) check();
@@ -852,6 +873,8 @@ export class AppModelResults extends LitElement {
 		)
 			return;
 		this.runIdentity = identity;
+		this.datasheetSequence++;
+		this.datasheetOpen = false;
 		this.expanded = new Set();
 	}
 
@@ -886,10 +909,18 @@ export class AppModelResults extends LitElement {
 	}
 
 	/** Builds the views for the current evaluation; reuses the previous ones when nothing changed. */
-	private buildViews(model: ModelRecord, evaluation: StoredEvaluation): ResultsViews {
+	private buildViews(
+		model: ModelRecord,
+		evaluation: StoredEvaluation,
+		resource: ModelResultsResource
+	): ResultsViews {
 		const state = this.appState.value;
 		const name = this.modelName(model);
 		const target = state.target ?? '';
+		const booleanTarget =
+			state.dataset?.id === resource.identity.datasetId &&
+			state.dataset.columns.find((column) => column.name === resource.identity.target)
+				?.type === 'boolean';
 		const { classFilter } = this.preferences();
 		const color = modelSwatchAssignments(state).colours.get(model.num) ?? MODEL_COLORS[0];
 		const key = [
@@ -898,6 +929,7 @@ export class AppModelResults extends LitElement {
 			this.text.value,
 			name,
 			target,
+			booleanTarget,
 			classFilter,
 			color,
 			model.num
@@ -914,6 +946,7 @@ export class AppModelResults extends LitElement {
 			evaluation,
 			{ num: this.format.value.number(model.num), label: name, color },
 			target,
+			booleanTarget,
 			format,
 			this.format.value.number,
 			threshold,
@@ -1219,7 +1252,8 @@ export class AppModelResults extends LitElement {
 		const t = this.text.value;
 		const number = this.format.value.number;
 		const format = createResultsFormatters(this.format.value);
-		const dataset = this.appState.value.dataset;
+		const activeDataset = this.appState.value.dataset;
+		const dataset = activeDataset?.id === resource.identity.datasetId ? activeDataset : null;
 		const target = resource.identity.target;
 		const column = dataset?.columns.find((candidate) => candidate.name === target);
 		const evaluation = resource.evaluation;
@@ -1281,9 +1315,54 @@ export class AppModelResults extends LitElement {
 				<summary id="training-details-label">${t.trainingDetails}</summary>
 				<dl class="description-list" aria-labelledby="training-details-label">
 					<dt>${t.detailDataset}</dt>
-					<dd>${dataset?.name ?? t.detailUnavailable}</dd>
+					<dd class="training-value">
+						<span>${dataset?.name ?? t.detailUnavailable}</span>${dataset
+							? html`<span class="training-actions">
+									${dataset.sampleId
+										? html`<button
+												type="button"
+												class="btn btn-small"
+												@click=${(event: Event) =>
+													this.openDatasheet(
+														resource.identity,
+														dataset.sampleId!,
+														dataset.name,
+														event.currentTarget as HTMLElement
+													)}>
+												${t.datasheet}
+											</button>`
+										: nothing}
+									<a class="btn btn-small" href="/data">${t.datasetPreview}</a>
+								</span>`
+							: nothing}
+					</dd>
 					<dt>${t.detailModel}</dt>
-					<dd>${this.modelName(model) || t.detailUnavailable}</dd>
+					<dd class="training-value">
+						<span>${this.modelName(model) || t.detailUnavailable}</span>${model.modelId
+							? html`<span class="training-actions"
+									><button
+										type="button"
+										class="btn btn-small"
+										@click=${(event: Event) => {
+											(event.currentTarget as HTMLElement).focus({
+												preventScroll: true
+											});
+											this.dispatchEvent(
+												new CustomEvent('app-model-description-open', {
+													detail: {
+														modelId: model.modelId,
+														name: this.modelName(model)
+													},
+													bubbles: false,
+													composed: false
+												})
+											);
+										}}>
+										${t.modelDescription}
+									</button></span
+								>`
+							: nothing}
+					</dd>
 					<dt>${t.detailSourceRecords}</dt>
 					<dd>
 						${this.value({
@@ -1310,7 +1389,7 @@ export class AppModelResults extends LitElement {
 					<dt>${t.detailFeatures}</dt>
 					<dd>
 						${model.features.length > 0
-							? html`<ul>
+							? html`<ul class="selected-features">
 									${repeat(
 										model.features,
 										(feature) => feature,
@@ -1338,7 +1417,67 @@ export class AppModelResults extends LitElement {
 					</dd>
 				</dl>
 			</details>
+			<app-datasheet-dialog
+				?open=${this.datasheetOpen}
+				.invoker=${this.datasheetInvoker}
+				.heading=${dataset?.name ?? ''}
+				.content=${this.datasheetContent}
+				.remoteSourceUrl=${this.datasheetSource}
+				.status=${this.datasheetStatus}
+				.labels=${{
+					retry: t.retry,
+					remoteNoticeBefore: t.datasheetRemoteBefore,
+					remoteNoticeAfter: t.datasheetRemoteAfter
+				}}
+				close-label=${t.closeModal}
+				@app-datasheet-dialog-close=${() => {
+					this.datasheetOpen = false;
+					this.datasheetSequence++;
+				}}
+				@app-datasheet-dialog-retry=${() => {
+					if (dataset?.sampleId) this.loadDatasheet(resource.identity, dataset.sampleId);
+				}}></app-datasheet-dialog>
 		`;
+	}
+
+	private openDatasheet(
+		identity: TrainingRunIdentity,
+		sampleId: string,
+		_name: string,
+		invoker: HTMLElement
+	): void {
+		this.datasheetInvoker = invoker;
+		this.datasheetOpen = true;
+		this.loadDatasheet(identity, sampleId);
+	}
+
+	private loadDatasheet(identity: TrainingRunIdentity, sampleId: string): void {
+		const sequence = ++this.datasheetSequence;
+		this.datasheetStatus = 'loading';
+		this.datasheetContent = null;
+		this.datasheetSource = null;
+		const current = () =>
+			this.isConnected &&
+			this.datasheetOpen &&
+			sequence === this.datasheetSequence &&
+			!!this.runIdentity &&
+			sameTrainingRun(identity, this.runIdentity) &&
+			this.appState.value.dataset?.id === identity.datasetId &&
+			this.appState.value.dataset.sampleId === sampleId;
+		void Promise.all([loadSampleDescriptor(sampleId), loadSampleDatasheet(sampleId)])
+			.then(([descriptor, content]) => {
+				if (!current()) return;
+				this.datasheetContent = content;
+				this.datasheetSource =
+					descriptor.files?.csvOrigin === 'remote' &&
+					typeof descriptor.files.csv === 'string'
+						? descriptor.files.csv
+						: null;
+				this.datasheetStatus = 'ready';
+			})
+			.catch(() => {
+				if (current()) this.datasheetStatus = 'error';
+			});
 	}
 
 	private observation(
@@ -1767,7 +1906,7 @@ export class AppModelResults extends LitElement {
 			`;
 		}
 		const evaluation = resource.evaluation;
-		const views = this.buildViews(model, evaluation);
+		const views = this.buildViews(model, evaluation, resource);
 		const { labels } = views;
 		const preferences = this.preferences();
 		const formatter = createResultsFormatters(this.format.value);
