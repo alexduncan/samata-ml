@@ -1,8 +1,8 @@
 # Single-model results display
 
-**Status:** ready-for-review | **Updated:** 2026-12-03T00:38:40Z
+**Status:** draft | **Updated:** 2026-12-03T00:47:53Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
-**Verified by:** — | **Verified:** — | **Verification:** pending
+**Verified by:** — | **Verified:** — | **Verification:** changes-requested
 **Verified hash:** —
 **Implementation verified by:** — | **Implementation verified:** —
 

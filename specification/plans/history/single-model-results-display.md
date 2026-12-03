@@ -10,8 +10,9 @@
 
 ## Plan review history
 
-| Reviewed (UTC) | Agent (model) | Decision | Findings |
-| -------------- | ------------- | -------- | -------- |
+| Reviewed (UTC)       | Agent (model)         | Decision          | Findings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------- | --------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03T00:47:53Z | Codex (gpt-6.2-astra) | changes-requested | MAJOR T1: the normal journey compares frozen report scores to fresh training within round-off, but the installed web-ml 0.3.0 public hyperparameters.md documents that omitted MLP randomState uses Math.random. classifier-adapters.ts forwards the partition seed separately from estimator options. Keep catalogue defaults and compare the fixture to its originating saved run at capture time. In ordinary verification check frozen provenance, folds, capabilities, internal report invariants and story-to-fixture fidelity without expecting a later fit to reproduce the scores. |
 
 ## Change log
 
