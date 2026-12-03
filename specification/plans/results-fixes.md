@@ -1,6 +1,6 @@
 # Restore and refine Results displays
 
-**Status:** ready | **Updated:** 2026-12-03T21:40:29Z
+**Status:** ready | **Updated:** 2026-12-03T21:46:37Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-03T18:48:39Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-03T19:47:05Z | **Verification:** approved
 **Verified hash:** sha256:8fa656123b353a398805aae7f6a7800ef211ce98947273472ab7dcc6f76193b6
@@ -213,5 +213,5 @@ This delivery includes the Feature Importance addition and records the other dis
 
 ## Review fixes
 
-- [ ] **R1** `specification/mockups/03-7d_results-feature-importance.html` `Unavailable` — restore the separate at-or-below-baseline fragment required by Specification changes. The current fragment combines missing, older and baseline evidence into one generic unavailable message. Keep the draft unstyled and retain eligible and unavailable fragments with visual-design §1.1 state comments. Test: inspect three distinct eligible, at-or-below-baseline and unavailable fragments; the baseline fragment explains that the saved model did not beat the most-frequent baseline and contains no data marks or fabricated measure.
+- [x] **R1** `specification/mockups/03-7d_results-feature-importance.html` `Unavailable` — restore the separate at-or-below-baseline fragment required by Specification changes. The current fragment combines missing, older and baseline evidence into one generic unavailable message. Keep the draft unstyled and retain eligible and unavailable fragments with visual-design §1.1 state comments. Test: inspect three distinct eligible, at-or-below-baseline and unavailable fragments; the baseline fragment explains that the saved model did not beat the most-frequent baseline and contains no data marks or fabricated measure.
 - [ ] **R2** `tests/model-results.e2e.ts` `test.use` — route the existing probability-limitations/glossary, categorical and Boolean matrix assertions, plus the uncapped-wrapper and reflow/keyboard assertions in `tests/comparison.e2e.ts`, through this checkout's `DIST_URL`. They currently inherit `APP_URL`, so passing development-origin runs do not establish T6's production-build requirement. Preserve their existing behavioural assertions, including counts, tooltips, header associations, upload controls and overflow access. Test: `bun run test:e2e tests/model-results.e2e.ts` and `bun run test:e2e tests/comparison.e2e.ts` pass in Chromium, Firefox and WebKit with these assertions demonstrably using `DIST_URL` in the blocking matrix.
