@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { DIST_URL } from '../scripts/ports';
 import { featureA11yFindings } from './a11y-feature-findings';
 import { loadSampleDataset } from './journeys/helpers';
 import { controlTraining, openSetup } from './fixtures/training/browser';
@@ -8,6 +9,54 @@ import { prepareSidebarFixture } from './visual-parity/fixtures';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+test.describe('Authored Help accessibility', () => {
+	test.use({ baseURL: DIST_URL });
+	for (const topic of [
+		'/help',
+		'/help/models/neural-networks',
+		'/help/models/neural-networks/activation',
+		'/help/concepts/sigmoid',
+		'/help/does-not-exist'
+	]) {
+		test(`DOC-EX-3: ${topic} passes scoped WCAG checks`, async ({ page }) => {
+			const setting = topic.endsWith('/activation');
+			if (setting) await page.setViewportSize({ width: 320, height: 800 });
+			await page.goto(topic);
+			const modal = page.locator('app-content-modal dialog');
+			await expect(modal).toBeVisible();
+			if (topic.endsWith('/does-not-exist')) {
+				await expect(
+					modal.getByRole('link', { name: 'Browse all Help topics' })
+				).toBeVisible();
+			} else {
+				await expect(modal.locator('.modal-content')).toHaveAttribute('aria-busy', 'false');
+			}
+			if (setting) {
+				const disclosure = modal.locator('details.help-details').first();
+				await disclosure.locator('summary').click();
+				await expect(disclosure).toHaveAttribute('open', '');
+				const reflows = await modal.evaluate((dialog) => {
+					const elements = [
+						document.documentElement,
+						dialog,
+						dialog.querySelector('.modal-content'),
+						dialog.querySelector('.option-facts')
+					];
+					return elements.every(
+						(element) => element && element.scrollWidth <= element.clientWidth + 1
+					);
+				});
+				expect(reflows).toBe(true);
+			}
+			const { violations } = await new AxeBuilder({ page })
+				.include('app-content-modal')
+				.withTags(AXE_TAGS)
+				.analyze();
+			expect(violations).toEqual([]);
+		});
+	}
+});
 
 test('DOT-AC-7: a static suggested link keeps its name, description and accessible sidebar', async ({
 	page

@@ -1,4 +1,5 @@
 import { expect, test, type Request } from '@playwright/test';
+import { DIST_URL } from '../scripts/ports';
 import { HELP_ROUTES } from '../src/router/help-routes';
 import type { ContentIndex } from '../src/types/content';
 import type { PersistedAppState } from '../src/types/state';
@@ -9,6 +10,55 @@ import {
 } from './helpers/content-fixtures';
 import { expectReservedModalClosed, waitForPersistedAppState } from './helpers/e2e-settlement';
 import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
+
+test.describe('Production Help articles', () => {
+	test.use({ baseURL: DIST_URL });
+
+	test('DOC-EX-2 / DOC-EX-4: generated navigation reaches the illustrated activation and Sigmoid articles', async ({
+		page
+	}) => {
+		const errors: string[] = [];
+		page.on('pageerror', (error) => errors.push(error.message));
+		page.on('console', (message) => {
+			if (message.type() === 'error') errors.push(message.text());
+		});
+		const document = await page.goto('/help');
+		expect(document?.headers()['content-security-policy']).toContain("script-src 'self'");
+
+		const dialog = page.locator('app-content-modal dialog');
+		for (const topic of [
+			'/help/models',
+			'/help/models/neural-networks',
+			'/help/models/neural-networks/activation'
+		]) {
+			await dialog.locator(`ul.help-children a[href="${topic}"]`).click();
+			await expect(page).toHaveURL(topic);
+		}
+		const table = dialog.getByRole('table');
+		await expect(table.locator('caption')).toHaveText(/\S/);
+		await expect(table.getByRole('columnheader')).toHaveCount(1);
+		expect(await table.getByRole('rowheader').count()).toBeGreaterThan(0);
+		await expect(table.getByRole('cell').first()).toBeVisible();
+		const figures = dialog.locator('figure.help-figure img');
+		await expect(figures).toHaveCount(5);
+		await expect
+			.poll(() =>
+				figures.evaluateAll((images) =>
+					images.every((image) => (image as HTMLImageElement).naturalWidth > 0)
+				)
+			)
+			.toBe(true);
+
+		const sigmoid = '/help/concepts/sigmoid';
+		await dialog.locator(`aside.concept-callout a[href="${sigmoid}"]`).click();
+		await expect(page).toHaveURL(sigmoid);
+		await expect(figures).toHaveCount(1);
+		await expect
+			.poll(() => figures.evaluate((image) => (image as HTMLImageElement).naturalWidth))
+			.toBeGreaterThan(0);
+		expect(errors).toEqual([]);
+	});
+});
 
 test.describe('Static Content Modal E2E (CNT-E2E-1 .. CNT-E2E-4)', () => {
 	test.describe('Help term definitions', () => {

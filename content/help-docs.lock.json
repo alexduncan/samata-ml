@@ -34,7 +34,6 @@
 			"logistic-regression.penalty",
 			"logistic-regression.solver",
 			"logistic-regression.tol",
-			"mlp-classifier.activation",
 			"mlp-classifier.hiddenLayerSizes",
 			"mlp-classifier.learningRate",
 			"mlp-classifier.maxIter",
@@ -62,9 +61,44 @@
 			"lockedBy": "Codex (GPT-6)",
 			"locked": "2026-12-03"
 		},
+		"/help/concepts": {
+			"contentHash": "sha256:65e14f01c2ce86cf307c6dbeb2b8ac4a21ec18bb1ad5062d5e9fa1f87271a4ab",
+			"factsHash": "none",
+			"status": "unreviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-03"
+		},
+		"/help/concepts/sigmoid": {
+			"contentHash": "sha256:db72ea1ffaf6f4d03eb99723320d9de29c229261c338779648aa336d4777e703",
+			"factsHash": "none",
+			"status": "unreviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-03"
+		},
 		"/help/configure-model": {
 			"contentHash": "sha256:a77beb31aa562ecd4de2bcf2189a78fe8d60d5f0a71edea826f4df02d7423d3c",
 			"factsHash": "none",
+			"status": "unreviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-03"
+		},
+		"/help/models": {
+			"contentHash": "sha256:fdb8ac65cefc1e4709ed675bf6c1750417526905285e47381d01390de6251f42",
+			"factsHash": "none",
+			"status": "unreviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-03"
+		},
+		"/help/models/neural-networks": {
+			"contentHash": "sha256:c4357e6f059abaee1d0be1c001fdf6a036a7d65413af93f74f8b86addfe3b3d7",
+			"factsHash": "sha256:5f034643f14095df28b4b26d17222b5cda9032dc3fe3f7eb22b6e449f494ad8c",
+			"status": "unreviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-03"
+		},
+		"/help/models/neural-networks/activation": {
+			"contentHash": "sha256:a872d440a1f1927fe3a98cf280f173dafbcdee96a0fb8dae3b527b9fab8392ef",
+			"factsHash": "sha256:3ccb841188814c4fb5c58653b38cf62f5e69ad417d5264d04fbea4a4ca1047ca",
 			"status": "unreviewed",
 			"lockedBy": "Codex (GPT-6)",
 			"locked": "2026-12-03"

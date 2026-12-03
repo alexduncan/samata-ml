@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="210" viewBox="0 0 360 210">
+	<title>Input and output of the sigmoid function</title>
+	<rect width="360" height="210" fill="#fff" />
+	<path d="M30 35H330 M30 100H330" fill="none" stroke="#334155" stroke-dasharray="3 4" />
+	<path d="M30 25V165H334 M105 162V169 M180 162V169 M255 162V169" fill="none" stroke="#332923" />
+	<path
+		d="M30 164.68 C38.33 164.57 46.67 164.42 55 164.13 C63.33 163.84 71.67 163.43 80 162.66 C88.33 161.9 96.67 160.79 105 158.83 C113.33 156.88 121.67 154.05 130 149.5 C138.33 144.95 146.67 138.56 155 130.04 C163.33 121.52 171.67 110.83 180 100 C188.33 89.17 196.67 78.48 205 69.96 C213.33 61.44 221.67 55.05 230 50.5 C238.33 45.95 246.67 43.12 255 41.17 C263.33 39.21 271.67 38.1 280 37.34 C288.33 36.57 296.67 36.16 305 35.87 C313.33 35.58 321.67 35.43 330 35.32"
+		fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" />
+	<g fill="#1d4ed8">
+		<circle cx="105" cy="158.83" r="3" />
+		<circle cx="180" cy="100" r="3" />
+		<circle cx="255" cy="41.17" r="3" />
+	</g>
+	<g fill="#332923" font-family="system-ui, sans-serif" font-size="13">
+		<text x="8" y="17">Output</text>
+		<text x="24" y="40" text-anchor="end">1</text>
+		<text x="24" y="105" text-anchor="end">0.5</text>
+		<text x="24" y="170" text-anchor="end">0</text>
+		<text x="105" y="185" text-anchor="middle">−3</text>
+		<text x="180" y="185" text-anchor="middle">0</text>
+		<text x="255" y="185" text-anchor="middle">3</text>
+		<text x="180" y="202" text-anchor="middle">Input</text>
+	</g>
+</svg>
