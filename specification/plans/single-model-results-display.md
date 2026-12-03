@@ -1,6 +1,6 @@
 # Single-model results display
 
-**Status:** implemented | **Updated:** 2026-12-03T13:10:42Z
+**Status:** implemented | **Updated:** 2026-12-03T13:14:46Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-03T11:08:37Z | **Verification:** approved
 **Verified hash:** sha256:dc368d9921434d3eabea8e3354f0c2ab7832cbe6193aaf67de6ca1550bd92541
@@ -232,3 +232,4 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 - [x] **R1** `src/features/results/app-fold-strip.ts` `AppFoldStrip.render` — the numbered Fold Scores clamp note shows a standard deviation as a percentage and embeds its mean and spread without exact-value tooltips (SMR-02, SMR-F03). Test: the divergent CV fixture shows a boundary note, presents the fold mean and standard deviation with their exact units wherever they appear as HTML observations, and keeps the existing comparison and standalone modes.
 - [x] **R2** `src/features/results/app-fold-strip.ts` `AppFoldStrip.draw` — the numbered Fold Scores Summary draws indistinguishable dashed reference lines without visible labels (SMR-G03 and Fold Scores). Test: each available dashed rule is visibly associated with its named baseline while Details is closed in the live or preview single-model presentation, including at a narrow width and when reference positions coincide.
 - [x] **R3** `src/features/results/app-model-results.ts` `renderOverview` — Overview labels ECE inapplicable when a probability-capable report lacks calibration bins, while Calibration explains that the run did not save bins (SMR-02, SMR-05). Test: the existing missing-calibration fixture gives ECE the same applicable unavailability reason in Overview and Calibration while threshold controls remain available.
+- [ ] **R4** `src/features/results/app-fold-strip.ts` `AppFoldStrip.referenceRules` — the numbered Fold Scores legend follows baseline input order and can reverse the plotted left-to-right order, contrary to Chart design §3 and the numbered Fold Scores reference presentation. Test: pass distinct baselines in descending score order at a narrow width and verify that the rendered legend names and their matching dash patterns follow the rules in increasing x order. Keep the coincident-reference case passing.
