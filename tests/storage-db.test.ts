@@ -82,7 +82,7 @@ describe('samata-db v2', () => {
 		await expect(deleteDataset(db, TRAINING_DOMAIN_KEY[0])).rejects.toThrow(
 			'Reserved dataset ID'
 		);
-		await db.put('model_results', { ...checkpoint, schemaVersion: 2 });
+		await db.put('model_results', { ...checkpoint, schemaVersion: 3 });
 		await seedDataset('unknown-version');
 		await expect(deleteDatasetsExcept(db, null)).rejects.toMatchObject({
 			name: 'InvalidStateError'

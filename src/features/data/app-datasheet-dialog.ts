@@ -4,6 +4,17 @@ import { buttonStyles } from '../../styles/button.styles';
 import { observeDialogHeader } from '../../common/dom/dialog-header';
 import { installBackdropDismiss } from '../../common/dom/dialog-backdrop';
 import { dialogStyles } from '../../styles/dialog.styles';
+import { notificationStyles } from '../../styles/notification.styles';
+
+/** Optional translated strings for a datasheet's source notice and recovery action. */
+export interface DatasheetDialogLabels {
+	/** Sentence text before the source link. */
+	remoteNoticeBefore?: string;
+	/** Sentence text after the source link. */
+	remoteNoticeAfter?: string;
+	/** Label for retrying the current datasheet. */
+	retry?: string;
+}
 
 /**
  * Presentational modal dialog displaying a dataset's safe datasheet fragment.
@@ -14,7 +25,12 @@ export class AppDatasheetDialog extends LitElement {
 	static override readonly styles = [
 		dialogStyles,
 		buttonStyles,
+		notificationStyles,
 		css`
+			.notification-info a {
+				overflow-wrap: anywhere;
+			}
+
 			.datasheet-article {
 				color: var(--stone-900);
 				line-height: 1.6;
@@ -74,6 +90,7 @@ export class AppDatasheetDialog extends LitElement {
 	private stopHeaderObservation?: () => void;
 	private stopBackdropDismiss?: () => void;
 	private synchronisedCloses = 0;
+	private remoteSource: URL | null = null;
 
 	override disconnectedCallback(): void {
 		this.stopHeaderObservation?.();
@@ -113,6 +130,28 @@ export class AppDatasheetDialog extends LitElement {
 	@property({ type: String, attribute: 'status-label' })
 	accessor statusLabel = '';
 
+	/** Direct HTTPS source for a remotely downloaded CSV. */
+	@property({ type: String, attribute: 'remote-source-url' })
+	accessor remoteSourceUrl: string | null = null;
+
+	/** Translated source notice and retry strings. */
+	@property({ attribute: false })
+	accessor labels: DatasheetDialogLabels = {};
+
+	override willUpdate(changes: PropertyValues<this>): void {
+		if (!changes.has('remoteSourceUrl')) return;
+		this.remoteSource = null;
+		if (!this.remoteSourceUrl) return;
+		try {
+			const parsed = new URL(this.remoteSourceUrl);
+			if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {
+				this.remoteSource = parsed;
+			}
+		} catch {
+			// A malformed or relative URL has no displayable source.
+		}
+	}
+
 	override updated(changedProperties: PropertyValues): void {
 		super.updated(changedProperties);
 
@@ -135,7 +174,7 @@ export class AppDatasheetDialog extends LitElement {
 				this.synchronisedCloses++;
 				this.dialogElement.close();
 				this.dialogElement.returnValue = '';
-				this.invokerElement?.focus?.();
+				if (this.invoker !== null) this.invokerElement?.focus({ preventScroll: true });
 			}
 		}
 	}
@@ -184,13 +223,31 @@ export class AppDatasheetDialog extends LitElement {
 					<p role="alert">
 						This datasheet could not be loaded. Check your connection and try again.
 					</p>
-					<button type="button" class="btn" @click=${this.handleRetry}>Retry</button>
+					<button type="button" class="btn" @click=${this.handleRetry}>
+						${this.labels.retry ?? 'Retry'}
+					</button>
 				</div>
 			`;
 		}
 
 		if (this.status === 'ready' && this.content) {
-			return html`<section class="datasheet-article">${this.content}</section>`;
+			const source = this.remoteSource;
+			return html`
+				${source
+					? html`<div class="notification notification-info" role="note">
+							<p class="notification-text">
+								${this.labels.remoteNoticeBefore ??
+								'When loaded, this dataset will be downloaded from '}<a
+									href=${source.href}
+									target="_blank"
+									rel="noopener noreferrer"
+									><bdi>${source.hostname}</bdi></a
+								>${this.labels.remoteNoticeAfter ?? '.'}
+							</p>
+						</div>`
+					: nothing}
+				<section class="datasheet-article">${this.content}</section>
+			`;
 		}
 
 		return html`<div class="status-box"><p>No datasheet available.</p></div>`;

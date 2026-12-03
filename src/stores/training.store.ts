@@ -8,6 +8,7 @@ import type {
 import type { TrainingProgress } from '../types/state';
 import type { TrainingUpdate } from '../features/models/training/progress';
 import { sameTrainingRun } from '../features/models/training/result-validation';
+import { $appState } from './app.store';
 
 /** Route-independent state of a local or recovered training attempt. */
 export type TrainingSessionStatus =
@@ -32,6 +33,11 @@ export interface TrainingSession {
 
 /** Session-only data; logs are never written to localStorage. */
 export const $trainingSession = atom<ReadonlyMap<string, TrainingSession>>(new Map());
+
+$appState.listen((state, previous) => {
+	if (state.lastProjectResetGeneration > previous.lastProjectResetGeneration)
+		$trainingSession.set(new Map());
+});
 
 /** Stable map key, including the run revision even if the model number was reused. */
 export function trainingSessionKey(identity: TrainingRunIdentity): string {

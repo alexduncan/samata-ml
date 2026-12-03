@@ -5,6 +5,7 @@ import type { ConfusionFlowchartLabels } from '../../../src/features/results/app
 import type { ChartCaption } from '../../../src/features/results/results-view-model';
 import type { ClassMetricsTableLabels } from '../../../src/features/results/app-class-metrics-table';
 import type { ConfusionMatrixLabels } from '../../../src/features/results/app-confusion-matrix';
+import type { ImportanceComparisonLabels } from '../../../src/features/results/app-importance-comparison';
 import type { FoldStripLabels } from '../../../src/features/results/app-fold-strip';
 import type { ResultsSummaryLabels } from '../../../src/features/results/app-results-summary';
 
@@ -193,4 +194,66 @@ export const englishReliabilityLabels: ReliabilityDiagramLabels = {
 	count: 'Rows',
 	range: (lower, upper) => `${lower} to ${upper}`,
 	emptyBin: 'No rows'
+};
+
+/** English labels for `app-importance-comparison`. */
+export const englishImportanceLabels: ImportanceComparisonLabels = {
+	sort: 'Order features by',
+	sortAverage: 'Average importance',
+	sortDisagreement: 'Disagreement between models',
+	sortAlphabetical: 'Name',
+	share: 'Show each feature as a share of the model total',
+	liveStatus: (view, _sort, share, showAll) =>
+		`Showing ${view.shownRowCount} features${showAll ? ' (all)' : ''} as ${share ? 'shares' : 'drops in balanced accuracy'}.`,
+	legend: 'Models in this comparison',
+	notCompared: 'No better than guessing, so not compared',
+	legacy: 'Trained before feature importance existed, so not compared',
+	unavailable: 'Feature importance could not be measured, so not compared',
+	fewerShuffles: 'Fewer shuffles were used to save time',
+	noPositiveShare: 'No feature helped this model, so it has no shares',
+	noneBeatBaseline: 'No selected model beats guessing, so none is compared.',
+	noneAvailable: 'No selected model has feature importance to compare.',
+	noPositiveShareEmpty: 'No feature helped any compared model, so there are no shares to show.',
+	chartLabel: 'Feature importance by model',
+	description: (view, share) =>
+		`${view.rows.length} features compared across ${view.models.filter((m) => m.status === 'eligible').length} models as ${share ? 'shares' : 'drops'}.`,
+	caption: 'How much shuffling each column hurt the model',
+	axisDrop: 'Drop in balanced accuracy (points)',
+	axisShare: 'Share of total importance',
+	noEffect: 'No reliable effect',
+	disagreementFeature: (feature) => `${feature} ≠`,
+	variation: 'Whiskers show variation across folds.',
+	shuffleNoise: 'Whiskers show shuffle noise.',
+	singleHoldoutNote: 'Measured on one held-out split, so treat small differences with care.',
+	orderCaveat: 'Features with overlapping spread are not reliably ordered.',
+	showAll: (count) => `Show all ${count} features`,
+	showTop: (count) => `Show top ${count} features`,
+	showData: 'Show data table',
+	tableCaption: 'Feature importance by model',
+	feature: 'Feature',
+	model: 'Model',
+	rank: 'Rank',
+	shareCol: 'Share',
+	drop: 'Drop',
+	variationCol: 'Variation',
+	shuffleNoiseCol: 'Shuffle noise',
+	hurt: 'Hurt in',
+	note: 'Note',
+	hurtIn: (positive, folds) => `${positive} of ${folds}`,
+	noEffectNote: 'No reliable effect',
+	disagreementNote: 'Models disagree',
+	noEffectAndDisagreement: 'No reliable effect; models disagree',
+	notUsedByModel: 'Not used by this model',
+	noPositiveShareCell: 'No share',
+	unavailableCell: 'Unavailable',
+	noneNote: 'None'
+};
+
+/** Formatters for importance values in stories and browser tests. */
+export const importanceFormatters = {
+	formatDrop: (value: number): string =>
+		`${value >= 0 ? '+' : '−'}${Math.abs(value * 100).toFixed(1)}`,
+	formatSpread: (value: number): string => (value * 100).toFixed(1),
+	formatShare: (value: number): string => `${(value * 100).toFixed(1)}%`,
+	formatRank: (rank: number): string => `#${rank}`
 };

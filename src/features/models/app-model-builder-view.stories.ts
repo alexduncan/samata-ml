@@ -1,6 +1,6 @@
 import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
-import { expect, fn, userEvent, waitFor } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { $route, initRouter, navigate, stopRouter } from '../../router/router';
 import { $appState, reduceWizardStep } from '../../stores/app.store';
 import { $modelResults, currentResultIdentity } from '../../stores/model-results.store';
@@ -21,7 +21,7 @@ import {
 	type PersistedAppState,
 	type ProvisionalModelIdentity
 } from '../../types/state';
-import type { DatasetMetadata } from '../../types/dataset';
+import { toDatasetSummary, type ColumnStats, type DatasetMetadata } from '../../types/dataset';
 import type { TrainingRunIdentity } from '../../types/model-result';
 import { featureA11yFindings } from '../../../tests/a11y-feature-findings';
 import {
@@ -171,7 +171,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do: let the builder persist valid edits. Complete Section 3 through Save & Continue and Section 4 through Train Model. Don’t render a configuration form until its model and dataset are ready.'
+					'Do: let the builder persist valid edits and keep identifier features unchecked by default. Complete Section 3 through Save & Continue and Section 4 through Train Model. Don’t render a configuration form until its model and dataset are ready.'
 			}
 		}
 	},
@@ -189,6 +189,49 @@ export const SelectFeaturesHelp: Story = {
 		const link = builder.shadowRoot!.querySelector('h2#step-2-title .help-link');
 		expect(link).toHaveTextContent('What are features?');
 		expect(link).toHaveAttribute('href', '/help/select-features');
+	}
+};
+
+/** Identifiers receive their advice whether the feature is selectable or blocked. */
+export const IdentifierFeatures: Story = {
+	beforeEach: () => {
+		seed('categorical', {
+			completedSteps: ['choose-model'],
+			features: ['petal length', 'petal width']
+		});
+		const resources = $datasetResources.get();
+		const current = resources.metadata!;
+		const number = current.columns.find((column) => column.type === 'numeric')!;
+		const metadata = {
+			...current,
+			columns: [
+				...current.columns,
+				{ ...number, name: 'record', role: 'identifier', identifierHint: true },
+				{
+					name: 'reference',
+					type: 'text',
+					role: 'identifier',
+					missingCount: 0,
+					missingTokens: {},
+					invalidCount: 0,
+					invalidExamples: [],
+					distinctCount: null,
+					identifierHint: true
+				}
+			] satisfies ColumnStats[]
+		};
+		$datasetResources.set({ ...resources, metadata });
+		$appState.set({ ...$appState.get(), dataset: toDatasetSummary(metadata) });
+	},
+	play: async ({ canvasElement }) => {
+		const builder = canvasElement.querySelector('app-model-builder-view')!;
+		await builder.updateComplete;
+		const table = within(builder.shadowRoot!.querySelector('#features-form table')!);
+		const numeric = table.getByRole('checkbox', { name: 'Include record' });
+		expect(numeric).toBeEnabled();
+		expect(numeric).not.toBeChecked();
+		expect(table.getByRole('checkbox', { name: 'Include reference' })).toBeDisabled();
+		expect(table.getAllByText('May identify individual records')).toHaveLength(2);
 	}
 };
 /** Section 3 active with the Logistic Regression form and its inline Help link. */
@@ -408,7 +451,7 @@ function seedRun(status: 'training' | 'trained', completed: boolean, provisional
 				resultRevision: identity.runId,
 				provisionalCompletedRunId:
 					provisional && status === 'trained' ? identity.runId : null,
-				durationMs: status === 'trained' ? 2100 : null,
+				durationMs: status === 'trained' ? 59_500 : null,
 				completedSteps: completed
 					? [...record.completedSteps, 'training']
 					: record.completedSteps
@@ -578,27 +621,53 @@ export const TrainingStopped: Story = {
 	}
 };
 
+function seedCompletedRun() {
+	const restore = seedRun('trained', true, true);
+	setTrainingServiceForTesting({
+		...createTrainingService(),
+		loadCompletedResult: loadProvisionalResult
+	});
+	setTrainingSessionStatus(identity, 'complete', appendTrainingLog([], { key: 'completed' }, 1));
+	return restore;
+}
+
+const checkCompletedRun: NonNullable<Story['play']> = async ({ canvasElement }) => {
+	const builder = canvasElement.querySelector('app-model-builder-view')!;
+	await builder.updateComplete;
+	const panel = builder.shadowRoot!.querySelector('[data-testid=training-step]')!;
+	await waitFor(() => expect(panel.querySelector('header button:last-child')).toBeEnabled());
+	const progress = panel.querySelector('app-training-progress')!;
+	await progress.updateComplete;
+	expect(progress.durationText).toBe('Elapsed time 1min 0sec');
+};
+
 /** A completed result is available for acknowledgement, with history still inspectable. */
 export const TrainingComplete: Story = {
+	beforeEach: seedCompletedRun,
+	play: checkCompletedRun
+};
+
+/** Elapsed time remains readable alongside a long trained model name in RTL. */
+export const TrainingCompleteLongLabelRTL: Story = {
 	beforeEach: () => {
-		const restore = seedRun('trained', true, true);
-		setTrainingServiceForTesting({
-			...createTrainingService(),
-			loadCompletedResult: loadProvisionalResult
+		const restore = seedCompletedRun();
+		const direction = document.documentElement.dir;
+		const state = $appState.get();
+		$appState.set({
+			...state,
+			models: state.models.map((model) => ({
+				...model,
+				modelLabel:
+					'Long training model name for distinguishing three species using petal measurements'
+			}))
 		});
-		setTrainingSessionStatus(
-			identity,
-			'complete',
-			appendTrainingLog([], { key: 'completed' }, 1)
-		);
-		return restore;
+		document.documentElement.dir = 'rtl';
+		return () => {
+			document.documentElement.dir = direction;
+			restore();
+		};
 	},
-	play: async ({ canvasElement }) => {
-		const builder = canvasElement.querySelector('app-model-builder-view')!;
-		await builder.updateComplete;
-		const panel = builder.shadowRoot!.querySelector('[data-testid=training-step]')!;
-		await waitFor(() => expect(panel.querySelector('header button:last-child')).toBeEnabled());
-	}
+	play: checkCompletedRun
 };
 
 /** The read-only fallback formats large model numbers in the active locale. */
@@ -670,9 +739,7 @@ export const ModelResultsShown: Story = {
 		const builder = canvasElement.querySelector('app-model-builder-view')!;
 		await builder.whenSettled();
 		const results = builder.shadowRoot!.querySelector('app-model-results')!;
-		await waitFor(() =>
-			expect(results.shadowRoot!.querySelector('app-results-summary')).not.toBeNull()
-		);
+		await waitFor(() => expect(results.shadowRoot!.querySelector('#overview')).not.toBeNull());
 	}
 };
 
@@ -685,6 +752,9 @@ export const NumberedModelResults: Story = {
 		const root = builder.shadowRoot!;
 		expect(root.querySelector('h1.model-results')).toHaveTextContent(
 			'1 Logistic Regression Results'
+		);
+		expect(root.querySelector('h1.model-results .step-model-name')).toHaveTextContent(
+			/^Logistic Regression$/
 		);
 		expect(root.querySelector('.swatch-large')).toHaveClass('swatch-blue');
 		const results = root.querySelector('app-model-results')!;

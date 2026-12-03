@@ -56,19 +56,21 @@ The native `closedby="any"` policy allows Escape and a backdrop click. A click r
 
 The footer puts the safe Cancel action first. The body uses plain copy and may include an inline `role="alert"` for recovery feedback. A button or idle Escape dismisses. A busy protected confirmation uses `closedby="none"` and also prevents native `cancel` for browsers without the attribute. Change Dataset keeps `dialog.change-dataset-modal` and Reopen Section keeps `dialog[data-confirm="reopen-section"]` as purpose selectors.
 
+The sidebar owns the **Delete Project** confirmation and focuses Cancel on opening. Idle Escape or Cancel restores focus to the trigger. While deletion is in progress, the actions and Escape are disabled and the dialog announces progress. A retryable failure before commit allows a new delete attempt. After commit, **Retry saving** republishes only that exact operation and dismissal stays disabled. A scroll format requiring a compatible bundle uses **Reload**. When an operation has already committed, **Check save status** can adopt its exact acknowledgement from another tab without writing. A stale capture shows an alert and leaves Cancel available. A superseded save dismisses with a notice. Current acknowledgement closes the confirmation. From another route it opens Load Data and focuses the selection heading; on the unchanged Load Data route it returns focus to the Delete Project trigger. See [state-and-storage §4](../state-and-storage.md#4-write-scheduling) for the protected transaction and the [draft](../mockups/00-5_delete-project.html) for the semantic states.
+
 ## 5. Visual specification
 
 The normative CSS is [dialog.styles.ts](../../src/styles/dialog.styles.ts), mapped from `00_first-load.html` and `css/modal.css`.
 
-| Surface        | Values                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Base dialog    | Centred border box. The stone-200 border is 1px, the radius is 1rem and the padding is 1.5rem. Uses the shared surface and shadow-deep tokens.         |
-| Content size   | `inline-size: min(40rem, calc(100% - 2rem))` and a maximum block size of viewport height minus 2rem. Overflow is auto with contained overscroll.       |
-| Content header | The wrapping flex header pins to the inside block-start border and uses the opaque surface. Its measured block size sets `scroll-padding-block-start`. |
-| Confirmation   | Uses the base surface with a 1.5px border, a maximum width of 32rem and a two-action footer.                                                           |
-| Backdrop       | Uses the backdrop token and 4px blur, with hidden overflow and contained overscroll.                                                                   |
+| Surface        | Values                                                                                                                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base dialog    | Centred border box. The stone-200 border is 1px, the radius is 1rem and the padding is 1.5rem. Uses the shared surface and shadow-deep tokens.                                                                                            |
+| Content size   | `inline-size: min(40rem, calc(100% - 2rem))` and a maximum block size of viewport height minus 2rem. Overflow is auto with contained overscroll.                                                                                          |
+| Content header | The direct header owns the 1.5rem block-start inset at sticky offset 0. The dialog keeps 1.5rem inline and block-end padding and has zero block-start padding. The opaque header's measured block size sets `scroll-padding-block-start`. |
+| Confirmation   | Uses the base surface with a 1.5px border, a maximum width of 32rem and a two-action footer.                                                                                                                                              |
+| Backdrop       | Uses the backdrop token and 4px blur, with hidden overflow and contained overscroll.                                                                                                                                                      |
 
-A header taller than half the dialog scrollport becomes static, keeps the same box dimensions and clears the temporary scroll padding. The unscrolled welcome retains reference geometry and the `modal-dialog` parity mapping. Draft-only surfaces share these layouts while retaining their existing body and control styles.
+A header taller than half the dialog scrollport becomes static, keeps the same box dimensions and clears the temporary scroll padding. Long titles wrap alongside a fixed close control in either direction. Unscrolled welcome geometry is compared at the header inset. The `modal-dialog` mapping continues to check total dialog height. Draft-only surfaces share these layouts and retain their body and control styles.
 
 ## 6. Accessibility
 
@@ -80,17 +82,18 @@ The style primitive has no strings. Consumers provide translated headings and ac
 
 ## 8. Acceptance criteria
 
-| ID                                | Criterion and evidence                                                                                                             |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| DLG-AC-1                          | Native opening, named h2, Escape and invoker focus work with the shared sheet in `tests/app-shell.e2e.ts`.                         |
-| DLG-HARM-1 and DLG-HARM-2         | Content owners and confirmations use their shared layout and corresponding controls.                                               |
-| DLG-STICKY-1                      | Browser tests cover narrow RTL, forward and reverse focus, and the unpinned fallback. Native Safari was also checked at 200% zoom. |
-| DLG-STICKY-2                      | The `modal-dialog` parity entry checks the unscrolled welcome against the mapped reference.                                        |
-| DLG-BACKDROP-1 and DLG-BACKDROP-2 | Browser tests cover content dismissal, drags, padding, invoker focus, protected confirmations and beta consent.                    |
+| ID                                | Criterion and evidence                                                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DLG-AC-1                          | Native opening, named h2, Escape and invoker focus work with the shared sheet in `tests/app-shell.e2e.ts`.                                                             |
+| DLG-HARM-1 and DLG-HARM-2         | Content owners and confirmations use their shared layout and corresponding controls.                                                                                   |
+| DLG-STICKY-1                      | Browser tests cover narrow RTL, forward and reverse focus, and the unpinned fallback. Native Safari was also checked at 200% zoom.                                     |
+| DLG-STICKY-2                      | Computed header inset and focus checks run in `tests/content-dialog.e2e.ts`. The `modal-dialog` mapping also compares total height.                                    |
+| DLG-BACKDROP-1 and DLG-BACKDROP-2 | Browser tests cover content dismissal, drags, padding, invoker focus, protected confirmations and beta consent.                                                        |
+| PROJ-DEL-1–4                      | Browser cases cover safe focus, guarded cancellation, exact reset recovery and navigation. The draft audit and native keyboard review cover semantics and the trigger. |
 
 ## 9. Stories
 
-`Primitives/Dialog` in `src/styles/dialog.stories.ts` covers a content modal, long content, RTL and a confirmation with initial focus on Cancel. The consuming stories exercise their own status and usage cases.
+`Primitives/Dialog` in `src/styles/dialog.stories.ts` covers a content modal, long content, RTL and a confirmation with initial focus on Cancel. The sidebar's Delete Project story exercises the consumer confirmation.
 
 ## 10. Files
 

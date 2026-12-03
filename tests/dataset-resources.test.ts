@@ -11,19 +11,23 @@ import {
 	clearDatasetResources,
 	loadDatasetResources,
 	loadPreviewRows,
+	resetProject,
 	setStorageClientForTesting,
 	startDatasetLoad
 } from '../src/stores/dataset.store';
 import { $scrollState, recordScroll } from '../src/stores/scroll.store';
 import type { DatasetMetadata, RawRecord } from '../src/types/dataset';
 import { IngestionError } from '../src/features/data/ingestion/errors';
+import { loadDataset } from '../src/features/data/load-dataset';
 import { buildFeatureRows } from '../src/features/models/feature-eligibility';
 import type { StorageClient } from '../src/features/data/ingestion/storage-client';
 import { INITIAL_APP_STATE, type ModelRecord, type ModelStatus } from '../src/types/state';
 import { resetSampleDatasetCache } from '../src/features/data/sample-datasets';
 import { INGESTION_LOCK, openSamataDb } from '../src/common/storage/db';
 import {
+	captureProjectReset,
 	createTrainingService,
+	getTrainingService,
 	setTrainingServiceForTesting
 } from '../src/features/models/training/training-service';
 import { MemoryStorage } from '../src/stores/persister';
@@ -731,5 +735,65 @@ describe('clear and change dataset actions (DATA-RES-2)', () => {
 		expect($datasetLoad.get()).toMatchObject({ errorCode: null, errorStage: null });
 		cancelDatasetLoad();
 		expect(await second).toBe(false);
+	});
+
+	it('PROJ-STORE-3: waits for a cancelled local ingestion hand-off before committing the reset', async () => {
+		await seed();
+		let notifyAbort!: () => void;
+		const aborted = new Promise<void>((resolve) => (notifyAbort = resolve));
+		let release!: () => void;
+		const staged = new Promise<void>((resolve) => (release = resolve));
+		const { client } = stagedClient({
+			ingest: async (_source, options) => {
+				options?.signal?.addEventListener('abort', notifyAbort, { once: true });
+				await staged;
+				const next = createMockMetadata('staged');
+				await db.put('metadata', next);
+				return next;
+			}
+		});
+		setStorageClientForTesting(client);
+		const source = { kind: 'sample', sampleId: 'iris' } as const;
+		const loading = startDatasetLoad(source);
+		const deleting = resetProject(captureProjectReset());
+		try {
+			await aborted;
+			expect(await db.get('metadata', 'ds-1')).toBeDefined();
+			expect($appState.get().lastProjectResetGeneration).toBe(0);
+			expect(await startDatasetLoad(source)).toBe(false);
+		} finally {
+			release();
+		}
+		expect(await loading).toBe(false);
+		expect(await deleting).toEqual({ ok: true });
+		expect(await db.count('metadata')).toBe(0);
+		expect($datasetLoad.get()).toEqual(IDLE_LOAD);
+		expect($datasetResources.get().datasetId).toBeNull();
+	});
+
+	it('PROJ-STORE-3: an empty-to-empty reset fences a previously staged load even without cancellation', async () => {
+		let release!: () => void;
+		const delayed = new Promise<void>((resolve) => (release = resolve));
+		const { client } = stagedClient({
+			ingest: async () => {
+				await delayed;
+				const metadata = createMockMetadata('staged-after-reset');
+				await db.put('metadata', metadata);
+				return metadata;
+			}
+		});
+		const stale = loadDataset({ kind: 'sample', sampleId: 'iris' }, { client });
+		const outcome = stale.catch((error: unknown) => error);
+		try {
+			expect(
+				await getTrainingService().resetProject(captureProjectReset(), async () => {})
+			).toEqual({ ok: true });
+			expect($appState.get().lastProjectResetGeneration).toBe(1);
+		} finally {
+			release();
+		}
+		expect(await outcome).toBeInstanceOf(IngestionError);
+		expect($appState.get().dataset).toBeNull();
+		expect(await db.get('metadata', 'staged-after-reset')).toBeUndefined();
 	});
 });

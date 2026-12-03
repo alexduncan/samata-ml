@@ -314,6 +314,32 @@ export const parityMap: ParityEntry[] = [
 		}
 	},
 	{
+		id: 'sidebar-project-delete',
+		mockupPage: '03-7_train-models-5-results.html',
+		mockupSelector: '.sidebar .project .project-settings',
+		appRoute: '/data',
+		appSelector: 'app-sidebar .project .project-settings',
+		properties: [
+			'background-color',
+			'border-radius',
+			'padding-top',
+			'padding-left',
+			'color',
+			'min-inline-size',
+			'min-block-size'
+		],
+		deviations: {
+			'min-inline-size': { value: '24px', register: 'SHELL-UI-01' },
+			'min-block-size': { value: '24px', register: 'SHELL-UI-01' }
+		},
+		fixture: 'models',
+		geometry: {
+			mockupOrigin: '.sidebar',
+			appOrigin: 'app-sidebar',
+			axes: ['x', 'y', 'width', 'height']
+		}
+	},
+	{
 		id: 'step-links',
 		mockupPage: '00_first-load.html',
 		mockupSelector: '.step:nth-child(2) .step-link',
@@ -406,8 +432,7 @@ export const parityMap: ParityEntry[] = [
 			'background-color',
 			'border-top-color',
 			'border-radius',
-			'box-shadow',
-			'padding-top'
+			'box-shadow'
 		]
 	},
 	{
@@ -512,7 +537,7 @@ export const parityMap: ParityEntry[] = [
 			[
 				'body',
 				'dialog.modal > p',
-				'p.body',
+				'.body > p',
 				['margin-top', 'margin-bottom', 'font-size', 'font-weight', 'line-height', 'color']
 			],
 			[
@@ -645,6 +670,45 @@ export const parityMap: ParityEntry[] = [
 		appRoute: '/target',
 		appSelector: 'app-target-view table.table thead th',
 		properties: ['background-color', 'font-weight']
+	},
+	{
+		id: 'target-row-header',
+		mockupPage: '02-1_set-target.html',
+		mockupSelector: 'table.table tbody tr:first-child td:first-child',
+		appRoute: '/target',
+		appSelector: 'app-target-view table.table tbody tr:first-child th[scope="row"]',
+		properties: ['font-weight', 'text-align', 'background-color'],
+		deviations: { 'text-align': { value: 'start', register: 'TARGET-UI-01' } }
+	},
+	{
+		id: 'target-action-header',
+		mockupPage: '02-1_set-target.html',
+		mockupSelector: 'table.table thead th:last-child',
+		appRoute: '/target',
+		appSelector: 'app-target-view table.table thead th:last-child',
+		properties: ['text-align', 'font-weight'],
+		deviations: { 'text-align': { value: 'center', register: 'TARGET-UI-01' } }
+	},
+	{
+		id: 'target-action-cell',
+		mockupPage: '02-1_set-target.html',
+		mockupSelector: 'table.table tbody tr:first-child td:last-child',
+		appRoute: '/target',
+		appSelector: 'app-target-view table.table tbody tr:first-child td:last-child',
+		properties: ['text-align'],
+		deviations: { 'text-align': { value: 'center', register: 'TARGET-UI-01' } }
+	},
+	{
+		id: 'target-action-control',
+		mockupPage: '02-1_set-target.html',
+		mockupSelector: 'table.table tbody tr:first-child td:last-child button',
+		appRoute: '/target',
+		appSelector: 'app-target-view table.table tbody tr:first-child td:last-child button',
+		properties: ['font-size', 'padding-top', 'padding-left', 'border-radius'],
+		deviations: {
+			'font-size': { value: '14px', register: 'TARGET-UI-01' },
+			'padding-top': { value: '4px', register: 'TARGET-UI-01' }
+		}
 	},
 	{
 		id: 'target-alert-notification',

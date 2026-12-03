@@ -31,3 +31,7 @@ code {
 	font-weight: 500;
 	font-size: 0.75rem;
 }
+
+.chiclet.chiclet-mono {
+	font-family: var(--font-mono);
+}

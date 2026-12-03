@@ -1,0 +1,2638 @@
+<!doctype html>
+<!-- DRAFT: structure only, not normative for appearance. Source: plans/model-comparison-results-display.md. -->
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="name" content="Results draft · Mixed evaluation protocols" />
+		<meta
+			name="description"
+			content="One-Shot and Cross-Validation runs are shown together, with unavailable paired analyses." />
+		<meta name="status" content="draft" />
+		<link rel="stylesheet" href="./style.css" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>samatā.ml | Compare Results</title>
+	</head>
+	<body class="results-preview">
+		<svg style="display: none" aria-hidden="true" focusable="false">
+			<symbol
+				id="settings"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<path
+					d="M12 21.5c2 0 .8-2.3 2.7-3 1.8-.8 2.6 1.6 4 .2s-1-2.2-.2-4c.7-1.9 3-.7 3-2.7s-2.3-.8-3-2.7c-.8-1.8 1.6-2.6.2-4s-2.2 1-4 .2c-1.9-.7-.7-3-2.7-3s-.8 2.3-2.7 3c-1.8.8-2.6-1.6-4-.2s1 2.2.2 4c-.7 1.9-3 .7-3 2.7s2.3.8 3 2.7c.8 1.8-1.6 2.6-.2 4s2.2-1 4-.3c1.9.8.7 3.1 2.7 3.1Z" />
+				<circle cx="12" cy="12" r="3.5" />
+			</symbol>
+
+			<symbol
+				id="close"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<line x1="18" y1="6" x2="6" y2="18" />
+				<line x1="6" y1="6" x2="18" y2="18" />
+			</symbol>
+
+			<symbol id="check" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">
+				<path
+					d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m5.73 5.29a1 1 0 0 0-1.41 0L10 14.6l-2.31-2.32a1 1 0 1 0-1.42 1.42l3.02 3.02a1 1 0 0 0 1.42 0l7.02-7.03a1 1 0 0 0 0-1.41" />
+			</symbol>
+
+			<symbol id="help" viewBox="0 0 24 24">
+				<circle
+					cx="12"
+					cy="12"
+					r="9"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.5" />
+				<path
+					fill="currentColor"
+					d="M15.3 9.4q0 1.1-1.2 2.2l-.3.3q-1.1 1-1 2-.1.5-.8.6-.6 0-.7-.7 0-1 .4-1.7.3-.5 1-1.1l.3-.3q.9-.8.8-1.3 0-1.6-1.8-1.6-1.6.1-1.7 1.6-.1.6-.8.7t-.7-.7Q9 6.7 12 6.5q3.2.2 3.3 2.9M12 18a1 1 0 1 0 0-2 1 1 0 0 0 0 2" />
+			</symbol>
+			<symbol id="alert" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">
+				<path
+					d="M13.3 2c1 .4 1.5 1.5 2.5 3.6l5 10c1 2 1.5 2.9 1.3 3.8a3 3 0 0 1-1.2 2q-1 .8-4 .6H7.1q-3.1.1-4-.5a3 3 0 0 1-1.3-2c-.2-1 .3-2 1.3-4l5-9.9q1.3-3 2.5-3.6a3 3 0 0 1 2.6 0M12 16.8a1.3 1.3 0 1 0 0 2.5 1.3 1.3 0 0 0 0-2.6m0-10.3a1 1 0 0 0-.9.5L11 8.1v4.8l.1 1a1 1 0 0 0 1.8 0l.1-1V8.1l-.1-1a1 1 0 0 0-.9-.6" />
+			</symbol>
+		</svg>
+
+		<div class="sidebar">
+			<h1>samat&amacr;.ml</h1>
+			<p class="tagline">Machine Learning in Your Browser</p>
+			<section class="project">
+				<span class="project-label">Project</span>
+				<span class="project-name">New Project</span>
+				<button class="btn-icon project-settings" aria-label="Project settings">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#settings"></use>
+					</svg>
+				</button>
+			</section>
+			<nav class="workflow" aria-label="Workflow">
+				<ol class="steps">
+					<li class="step">
+						<a href="/load-data" class="step-link">
+							<span class="step-num">1</span>
+							<span class="step-label-small">Dataset</span>
+							<span class="step-value">{Dataset Name}</span>
+							<span class="step-chiclets">
+								<span class="chiclet">999 rows</span>
+								<span class="chiclet">999 columns</span>
+							</span>
+						</a>
+					</li>
+					<li class="step">
+						<a href="/select-target" class="step-link">
+							<span class="step-num">2</span>
+							<span class="step-label-small">Target</span>
+							<span class="step-value">{Target Variable Column Name}</span>
+							<span class="step-chiclets">
+								<span class="chiclet">Categorical</span>
+							</span>
+						</a>
+					</li>
+					<li class="step">
+						<div class="step-link">
+							<span class="step-num">3</span>
+							<span class="step-label-small">Models</span>
+							<ul class="step-models">
+								<li class="step-model">
+									<a href="/models/1" class="step-model-link">
+										Logistic Regression
+									</a>
+								</li>
+								<li class="step-model">
+									<a href="/models/2" class="step-model-link">Decision Tree</a>
+								</li>
+								<li class="step-model">
+									<a href="/models/3" class="step-model-link">Train New Model </a>
+								</li>
+							</ul>
+						</div>
+					</li>
+					<li class="step" aria-current="step">
+						<div class="step-link">
+							<span class="step-num">4</span>
+							<span class="step-label">Compare Results</span>
+						</div>
+					</li>
+				</ol>
+			</nav>
+			<footer>
+				<a href="/about">about</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="/privacy">privacy</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="/help">help</a>
+			</footer>
+		</div>
+
+		<main>
+			<header class="page-header">
+				<h1>Compare Results</h1>
+				<p>Compare performance metrics across trained models.</p>
+			</header>
+
+			<!-- {Mixed selected runs} -->
+			<!-- This will display when the learner selects runs with different evaluation protocols or held-out rows. -->
+			<fieldset class="model-fieldset" data-model-selection>
+				<legend>Select Models to Compare</legend>
+				<div class="model-toggles">
+					<label class="model-toggle" for="model-1">
+						<input type="checkbox" id="model-1" value="1" checked />
+						<span class="swatch swatch-amber">1</span
+						><span class="model-name">Logistic Regression</span> </label
+					><label class="model-toggle" for="model-2">
+						<input type="checkbox" id="model-2" value="2" checked />
+						<span class="swatch swatch-blue">2</span
+						><span class="model-name">Multi-layer Perceptron Classifier</span> </label
+					><label class="model-toggle" for="model-3">
+						<input type="checkbox" id="model-3" value="3" />
+						<span class="swatch swatch-teal">3</span
+						><span class="model-name">Decision Tree Classifier</span> </label
+					><label class="model-toggle" for="model-4">
+						<input type="checkbox" id="model-4" value="4" />
+						<span class="swatch swatch-purple">4</span
+						><span class="model-name">Random Forest Classifier</span> </label
+					><label class="model-toggle" for="model-5">
+						<input type="checkbox" id="model-5" value="5" />
+						<span class="swatch swatch-red">5</span
+						><span class="model-name">Gradient Boosting Classifier</span> </label
+					><label class="model-toggle" for="model-6">
+						<input type="checkbox" id="model-6" value="6" />
+						<span class="swatch swatch-green">6</span
+						><span class="model-name">Support Vector Classifier</span> </label
+					><label class="model-toggle" for="model-7">
+						<input type="checkbox" id="model-7" value="7" />
+						<span class="swatch swatch-pink">7</span
+						><span class="model-name">K-Nearest Neighbors</span> </label
+					><label class="model-toggle" for="model-8">
+						<input type="checkbox" id="model-8" value="8" />
+						<span class="swatch swatch-sky">8</span
+						><span class="model-name">Gaussian Naive Bayes</span> </label
+					><label class="model-toggle" for="model-9">
+						<input type="checkbox" id="model-9" value="9" />
+						<span class="swatch swatch-olive">9</span
+						><span class="model-name">Bernoulli Naive Bayes</span> </label
+					><label class="model-toggle" for="model-10">
+						<input type="checkbox" id="model-10" value="10" />
+						<span class="swatch swatch-neutral">10</span
+						><span class="model-name">Multinomial Naive Bayes</span>
+					</label>
+				</div>
+				<div
+					class="notification notification-error"
+					id="model-selection-error"
+					data-model-selection-error
+					hidden>
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#alert"></use>
+					</svg>
+					<p class="notification-text">
+						Select eight models or fewer to update the comparison.
+					</p>
+				</div>
+				<p class="visually-hidden" data-model-selection-status role="status"></p>
+			</fieldset>
+
+			<section
+				id="mixed-overview"
+				class="results-section"
+				aria-labelledby="mixed-overview-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-overview-heading" class="results-section-title">Overview</h2>
+					<p class="results-section-description">
+						Read each model’s held-out scores alongside the evaluation protocol that
+						produced them.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="mixed-overview-table"
+							data-comparison-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Overview</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<p class="notification notification-info">
+						These models used different evaluation protocols. Review the evaluation
+						method alongside each score.
+					</p>
+					<p id="mixed-best-value-marks">
+						<strong>Best-value marks.</strong> A Best mark identifies the unique best
+						value for a metric when all selected runs are comparable and every value is
+						available.
+					</p>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="mixed-overview-caption"
+						tabindex="0">
+						<table
+							class="compare-table"
+							id="mixed-overview-table"
+							aria-describedby="mixed-best-value-marks">
+							<caption id="mixed-overview-caption" class="visually-hidden">
+								Held-out scores by model
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col" class="cell-label">
+										<span class="visually-hidden">Measure</span>
+									</th>
+									<th scope="col" class="cell-model">
+										<div class="cell-model-grid">
+											<span class="swatch swatch-amber">1</span
+											><span class="name">Logistic Regression</span
+											><span class="chiclet">4 features</span>
+										</div>
+									</th>
+									<th scope="col" class="cell-model">
+										<div class="cell-model-grid">
+											<span class="swatch swatch-blue">2</span
+											><span class="name"
+												>Multi-layer Perceptron Classifier</span
+											><span class="chiclet">6 features</span>
+										</div>
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr class="evaluation-method">
+									<th scope="row" class="cell-label">Evaluation method</th>
+									<td>Cross-Validation · pooled held-out</td>
+									<td>One-Shot · test split</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Classification Performance
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Balanced accuracy</th>
+									<td class="cell-float">86.7%</td>
+									<td class="cell-float">82.8%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Macro-F1</th>
+									<td class="cell-float">88.6%</td>
+									<td class="cell-float">81.4%</td>
+								</tr>
+								<tr data-comparison-detail hidden>
+									<th scope="row" class="cell-label">Accuracy</th>
+									<td class="cell-float">87.5%</td>
+									<td class="cell-float">83.3%</td>
+								</tr>
+								<tr data-comparison-detail hidden>
+									<th scope="row" class="cell-label">MCC</th>
+									<td class="cell-float">0.81</td>
+									<td class="cell-float">0.74</td>
+								</tr>
+							</tbody>
+							<tbody data-comparison-detail hidden>
+								<tr>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Ranking Performance
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">ROC-AUC</th>
+									<td class="cell-float">93.1%</td>
+									<td class="cell-note">Unavailable · No saved ranking scores</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Average precision</th>
+									<td class="cell-float">92.1%</td>
+									<td class="cell-note">Unavailable · No saved ranking scores</td>
+								</tr>
+							</tbody>
+							<tbody data-comparison-detail hidden>
+								<tr>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Probability Quality
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Log loss</th>
+									<td class="cell-float">0.324</td>
+									<td class="cell-note">Unavailable · No saved probabilities</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Brier score</th>
+									<td class="cell-float">0.141</td>
+									<td class="cell-note">Unavailable · No saved probabilities</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Expected calibration error
+									</th>
+									<td class="cell-float">4.3%</td>
+									<td class="cell-note">Unavailable · No saved probabilities</td>
+								</tr>
+							</tbody>
+							<tbody data-comparison-detail hidden>
+								<tr>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Classification Counts
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Held-out errors</th>
+									<td class="cell-float">10 (of 80)</td>
+									<td class="cell-float">5 (of 30)</td>
+								</tr>
+							</tbody>
+							<tbody data-comparison-detail hidden>
+								<tr>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Generalisation &amp; Stability
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Train–test balanced-accuracy gap
+									</th>
+									<td class="cell-float">+5.0 pp</td>
+									<td class="cell-float">+8.3 pp</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Held-out fold standard deviation
+									</th>
+									<td class="cell-float">2.2 pp</td>
+									<td class="cell-note">Not applicable</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Held-out fold interquartile range
+									</th>
+									<td class="cell-float">1.3 pp</td>
+									<td class="cell-note">Not applicable</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<section id="mixed-folds" class="results-section" aria-labelledby="mixed-folds-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-folds-heading" class="results-section-title">Fold Scores</h2>
+					<p class="results-section-description">
+						See how scores varied for models evaluated across multiple folds.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="mixed-folds-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Fold Scores</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<table class="table table-compact">
+						<caption>
+							Fold data by selected run
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Model</th>
+								<th scope="col">Fold scores</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<th scope="row">1 · Logistic Regression</th>
+								<td>Four Cross-Validation folds</td>
+							</tr>
+							<tr>
+								<th scope="row">2 · Multi-layer Perceptron Classifier</th>
+								<td class="cell-note">
+									Not applicable · One-Shot uses one test split
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div id="mixed-folds-details" class="results-section-details" hidden>
+					<figure class="results-chart">
+						<figcaption id="comparison-mixed-folds-title" class="results-chart-title">
+							Held-out balanced accuracy for the Cross-Validation run
+						</figcaption>
+						<div
+							class="results-chart-scroll"
+							role="region"
+							tabindex="0"
+							aria-labelledby="comparison-mixed-folds-title">
+							<svg
+								class="results-chart-plot"
+								viewBox="0 0 660 183"
+								width="660"
+								height="183"
+								role="img"
+								aria-labelledby="comparison-mixed-folds-title"
+								aria-describedby="comparison-mixed-folds-description">
+								<desc id="comparison-mixed-folds-description">
+									Most frequent class baseline, 33.3%. Random by class share
+									baseline, 31.9%. 1 · Logistic Regression: fold scores 82%, 86%,
+									87%, 86%. Mean 85.2%; sample standard deviation 2.2 percentage
+									points.
+								</desc>
+								<g
+									aria-hidden="true"
+									font-family="system-ui, sans-serif"
+									font-size="15"
+									fill="var(--stone-900)">
+									<text x="212" y="20" text-anchor="start">
+										Held-out balanced accuracy (%)
+									</text>
+									<line
+										x1="212"
+										y1="53"
+										x2="212"
+										y2="123"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="212" y="145" text-anchor="middle">0%</text>
+									<line
+										x1="294.8"
+										y1="53"
+										x2="294.8"
+										y2="123"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="294.8" y="145" text-anchor="middle">20%</text>
+									<line
+										x1="377.6"
+										y1="53"
+										x2="377.6"
+										y2="123"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="377.6" y="145" text-anchor="middle">40%</text>
+									<line
+										x1="460.4"
+										y1="53"
+										x2="460.4"
+										y2="123"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="460.4" y="145" text-anchor="middle">60%</text>
+									<line
+										x1="543.2"
+										y1="53"
+										x2="543.2"
+										y2="123"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="543.2" y="145" text-anchor="middle">80%</text>
+									<line
+										x1="626"
+										y1="53"
+										x2="626"
+										y2="123"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="626" y="145" text-anchor="middle">100%</text>
+									<line
+										x1="212"
+										y1="53"
+										x2="212"
+										y2="123"
+										stroke="var(--stone-900)"
+										stroke-width="1" />
+									<line
+										x1="212"
+										y1="123"
+										x2="626"
+										y2="123"
+										stroke="var(--stone-900)"
+										stroke-width="1" />
+									<line
+										x1="349.862"
+										y1="53"
+										x2="349.862"
+										y2="123"
+										stroke="var(--stone-700)"
+										stroke-width="1.5"
+										stroke-dasharray="5 4" />
+									<text x="353.862" y="46" text-anchor="start">
+										Most frequent class
+									</text>
+									<line
+										x1="344.066"
+										y1="53"
+										x2="344.066"
+										y2="123"
+										stroke="var(--stone-700)"
+										stroke-width="1.5"
+										stroke-dasharray="5 4" />
+									<text x="340.066" y="46" text-anchor="end">
+										Random by class share
+									</text>
+									<text x="202" y="86" text-anchor="end">
+										1 · Logistic Regression
+									</text>
+									<line
+										x1="555.755"
+										y1="94"
+										x2="574.115"
+										y2="94"
+										stroke="var(--stone-900)"
+										stroke-width="4" />
+									<line
+										x1="564.935"
+										y1="87"
+										x2="564.935"
+										y2="101"
+										stroke="var(--stone-900)"
+										stroke-width="2.5" />
+									<circle
+										cx="551.48"
+										cy="76"
+										r="5"
+										fill="var(--amber-500)"
+										stroke="var(--stone-900)"
+										stroke-width="1.5" />
+									<circle
+										cx="568.04"
+										cy="67"
+										r="5"
+										fill="var(--amber-500)"
+										stroke="var(--stone-900)"
+										stroke-width="1.5" />
+									<circle
+										cx="572.18"
+										cy="76"
+										r="5"
+										fill="var(--amber-500)"
+										stroke="var(--stone-900)"
+										stroke-width="1.5" />
+									<circle
+										cx="568.04"
+										cy="67"
+										r="5"
+										fill="var(--amber-500)"
+										stroke="var(--stone-900)"
+										stroke-width="1.5" />
+									<text x="212" y="173" text-anchor="start">
+										Dots mark folds. The tick marks the mean; the bar shows mean
+										± one SD.
+									</text>
+								</g>
+							</svg>
+						</div>
+					</figure>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="mixed-fold-scores-caption"
+						tabindex="0">
+						<table class="compare-table table-compact">
+							<caption id="mixed-fold-scores-caption">
+								Held-out split scores, fold summaries and recorded elapsed time
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col" class="cell-label">Fold or statistic</th>
+									<th scope="col" class="cell-model">1 · Logistic Regression</th>
+									<th scope="col" class="cell-model">
+										2 · Multi-layer Perceptron Classifier
+									</th>
+									<th scope="col" class="cell-model">
+										Most frequent class baseline
+									</th>
+									<th scope="col" class="cell-model">
+										Random by class share baseline
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" colspan="5" class="cell-subheading">
+										Cross-Validation balanced accuracy
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Fold 1</th>
+									<td class="cell-float">82%</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-float">33.3%</td>
+									<td class="cell-float">28.6%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Fold 2</th>
+									<td class="cell-float">86%</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-float">33.3%</td>
+									<td class="cell-float">34%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Fold 3</th>
+									<td class="cell-float">87%</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-float">33.3%</td>
+									<td class="cell-float">30%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Fold 4</th>
+									<td class="cell-float">86%</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-float">33.3%</td>
+									<td class="cell-float">35%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Fold mean</th>
+									<td class="cell-float">85.2%</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-float">33.3%</td>
+									<td class="cell-float">31.9%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Fold standard deviation</th>
+									<td class="cell-float">2.2 pp</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" colspan="5" class="cell-subheading">
+										Recorded elapsed time
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Fold 1 · Fit and scoring time
+									</th>
+									<td class="cell-float">0.5 s</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Fold 2 · Fit and scoring time
+									</th>
+									<td class="cell-float">0.6 s</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Fold 3 · Fit and scoring time
+									</th>
+									<td class="cell-float">0.6 s</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Fold 4 · Fit and scoring time
+									</th>
+									<td class="cell-float">0.7 s</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Fit and scoring across folds
+									</th>
+									<td class="cell-float">2.4 s</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Fit time (One-Shot)</th>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-float">0.8 s</td>
+									<td class="cell-note">Not applicable</td>
+									<td class="cell-note">Not applicable</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<p>
+						The CV reference columns describe its own four folds. They do not compare
+						the two runs.
+					</p>
+				</div>
+			</section>
+
+			<section id="mixed-class" class="results-section" aria-labelledby="mixed-class-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-class-heading" class="results-section-title">Class Errors</h2>
+					<p class="results-section-description">
+						Review each run’s individual error rates. The runs used different held-out
+						evaluations.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="mixed-class-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Class Errors</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<p>
+						The two class reports have different held-out support. They are shown
+						separately below.
+					</p>
+				</div>
+				<div id="mixed-class-details" class="results-section-details" hidden>
+					<figure class="results-chart">
+						<figcaption
+							id="comparison-mixed-cv-class-title"
+							class="results-chart-title">
+							Held-out error rates by actual class · Cross-Validation
+						</figcaption>
+						<div
+							class="results-chart-scroll"
+							role="region"
+							tabindex="0"
+							aria-labelledby="comparison-mixed-cv-class-title">
+							<svg
+								class="results-chart-plot"
+								viewBox="0 0 660 301"
+								width="660"
+								height="301"
+								role="img"
+								aria-labelledby="comparison-mixed-cv-class-title"
+								aria-describedby="comparison-mixed-cv-class-description">
+								<desc id="comparison-mixed-cv-class-description">
+									Adelie, 1 · Logistic Regression: 3 of 30 incorrect (10%).
+									Chinstrap, 1 · Logistic Regression: 4 of 20 incorrect (20%).
+									Gentoo, 1 · Logistic Regression: 3 of 30 incorrect (10%).
+								</desc>
+								<g
+									aria-hidden="true"
+									font-family="system-ui, sans-serif"
+									font-size="15"
+									fill="var(--stone-900)">
+									<text x="184" y="20" text-anchor="start">
+										Rows incorrectly classified (%)
+									</text>
+									<line
+										x1="184"
+										y1="32"
+										x2="184"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="184" y="258" text-anchor="middle">0%</text>
+									<line
+										x1="271.2"
+										y1="32"
+										x2="271.2"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="271.2" y="258" text-anchor="middle">20%</text>
+									<line
+										x1="358.4"
+										y1="32"
+										x2="358.4"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="358.4" y="258" text-anchor="middle">40%</text>
+									<line
+										x1="445.6"
+										y1="32"
+										x2="445.6"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="445.6" y="258" text-anchor="middle">60%</text>
+									<line
+										x1="532.8"
+										y1="32"
+										x2="532.8"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="532.8" y="258" text-anchor="middle">80%</text>
+									<line
+										x1="620"
+										y1="32"
+										x2="620"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="620" y="258" text-anchor="middle">100%</text>
+									<line
+										x1="184"
+										y1="32"
+										x2="184"
+										y2="236"
+										stroke="var(--stone-900)"
+										stroke-width="1" />
+									<line
+										x1="184"
+										y1="236"
+										x2="620"
+										y2="236"
+										stroke="var(--stone-900)"
+										stroke-width="1" />
+									<text x="176" y="72" text-anchor="end">Adelie</text>
+									<rect
+										x="184"
+										y="50"
+										width="43.6"
+										height="15"
+										fill="var(--amber-500)"
+										stroke="var(--stone-900)"
+										stroke-width="1.5" />
+									<text x="233.6" y="62" text-anchor="start">10%</text>
+									<text x="176" y="136" text-anchor="end">Chinstrap</text>
+									<rect
+										x="184"
+										y="114"
+										width="87.2"
+										height="15"
+										fill="var(--amber-500)"
+										stroke="var(--stone-900)"
+										stroke-width="1.5" />
+									<text x="277.2" y="126" text-anchor="start">20%</text>
+									<text x="176" y="200" text-anchor="end">Gentoo</text>
+									<rect
+										x="184"
+										y="178"
+										width="43.6"
+										height="15"
+										fill="var(--amber-500)"
+										stroke="var(--stone-900)"
+										stroke-width="1.5" />
+									<text x="233.6" y="190" text-anchor="start">10%</text>
+									<text x="184" y="288" text-anchor="start">
+										1 · Logistic Regression
+									</text>
+								</g>
+							</svg>
+						</div>
+					</figure>
+					<figure class="results-chart">
+						<figcaption
+							id="comparison-mixed-shot-class-title"
+							class="results-chart-title">
+							Held-out error rates by actual class · One-Shot
+						</figcaption>
+						<div
+							class="results-chart-scroll"
+							role="region"
+							tabindex="0"
+							aria-labelledby="comparison-mixed-shot-class-title">
+							<svg
+								class="results-chart-plot"
+								viewBox="0 0 660 301"
+								width="660"
+								height="301"
+								role="img"
+								aria-labelledby="comparison-mixed-shot-class-title"
+								aria-describedby="comparison-mixed-shot-class-description">
+								<desc id="comparison-mixed-shot-class-description">
+									Adelie, 2 · Multi-layer Perceptron Classifier: 2 of 12 incorrect
+									(16.7%). Chinstrap, 2 · Multi-layer Perceptron Classifier: 2 of
+									8 incorrect (25%). Gentoo, 2 · Multi-layer Perceptron
+									Classifier: 1 of 10 incorrect (10%).
+								</desc>
+								<g
+									aria-hidden="true"
+									font-family="system-ui, sans-serif"
+									font-size="15"
+									fill="var(--stone-900)">
+									<text x="184" y="20" text-anchor="start">
+										Rows incorrectly classified (%)
+									</text>
+									<line
+										x1="184"
+										y1="32"
+										x2="184"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="184" y="258" text-anchor="middle">0%</text>
+									<line
+										x1="271.2"
+										y1="32"
+										x2="271.2"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="271.2" y="258" text-anchor="middle">20%</text>
+									<line
+										x1="358.4"
+										y1="32"
+										x2="358.4"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="358.4" y="258" text-anchor="middle">40%</text>
+									<line
+										x1="445.6"
+										y1="32"
+										x2="445.6"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="445.6" y="258" text-anchor="middle">60%</text>
+									<line
+										x1="532.8"
+										y1="32"
+										x2="532.8"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="532.8" y="258" text-anchor="middle">80%</text>
+									<line
+										x1="620"
+										y1="32"
+										x2="620"
+										y2="236"
+										stroke="var(--stone-300)"
+										stroke-width="1" />
+									<text x="620" y="258" text-anchor="middle">100%</text>
+									<line
+										x1="184"
+										y1="32"
+										x2="184"
+										y2="236"
+										stroke="var(--stone-900)"
+										stroke-width="1" />
+									<line
+										x1="184"
+										y1="236"
+										x2="620"
+										y2="236"
+										stroke="var(--stone-900)"
+										stroke-width="1" />
+									<text x="176" y="72" text-anchor="end">Adelie</text>
+									<rect
+										x="184"
+										y="50"
+										width="72.6667"
+										height="15"
+										fill="var(--blue-700)" />
+									<text x="262.667" y="62" text-anchor="start">16.7%</text>
+									<text x="176" y="136" text-anchor="end">Chinstrap</text>
+									<rect
+										x="184"
+										y="114"
+										width="109"
+										height="15"
+										fill="var(--blue-700)" />
+									<text x="299" y="126" text-anchor="start">25%</text>
+									<text x="176" y="200" text-anchor="end">Gentoo</text>
+									<rect
+										x="184"
+										y="178"
+										width="43.6"
+										height="15"
+										fill="var(--blue-700)" />
+									<text x="233.6" y="190" text-anchor="start">10%</text>
+									<text x="184" y="288" text-anchor="start">
+										2 · Multi-layer Perceptron Classifier
+									</text>
+								</g>
+							</svg>
+						</div>
+					</figure>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="mixed-class-errors-table"
+						tabindex="0">
+						<table class="compare-table table-compact">
+							<caption id="mixed-class-errors-table">
+								Held-out error rates and counts by class
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col" class="cell-label">Actual class</th>
+									<th scope="col" class="cell-model">1 · Logistic Regression</th>
+									<th scope="col" class="cell-model">
+										2 · Multi-layer Perceptron Classifier
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Error rate
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Adelie</th>
+									<td class="cell-float">10%</td>
+									<td class="cell-float">16.7%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Chinstrap</th>
+									<td class="cell-float">20%</td>
+									<td class="cell-float">25%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Gentoo</th>
+									<td class="cell-float">10%</td>
+									<td class="cell-float">10%</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th scope="rowgroup" colspan="3" class="cell-subheading">
+										Errors and class support
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Adelie</th>
+									<td class="cell-float">3 of 30</td>
+									<td class="cell-float">2 of 12</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Chinstrap</th>
+									<td class="cell-float">4 of 20</td>
+									<td class="cell-float">2 of 8</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Gentoo</th>
+									<td class="cell-float">3 of 30</td>
+									<td class="cell-float">1 of 10</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+			<section id="mixed-pair" class="results-section" aria-labelledby="mixed-pair-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-pair-heading" class="results-section-title">
+						Pairwise Comparison
+					</h2>
+					<p class="results-section-description">
+						Check whether the selected models support a direct comparison of class
+						predictions.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="mixed-pair-details"
+							disabled>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Pairwise Comparison</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<fieldset
+						class="comparison-pair-controls results-control-group"
+						data-comparison-pair>
+						<legend>Models to compare</legend>
+						<div class="results-control-fields">
+							<div class="results-control-field">
+								<label for="mixed-model-a">Model A</label
+								><select id="mixed-model-a" data-pair-a>
+									<option value="1" selected>1 · Logistic Regression</option>
+									<option value="2" disabled>
+										2 · Multi-layer Perceptron Classifier
+									</option>
+								</select>
+							</div>
+							<div class="results-control-field">
+								<label for="mixed-model-b">Model B</label
+								><select id="mixed-model-b" data-pair-b>
+									<option value="1" disabled>1 · Logistic Regression</option>
+									<option value="2" selected>
+										2 · Multi-layer Perceptron Classifier
+									</option>
+								</select>
+							</div>
+							<button type="button" class="btn comparison-pair-swap" data-pair-swap>
+								Swap models
+							</button>
+						</div>
+						<p class="visually-hidden" data-pair-status role="status">
+							Model A is 1 · Logistic Regression. Model B is 2 · Multi-layer
+							Perceptron Classifier.
+						</p>
+					</fieldset>
+					<div class="notification notification-alert">
+						<svg class="icon" aria-hidden="true" focusable="false">
+							<use href="#alert"></use>
+						</svg>
+						<p class="notification-text">
+							Unavailable · A confusion-matrix difference requires predictions on the
+							same held-out rows.
+						</p>
+					</div>
+				</div>
+				<div id="mixed-pair-details" class="results-section-details" hidden>
+					<table class="table table-compact">
+						<caption>
+							Evaluation context for the selected pair
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Model</th>
+								<th scope="col">Protocol</th>
+								<th scope="col">How the held-out score was obtained</th>
+							</tr>
+						</thead>
+						<tbody data-pair-original>
+							<tr>
+								<th scope="row">Model A · Logistic Regression</th>
+								<td>Cross-Validation</td>
+								<td>Predictions pooled across four folds</td>
+							</tr>
+							<tr>
+								<th scope="row">Model B · Multi-layer Perceptron Classifier</th>
+								<td>One-Shot</td>
+								<td>Predictions on one test split</td>
+							</tr>
+						</tbody>
+						<tbody data-pair-reversed hidden>
+							<tr>
+								<th scope="row">Model A · Multi-layer Perceptron Classifier</th>
+								<td>One-Shot</td>
+								<td>Predictions on one test split</td>
+							</tr>
+							<tr>
+								<th scope="row">Model B · Logistic Regression</th>
+								<td>Cross-Validation</td>
+								<td>Predictions pooled across four folds</td>
+							</tr>
+						</tbody>
+					</table>
+					<p>
+						The overview shows both scores. A pairwise confusion difference needs the
+						same held-out rows and class mapping.
+					</p>
+				</div>
+			</section>
+
+			<section
+				id="mixed-equivalence"
+				class="results-section"
+				aria-labelledby="mixed-equivalence-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-equivalence-heading" class="results-section-title">
+						Practical Equivalence
+					</h2>
+					<p class="results-section-description">
+						Check whether matching fold scores can estimate a meaningful difference
+						between the models.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="mixed-equivalence-details"
+							disabled>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Practical Equivalence</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<div class="notification notification-alert">
+						<svg class="icon" aria-hidden="true" focusable="false">
+							<use href="#alert"></use>
+						</svg>
+						<p class="notification-text">
+							Unavailable · This analysis needs matching Cross-Validation folds.
+						</p>
+					</div>
+				</div>
+				<div id="mixed-equivalence-details" class="results-section-details" hidden>
+					<table class="table table-compact">
+						<caption>
+							Inputs for practical equivalence
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">Model</th>
+								<th scope="col">Matching fold scores</th>
+							</tr>
+						</thead>
+						<tbody data-pair-original>
+							<tr>
+								<th scope="row">Model A · Logistic Regression</th>
+								<td>Has four fold scores</td>
+							</tr>
+							<tr>
+								<th scope="row">Model B · Multi-layer Perceptron Classifier</th>
+								<td>Not applicable · One-Shot uses one test split</td>
+							</tr>
+						</tbody>
+						<tbody data-pair-reversed hidden>
+							<tr>
+								<th scope="row">Model A · Multi-layer Perceptron Classifier</th>
+								<td>Not applicable · One-Shot uses one test split</td>
+							</tr>
+							<tr>
+								<th scope="row">Model B · Logistic Regression</th>
+								<td>Has four fold scores</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section
+				id="mixed-agreement"
+				class="results-section"
+				aria-labelledby="mixed-agreement-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-agreement-heading" class="results-section-title">
+						Instance Agreement
+					</h2>
+					<p class="results-section-description">
+						Check whether the models scored the same rows so their predictions can be
+						compared.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="mixed-agreement-details"
+							disabled>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Instance Agreement</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<div class="notification notification-alert">
+						<svg class="icon" aria-hidden="true" focusable="false">
+							<use href="#alert"></use>
+						</svg>
+						<p class="notification-text">
+							Unavailable · The selected runs did not score the same held-out rows.
+						</p>
+					</div>
+				</div>
+				<div id="mixed-agreement-details" class="results-section-details" hidden>
+					<h3>Matched rows required</h3>
+					<p>
+						Instance agreement counts how many models correctly classify each of the
+						same held-out rows. Select runs that scored the same rows to see this
+						breakdown.
+					</p>
+				</div>
+			</section>
+			<section
+				id="mixed-importance"
+				class="results-section"
+				aria-labelledby="mixed-importance-heading">
+				<header class="results-section-header">
+					<h2 id="mixed-importance-heading" class="results-section-title">
+						Feature Importance
+					</h2>
+					<p class="results-section-description">
+						See which shuffled features changed each model’s held-out balanced accuracy.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="mixed-importance-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Feature Importance</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<p>
+						Computed on held-out data. Each dot shows the drop in balanced accuracy when
+						one raw feature was shuffled.
+					</p>
+					<ul>
+						<li>1 · Logistic Regression · Above the most-frequent-class baseline</li>
+						<li>
+							2 · Multi-layer Perceptron Classifier · Above the most-frequent-class
+							baseline
+						</li>
+					</ul>
+					<details>
+						<summary>What this does and does not tell you</summary>
+						<ul>
+							<li>
+								Importance describes how a trained model behaves. It does not show
+								cause and effect.
+							</li>
+							<li>
+								A feature may matter more to a different or better-performing model.
+							</li>
+							<li>Features that move together can share credit unpredictably.</li>
+						</ul>
+					</details>
+				</div>
+				<div id="mixed-importance-details" class="results-section-details" hidden>
+					<fieldset class="results-control-group" data-importance-controls>
+						<legend>Feature importance display</legend>
+						<div class="results-control-fields">
+							<div class="results-control-field">
+								<label for="mixed-importance-sort">Order features by</label
+								><select id="mixed-importance-sort" data-importance-sort>
+									<option value="average">Average importance</option>
+									<option value="disagreement" disabled>
+										Disagreement between models
+									</option>
+									<option value="alphabetical">Name</option>
+								</select>
+							</div>
+							<label class="results-control-choice"
+								><input type="checkbox" data-importance-share /> Show each feature
+								as a share of the model total</label
+							>
+						</div>
+						<p class="visually-hidden" data-importance-status role="status"></p>
+					</fieldset>
+					<p>
+						Fold variation for Cross-Validation and shuffle noise for One-Shot describe
+						different things. Use these results within each evaluation protocol.
+					</p>
+					<h3>Cross-Validation</h3>
+					<div data-importance-cohort>
+						<div data-importance-display="drop">
+							<figure class="results-chart">
+								<figcaption
+									id="mixed-importance-cv-drops-title"
+									class="results-chart-title">
+									Held-out balanced-accuracy drops by feature
+								</figcaption>
+								<div
+									class="results-chart-scroll"
+									role="region"
+									tabindex="0"
+									aria-labelledby="mixed-importance-cv-drops-title">
+									<svg
+										class="results-chart-plot"
+										viewBox="0 0 660 309"
+										width="660"
+										height="309"
+										role="img"
+										aria-labelledby="mixed-importance-cv-drops-title"
+										aria-describedby="mixed-importance-cv-drops-description">
+										<desc id="mixed-importance-cv-drops-description">
+											Flipper length, 1 · Logistic Regression: 7.2 points,
+											fold standard deviation 1 points. Bill length, 1 ·
+											Logistic Regression: 3.9 points, fold standard deviation
+											0.7 points. Bill depth, 1 · Logistic Regression: 2.8
+											points, fold standard deviation 0.9 points. Body mass, 1
+											· Logistic Regression: −1.2 points, fold standard
+											deviation 0.8 points.
+										</desc>
+										<g
+											aria-hidden="true"
+											font-family="system-ui, sans-serif"
+											font-size="15"
+											fill="var(--stone-900)">
+											<rect
+												x="178"
+												y="45"
+												width="112"
+												height="200"
+												fill="var(--stone-100)" />
+											<text x="183" y="38" text-anchor="start">
+												No reliable effect
+											</text>
+											<text x="178" y="20" text-anchor="start">
+												Drop in balanced accuracy (percentage points)
+											</text>
+											<line
+												x1="178"
+												y1="45"
+												x2="178"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="178" y="267" text-anchor="middle">−3</text>
+											<line
+												x1="290"
+												y1="45"
+												x2="290"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="290" y="267" text-anchor="middle">0</text>
+											<line
+												x1="402"
+												y1="45"
+												x2="402"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="402" y="267" text-anchor="middle">3</text>
+											<line
+												x1="514"
+												y1="45"
+												x2="514"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="514" y="267" text-anchor="middle">6</text>
+											<line
+												x1="626"
+												y1="45"
+												x2="626"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="626" y="267" text-anchor="middle">9</text>
+											<line
+												x1="178"
+												y1="45"
+												x2="178"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="1" />
+											<line
+												x1="178"
+												y1="245"
+												x2="626"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="1" />
+											<line
+												x1="290"
+												y1="45"
+												x2="290"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="2" />
+											<g
+												data-importance-feature="Flipper length"
+												data-importance-average="51.7986"
+												data-importance-disagreement="0"
+												data-importance-y="67"
+												transform="translate(0 67)">
+												<text x="169" y="3" text-anchor="end">
+													Flipper length
+												</text>
+												<line
+													x1="521.467"
+													y1="6"
+													x2="596.133"
+													y2="6"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+												<circle
+													cx="558.8"
+													cy="6"
+													r="5"
+													fill="var(--amber-500)"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+											</g>
+											<g
+												data-importance-feature="Bill length"
+												data-importance-average="28.0576"
+												data-importance-disagreement="0"
+												data-importance-y="117"
+												transform="translate(0 117)">
+												<text x="169" y="3" text-anchor="end">
+													Bill length
+												</text>
+												<line
+													x1="409.467"
+													y1="6"
+													x2="461.733"
+													y2="6"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+												<circle
+													cx="435.6"
+													cy="6"
+													r="5"
+													fill="var(--amber-500)"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+											</g>
+											<g
+												data-importance-feature="Bill depth"
+												data-importance-average="20.1439"
+												data-importance-disagreement="0"
+												data-importance-y="167"
+												transform="translate(0 167)">
+												<text x="169" y="3" text-anchor="end">
+													Bill depth
+												</text>
+												<line
+													x1="360.933"
+													y1="6"
+													x2="428.133"
+													y2="6"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+												<circle
+													cx="394.533"
+													cy="6"
+													r="5"
+													fill="var(--amber-500)"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+											</g>
+											<g
+												data-importance-feature="Body mass"
+												data-importance-average="0"
+												data-importance-disagreement="0"
+												data-importance-y="217"
+												transform="translate(0 217)">
+												<text x="169" y="3" text-anchor="end">
+													Body mass
+												</text>
+												<line
+													x1="215.333"
+													y1="6"
+													x2="275.067"
+													y2="6"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+												<circle
+													cx="245.2"
+													cy="6"
+													r="5"
+													fill="var(--amber-500)"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+											</g>
+											<text x="178" y="295" text-anchor="start">
+												1 · Logistic Regression
+											</text>
+										</g>
+									</svg>
+								</div>
+							</figure>
+						</div>
+						<div data-importance-display="share" hidden>
+							<figure class="results-chart">
+								<figcaption
+									id="mixed-importance-cv-shares-title"
+									class="results-chart-title">
+									Share of positive importance by feature
+								</figcaption>
+								<div
+									class="results-chart-scroll"
+									role="region"
+									tabindex="0"
+									aria-labelledby="mixed-importance-cv-shares-title">
+									<svg
+										class="results-chart-plot"
+										viewBox="0 0 660 309"
+										width="660"
+										height="309"
+										role="img"
+										aria-labelledby="mixed-importance-cv-shares-title"
+										aria-describedby="mixed-importance-cv-shares-description">
+										<desc id="mixed-importance-cv-shares-description">
+											Flipper length, 1 · Logistic Regression: 51.8%. Bill
+											length, 1 · Logistic Regression: 28.1%. Bill depth, 1 ·
+											Logistic Regression: 20.1%. Body mass, 1 · Logistic
+											Regression: 0%.
+										</desc>
+										<g
+											aria-hidden="true"
+											font-family="system-ui, sans-serif"
+											font-size="15"
+											fill="var(--stone-900)">
+											<text x="178" y="20" text-anchor="start">
+												Share of model’s total importance (%)
+											</text>
+											<line
+												x1="178"
+												y1="45"
+												x2="178"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="178" y="267" text-anchor="middle">0%</text>
+											<line
+												x1="290"
+												y1="45"
+												x2="290"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="290" y="267" text-anchor="middle">25%</text>
+											<line
+												x1="402"
+												y1="45"
+												x2="402"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="402" y="267" text-anchor="middle">50%</text>
+											<line
+												x1="514"
+												y1="45"
+												x2="514"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="514" y="267" text-anchor="middle">75%</text>
+											<line
+												x1="626"
+												y1="45"
+												x2="626"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="626" y="267" text-anchor="middle">100%</text>
+											<line
+												x1="178"
+												y1="45"
+												x2="178"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="1" />
+											<line
+												x1="178"
+												y1="245"
+												x2="626"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="1" />
+											<line
+												x1="178"
+												y1="45"
+												x2="178"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="2" />
+											<g
+												data-importance-feature="Flipper length"
+												data-importance-average="51.7986"
+												data-importance-disagreement="0"
+												data-importance-y="67"
+												transform="translate(0 67)">
+												<text x="169" y="3" text-anchor="end">
+													Flipper length
+												</text>
+												<circle
+													cx="410.058"
+													cy="6"
+													r="5"
+													fill="var(--amber-500)"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+											</g>
+											<g
+												data-importance-feature="Bill length"
+												data-importance-average="28.0576"
+												data-importance-disagreement="0"
+												data-importance-y="117"
+												transform="translate(0 117)">
+												<text x="169" y="3" text-anchor="end">
+													Bill length
+												</text>
+												<circle
+													cx="303.698"
+													cy="6"
+													r="5"
+													fill="var(--amber-500)"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+											</g>
+											<g
+												data-importance-feature="Bill depth"
+												data-importance-average="20.1439"
+												data-importance-disagreement="0"
+												data-importance-y="167"
+												transform="translate(0 167)">
+												<text x="169" y="3" text-anchor="end">
+													Bill depth
+												</text>
+												<circle
+													cx="268.245"
+													cy="6"
+													r="5"
+													fill="var(--amber-500)"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+											</g>
+											<g
+												data-importance-feature="Body mass"
+												data-importance-average="0"
+												data-importance-disagreement="0"
+												data-importance-y="217"
+												transform="translate(0 217)">
+												<text x="169" y="3" text-anchor="end">
+													Body mass
+												</text>
+												<circle
+													cx="178"
+													cy="6"
+													r="5"
+													fill="var(--amber-500)"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+											</g>
+											<text x="178" y="295" text-anchor="start">
+												1 · Logistic Regression
+											</text>
+										</g>
+									</svg>
+								</div>
+							</figure>
+						</div>
+						<div
+							class="compare-table-scroll"
+							role="region"
+							aria-labelledby="mixed-importance-cv-data"
+							tabindex="0">
+							<table class="compare-table table-compact">
+								<caption id="mixed-importance-cv-data">
+									Feature importance by feature and model
+								</caption>
+								<thead>
+									<tr>
+										<th scope="col" class="cell-label">
+											Feature and statistic
+										</th>
+										<th scope="col" class="cell-model">
+											1 · Logistic Regression
+										</th>
+									</tr>
+								</thead>
+								<tbody
+									data-importance-feature="Flipper length"
+									data-importance-average="51.7986"
+									data-importance-disagreement="0">
+									<tr>
+										<th scope="rowgroup" colspan="2" class="cell-subheading">
+											Flipper length
+										</th>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Rank</th>
+										<td class="cell-float">1</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Mean drop</th>
+										<td class="cell-float">7.2 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Across-fold standard deviation
+										</th>
+										<td class="cell-float">1 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Folds with a score drop
+										</th>
+										<td class="cell-float">4 of 4</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Note</th>
+										<td class="cell-float">Consistent drop across folds</td>
+									</tr>
+									<tr data-importance-share-row hidden>
+										<th scope="row" class="cell-label">
+											Share of positive importance
+										</th>
+										<td class="cell-float">51.8%</td>
+									</tr>
+								</tbody>
+								<tbody
+									data-importance-feature="Bill length"
+									data-importance-average="28.0576"
+									data-importance-disagreement="0">
+									<tr>
+										<th scope="rowgroup" colspan="2" class="cell-subheading">
+											Bill length
+										</th>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Rank</th>
+										<td class="cell-float">2</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Mean drop</th>
+										<td class="cell-float">3.9 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Across-fold standard deviation
+										</th>
+										<td class="cell-float">0.7 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Folds with a score drop
+										</th>
+										<td class="cell-float">4 of 4</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Note</th>
+										<td class="cell-float">Consistent drop across folds</td>
+									</tr>
+									<tr data-importance-share-row hidden>
+										<th scope="row" class="cell-label">
+											Share of positive importance
+										</th>
+										<td class="cell-float">28.1%</td>
+									</tr>
+								</tbody>
+								<tbody
+									data-importance-feature="Bill depth"
+									data-importance-average="20.1439"
+									data-importance-disagreement="0">
+									<tr>
+										<th scope="rowgroup" colspan="2" class="cell-subheading">
+											Bill depth
+										</th>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Rank</th>
+										<td class="cell-float">3</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Mean drop</th>
+										<td class="cell-float">2.8 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Across-fold standard deviation
+										</th>
+										<td class="cell-float">0.9 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Folds with a score drop
+										</th>
+										<td class="cell-float">3 of 4</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Note</th>
+										<td class="cell-float">Unclear pattern</td>
+									</tr>
+									<tr data-importance-share-row hidden>
+										<th scope="row" class="cell-label">
+											Share of positive importance
+										</th>
+										<td class="cell-float">20.1%</td>
+									</tr>
+								</tbody>
+								<tbody
+									data-importance-feature="Body mass"
+									data-importance-average="0"
+									data-importance-disagreement="0">
+									<tr>
+										<th scope="rowgroup" colspan="2" class="cell-subheading">
+											Body mass
+										</th>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Rank</th>
+										<td class="cell-float">4</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Mean drop</th>
+										<td class="cell-float">−1.2 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Across-fold standard deviation
+										</th>
+										<td class="cell-float">0.8 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Folds with a score drop
+										</th>
+										<td class="cell-float">1 of 4</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Note</th>
+										<td class="cell-float">Negative average drop</td>
+									</tr>
+									<tr data-importance-share-row hidden>
+										<th scope="row" class="cell-label">
+											Share of positive importance
+										</th>
+										<td class="cell-float">0%</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+					<h3>One-Shot</h3>
+					<p>One test split. Whiskers show shuffle noise.</p>
+					<div data-importance-cohort>
+						<div data-importance-display="drop">
+							<figure class="results-chart">
+								<figcaption
+									id="mixed-importance-shot-drops-title"
+									class="results-chart-title">
+									Held-out balanced-accuracy drops by feature
+								</figcaption>
+								<div
+									class="results-chart-scroll"
+									role="region"
+									tabindex="0"
+									aria-labelledby="mixed-importance-shot-drops-title">
+									<svg
+										class="results-chart-plot"
+										viewBox="0 0 660 309"
+										width="660"
+										height="309"
+										role="img"
+										aria-labelledby="mixed-importance-shot-drops-title"
+										aria-describedby="mixed-importance-shot-drops-description">
+										<desc id="mixed-importance-shot-drops-description">
+											Flipper length, 2 · Multi-layer Perceptron Classifier:
+											4.5 points, shuffle standard error 0.7 points. Bill
+											length, 2 · Multi-layer Perceptron Classifier: 2.1
+											points, shuffle standard error 0.5 points. Bill depth, 2
+											· Multi-layer Perceptron Classifier: 1.2 points, shuffle
+											standard error 0.3 points. Body mass, 2 · Multi-layer
+											Perceptron Classifier: −0.5 points, shuffle standard
+											error 0.4 points.
+										</desc>
+										<g
+											aria-hidden="true"
+											font-family="system-ui, sans-serif"
+											font-size="15"
+											fill="var(--stone-900)">
+											<rect
+												x="178"
+												y="45"
+												width="112"
+												height="200"
+												fill="var(--stone-100)" />
+											<text x="183" y="38" text-anchor="start">
+												No reliable effect
+											</text>
+											<text x="178" y="20" text-anchor="start">
+												Drop in balanced accuracy (percentage points)
+											</text>
+											<line
+												x1="178"
+												y1="45"
+												x2="178"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="178" y="267" text-anchor="middle">−3</text>
+											<line
+												x1="290"
+												y1="45"
+												x2="290"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="290" y="267" text-anchor="middle">0</text>
+											<line
+												x1="402"
+												y1="45"
+												x2="402"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="402" y="267" text-anchor="middle">3</text>
+											<line
+												x1="514"
+												y1="45"
+												x2="514"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="514" y="267" text-anchor="middle">6</text>
+											<line
+												x1="626"
+												y1="45"
+												x2="626"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="626" y="267" text-anchor="middle">9</text>
+											<line
+												x1="178"
+												y1="45"
+												x2="178"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="1" />
+											<line
+												x1="178"
+												y1="245"
+												x2="626"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="1" />
+											<line
+												x1="290"
+												y1="45"
+												x2="290"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="2" />
+											<g
+												data-importance-feature="Flipper length"
+												data-importance-average="57.6923"
+												data-importance-disagreement="0"
+												data-importance-y="67"
+												transform="translate(0 67)">
+												<text x="169" y="3" text-anchor="end">
+													Flipper length
+												</text>
+												<line
+													x1="431.867"
+													y1="6"
+													x2="484.133"
+													y2="6"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+												<rect
+													x="453"
+													y="1"
+													width="10"
+													height="10"
+													fill="var(--blue-700)" />
+											</g>
+											<g
+												data-importance-feature="Bill length"
+												data-importance-average="26.9231"
+												data-importance-disagreement="0"
+												data-importance-y="117"
+												transform="translate(0 117)">
+												<text x="169" y="3" text-anchor="end">
+													Bill length
+												</text>
+												<line
+													x1="349.733"
+													y1="6"
+													x2="387.067"
+													y2="6"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+												<rect
+													x="363.4"
+													y="1"
+													width="10"
+													height="10"
+													fill="var(--blue-700)" />
+											</g>
+											<g
+												data-importance-feature="Bill depth"
+												data-importance-average="15.3846"
+												data-importance-disagreement="0"
+												data-importance-y="167"
+												transform="translate(0 167)">
+												<text x="169" y="3" text-anchor="end">
+													Bill depth
+												</text>
+												<line
+													x1="323.6"
+													y1="6"
+													x2="346"
+													y2="6"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+												<rect
+													x="329.8"
+													y="1"
+													width="10"
+													height="10"
+													fill="var(--blue-700)" />
+											</g>
+											<g
+												data-importance-feature="Body mass"
+												data-importance-average="0"
+												data-importance-disagreement="0"
+												data-importance-y="217"
+												transform="translate(0 217)">
+												<text x="169" y="3" text-anchor="end">
+													Body mass
+												</text>
+												<line
+													x1="256.4"
+													y1="6"
+													x2="286.267"
+													y2="6"
+													stroke="var(--stone-900)"
+													stroke-width="1.5" />
+												<rect
+													x="266.333"
+													y="1"
+													width="10"
+													height="10"
+													fill="var(--blue-700)" />
+											</g>
+											<text x="178" y="295" text-anchor="start">
+												2 · Multi-layer Perceptron Classifier
+											</text>
+										</g>
+									</svg>
+								</div>
+							</figure>
+						</div>
+						<div data-importance-display="share" hidden>
+							<figure class="results-chart">
+								<figcaption
+									id="mixed-importance-shot-shares-title"
+									class="results-chart-title">
+									Share of positive importance by feature
+								</figcaption>
+								<div
+									class="results-chart-scroll"
+									role="region"
+									tabindex="0"
+									aria-labelledby="mixed-importance-shot-shares-title">
+									<svg
+										class="results-chart-plot"
+										viewBox="0 0 660 309"
+										width="660"
+										height="309"
+										role="img"
+										aria-labelledby="mixed-importance-shot-shares-title"
+										aria-describedby="mixed-importance-shot-shares-description">
+										<desc id="mixed-importance-shot-shares-description">
+											Flipper length, 2 · Multi-layer Perceptron Classifier:
+											57.7%. Bill length, 2 · Multi-layer Perceptron
+											Classifier: 26.9%. Bill depth, 2 · Multi-layer
+											Perceptron Classifier: 15.4%. Body mass, 2 · Multi-layer
+											Perceptron Classifier: 0%.
+										</desc>
+										<g
+											aria-hidden="true"
+											font-family="system-ui, sans-serif"
+											font-size="15"
+											fill="var(--stone-900)">
+											<text x="178" y="20" text-anchor="start">
+												Share of model’s total importance (%)
+											</text>
+											<line
+												x1="178"
+												y1="45"
+												x2="178"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="178" y="267" text-anchor="middle">0%</text>
+											<line
+												x1="290"
+												y1="45"
+												x2="290"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="290" y="267" text-anchor="middle">25%</text>
+											<line
+												x1="402"
+												y1="45"
+												x2="402"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="402" y="267" text-anchor="middle">50%</text>
+											<line
+												x1="514"
+												y1="45"
+												x2="514"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="514" y="267" text-anchor="middle">75%</text>
+											<line
+												x1="626"
+												y1="45"
+												x2="626"
+												y2="245"
+												stroke="var(--stone-300)"
+												stroke-width="1" />
+											<text x="626" y="267" text-anchor="middle">100%</text>
+											<line
+												x1="178"
+												y1="45"
+												x2="178"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="1" />
+											<line
+												x1="178"
+												y1="245"
+												x2="626"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="1" />
+											<line
+												x1="178"
+												y1="45"
+												x2="178"
+												y2="245"
+												stroke="var(--stone-900)"
+												stroke-width="2" />
+											<g
+												data-importance-feature="Flipper length"
+												data-importance-average="57.6923"
+												data-importance-disagreement="0"
+												data-importance-y="67"
+												transform="translate(0 67)">
+												<text x="169" y="3" text-anchor="end">
+													Flipper length
+												</text>
+												<rect
+													x="431.462"
+													y="1"
+													width="10"
+													height="10"
+													fill="var(--blue-700)" />
+											</g>
+											<g
+												data-importance-feature="Bill length"
+												data-importance-average="26.9231"
+												data-importance-disagreement="0"
+												data-importance-y="117"
+												transform="translate(0 117)">
+												<text x="169" y="3" text-anchor="end">
+													Bill length
+												</text>
+												<rect
+													x="293.615"
+													y="1"
+													width="10"
+													height="10"
+													fill="var(--blue-700)" />
+											</g>
+											<g
+												data-importance-feature="Bill depth"
+												data-importance-average="15.3846"
+												data-importance-disagreement="0"
+												data-importance-y="167"
+												transform="translate(0 167)">
+												<text x="169" y="3" text-anchor="end">
+													Bill depth
+												</text>
+												<rect
+													x="241.923"
+													y="1"
+													width="10"
+													height="10"
+													fill="var(--blue-700)" />
+											</g>
+											<g
+												data-importance-feature="Body mass"
+												data-importance-average="0"
+												data-importance-disagreement="0"
+												data-importance-y="217"
+												transform="translate(0 217)">
+												<text x="169" y="3" text-anchor="end">
+													Body mass
+												</text>
+												<rect
+													x="173"
+													y="1"
+													width="10"
+													height="10"
+													fill="var(--blue-700)" />
+											</g>
+											<text x="178" y="295" text-anchor="start">
+												2 · Multi-layer Perceptron Classifier
+											</text>
+										</g>
+									</svg>
+								</div>
+							</figure>
+						</div>
+						<div
+							class="compare-table-scroll"
+							role="region"
+							aria-labelledby="mixed-importance-shot-data"
+							tabindex="0">
+							<table class="compare-table table-compact">
+								<caption id="mixed-importance-shot-data">
+									Feature importance by feature and model
+								</caption>
+								<thead>
+									<tr>
+										<th scope="col" class="cell-label">
+											Feature and statistic
+										</th>
+										<th scope="col" class="cell-model">
+											2 · Multi-layer Perceptron Classifier
+										</th>
+									</tr>
+								</thead>
+								<tbody
+									data-importance-feature="Flipper length"
+									data-importance-average="57.6923"
+									data-importance-disagreement="0">
+									<tr>
+										<th scope="rowgroup" colspan="2" class="cell-subheading">
+											Flipper length
+										</th>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Rank</th>
+										<td class="cell-float">1</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Mean drop</th>
+										<td class="cell-float">4.5 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Shuffle noise (standard error)
+										</th>
+										<td class="cell-float">0.7 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Did the score drop on this test split?
+										</th>
+										<td class="cell-float">Yes</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Note</th>
+										<td class="cell-float">Unclear pattern</td>
+									</tr>
+									<tr data-importance-share-row hidden>
+										<th scope="row" class="cell-label">
+											Share of positive importance
+										</th>
+										<td class="cell-float">57.7%</td>
+									</tr>
+								</tbody>
+								<tbody
+									data-importance-feature="Bill length"
+									data-importance-average="26.9231"
+									data-importance-disagreement="0">
+									<tr>
+										<th scope="rowgroup" colspan="2" class="cell-subheading">
+											Bill length
+										</th>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Rank</th>
+										<td class="cell-float">2</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Mean drop</th>
+										<td class="cell-float">2.1 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Shuffle noise (standard error)
+										</th>
+										<td class="cell-float">0.5 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Did the score drop on this test split?
+										</th>
+										<td class="cell-float">Yes</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Note</th>
+										<td class="cell-float">Unclear pattern</td>
+									</tr>
+									<tr data-importance-share-row hidden>
+										<th scope="row" class="cell-label">
+											Share of positive importance
+										</th>
+										<td class="cell-float">26.9%</td>
+									</tr>
+								</tbody>
+								<tbody
+									data-importance-feature="Bill depth"
+									data-importance-average="15.3846"
+									data-importance-disagreement="0">
+									<tr>
+										<th scope="rowgroup" colspan="2" class="cell-subheading">
+											Bill depth
+										</th>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Rank</th>
+										<td class="cell-float">3</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Mean drop</th>
+										<td class="cell-float">1.2 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Shuffle noise (standard error)
+										</th>
+										<td class="cell-float">0.3 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Did the score drop on this test split?
+										</th>
+										<td class="cell-float">Yes</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Note</th>
+										<td class="cell-float">Unclear pattern</td>
+									</tr>
+									<tr data-importance-share-row hidden>
+										<th scope="row" class="cell-label">
+											Share of positive importance
+										</th>
+										<td class="cell-float">15.4%</td>
+									</tr>
+								</tbody>
+								<tbody
+									data-importance-feature="Body mass"
+									data-importance-average="0"
+									data-importance-disagreement="0">
+									<tr>
+										<th scope="rowgroup" colspan="2" class="cell-subheading">
+											Body mass
+										</th>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Rank</th>
+										<td class="cell-float">4</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Mean drop</th>
+										<td class="cell-float">−0.5 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Shuffle noise (standard error)
+										</th>
+										<td class="cell-float">0.4 pp</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">
+											Did the score drop on this test split?
+										</th>
+										<td class="cell-float">No</td>
+									</tr>
+									<tr>
+										<th scope="row" class="cell-label">Note</th>
+										<td class="cell-float">Negative average drop</td>
+									</tr>
+									<tr data-importance-share-row hidden>
+										<th scope="row" class="cell-label">
+											Share of positive importance
+										</th>
+										<td class="cell-float">0%</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</div>
+			</section>
+			<!-- / {Mixed selected runs} -->
+
+			<!-- {Comparison blocked} -->
+			<!-- This will display when fewer than two models have been trained. -->
+			<section class="results-section">
+				<h2>Train models to compare</h2>
+				<div class="results-section-summary">
+					<p>
+						Train at least two models to compare their results.
+						<a href="/models">Go to Models</a>
+					</p>
+				</div>
+			</section>
+			<!-- / {Comparison blocked} -->
+
+			<!-- {Comparison read error} -->
+			<!-- This will display when a selected result cannot be read. -->
+			<section class="results-section">
+				<h2>Could not load a saved result</h2>
+				<div class="results-section-summary">
+					<p>
+						Model 2’s saved result could not be read.
+						<button type="button">Retry</button>
+					</p>
+				</div>
+			</section>
+			<!-- / {Comparison read error} -->
+		</main>
+		<script>
+			for (const button of document.querySelectorAll("button[data-comparison-details]")) {
+				const table = document.getElementById(button.getAttribute("aria-controls"));
+				const label = button.querySelector("[data-details-label]");
+				if (!table || !label) continue;
+				const details = table.querySelectorAll("[data-comparison-detail]");
+				button.addEventListener("click", () => {
+					const opening = button.getAttribute("aria-expanded") === "false";
+					for (const detail of details) {
+						if (!opening && detail.contains(document.activeElement)) button.focus();
+						detail.hidden = !opening;
+					}
+					button.setAttribute("aria-expanded", String(opening));
+					label.textContent = opening ? "Hide details" : "Show details";
+				});
+			}
+
+			for (const button of document.querySelectorAll("button[data-results-details]")) {
+				const panel = document.getElementById(button.getAttribute("aria-controls"));
+				const label = button.querySelector("[data-details-label]");
+				if (!panel || !label) continue;
+				button.addEventListener("click", () => {
+					const opening = panel.hidden;
+					if (!opening && panel.contains(document.activeElement)) button.focus();
+					panel.hidden = !opening;
+					button.setAttribute("aria-expanded", String(opening));
+					label.textContent = opening ? "Hide details" : "Show details";
+				});
+			}
+
+			for (const controls of document.querySelectorAll("[data-importance-controls]")) {
+				const section = controls.closest("section");
+				const sort = controls.querySelector("[data-importance-sort]");
+				const share = controls.querySelector("[data-importance-share]");
+				const status = controls.querySelector("[data-importance-status]");
+
+				function updateImportance() {
+					const mode = share.checked ? "share" : "drop";
+					const order = (left, right) => {
+						const name = left.dataset.importanceFeature.localeCompare(
+							right.dataset.importanceFeature
+						);
+						if (sort.value === "alphabetical") return name;
+						const average =
+							Number(right.dataset.importanceAverage) -
+							Number(left.dataset.importanceAverage);
+						const disagreement =
+							Number(right.dataset.importanceDisagreement) -
+							Number(left.dataset.importanceDisagreement);
+						return (
+							(sort.value === "disagreement" ? disagreement : 0) || average || name
+						);
+					};
+					for (const panel of section.querySelectorAll("[data-importance-display]")) {
+						panel.hidden = panel.dataset.importanceDisplay !== mode;
+					}
+					for (const row of section.querySelectorAll("[data-importance-share-row]")) {
+						row.hidden = !share.checked;
+					}
+					for (const cohort of section.querySelectorAll("[data-importance-cohort]")) {
+						const table = cohort.querySelector("table");
+						const rows = Array.from(
+							table.querySelectorAll("tbody[data-importance-feature]")
+						).sort(order);
+						for (const row of rows) table.append(row);
+						for (const panel of cohort.querySelectorAll("[data-importance-display]")) {
+							const plot = panel.querySelector("svg > g");
+							const marks = Array.from(
+								plot.querySelectorAll("[data-importance-feature]")
+							);
+							const positions = marks
+								.map((mark) => Number(mark.dataset.importanceY))
+								.sort((a, b) => a - b);
+							for (const [index, mark] of marks.sort(order).entries()) {
+								mark.setAttribute(
+									"transform",
+									"translate(0 " + positions[index] + ")"
+								);
+							}
+						}
+					}
+					status.textContent =
+						"Showing " +
+						(share.checked ? "shares of model totals" : "balanced accuracy drops") +
+						" in " +
+						sort.selectedOptions[0].textContent +
+						" order.";
+				}
+
+				controls.addEventListener("change", updateImportance);
+			}
+		</script>
+		<script src="./comparison-pair-controls.js"></script>
+		<script src="./results-preview.js"></script>
+	</body>
+</html>

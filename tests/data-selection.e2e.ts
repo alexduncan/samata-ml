@@ -21,7 +21,7 @@ test.describe('Dataset Selection & Datasheets (DATA-SEL-1 .. DATA-SEL-3)', () =>
 		}
 	});
 
-	test('DSP-AC-6 DATA-SEL-1: renders all catalogue entries with stable ids, compact counts, and remote notice', async ({
+	test('DATA-SEL-1: renders all catalogue entries with stable IDs and compact counts without card notices', async ({
 		page
 	}) => {
 		const view = page.locator('app-data-view');
@@ -32,7 +32,9 @@ test.describe('Dataset Selection & Datasheets (DATA-SEL-1 .. DATA-SEL-3)', () =>
 		await expect(cards).toHaveCount(11);
 		await expect(view.locator('app-dataset-card[dataset-id="titanic"]')).toHaveCount(0);
 		await expect(view.locator('app-dataset-card[dataset-id="pima-diabetes"]')).toHaveCount(0);
-		await expect(view.locator('.remote-notice')).toHaveCount(3);
+		await expect(view.locator('.cards .notification-info, .cards .remote-notice')).toHaveCount(
+			0
+		);
 
 		// Check stable dataset-id on specific cards
 		const irisCard = view.locator('app-dataset-card[dataset-id="iris"]');
@@ -41,21 +43,10 @@ test.describe('Dataset Selection & Datasheets (DATA-SEL-1 .. DATA-SEL-3)', () =>
 		await expect(irisCard.locator('.stat').first()).toContainText('5 columns');
 		await expect(irisCard.locator('.stat').nth(1)).toContainText('150 rows');
 
-		// Check remote notice on compas-recidivism card item
+		// The remotely hosted sample still has its ordinary card actions.
 		const compasCard = view.locator('app-dataset-card[dataset-id="compas-recidivism"]');
 		await expect(compasCard).toBeVisible();
-		const compasItem = view.locator(
-			'li.card-item:has(app-dataset-card[dataset-id="compas-recidivism"])'
-		);
-		const notice = compasItem.locator('.remote-notice');
-		await expect(notice).toBeVisible();
-		await expect(notice).toContainText(
-			'Downloaded from the source when loaded. Internet connection required.'
-		);
-
-		// Verify local sample does not have remote notice
-		const irisItem = view.locator('li.card-item:has(app-dataset-card[dataset-id="iris"])');
-		await expect(irisItem.locator('.remote-notice')).toHaveCount(0);
+		await expect(compasCard.getByRole('button', { name: 'Datasheet' })).toBeEnabled();
 	});
 
 	test('loads the inquiry sample and offers survival as its binary target', async ({ page }) => {
@@ -102,53 +93,165 @@ test.describe('Dataset Selection & Datasheets (DATA-SEL-1 .. DATA-SEL-3)', () =>
 		await page
 			.locator('app-dataset-card[dataset-id="credit-card-default"] button.btn-primary')
 			.click();
-		await waitForPublishedPreview(page);
+		await waitForPublishedPreview(page, 110_000);
 		assertCreditDownload();
 	});
 
-	test('DSP-AC-6: notices wrap, remain readable and preserve keyboard actions', async ({
+	test('REMOTE-UI-1 / DSP-AC-6: card and preview show the same secure source inside the datasheet', async ({
 		page
 	}) => {
+		const checkDownload = await interceptSampleDownload(page.context(), 'palmer-penguins');
 		await page.setViewportSize({ width: 320, height: 800 });
-		for (const id of ['palmer-penguins', 'credit-card-default', 'compas-recidivism']) {
-			const item = page.locator(`li.card-item:has(app-dataset-card[dataset-id="${id}"])`);
-			await expect(item.locator('.remote-notice')).toHaveText(
-				'Downloaded from the source when loaded. Internet connection required.'
-			);
-			const dimensions = await item
-				.locator('.remote-notice')
-				.evaluate((el) => ({ width: el.clientWidth, scroll: el.scrollWidth }));
-			expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width + 1);
-			const colours = await item.locator('.remote-notice').evaluate((el) => {
-				const probe = document.createElement('span');
-				probe.style.color = 'var(--stone-700)';
-				el.append(probe);
-				const result = {
-					notice: getComputedStyle(el).color,
-					token: getComputedStyle(probe).color
-				};
-				probe.remove();
-				return result;
-			});
-			expect(colours.notice).toBe(colours.token);
-			const load = item.locator('app-dataset-card button.btn-primary');
-			await expect(load).toHaveAccessibleName('Load Dataset');
-			await load.focus();
-			await expect(load).toBeFocused();
-		}
-		await page.evaluate(() => {
-			document.documentElement.dir = 'rtl';
-			document.documentElement.style.fontSize = '400%';
-		});
-		for (const notice of await page.locator('.remote-notice').all()) {
-			const d = await notice.evaluate((el) => ({
-				width: el.clientWidth,
-				scroll: el.scrollWidth
+		const card = page.locator('app-dataset-card[dataset-id="palmer-penguins"]');
+		const opener = card.getByRole('button', { name: 'Datasheet', exact: true });
+		await opener.click();
+		const dialog = page.locator('app-datasheet-dialog dialog');
+		const notice = dialog.getByRole('note');
+		const source = notice.getByRole('link', { name: 'raw.githubusercontent.com' });
+		await expect(notice).toHaveText(
+			'When loaded, this dataset will be downloaded from raw.githubusercontent.com.'
+		);
+		await expect(source).toHaveAttribute('href', /^https:\/\/raw\.githubusercontent\.com\//);
+		await expect(source).toHaveAttribute('target', '_blank');
+		await expect(source).toHaveAttribute('rel', 'noopener noreferrer');
+		const url = await source.getAttribute('href');
+		for (const direction of ['ltr', 'rtl']) {
+			await page.evaluate((dir) => {
+				document.documentElement.dir = dir;
+			}, direction);
+			const dimensions = await notice.evaluate((element) => ({
+				width: element.clientWidth,
+				scroll: element.scrollWidth
 			}));
-			expect(d.scroll).toBeLessThanOrEqual(d.width + 1);
+			expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width + 1);
 		}
+		await dialog.getByRole('button', { name: 'Close modal' }).click();
+		await expect(opener).toBeFocused();
+		await page.evaluate(() => {
+			document.documentElement.dir = 'ltr';
+		});
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await card.getByRole('button', { name: 'Load Dataset' }).click();
+		await waitForPublishedPreview(page);
+		checkDownload();
+		await page
+			.locator('app-dataset-preview')
+			.getByRole('button', { name: 'Datasheet' })
+			.click();
+		await expect(source).toHaveAttribute('href', url!);
+		await expect(source).toHaveAttribute('target', '_blank');
+		await expect(source).toHaveAttribute('rel', 'noopener noreferrer');
 	});
 
+	test('REMOTE-UI-2: a delayed remote request cannot replace a newer bundled datasheet', async ({
+		page
+	}) => {
+		const start = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const sent = Promise.withResolvers<void>();
+		await page.route('**/datasets/palmer-penguins/datasheet.html*', async (route) => {
+			start.resolve();
+			await release.promise;
+			await route.fulfill({
+				contentType: 'text/html',
+				body: '<p>Delayed remote datasheet</p>'
+			});
+			sent.resolve();
+		});
+		const dialog = page.locator('app-datasheet-dialog dialog');
+		await page
+			.locator('app-dataset-card[dataset-id="palmer-penguins"]')
+			.getByRole('button', { name: 'Datasheet' })
+			.click();
+		try {
+			await start.promise;
+			await expect(dialog.getByRole('status')).toBeVisible();
+			await expect(dialog.getByRole('note')).toHaveCount(0);
+			await dialog.getByRole('button', { name: 'Close modal' }).click();
+			await page
+				.locator('app-dataset-card[dataset-id="iris"]')
+				.getByRole('button', { name: 'Datasheet' })
+				.click();
+			await expect(dialog.locator('.datasheet-article')).toBeVisible();
+		} finally {
+			release.resolve();
+		}
+		await sent.promise;
+		await page.evaluate(
+			() =>
+				new Promise<void>((resolve) =>
+					requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+				)
+		);
+		await expect(dialog.locator('#datasheet-title')).toContainText('Iris');
+		await expect(dialog.getByRole('note')).toHaveCount(0);
+		await expect(dialog.getByText('Delayed remote datasheet')).toHaveCount(0);
+	});
+
+	test('REMOTE-UI-3: a reopened sample shares the pending transport with its retired owner', async ({
+		page
+	}) => {
+		const start = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		let requests = 0;
+		await page.route('**/datasets/palmer-penguins/datasheet.html*', async (route) => {
+			requests++;
+			start.resolve();
+			await release.promise;
+			await route.fulfill({
+				contentType: 'text/html',
+				body: '<p>Shared remote datasheet</p>'
+			});
+		});
+		const opener = page
+			.locator('app-dataset-card[dataset-id="palmer-penguins"]')
+			.getByRole('button', { name: 'Datasheet' });
+		const dialog = page.locator('app-datasheet-dialog dialog');
+		await opener.click();
+		try {
+			await start.promise;
+			await dialog.getByRole('button', { name: 'Close modal' }).click();
+			await expect(opener).toBeFocused();
+			await opener.click();
+			await expect(dialog.getByRole('status')).toBeVisible();
+		} finally {
+			release.resolve();
+		}
+		await expect(dialog.getByText('Shared remote datasheet')).toBeVisible();
+		await expect(
+			dialog.getByRole('note').getByRole('link', { name: 'raw.githubusercontent.com' })
+		).toBeVisible();
+		expect(requests).toBe(1);
+	});
+
+	test('REMOTE-UI-3: retry recovers both descriptor and fragment errors before showing the source', async ({
+		page
+	}) => {
+		await page.route(
+			'**/datasets/palmer-penguins/descriptor.json*',
+			(route) => route.fulfill({ status: 503 }),
+			{ times: 1 }
+		);
+		await page.route(
+			'**/datasets/palmer-penguins/datasheet.html*',
+			(route) => route.fulfill({ status: 503 }),
+			{ times: 1 }
+		);
+		await page
+			.locator('app-dataset-card[dataset-id="palmer-penguins"]')
+			.getByRole('button', { name: 'Datasheet' })
+			.click();
+		const dialog = page.locator('app-datasheet-dialog dialog');
+		for (let attempt = 0; attempt < 2; attempt++) {
+			await expect(dialog.getByRole('alert')).toBeVisible();
+			await expect(dialog.getByRole('note')).toHaveCount(0);
+			await dialog.getByRole('button', { name: 'Retry' }).click();
+		}
+		await expect(dialog.locator('.datasheet-article')).toBeVisible();
+		await expect(
+			dialog.getByRole('note').getByRole('link', { name: 'raw.githubusercontent.com' })
+		).toBeVisible();
+	});
 	test('DATA-SEL-2: opens safe datasheet, handles hostile HTML, closes and restores invoker focus', async ({
 		page
 	}) => {

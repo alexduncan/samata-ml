@@ -1,6 +1,10 @@
 import { atom } from 'nanostores';
 import {
+	$publicationPending,
+	captureProjectReset,
 	getTrainingService,
+	type ProjectResetCapture,
+	type ProjectResetResult,
 	type TrainingCommandResult
 } from '../features/models/training/training-service';
 import { IngestionError, type IngestionErrorCode } from '../features/data/ingestion/errors';
@@ -112,7 +116,12 @@ let pendingPreviewRange: {
 	gen: number;
 } | null = null;
 
-let activeAbortController: AbortController | null = null;
+let activeLoad: {
+	controller: AbortController;
+	project: ProjectResetCapture;
+	done: Promise<boolean>;
+} | null = null;
+let resetInFlight = false;
 let testClient: StorageClient | null = null;
 
 /**
@@ -318,6 +327,38 @@ export function clearDatasetResources(): void {
 	$previewRows.set(INITIAL_PREVIEW);
 }
 
+$appState.listen((state, previous) => {
+	if (state.lastProjectResetGeneration <= previous.lastProjectResetGeneration) return;
+	const previousLoad = activeLoad;
+	activeLoad = null;
+	previousLoad?.controller.abort();
+	$datasetLoad.set(INITIAL_LOAD);
+	clearDatasetResources();
+});
+
+/** Gates local loads and waits for the entire matching ingestion hand-off before deletion. */
+export async function resetProject(project: ProjectResetCapture): Promise<ProjectResetResult> {
+	if (resetInFlight || $publicationPending.get()?.kind === 'reset-project')
+		return { ok: false, code: 'busy' };
+	resetInFlight = true;
+	try {
+		return await getTrainingService().resetProject(project, async () => {
+			const load = activeLoad;
+			if (
+				load &&
+				load.project.datasetId === project.datasetId &&
+				load.project.target === project.target &&
+				load.project.comparisonContextEpoch === project.comparisonContextEpoch
+			) {
+				load.controller.abort();
+				await load.done;
+			}
+		});
+	} finally {
+		resetInFlight = false;
+	}
+}
+
 /** Confirms removal using the captured dataset and target identity. */
 export async function changeDataset(
 	datasetId = $appState.get().dataset?.id,
@@ -348,14 +389,40 @@ export async function startDatasetLoad(
 	source: IngestionSource,
 	options: StartDatasetLoadOptions = {}
 ): Promise<boolean> {
-	if ($datasetLoad.get().busy) return false;
+	if (activeLoad || resetInFlight || $publicationPending.get()?.kind === 'reset-project')
+		return false;
 
 	const controller = new AbortController();
-	activeAbortController = controller;
+	const previous = $appState.get();
+	const project = captureProjectReset(previous);
+	let resolve!: (success: boolean) => void;
+	let reject!: (error: unknown) => void;
+	const done = new Promise<boolean>((yes, no) => {
+		resolve = yes;
+		reject = no;
+	});
+	activeLoad = { controller, project, done };
+	void runDatasetLoad(source, options, controller, {
+		datasetId: project.datasetId,
+		resetGeneration: previous.lastProjectResetGeneration
+	}).then(resolve, reject);
+	return done;
+}
+
+async function runDatasetLoad(
+	source: IngestionSource,
+	options: StartDatasetLoadOptions,
+	controller: AbortController,
+	previousProject: { datasetId: string | null; resetGeneration: number }
+): Promise<boolean> {
+	if (controller.signal.aborted) {
+		if (activeLoad?.controller === controller) activeLoad = null;
+		return false;
+	}
 	const name =
 		source.kind === 'file' ? uploadDatasetName(source.file.name) : (options.name ?? '');
 	let stage: 'validating' | 'ingesting' = source.kind === 'file' ? 'validating' : 'ingesting';
-	const isActive = () => activeAbortController === controller;
+	const isActive = () => activeLoad?.controller === controller;
 	$datasetLoad.set({
 		busy: true,
 		progress: null,
@@ -369,6 +436,7 @@ export async function startDatasetLoad(
 		await loadDataset(source, {
 			client: getEffectiveClient(),
 			signal: controller.signal,
+			previousProject,
 			onStage: (next) => {
 				stage = next;
 				if (isActive()) {
@@ -398,7 +466,7 @@ export async function startDatasetLoad(
 
 		if (isActive()) {
 			$datasetLoad.set(INITIAL_LOAD);
-			activeAbortController = null;
+			activeLoad = null;
 			trackBetaEvent(
 				source.kind === 'sample' ? 'sample_dataset_selected' : 'custom_dataset_uploaded'
 			);
@@ -406,7 +474,7 @@ export async function startDatasetLoad(
 		return true;
 	} catch (error) {
 		if (isActive()) {
-			activeAbortController = null;
+			activeLoad = null;
 			let errorCode: IngestionErrorCode = 'UNKNOWN';
 			if (error instanceof IngestionError) {
 				errorCode = error.code;
@@ -423,7 +491,5 @@ export async function startDatasetLoad(
  * Cancels the currently active dataset loading process, if one is running.
  */
 export function cancelDatasetLoad(): void {
-	if (activeAbortController) {
-		activeAbortController.abort();
-	}
+	activeLoad?.controller.abort();
 }

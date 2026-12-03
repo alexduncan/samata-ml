@@ -6,10 +6,11 @@ import { $datasetResources, loadDatasetResources } from '../../stores/dataset.st
 import { buttonStyles } from '../../styles/button.styles';
 import { dialogStyles } from '../../styles/dialog.styles';
 import { headingFocusStyles } from '../../styles/heading-focus.styles';
+import { pageHeaderAppearance } from '../../styles/page-header.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { tableStyles } from '../../styles/table.styles';
 import type { ColumnStats, DatasetMetadata } from '../../types/dataset';
-import { i18n } from '../../i18n';
+import { $format, i18n } from '../../i18n';
 import {
 	getTrainingService,
 	type TrainingCommandFailure
@@ -68,13 +69,11 @@ export class AppTargetView extends LitElement {
 				grid-template-areas:
 					'title       action'
 					'description action';
-				column-gap: 2rem;
-				row-gap: 0.5rem;
 				align-items: center;
 				z-index: 10;
 				box-sizing: border-box;
 				inset-block-start: 0;
-				background-color: var(--stone-50);
+				${pageHeaderAppearance}
 				padding: 1.5rem 2rem;
 				inline-size: 100%;
 
@@ -130,6 +129,15 @@ export class AppTargetView extends LitElement {
 				padding-inline-start: 1.25rem;
 			}
 
+			.table th[scope='row'] {
+				background-color: transparent;
+				font-weight: 400;
+			}
+
+			.table .target-action {
+				text-align: center;
+			}
+
 			.status-message {
 				padding-block: 1rem;
 				color: var(--stone-700);
@@ -145,6 +153,7 @@ export class AppTargetView extends LitElement {
 	private readonly stickyHeader = new StickyHeaderController(this);
 	private readonly appStateController = new StoreController(this, $appState);
 	private readonly resourcesController = new StoreController(this, $datasetResources);
+	private readonly format = new StoreController(this, $format);
 
 	@state() private accessor pendingTarget: string | null = null;
 	@state() private accessor dialogDatasetId: string | null = null;
@@ -392,9 +401,13 @@ export class AppTargetView extends LitElement {
 	private getNoteParams(
 		code: TargetNoteCode,
 		stats?: ColumnStats
-	): { count?: number } | undefined {
+	): { count: number; formattedCount?: string } | undefined {
 		if (code === 'ADVISORY_MISSING_VALUES' && stats) {
-			return { count: stats.missingCount + stats.invalidCount };
+			const count = stats.missingCount + stats.invalidCount;
+			return {
+				count,
+				formattedCount: this.format.value.number(count, { useGrouping: true })
+			};
 		}
 		if (code === 'ADVISORY_HIGH_CARDINALITY' && stats && stats.type === 'categorical') {
 			return { count: stats.distinctCount };
@@ -413,34 +426,45 @@ export class AppTargetView extends LitElement {
 		if (row.reasonCodes.length === 1) {
 			const code = row.reasonCodes[0]!;
 			const params = this.getNoteParams(code, stats);
-			return html`<span>${formatTargetNote(code, params)}</span>`;
+			return html`<span><small>${formatTargetNote(code, params)}</small></span>`;
 		}
 
 		return html`
 			<ul class="notes-list">
 				${row.reasonCodes.map((code) => {
 					const params = this.getNoteParams(code, stats);
-					return html`<li>${formatTargetNote(code, params)}</li>`;
+					return html`<li><small>${formatTargetNote(code, params)}</small></li>`;
 				})}
 			</ul>
 		`;
 	}
 
-	private renderTableRow(row: TargetColumnRow, metadata: DatasetMetadata): TemplateResult {
+	private renderTableRow(
+		row: TargetColumnRow,
+		metadata: DatasetMetadata,
+		authoredName?: string
+	): TemplateResult {
 		const formattedType = row.type.charAt(0).toUpperCase() + row.type.slice(1);
 		const stats = metadata.columns.find((c) => c.name === row.name);
+		const displayName = authoredName?.trim();
 
 		return html`
 			<tr>
-				<th scope="row">${row.name}</th>
+				<th scope="row">
+					${displayName && displayName !== row.name
+						? html`<strong>${displayName}</strong> ${row.name}`
+						: html`<strong>${row.name}</strong>`}
+				</th>
 				<td><code>${formattedType}</code></td>
 				<td>${this.renderNotes(row, stats)}</td>
-				<td>
+				<td class="target-action">
 					${row.isCurrentTarget
-						? html`<button type="button" class="btn" disabled>Current Target</button>`
+						? html`<button type="button" class="btn btn-small" disabled>
+								Current Target
+							</button>`
 						: html`<button
 								type="button"
-								class="btn ${row.eligible ? 'btn-primary' : ''}"
+								class="btn btn-small ${row.eligible ? 'btn-primary' : ''}"
 								?disabled=${!row.eligible}
 								aria-label="Set as Target: ${row.name}"
 								data-column=${row.name}
@@ -483,11 +507,19 @@ export class AppTargetView extends LitElement {
 								<th scope="col">Column Name</th>
 								<th scope="col">Type</th>
 								<th scope="col">Notes</th>
-								<th scope="col">Action</th>
+								<th scope="col" class="target-action">Action</th>
 							</tr>
 						</thead>
 						<tbody>
-							${rows.map((row) => this.renderTableRow(row, metadata))}
+							${rows.map((row) =>
+								this.renderTableRow(
+									row,
+									metadata,
+									resources.descriptor?.columns.find(
+										(column) => column.name === row.name
+									)?.displayName
+								)
+							)}
 						</tbody>
 					</table>
 				</div>

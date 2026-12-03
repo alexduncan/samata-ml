@@ -5,7 +5,15 @@ import path from 'node:path';
 import { buildDevBundle } from './build-assets';
 import { CERT_DIR, CERT_PATH, ensureHttpsCert, KEY_PATH } from './certificates';
 import { CHECKOUT_IDENTITY_PATH, createCheckoutIdentityResponse } from './checkout-identity';
-import { CONTENT_DIR, CSS_DIR, DEV_DIR, DIST_DIR, PUBLIC_DIR, SRC_DIR } from './config';
+import {
+	APP_SERVER_IDLE_TIMEOUT_SECONDS,
+	CONTENT_DIR,
+	CSS_DIR,
+	DEV_DIR,
+	DIST_DIR,
+	PUBLIC_DIR,
+	SRC_DIR
+} from './config';
 import { isPathInside } from './filesystem';
 import { parseHeadersFile, type HeaderRule } from './headers-file';
 import { CHECKOUT_PORTS, CHECKOUT_ROOT, parsePortOption } from './ports';
@@ -347,6 +355,7 @@ const tlsKey = await readFile(KEY_PATH, 'utf8');
 const tlsCert = await readFile(CERT_PATH, 'utf8');
 
 const server = Bun.serve({
+	idleTimeout: APP_SERVER_IDLE_TIMEOUT_SECONDS,
 	port: PORT,
 	hostname: HOSTNAME,
 	tls: {

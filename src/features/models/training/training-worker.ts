@@ -7,6 +7,7 @@ import {
 } from './classifier-adapters';
 import { FIXED_TRAINING_RANDOM_STATE } from '../../../types/state';
 import { evaluationTransferables } from './evaluation-mapper';
+import { createImportanceCollector } from './importance-collector';
 import { prepareClassification } from './prepare-classification';
 import { isTrainingResultPayload } from './result-validation';
 import { createTrainingProgressMapper, type TrainingUpdate } from './progress';
@@ -66,6 +67,14 @@ async function execute(
 	const mapper = createTrainingProgressMapper(
 		execution.strategy === 'cross_validation' ? execution.request.folds : null
 	);
+	const collector = createImportanceCollector({
+		permutationImportance: runtime.permutationImportance,
+		prepared,
+		foldCount: execution.strategy === 'cross_validation' ? execution.request.folds : null,
+		signal,
+		now: () => performance.now(),
+		onNote: (note) => send(mapper.note(note))
+	});
 	const context = {
 		datasetId: request.identity.datasetId,
 		sourceRowIndices: prepared.sourceRowIndices,
@@ -73,7 +82,7 @@ async function execute(
 	};
 
 	if (execution.strategy === 'one_shot') {
-		const run = runtime.holdoutValidate(execution.request, { signal });
+		const run = runtime.holdoutValidate(execution.request, { signal, onModel: collector.hook });
 		const protocol = {
 			kind: 'one_shot',
 			testRatio: execution.request.testRatio,
@@ -81,7 +90,11 @@ async function execute(
 		} as const;
 		const [snapshot] = await settleAll([
 			run.result.then((result) =>
-				snapshotHoldoutResult(runtime, result, { ...context, protocol })
+				snapshotHoldoutResult(runtime, result, {
+					...context,
+					protocol,
+					featureImportance: collector.finish()
+				})
 			),
 			run.trainingMetrics,
 			consumeEvents(
@@ -92,7 +105,7 @@ async function execute(
 		]);
 		return { ...snapshot, ...captured, strategy: execution.strategy };
 	}
-	const run = runtime.crossValidate(execution.request, { signal });
+	const run = runtime.crossValidate(execution.request, { signal, onModel: collector.hook });
 	const protocol = {
 		kind: 'cross_validation',
 		folds: execution.request.folds,
@@ -100,7 +113,11 @@ async function execute(
 	} as const;
 	const [snapshot] = await settleAll([
 		run.result.then((result) =>
-			snapshotCrossValidationResult(runtime, result, { ...context, protocol })
+			snapshotCrossValidationResult(runtime, result, {
+				...context,
+				protocol,
+				featureImportance: collector.finish()
+			})
 		),
 		run.trainingMetrics,
 		consumeEvents(run.events, mapper.crossValidation, send)

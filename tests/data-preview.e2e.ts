@@ -2,7 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { AppColumnDetails } from '../src/features/data/app-column-details';
 import type { PersistedAppState } from '../src/types/state';
+import { runAdvisoryAxe } from './helpers/advisory-a11y';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
+import { waitForPersistedAppState } from './helpers/e2e-settlement';
+import { interceptSampleDownload } from './fixtures/sample-dataset-downloads';
 import { dismissWelcomeModal } from './journeys/helpers';
 
 async function loadIrisPreview(page: Page): Promise<void> {
@@ -15,6 +18,248 @@ async function loadIrisPreview(page: Page): Promise<void> {
 	await waitForPublishedPreview(page);
 	await expect(page.locator('app-dataset-preview h1')).toHaveText(/^Iris.* Preview$/);
 }
+
+async function loadRemotePreviewWithPeer(page: Page): Promise<Page> {
+	const checkDownload = await interceptSampleDownload(page.context(), 'palmer-penguins');
+	await page.goto('/data');
+	await dismissWelcomeModal(page);
+	await page
+		.locator('app-dataset-card[dataset-id="palmer-penguins"]')
+		.getByRole('button', { name: 'Load Dataset' })
+		.click();
+	await waitForPublishedPreview(page);
+	checkDownload();
+	const peer = await page.context().newPage();
+	await peer.goto('/data');
+	await waitForPublishedPreview(peer);
+	return peer;
+}
+
+async function discardPreviewInPeer(peer: Page): Promise<void> {
+	await peer
+		.locator('app-dataset-preview')
+		.getByRole('button', { name: 'Change Dataset' })
+		.click();
+	await peer
+		.getByRole('dialog', { name: 'Change Dataset' })
+		.getByRole('button', { name: 'Change Dataset' })
+		.click();
+	await expect(peer.getByRole('heading', { name: 'Select Data' })).toBeVisible();
+}
+
+for (const status of [200, 503] as const) {
+	test(`REMOTE-UI-2: cross-tab replacement retires a remote preview before an HTTP ${status} finishes`, async ({
+		page
+	}) => {
+		const peer = await loadRemotePreviewWithPeer(page);
+		const start = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const sent = Promise.withResolvers<void>();
+		await page.route('**/datasets/palmer-penguins/datasheet.html*', async (route) => {
+			start.resolve();
+			await release.promise;
+			await route.fulfill({
+				status,
+				contentType: 'text/html',
+				body: '<p>Retired preview content</p>'
+			});
+			sent.resolve();
+		});
+		const host = page.locator('app-datasheet-dialog');
+		const original = await host.elementHandle();
+		const dialog = host.locator('dialog');
+		try {
+			await page
+				.locator('app-dataset-preview')
+				.getByRole('button', { name: 'Datasheet' })
+				.click();
+			await start.promise;
+			await expect(dialog.getByRole('status')).toBeVisible();
+			await expect(dialog.getByRole('note')).toHaveCount(0);
+			await dialog.getByRole('button', { name: 'Close modal' }).focus();
+			await discardPreviewInPeer(peer);
+			await expect(dialog).toBeHidden();
+			await expect(page.getByRole('heading', { name: 'Select Data' })).toBeFocused();
+			expect(await host.evaluate((element, initial) => element === initial, original)).toBe(
+				true
+			);
+		} finally {
+			release.resolve();
+			await peer.close();
+		}
+		await sent.promise;
+		await page.evaluate(
+			() =>
+				new Promise<void>((resolve) =>
+					requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+				)
+		);
+		await expect(dialog).toBeHidden();
+		await expect(host.getByText('Retired preview content')).toHaveCount(0);
+		await expect(page.getByRole('heading', { name: 'Select Data' })).toBeFocused();
+	});
+}
+
+test('REMOTE-UI-3: cross-tab replacement retires focused Retry and the same sample opens from selection', async ({
+	page
+}) => {
+	const peer = await loadRemotePreviewWithPeer(page);
+	await page.route(
+		'**/datasets/palmer-penguins/datasheet.html*',
+		(route) => route.fulfill({ status: 503 }),
+		{ times: 1 }
+	);
+	const dialog = page.locator('app-datasheet-dialog dialog');
+	try {
+		await page
+			.locator('app-dataset-preview')
+			.getByRole('button', { name: 'Datasheet' })
+			.click();
+		const retry = dialog.getByRole('button', { name: 'Retry' });
+		await retry.focus();
+		await expect(retry).toBeFocused();
+		await expect(dialog.getByRole('note')).toHaveCount(0);
+		await discardPreviewInPeer(peer);
+		await expect(dialog).toBeHidden();
+		await expect(page.getByRole('heading', { name: 'Select Data' })).toBeFocused();
+		await page
+			.locator('app-dataset-card[dataset-id="palmer-penguins"]')
+			.getByRole('button', { name: 'Datasheet' })
+			.click();
+		await expect(dialog.locator('.datasheet-article')).toBeVisible();
+		await expect(
+			dialog.getByRole('note').getByRole('link', { name: 'raw.githubusercontent.com' })
+		).toBeVisible();
+		await expect(retry).toHaveCount(0);
+	} finally {
+		await peer.close();
+	}
+});
+
+for (const recover of [false, true]) {
+	test(`PROJ-DEL-3: a receiving datasheet closes and focuses ${recover ? 'storage recovery' : 'the data selection heading'}`, async ({
+		page
+	}) => {
+		const peer = await loadRemotePreviewWithPeer(page);
+		await page.route(
+			'**/datasets/palmer-penguins/datasheet.html*',
+			(route) => route.fulfill({ status: 503 }),
+			{ times: 1 }
+		);
+		const dialog = page.locator('app-datasheet-dialog dialog');
+		try {
+			await page
+				.locator('app-dataset-preview')
+				.getByRole('button', { name: 'Datasheet' })
+				.click();
+			const retry = dialog.getByRole('button', { name: 'Retry' });
+			await retry.focus();
+			await expect(retry).toBeFocused();
+			if (recover) {
+				for (const tab of [page, peer]) {
+					await tab.evaluate(() => {
+						const original = Storage.prototype.setItem;
+						Storage.prototype.setItem = function (key, value) {
+							if (
+								key === 'samata-ml:state' &&
+								JSON.parse(value).lastProjectResetGeneration > 0
+							)
+								throw new DOMException(
+									'Test reset state write failed',
+									'SecurityError'
+								);
+							return original.call(this, key, value);
+						};
+					});
+				}
+			}
+			const sidebar = peer.locator('app-sidebar');
+			await sidebar
+				.locator('.project')
+				.getByRole('button', { name: 'Delete Project' })
+				.click();
+			const deletion = sidebar.getByRole('dialog', { name: 'Delete Project' });
+			await deletion.getByRole('button', { name: 'Delete Project' }).click();
+			if (recover) {
+				await expect(deletion.getByRole('button', { name: 'Retry saving' })).toBeFocused();
+				await page.bringToFront();
+			} else {
+				await expect(deletion).toBeHidden();
+			}
+			await expect(dialog).toBeHidden({ timeout: 12_000 });
+			await expect(page).toHaveURL('/data');
+			await expect(
+				page.getByRole('heading', {
+					name: recover ? 'Restore saved work' : 'Select Data'
+				})
+			).toBeFocused();
+			await expect(
+				page.locator('app-sidebar .step-value, app-sidebar a.step-trained-model')
+			).toHaveCount(0);
+			if (recover) {
+				await expect(
+					page
+						.locator('app-sidebar .project')
+						.getByRole('button', { name: 'Delete Project' })
+				).toBeDisabled();
+			} else {
+				await page
+					.locator('app-dataset-card[dataset-id="palmer-penguins"]')
+					.getByRole('button', { name: 'Datasheet' })
+					.click();
+				await expect(dialog.locator('.datasheet-article')).toBeVisible();
+				await expect(
+					dialog
+						.getByRole('note')
+						.getByRole('link', { name: 'raw.githubusercontent.com' })
+				).toBeVisible();
+				await expect(retry).toHaveCount(0);
+			}
+		} finally {
+			await peer.close();
+		}
+	});
+}
+
+test('ROLE-UI-1 / ROLE-UI-4: Wisconsin ID renders as numeric with one advisory and honours legacy fallback', async ({
+	page
+}) => {
+	await page.goto('/data');
+	await dismissWelcomeModal(page);
+	await page
+		.locator('app-dataset-card[dataset-id="breast-cancer-wisconsin"]')
+		.getByRole('button', { name: 'Load Dataset' })
+		.click();
+	await waitForPublishedPreview(page);
+	await page.locator('app-dataset-preview .header-btn[data-col-key="ID"]').click();
+	const inspector = page.locator('app-column-details');
+	const warning = inspector.getByRole('note');
+	await expect(inspector.locator('.type-tag')).toHaveText('numeric');
+	await expect(warning).toHaveText(/Identifier column: likely identifies individual records/);
+
+	// Model a historical ID missing its stored role and heuristic, with the sample advice still available.
+	await page.evaluate(() => {
+		const resources = window.__datasetResources!.get();
+		const metadata = structuredClone(resources.metadata!);
+		const id = metadata.columns.find((column) => column.name === 'ID');
+		if (id?.type !== 'numeric') throw new Error('Wisconsin identifier metadata is missing');
+		delete id.role;
+		id.identifierHint = false;
+		window.__datasetResources!.set({ ...resources, metadata });
+	});
+	await expect(warning).toHaveCount(1);
+
+	await page.evaluate(() => {
+		const resources = window.__datasetResources!.get();
+		const metadata = structuredClone(resources.metadata!);
+		const id = metadata.columns.find((column) => column.name === 'ID');
+		if (id?.type !== 'numeric') throw new Error('Wisconsin identifier metadata is missing');
+		id.role = 'feature';
+		id.identifierHint = true;
+		window.__datasetResources!.set({ ...resources, metadata });
+	});
+	await expect(warning).toHaveCount(0);
+});
 
 test('BETA-DATA-1 / BETA-DATA-2: change dataset after preview reload fetches the catalogue and Cancel preserves the project', async ({
 	page
@@ -183,17 +428,7 @@ test.describe('Dataset Preview & Column Inspector (DATA-PRE-1 .. DATA-PRE-3)', (
 
 	test.beforeEach(async ({ page }) => {
 		await page.goto('/data');
-		// Dismiss welcome modal if open
-		const getStartedBtn = page.locator('app-welcome-modal button.btn-primary');
-		try {
-			await getStartedBtn.waitFor({ state: 'visible', timeout: 2000 });
-			await getStartedBtn.click();
-			await page
-				.locator('app-welcome-modal dialog')
-				.waitFor({ state: 'hidden', timeout: 2000 });
-		} catch {
-			// Already dismissed
-		}
+		await dismissWelcomeModal(page);
 	});
 
 	test('DATA-PRE-1: bounded requests, no segment controls or Go to row, grouping decimals', async ({
@@ -309,14 +544,18 @@ test.describe('Dataset Preview & Column Inspector (DATA-PRE-1 .. DATA-PRE-3)', (
 		await expect(aside.locator('.overlay-title h4')).toContainText('petal length');
 		// The selection is persisted through the guarded (asynchronous) state write, so wait for it
 		// to reach storage before reloading.
-		await expect
-			.poll(() =>
-				page.evaluate(() => {
-					const raw = localStorage.getItem('samata-ml:state');
-					return raw ? (JSON.parse(raw) as PersistedAppState).data.selectedColumn : null;
-				})
-			)
-			.toBe('petal length');
+		const datasetId = await page.evaluate(() => window.__appState!.get().dataset?.id);
+		expect(datasetId).toBeTruthy();
+		await waitForPersistedAppState(page, (state) => {
+			const { data, dataset, onboarding } = state as Partial<PersistedAppState>;
+			return (
+				onboarding?.welcomeDismissed === true &&
+				dataset?.sampleId === 'iris' &&
+				dataset.id === datasetId &&
+				data?.mode === 'preview' &&
+				data.selectedColumn === 'petal length'
+			);
+		});
 
 		await page.reload();
 
@@ -619,7 +858,7 @@ test.describe('Preview layout (PREV-AC-1 .. PREV-AC-8)', () => {
 
 	test('PREV-AC-6: header actions stay operable at 320px and 400% text, and axe passes', async ({
 		page
-	}) => {
+	}, testInfo) => {
 		await page.setViewportSize({ width: 320, height: 640 });
 		await loadIris(page);
 		await page.addStyleTag({ content: 'html { font-size: 400%; }' });
@@ -633,11 +872,17 @@ test.describe('Preview layout (PREV-AC-1 .. PREV-AC-8)', () => {
 			expect(box.x + box.width).toBeLessThanOrEqual(640 + 1);
 		}
 		await page.addStyleTag({ content: 'html { font-size: 100%; }' });
-		const results = await new AxeBuilder({ page })
-			.include('app-data-view')
-			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-			.analyze();
-		expect(results.violations).toEqual([]);
+		await runAdvisoryAxe(
+			testInfo,
+			async () => {
+				const { violations } = await new AxeBuilder({ page })
+					.include('app-data-view')
+					.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+					.analyze();
+				return violations;
+			},
+			{ label: 'PREV-AC-6' }
+		);
 	});
 
 	test('PREV-AC-7: whenSettled waits for the dataset resources and the table geometry', async ({

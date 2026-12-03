@@ -1,15 +1,17 @@
-import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
+import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { buttonStyles } from '../../styles/button.styles';
-import type {
-	ColumnStats,
-	NumericColumnStats,
-	CategoricalColumnStats,
-	BooleanColumnStats,
-	TextColumnStats
+import { notificationStyles } from '../../styles/notification.styles';
+import {
+	resolveColumnRole,
+	type ColumnStats,
+	type NumericColumnStats,
+	type CategoricalColumnStats,
+	type BooleanColumnStats,
+	type TextColumnStats
 } from '../../types/dataset';
 import { $format } from '../../i18n';
-import { isTemporalColumnType } from '../../types/state';
+import { isTemporalColumnType, type ColumnRole } from '../../types/state';
 import { formatTemporalValue, type TemporalColumnStats } from './temporal-format';
 
 /** Labels for column details text. */
@@ -34,6 +36,8 @@ export interface ColumnDetailsLabels {
 	showFewer: string;
 	distinct: string;
 	identifier: string;
+	/** Explanatory text shown when the effective role is identifier. */
+	identifierWarning?: string;
 	true: string;
 	false: string;
 	earliest: string;
@@ -51,6 +55,7 @@ export interface ColumnDetailsLabels {
 export class AppColumnDetails extends LitElement {
 	static override readonly styles = [
 		buttonStyles,
+		notificationStyles,
 		css`
 			:host {
 				display: block;
@@ -184,17 +189,6 @@ export class AppColumnDetails extends LitElement {
 				text-align: start;
 			}
 
-			.badge {
-				display: inline-block;
-				margin-block-end: 0.5rem;
-				border-radius: 0.25rem;
-				background-color: var(--blue-100);
-				padding: 0.25rem 0.5rem;
-				color: var(--blue-700);
-				font-weight: 500;
-				font-size: 0.75rem;
-			}
-
 			.toggle-btn {
 				cursor: pointer;
 				margin-block-end: 0.5rem;
@@ -215,6 +209,10 @@ export class AppColumnDetails extends LitElement {
 	/** Column statistics data. */
 	@property({ attribute: false })
 	accessor column: ColumnStats | null = null;
+
+	/** Authored role for an older sample column whose stored statistics omit it. */
+	@property({ attribute: false })
+	accessor authoredColumnRole: ColumnRole | undefined = undefined;
 
 	/** Authored display name for a sample column; empty for uploads. */
 	@property({ type: String, attribute: 'display-name' })
@@ -259,6 +257,16 @@ export class AppColumnDetails extends LitElement {
 	};
 
 	@state() private accessor expanded = false;
+
+	private columnIsIdentifier = false;
+
+	override willUpdate(changed: PropertyValues<this>): void {
+		if (changed.has('column') || changed.has('authoredColumnRole')) {
+			this.columnIsIdentifier =
+				this.column !== null &&
+				resolveColumnRole(this.column, this.authoredColumnRole) === 'identifier';
+		}
+	}
 
 	private readonly onWindowKeyDown = (e: KeyboardEvent): void => {
 		if (e.key === 'Escape' && this.column) {
@@ -312,10 +320,6 @@ export class AppColumnDetails extends LitElement {
 		}
 
 		return html`
-			${col.identifierHint
-				? html`<div class="badge">${this.labels.identifier || 'Identifier candidate'}</div>`
-				: nothing}
-
 			<table class="table">
 				<tbody>
 					<tr>
@@ -480,9 +484,6 @@ export class AppColumnDetails extends LitElement {
 
 	private renderTextStats(col: TextColumnStats): TemplateResult {
 		return html`
-			${col.identifierHint
-				? html`<div class="badge">${this.labels.identifier || 'Identifier candidate'}</div>`
-				: nothing}
 			${col.distinctCount !== null
 				? html`<p>
 						${this.labels.distinct || 'Distinct values'}:
@@ -526,6 +527,14 @@ export class AppColumnDetails extends LitElement {
 
 				<code class="type-tag">${col.type}</code>
 				${this.description ? html`<p class="col-desc">${this.description}</p>` : nothing}
+				${this.columnIsIdentifier
+					? html`<div class="notification notification-alert" role="note">
+							<p class="notification-text">
+								${this.labels.identifierWarning ||
+								'Identifier column: likely identifies individual records and should usually be excluded from targets and model features.'}
+							</p>
+						</div>`
+					: nothing}
 
 				<div class="summary-stats">
 					<p>

@@ -6,6 +6,7 @@ import {
 	viewNumberedTrainingResult
 } from './helpers';
 import { interceptSampleDownload } from '../fixtures/sample-dataset-downloads';
+import { readEnvelope } from '../helpers/seed-results';
 import { configureOpenDraft, openSidebarDraft } from '../fixtures/training/browser';
 
 test('JOURNEY-PENGUINS-COMPARE: train two One-Shot models and explain unavailable analysis', async ({
@@ -33,10 +34,14 @@ test('JOURNEY-PENGUINS-COMPARE: train two One-Shot models and explain unavailabl
 		).toBeVisible();
 	}
 	await page.locator('app-sidebar a[href="/results"]').click();
-	await expect(page.locator('app-results-view app-comparison-table')).toBeVisible();
-	await expect(page.locator('app-rope-bar')).toContainText(
-		'At least two cross-validation folds are required.'
+	await expect(
+		page.locator('app-results-view #overview app-comparison-metric-table')
+	).toBeVisible();
+	const equivalence = page.getByRole('region', { name: 'Practical Equivalence', exact: true });
+	await expect(equivalence.locator('.notification-alert')).toContainText(
+		'This analysis needs matching Cross-Validation folds.'
 	);
+	await expect(equivalence.getByRole('button', { name: /Show details/ })).toBeDisabled();
 });
 
 test.describe('Reference Journey: Palmer Penguins Classification (JOURNEY-PENGUINS-DATA)', () => {
@@ -265,6 +270,18 @@ test.describe('Reference Journey: Palmer Penguins Classification (JOURNEY-PENGUI
 			testCount: 69
 		});
 		await expectPopulatedResults(page, { protocol: 'one_shot', heldOutRows: 69 });
+
+		// CFI-WORKER-5: categorical columns appear once each under their raw names.
+		const stored = (await readEnvelope(page)) as {
+			evaluation: { schemaVersion: number; featureImportance: { features: string[] } | null };
+		};
+		expect(stored.evaluation.schemaVersion).toBe(2);
+		const importanceFeatures = stored.evaluation.featureImportance?.features ?? [];
+		expect(importanceFeatures.length).toBeGreaterThan(0);
+		expect(new Set(importanceFeatures).size).toBe(importanceFeatures.length);
+		for (const categorical of ['island', 'sex'])
+			expect(importanceFeatures.filter((name) => name === categorical)).toHaveLength(1);
+		expect(importanceFeatures.some((name) => name.includes('['))).toBe(false);
 
 		// 8. Navigate back to /models via sidebar.
 		await page.locator('app-sidebar a[href="/models"]').click();

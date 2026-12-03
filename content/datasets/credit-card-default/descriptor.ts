@@ -34,7 +34,7 @@ export default {
 			name: 'ID',
 			displayName: 'Client ID',
 			description: 'Sequential row identifier (1 to 30,000) with no predictive meaning.',
-			dataType: 'text',
+			dataType: 'numeric',
 			role: 'identifier'
 		},
 		{

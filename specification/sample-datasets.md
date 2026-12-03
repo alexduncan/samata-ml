@@ -21,7 +21,9 @@ The TypeScript contract is [`AuthoredDatasetDescriptor`](../src/types/sample-dat
 - `provenance`, with homepage and source repository URLs, ISO `retrievedAt`, SPDX `license`, `licenseUrl`, attribution, publication year, creators and transformation descriptions; and `references` and optional `ethicsWarnings`.
 - Optional `buildSource` or `remoteSource` as described in §6. Build source fields pin both raw and prepared SHA-256 and byte length and select one fixed transform; runtime descriptors omit this authored-only field.
 
-`ColumnType` is the canonical lower-case type from `state-and-storage.md`: `numeric`, `categorical`, `boolean`, `date`, `time`, `datetime` or `text`. The author records each column exactly once in CSV order. Target selection and leakage are target-specific, so neither is stored as a column role. Identifier columns and columns ineligible for modelling are not selected as features; leakage reasons come from the selected target candidate.
+`ColumnType` is the canonical lower-case type from `state-and-storage.md`: `numeric`, `categorical`, `boolean`, `date`, `time`, `datetime` or `text`. The author records each column exactly once in CSV order. Target selection and leakage are target-specific, separate from the column role. Browser ingestion stores each valid authored role in the column statistics. An eligible identifier feature starts unticked and may be selected deliberately. Leakage reasons come from the selected target candidate.
+
+Examples of authored numeric identifiers are Wisconsin's `ID` (Specimen ID), Default of Credit Card Clients' `ID` (Client ID) and COMPAS Recidivism's `id` (Defendant Row ID). They retain numeric values and statistics.
 
 The build adds computed `missingCount` to each column, `stats`, and `files` to make a `SampleDatasetDescriptor`. It generates `rowCount`, `columnCount`, original file byte length, SHA-256, missing-value presence and the categorical default-target distribution. Authors do not write statistics or counts.
 
@@ -33,7 +35,7 @@ The generator uses the ingestion profiler and checks:
 - Each declared type matches the elected type, except that `text` is always a valid override and `categorical` may override elected `numeric` or `boolean` when every observed value is valid. An override with invalid values fails.
 - `implicitMissingValues` is restricted to numeric and categorical columns. A value may be declared missing only when source documentation defines it as unknown, not recorded or not applicable, or when it is impossible for the quantity measured. Do not mark undocumented observed codes, top-codes, censored values or genuine values as missing; undocumented observed codes remain categories and may be labelled as such. A value cannot be both implicit-missing and labelled. Labels must refer to observed category values.
 - The default target names a target candidate. Candidates must reference existing, eligible columns; leakage references must exist and cannot point to the target itself. Binary classification requires a categorical column with exactly two categories and an observed `positiveClass`; multiclass classification requires at least three categories; regression requires numeric data.
-- An identifier or profiler `identifierHint` cannot be a target. High-cardinality text is not model-eligible.
+- The generator rejects a target candidate when the descriptor declares it an identifier or the profiler flags it with `identifierHint`. The hint veto applies even when the authored role is `feature`. High-cardinality text is ineligible. Interactive selection uses the advisory rules in [workflow-steps §2](workflow-steps.md#2-set-target).
 - Redistributable licences must be `CC0-1.0`, `CC-BY-4.0`, `PDDL-1.0` or `ODbL-1.0`; `LicenseRef-Public-Domain` is restricted to the 1912 inquiry facts. `NOASSERTION` is permitted only for a direct remote source that is not redistributed.
 
 ### Profile cache
@@ -43,6 +45,11 @@ Build profiles are cached under `node_modules/.cache/samata-ml/dataset-profiles/
 ## 4. Datasheets
 
 Each `datasheet.md` is first-party Markdown. The build compiles it with the shared Markdown fragment compiler and writes `datasheet.html`; compiler errors or an empty datasheet fail the build. The browser loads the compiled fragment as content. Datasheets are source documentation and do not override the typed descriptor or computed statistics.
+
+`bun run content:check` validates that every dataset has a non-empty datasheet and checks
+its Markdown and image references without downloading or profiling the CSV. Saving a
+datasheet triggers the development build. The pre-commit hook validates the staged tree
+when content or its inputs change, and CI runs validation before browser tests.
 
 ## 5. Build output and catalogue
 
@@ -70,7 +77,7 @@ Eight build-fetched entries are served from Samata's origin. Adult trims fields 
 | Adult Census                            | Build    | [UCI Adult](https://archive.ics.uci.edu/dataset/2/adult), CC BY 4.0                                                                                                                                       |
 | Bank Marketing                          | Build    | [UCI Bank](https://archive.ics.uci.edu/dataset/222/bank+marketing), CC BY 4.0                                                                                                                             |
 | Wisconsin Breast Cancer                 | Build    | [UCI WDBC](https://archive.ics.uci.edu/dataset/17/breast+cancer+wisconsin+diagnostic), CC BY 4.0                                                                                                          |
-| German Credit                           | Build    | [UCI Statlog](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data), [OpenML 31 transport](https://www.openml.org/data/get_csv/31/credit-g.csv), CC BY 4.0                                  |
+| German Credit                           | Build    | [UCI Statlog](https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data), [OpenML dataset 31](https://www.openml.org/search?type=data&id=31), CC BY 4.0; commit-pinned DataHub CSV mirror        |
 | Heart Disease                           | Build    | [UCI Heart](https://archive.ics.uci.edu/dataset/45/heart+disease), CC BY 4.0                                                                                                                              |
 | Iris                                    | Build    | [UCI Iris](https://archive.ics.uci.edu/dataset/53/iris), CC BY 4.0                                                                                                                                        |
 | Student Dropout                         | Build    | [UCI Student Dropout](https://archive.ics.uci.edu/dataset/697/predict+students+dropout+and+academic+success), CC BY 4.0                                                                                   |

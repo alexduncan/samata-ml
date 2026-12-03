@@ -22,6 +22,9 @@ export type ColumnType =
 	| 'datetime'
 	| 'text';
 
+/** Semantic role of a column, independent of its data type. */
+export type ColumnRole = 'feature' | 'identifier';
+
 /** Column types that hold calendar dates, times of day or instants. */
 export const TEMPORAL_COLUMN_TYPES = [
 	'date',
@@ -326,7 +329,7 @@ export function sanitiseModelResultsUi(value: unknown): Partial<ModelResultsUi> 
 /** Result-store dataset ID reserved for the training domain checkpoint. */
 export const TRAINING_DOMAIN_DATASET_ID = 'samata-ml:training-domain';
 
-/** Measures available for sorting the comparison table. */
+/** Metric identifiers used by comparison tables. */
 export type ComparisonColumn =
 	| 'balancedAccuracy'
 	| 'macroF1'
@@ -352,26 +355,34 @@ export interface ComparisonOwner {
 	epoch: number;
 }
 
+/** Order of the feature importance rows on the comparison page. */
+export type ImportanceSort = 'average' | 'disagreement' | 'alphabetical';
+
 /** Persisted comparison display choices. */
 export interface ComparisonUi {
-	fingerprint: string | null;
+	/** Model numbers already considered for default selection, or null until first selection. */
+	seenModelNums: number[] | null;
 	selected: number[];
-	sort: { column: ComparisonColumn; direction: 'ascending' | 'descending' } | null;
 	pairA: number | null;
 	pairB: number | null;
 	ropeWidth: number;
 	classFilter: number | null;
+	importanceSort: ImportanceSort;
+	importanceShare: boolean;
+	importanceShowAll: boolean;
 }
 
-/** Default comparison choices before a group is selected. */
+/** Default comparison choices before saved runs are considered for selection. */
 export const DEFAULT_COMPARISON_UI: Readonly<ComparisonUi> = {
-	fingerprint: null,
+	seenModelNums: null,
 	selected: [],
-	sort: null,
 	pairA: null,
 	pairB: null,
 	ropeWidth: 0.01,
-	classFilter: null
+	classFilter: null,
+	importanceSort: 'average',
+	importanceShare: false,
+	importanceShowAll: false
 };
 
 /** Persisted application state structure saved to localStorage. */
@@ -380,6 +391,8 @@ export interface PersistedAppState {
 	updatedAt: number;
 	/** Last acknowledged protected generation. Historic v1 snapshots decode to zero. */
 	trainingDomainGeneration: number;
+	/** Latest acknowledged project reset, independent of subsequent protected writes. */
+	lastProjectResetGeneration: number;
 	/** Monotonic identity for the current comparison context. */
 	comparisonContextEpoch: number;
 
@@ -437,6 +450,7 @@ export const INITIAL_APP_STATE: PersistedAppState = {
 	version: STORAGE_VERSION,
 	updatedAt: Date.now(),
 	trainingDomainGeneration: 0,
+	lastProjectResetGeneration: 0,
 	comparisonContextEpoch: 0,
 	onboarding: { welcomeDismissed: false, betaTelemetryAccepted: false },
 	resumePath: '/data',

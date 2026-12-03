@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { AppModelBuilderView } from '../src/features/models/app-model-builder-view';
 import { dismissWelcomeModal } from './journeys/helpers';
 import { openSetup } from './fixtures/training/browser';
 import { seedTrainedModel } from './helpers/seed-results';
@@ -14,17 +15,7 @@ const tabKey = (browserName: string, shift = false): string =>
 
 const ROUTES = ['/data', '/target', '/models', '/results'] as const;
 
-/** Resolves the colour `--stone-50` computes to, so assertions follow the token. */
-function stoneFifty(page: Page): Promise<string> {
-	return page.evaluate(() => {
-		const probe = document.createElement('div');
-		probe.style.backgroundColor = 'var(--stone-50)';
-		document.body.append(probe);
-		const colour = getComputedStyle(probe).backgroundColor;
-		probe.remove();
-		return colour;
-	});
-}
+const HEADER_SURFACE = { background: 'rgba(252, 251, 250, 0.8)', backdropFilter: 'blur(10px)' };
 
 async function openRoute(page: Page, route: string): Promise<void> {
 	await page.goto(route);
@@ -58,6 +49,7 @@ function headerState(page: Page) {
 			position: style.position,
 			zIndex: style.zIndex,
 			background: style.backgroundColor,
+			backdropFilter: style.backdropFilter,
 			property: getComputedStyle(document.documentElement)
 				.getPropertyValue('--page-header-block-size')
 				.trim(),
@@ -76,7 +68,6 @@ test.describe('Sticky page headers (document scrolling)', () => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		for (const route of ROUTES) {
 			await openRoute(page, route);
-			const background = await stoneFifty(page);
 			await page.evaluate(() => window.scrollTo(0, 600));
 			await expect
 				.poll(() => page.evaluate(() => document.scrollingElement!.scrollTop), route)
@@ -87,7 +78,7 @@ test.describe('Sticky page headers (document scrolling)', () => {
 			expect(state.mainOverflowY, route).toBe('visible');
 			expect(state.top, route).toBe(0);
 			expect(state.position, route).toBe('sticky');
-			expect(state.background, route).toBe(background);
+			expect(state, route).toMatchObject(HEADER_SURFACE);
 			expect(state.zIndex, route).toBe('10');
 		}
 	});
@@ -95,14 +86,18 @@ test.describe('Sticky page headers (document scrolling)', () => {
 	test('STICKY-AC-1: the bound wizard and trained results headers stick', async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await seedTrainedModel(page, 'iris', { acknowledge: false });
-		const background = await stoneFifty(page);
 		await page.addStyleTag({ content: TALL_CONTENT });
 		await page.evaluate(() => window.scrollTo(0, 600));
 		await expect
 			.poll(() => page.evaluate(() => document.scrollingElement!.scrollTop))
 			.toBe(600);
 		let state = await headerState(page);
-		expect(state).toMatchObject({ top: 0, position: 'sticky', zIndex: '10', background });
+		expect(state).toMatchObject({
+			top: 0,
+			position: 'sticky',
+			zIndex: '10',
+			...HEADER_SURFACE
+		});
 		expect(state.mainScrollTop).toBe(0);
 
 		await page
@@ -111,13 +106,24 @@ test.describe('Sticky page headers (document scrolling)', () => {
 			.click();
 		await expect(page).toHaveURL('/models/1');
 		await expect(page.getByTestId('results-step')).toBeVisible();
+		await page
+			.locator('app-model-builder-view')
+			.evaluate((builder) => (builder as AppModelBuilderView).whenSettled());
 		await page.addStyleTag({ content: TALL_CONTENT });
-		await page.evaluate(() => window.scrollTo(0, 600));
+		await page.evaluate(async () => {
+			await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+			window.scrollTo(0, 600);
+		});
 		await expect
 			.poll(() => page.evaluate(() => document.scrollingElement!.scrollTop))
 			.toBe(600);
 		state = await headerState(page);
-		expect(state).toMatchObject({ top: 0, position: 'sticky', zIndex: '10', background });
+		expect(state).toMatchObject({
+			top: 0,
+			position: 'sticky',
+			zIndex: '10',
+			...HEADER_SURFACE
+		});
 	});
 
 	test('STICKY-AC-2: below a 30rem viewport height headers are static', async ({ page }) => {

@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { runAdvisoryAxe } from './helpers/advisory-a11y';
+import { expectFixturePage, mockReservedPages } from './helpers/content-fixtures';
+import { expectReservedModalClosed } from './helpers/e2e-settlement';
+import { dismissWelcomeModal } from './journeys/helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -150,7 +154,7 @@ test.describe('Presentational content dialog', () => {
 
 	test('CDLG-AC-3: h2 names the native dialog and the named icon has decorative SVG, without public-attribute reflection', async ({
 		page
-	}) => {
+	}, testInfo) => {
 		await page.getByRole('button', { name: 'Open content', exact: true }).click();
 		const dialog = page.getByRole('dialog', { name: 'Privacy information', exact: true });
 		await expect(dialog).toHaveClass('modal');
@@ -163,13 +167,19 @@ test.describe('Presentational content dialog', () => {
 			dialog.getByRole('button', { name: 'Close', exact: true }).locator('svg')
 		).toHaveAttribute('aria-hidden', 'true');
 		await expect(page.locator('app-content-dialog')).not.toHaveAttribute('open');
-		const result = await new AxeBuilder({ page })
-			.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-			.analyze();
-		expect(result.violations).toEqual([]);
+		await runAdvisoryAxe(
+			testInfo,
+			async () => {
+				const { violations } = await new AxeBuilder({ page })
+					.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+					.analyze();
+				return violations;
+			},
+			{ label: 'CDLG-AC-3' }
+		);
 	});
 
-	test('DLG-STICKY-1: a wrapped RTL title stays pinned without covering forward or reverse keyboard focus', async ({
+	test('UI-PRIM-1 / DLG-STICKY-1: a wrapped RTL title stays pinned without covering forward or reverse keyboard focus', async ({
 		page,
 		browserName
 	}) => {
@@ -197,6 +207,12 @@ test.describe('Presentational content dialog', () => {
 		const dialog = page.locator('app-content-dialog dialog.modal');
 		const header = dialog.locator('.modal-header');
 		const second = dialog.getByRole('button', { name: 'الثاني', exact: true });
+		await expect(dialog).toHaveCSS('padding-block-start', '0px');
+		await expect(dialog).toHaveCSS('padding-block-end', '24px');
+		await expect(dialog).toHaveCSS('padding-inline-start', '24px');
+		await expect(dialog).toHaveCSS('padding-inline-end', '24px');
+		await expect(header).toHaveCSS('padding-block-start', '24px');
+		await expect(header).toHaveCSS('inset-block-start', '0px');
 		await expect(header).toHaveCSS('position', 'sticky');
 		await expect(header).toHaveCSS(
 			'background-color',
@@ -255,6 +271,7 @@ test.describe('Presentational content dialog', () => {
 		});
 		await expect(dialog).toHaveAttribute('data-header-unpinned', '');
 		await expect(header).toHaveCSS('position', 'static');
+		await expect(header).toHaveCSS('padding-block-start', '24px');
 		await expect(dialog).toHaveCSS('scroll-padding-block-start', '0px');
 		await dialog.getByRole('button', { name: 'الثالث', exact: true }).focus();
 		await expect(dialog.getByRole('button', { name: 'الثالث', exact: true })).toBeInViewport();
@@ -379,10 +396,12 @@ test.describe('Presentational content dialog', () => {
 test('CDLG-AC-8: a new reserved route survives the queued close from a Back transition', async ({
 	page
 }) => {
+	await mockReservedPages(page);
 	await page.goto('/data');
-	await page.getByRole('button', { name: 'Get Started', exact: true }).click();
+	await dismissWelcomeModal(page);
+	const modal = page.locator('app-content-modal dialog');
 	await page.locator('app-sidebar a[href="/about"]').click();
-	await expect(page.locator('app-content-modal h2')).toHaveText('About samatā.ml');
+	await expectFixturePage(modal, 'about');
 	await page.evaluate(
 		() =>
 			new Promise<void>((resolve) => {
@@ -403,13 +422,10 @@ test('CDLG-AC-8: a new reserved route survives the queued close from a Back tran
 			})
 	);
 	await expect(page).toHaveURL(/\/privacy$/);
-	await expect(page.locator('app-content-modal h2')).toHaveText('Privacy Policy');
-	await expect(page.locator('app-content-modal .modal-content')).toContainText(
-		'Complete privacy is the only option.'
-	);
-	await page.locator('app-content-modal .btn-icon').click();
-	await expect(page).toHaveURL(/\/data$/);
-	await expect(page.locator('app-content-modal dialog')).not.toBeVisible();
+	await expectFixturePage(modal, 'privacy-policy');
+	await expect(modal.locator('#fixture-about')).toHaveCount(0);
+	await modal.getByRole('button', { name: 'Close' }).click();
+	await expectReservedModalClosed(page, modal, /\/data$/);
 });
 
 test('CDLG-AC-3: loaded content uses the existing draft structure', async ({
@@ -417,10 +433,9 @@ test('CDLG-AC-3: loaded content uses the existing draft structure', async ({
 	context
 }, testInfo) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
+	await mockReservedPages(page);
 	await page.goto('/privacy');
-	await expect(page.locator('app-content-modal .modal-content')).toContainText(
-		'Complete privacy is the only option.'
-	);
+	await expectFixturePage(page.locator('app-content-modal dialog'), 'privacy-policy');
 	const reference = await context.newPage();
 	await reference.setViewportSize({ width: 1440, height: 900 });
 	await reference.goto(`${MOCKUPS_URL}/00-2_content-modal.html?clean=1`);

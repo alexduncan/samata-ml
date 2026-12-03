@@ -11,7 +11,7 @@ import {
 	toEpochMs
 } from './cells';
 import type { DateOrder, DateParts, ParsedEpoch, ParsedNumber } from './cells';
-import type { ColumnType } from '../../types/state';
+import type { ColumnRole, ColumnType } from '../../types/state';
 import {
 	DATETIME_FIRST_CHECKPOINT,
 	MAX_INVALID_EXAMPLES,
@@ -22,12 +22,14 @@ import {
 } from '../../features/data/ingestion/limits';
 import type { DatetimeColumnStats, NumericColumnStats } from '../../types/dataset';
 
-/** Options controlling per-dataset missing-value handling and declared type overrides. */
+/** Options controlling per-dataset missing-value handling and authored column metadata. */
 export interface ProfileOptions {
 	/** Replaces default missing tokens; empty strings remain missing. */
 	missingValueTokens?: string[];
 	/** Per-column final type overrides from an authored sample descriptor. */
 	overrides?: Record<string, ColumnType>;
+	/** Per-column explicit roles from an authored sample descriptor. */
+	roles?: Record<string, ColumnRole>;
 	/** Per-column implicit missing values from an authored sample descriptor. */
 	implicitMissing?: Record<string, (string | number)[]>;
 	/** One-based row offset for a continuation of a streamed input. */
@@ -40,6 +42,8 @@ export interface ElectedColumn {
 	name: string;
 	/** Inferred or overridden canonical type. */
 	type: ColumnType;
+	/** Author-supplied role or the role inferred from the elected type. */
+	role: ColumnRole;
 	/** Numeric, date or datetime display/coercion format, otherwise null. */
 	format: NumericColumnStats['format'] | DatetimeColumnStats['format'] | null;
 	/** Observed true/false tokens for boolean columns. */
@@ -82,6 +86,8 @@ interface ColumnProfile {
 	numericSequence: boolean;
 	numericSequenceCount: number;
 	lastNumeric: number | null;
+	numericDistinct: Set<number> | null;
+	numericDistinctSketch: Uint8Array | null;
 	/** Date-string counting latch. */
 	datetimeActive: boolean;
 	/** Epoch counting latch. */
@@ -105,6 +111,7 @@ interface ColumnProfile {
 	distinctValues: Map<string, number>;
 	distinctOverflow: boolean;
 	textHasWhitespace: boolean;
+	textDistinctSketch: Uint8Array | null;
 	invalidExamples: Map<string, Set<string>>;
 }
 
@@ -120,6 +127,11 @@ const NUMERIC_SIGNATURES = [
 ] as const;
 const DATE_ORDERS: DateOrder[] = ['ISO', 'DMY', 'MDY'];
 const EPOCH_UNITS = ['s', 'ms', 'us'] as const;
+const MAX_EXACT_NUMERIC_DISTINCT = 1024;
+const DISTINCT_REGISTER_COUNT = 4096;
+const DISTINCT_REMAINDER_BITS = 52n;
+const IDENTIFIER_DISTINCT_THRESHOLD = 0.98;
+const utf8 = new TextEncoder();
 
 type NumericSignature = (typeof NUMERIC_SIGNATURES)[number];
 type EpochUnit = (typeof EPOCH_UNITS)[number];
@@ -162,6 +174,8 @@ function makeProfile(): ColumnProfile {
 		numericSequence: true,
 		numericSequenceCount: 0,
 		lastNumeric: null,
+		numericDistinct: new Set(),
+		numericDistinctSketch: null,
 		datetimeActive: true,
 		epochActive: true,
 		timeActive: true,
@@ -177,6 +191,7 @@ function makeProfile(): ColumnProfile {
 		distinctValues: new Map(),
 		distinctOverflow: false,
 		textHasWhitespace: false,
+		textDistinctSketch: null,
 		invalidExamples
 	};
 }
@@ -222,19 +237,101 @@ function addNumericRange(profile: ColumnProfile, value: number): void {
 		profile.numericRange.max === null ? value : Math.max(profile.numericRange.max, value);
 }
 
+function addDistinctHash(registers: Uint8Array, key: string): void {
+	// FNV-1a over UTF-8, then SplitMix64 to disperse the high bits used for indexing.
+	let hash = 0xcbf29ce484222325n;
+	for (const byte of utf8.encode(key)) {
+		hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+	}
+	hash = BigInt.asUintN(64, (hash ^ (hash >> 30n)) * 0xbf58476d1ce4e5b9n);
+	hash = BigInt.asUintN(64, (hash ^ (hash >> 27n)) * 0x94d049bb133111ebn);
+	hash ^= hash >> 31n;
+
+	const index = Number(hash >> DISTINCT_REMAINDER_BITS);
+	const high = Number((hash >> 32n) & 0xfffffn);
+	const low = Number(hash & 0xffffffffn);
+	const rank = high === 0 ? 21 + Math.clz32(low) : Math.clz32(high) - 11;
+	registers[index] = Math.max(registers[index]!, rank);
+}
+
+function estimateDistinct(registers: Uint8Array): number {
+	let harmonicSum = 0;
+	let emptyCount = 0;
+	for (const rank of registers) {
+		harmonicSum += 2 ** -rank;
+		if (rank === 0) emptyCount++;
+	}
+	const count = registers.length;
+	const raw = (0.7213 / (1 + 1.079 / count)) * (count ** 2 / harmonicSum);
+	return raw <= 2.5 * count && emptyCount > 0 ? count * Math.log(count / emptyCount) : raw;
+}
+
+function trackNumericDistinct(profile: ColumnProfile, value: number): void {
+	const exact = profile.numericDistinct;
+	if (exact) {
+		if (exact.size < MAX_EXACT_NUMERIC_DISTINCT || exact.has(value)) {
+			exact.add(value);
+			return;
+		}
+		const sketch = new Uint8Array(DISTINCT_REGISTER_COUNT);
+		for (const number of exact) addDistinctHash(sketch, String(number));
+		profile.numericDistinct = null;
+		profile.numericDistinctSketch = sketch;
+	}
+	if (profile.numericDistinctSketch) {
+		addDistinctHash(profile.numericDistinctSketch, String(value));
+	}
+}
+
 function trackDistinct(profile: ColumnProfile, value: string): void {
-	if (profile.distinctOverflow) return;
-	if (profile.distinctValues.has(value)) {
-		profile.distinctValues.set(value, profile.distinctValues.get(value)! + 1);
+	if (!profile.textHasWhitespace && /\s/.test(value)) {
+		profile.textHasWhitespace = true;
+		profile.textDistinctSketch = null;
+	}
+	if (profile.distinctOverflow) {
+		if (profile.textDistinctSketch) addDistinctHash(profile.textDistinctSketch, value);
+		return;
+	}
+	const count = profile.distinctValues.get(value);
+	if (count !== undefined) {
+		profile.distinctValues.set(value, count + 1);
 		return;
 	}
 	if (profile.distinctValues.size >= MAX_TRACKED_DISTINCT) {
+		if (!profile.textHasWhitespace) {
+			const sketch = new Uint8Array(DISTINCT_REGISTER_COUNT);
+			for (const key of profile.distinctValues.keys()) addDistinctHash(sketch, key);
+			addDistinctHash(sketch, value);
+			profile.textDistinctSketch = sketch;
+		}
 		profile.distinctValues.clear();
 		profile.distinctOverflow = true;
 		return;
 	}
 	profile.distinctValues.set(value, 1);
-	if (/\s/.test(value)) profile.textHasWhitespace = true;
+}
+
+function inferIdentifierHint(
+	profile: ColumnProfile,
+	type: ColumnType,
+	invalidCount: number,
+	strictIntegerSequence: boolean
+): boolean {
+	if (profile.values < 2) return false;
+	let distinct: number;
+	if (type === 'numeric' && invalidCount === 0 && profile.allNumericIntegers) {
+		if (strictIntegerSequence) return true;
+		distinct = profile.numericDistinctSketch
+			? estimateDistinct(profile.numericDistinctSketch)
+			: (profile.numericDistinct?.size ?? 0);
+	} else if (type === 'text' && !profile.textHasWhitespace) {
+		distinct = profile.textDistinctSketch
+			? estimateDistinct(profile.textDistinctSketch)
+			: profile.distinctValues.size;
+	} else {
+		return false;
+	}
+	return Math.min(distinct, profile.values) / profile.values > IDENTIFIER_DISTINCT_THRESHOLD;
 }
 
 function failsThreshold(profile: ColumnProfile, matches: number): boolean {
@@ -357,14 +454,14 @@ function recordInvalidExamples(
 function electColumn(
 	name: string,
 	profile: ColumnProfile,
-	override: ColumnType | undefined
+	override: ColumnType | undefined,
+	authoredRole: ColumnRole | undefined
 ): ElectedColumn {
 	let type: ColumnType = 'text';
 	let format: ElectedColumn['format'] = null;
 	let lexicon: [string, string] | null = null;
 	let invalidCount = 0;
 	let invalidExamples: string[] = [];
-	let identifierHint = false;
 	const numericSignature = chooseNumericSignature(profile);
 	const dateOrder = chooseDateOrder(profile);
 	const bestBooleanPair = chooseBooleanPair(profile);
@@ -441,19 +538,8 @@ function electColumn(
 				profile,
 				`numeric:${numericSignatureKey(numericSignature)}`
 			);
-			identifierHint =
-				profile.numericSequence &&
-				profile.allNumericIntegers &&
-				profile.numericSequenceCount === profile.values &&
-				invalidCount === 0;
 		} else if (categoricalEligible(profile)) {
 			type = 'categorical';
-		} else {
-			type = 'text';
-			identifierHint =
-				!profile.distinctOverflow &&
-				profile.distinctValues.size / profile.values > 0.98 &&
-				!profile.textHasWhitespace;
 		}
 	}
 
@@ -471,11 +557,6 @@ function electColumn(
 				profile,
 				`numeric:${numericSignatureKey(numericSignature)}`
 			);
-			identifierHint =
-				profile.numericSequence &&
-				profile.allNumericIntegers &&
-				profile.numericSequenceCount === profile.values &&
-				invalidCount === 0;
 		} else if (type === 'boolean') {
 			const canonicalPair = BOOLEAN_LEXICON_PAIRS[bestBooleanPair]!;
 			const observedPair = profile.booleanTokens[bestBooleanPair]!;
@@ -512,17 +593,20 @@ function electColumn(
 			invalidExamples = [];
 			format = null;
 			lexicon = null;
-			identifierHint =
-				type === 'text' &&
-				!profile.distinctOverflow &&
-				profile.distinctValues.size / Math.max(1, profile.values) > 0.98 &&
-				!profile.textHasWhitespace;
 		}
 	}
 
+	const identifierHint = inferIdentifierHint(profile, type, invalidCount, epochSequence);
+	const role =
+		authoredRole === 'feature' || authoredRole === 'identifier'
+			? authoredRole
+			: identifierHint
+				? 'identifier'
+				: 'feature';
 	return {
 		name,
 		type,
+		role,
 		format,
 		lexicon,
 		missingCount: profile.missingCount,
@@ -539,7 +623,7 @@ function electColumn(
 /**
  * Profiles all rows in a dataset before electing stable column types.
  *
- * The profiler stores counters and bounded distinct-value maps only; it does not retain dataset rows.
+ * The profiler stores counters and bounded distinct-value trackers only; it does not retain rows.
  */
 export class DatasetProfiler {
 	/** Normalised and de-duplicated column names. */
@@ -556,7 +640,7 @@ export class DatasetProfiler {
 	 * Creates a profiler for a CSV header.
 	 *
 	 * @param rawHeader - Unmodified header cells from the CSV parser.
-	 * @param options - Missing values, overrides and row-number offset.
+	 * @param options - Missing values, type and role metadata, and row-number offset.
 	 */
 	constructor(rawHeader: string[], options: ProfileOptions = {}) {
 		if (rawHeader.length === 0) throw new Error('A CSV header row is required');
@@ -621,19 +705,19 @@ export class DatasetProfiler {
 					);
 				}
 				addNumericRange(profile, numeric.value);
-				if (Number.isInteger(numeric.value)) {
-					if (profile.lastNumeric !== null && numeric.value !== profile.lastNumeric + 1) {
-						profile.numericSequence = false;
-					}
-					profile.numericSequenceCount++;
-					profile.lastNumeric = numeric.value;
-				} else {
-					profile.allNumericIntegers = false;
+			}
+			if (numeric && Number.isInteger(numeric.value)) {
+				if (profile.lastNumeric !== null && numeric.value - profile.lastNumeric !== 1) {
 					profile.numericSequence = false;
 				}
+				profile.numericSequenceCount++;
+				profile.lastNumeric = numeric.value;
+				trackNumericDistinct(profile, numeric.value);
 			} else {
 				profile.allNumericIntegers = false;
 				profile.numericSequence = false;
+				profile.numericDistinct = null;
+				profile.numericDistinctSketch = null;
 			}
 
 			let epoch: ParsedEpoch | null = null;
@@ -703,7 +787,12 @@ export class DatasetProfiler {
 	/** Elects final column types and returns their bounded inference details. */
 	elect(): ElectedColumn[] {
 		return this.header.map((name, index) =>
-			electColumn(name, this.columns[index]!, this.options.overrides?.[name])
+			electColumn(
+				name,
+				this.columns[index]!,
+				this.options.overrides?.[name],
+				this.options.roles?.[name]
+			)
 		);
 	}
 

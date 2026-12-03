@@ -1,6 +1,11 @@
 import type { StoredEvaluation } from '../../../src/types/model-evaluation';
 import { reportFromConfusion } from './evaluations';
 
+/** Returns the evaluation as a stored version 1 record, without feature importance. */
+export function withSchemaV1(evaluation: StoredEvaluation): StoredEvaluation {
+	return { ...evaluation, schemaVersion: 1, featureImportance: null };
+}
+
 /** Replaces the pooled held-out report with one built from the given confusion matrix. */
 export function withPooledConfusion(
 	evaluation: StoredEvaluation,

@@ -38,6 +38,7 @@ test.each(cases)('WML-P4-EVAL-4: adapts %s in both strategies', async (algorithm
 		throw new Error('Training request did not preserve its strategy');
 	}
 
+	for (const built of [oneShot, cv]) expect(built).not.toHaveProperty('onModel');
 	for (const request of [oneShot.request, cv.request]) {
 		expect(request).toMatchObject({
 			algorithm,
@@ -58,6 +59,7 @@ test.each(cases)('WML-P4-EVAL-4: adapts %s in both strategies', async (algorithm
 		expect(request.options).toEqual(overrides);
 		expect(request.data).toBeInstanceOf(PartitionDatasetProvider);
 		expect(request).not.toHaveProperty('validation');
+		expect(request).not.toHaveProperty('onModel');
 	}
 	expect(oneShot.request).toMatchObject({ testRatio: 0.2, returnFit: true });
 	expect(cv.request).toMatchObject({ folds: 3, scoring: 'accuracy', refit: true });

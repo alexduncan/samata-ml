@@ -1,6 +1,6 @@
 # Architecture Specification: Application State & Navigation (Hybrid Router + Store)
 
-**Status:** draft — routing, route focus, scroll, protected storage, the provisional wizard and numbered results are implemented. Dynamic view imports, broader synchronisation and service-worker delivery remain target. See [Known gap 14](README.md#known-gaps).
+**Status:** draft — routing, route focus, scroll, protected storage, project reset, the provisional wizard and numbered results are implemented. Dynamic view imports, broader synchronisation and service-worker delivery remain target. See [Known gap 14](README.md#known-gaps).
 
 > **History:** Replaces the previous five-step, single-FSM design (formerly `plans/finite-state-machine.md`; moved and renamed 2026-11-12).
 >
@@ -260,6 +260,8 @@ Notes:
 | Activate a start-new link                                                 | `pushState` to `/models/new` with a unique entry and a captured pending intent |
 | Acknowledge its matching binding                                          | `replaceState` for the same source entry or its active reserved underlay       |
 | View Results from an acknowledged provisional wizard                      | `replaceState` with its numbered result                                        |
+| Acknowledge Delete Project outside Load Data                              | `replaceState` to `/data`                                                      |
+| Acknowledge Delete Project on Load Data                                   | Keep the entry and return focus to the Delete Project trigger                  |
 | Open a reserved route from a workflow page                                | `pushState` with underlay, source entry and document owner                     |
 | Reserved → reserved (link inside a modal)                                 | `replaceState` (never stack two overlays)                                      |
 | Close a reserved route opened in this document                            | `history.back()`                                                               |
@@ -295,8 +297,9 @@ Traversals without a valid shared stack/index, document reload and cross-documen
 
 - On every route change the router sets `document.title` to `samatā.ml | {Page}` (e.g. `samatā.ml | Train Models`, `samatā.ml | Model 3`, `samatā.ml | About`), so history entries are distinguishable in the browser's history list and by screen readers.
 - After a workflow route change initiated by the user, focus moves to the `<h1>` in `.page-header` (`tabindex="-1"`, `focus({ preventScroll: true })`). It does **not** move on hydration/reload or while restoring scroll, and never when `popstate` was caused by closing a modal (the dialog returns focus to its invoker itself).
-- The router decides whether to request focus. The shell consumes that request once and delegates it to the rendered route element's `focusHeading(signal)`; it aborts the previous pending request at every shell render, including route/data-mode replacement and reserved-route opening. Data, target, models overview, model builder and results each await their own Lit render, recheck cancellation/connection and query only their own heading. In preview mode data delegates to the nested preview's method, which performs the same checks. No shell query crosses Shadow DOM.
+- The router decides whether to request focus. The shell consumes that request once and delegates it to the rendered route element's `focusHeading(signal)`; it aborts the previous pending request at every shell render, including route/data-mode replacement and reserved-route opening. Data, target, models overview, model builder and results each await their own Lit render, recheck cancellation/connection and query only their own heading. In preview mode data delegates to the nested preview's method, which performs the same checks. The shell never queries another component's markup to find or focus a heading. For reset focus ownership only, it observes the native `activeElement` chain and whether that focused node remains connected; it neither selects nor focuses internal component nodes.
 - Focus readiness is independent of whenSettled, metadata/network/rows and the scroll-restoration algorithm. Ordinary resource renders, duplicate current links, hydration/reload and reserved open/close create no extra request. Already-aborted/disconnected calls resolve without action; removed targets cannot steal focus, and a new call after reattachment works. Loading/ready/error body updates do not refocus. The shared 2px token outline changes no normal heading geometry; preventScroll preserves document/table offsets while scroll restoration retains its independent decisions.
+- A datasheet or workflow control removed by dataset replacement or reset hands focus to the replacement view's heading. The shell uses the same abort-guarded request when a receiving tab enters or exits live recovery, including a shell-owned blocked or recovery heading. Focus on a surviving control takes precedence and heading focus uses `preventScroll`.
 
 ### 5.7 Hosting and asset URLs
 
@@ -320,6 +323,7 @@ Corresponds to workflow-steps §1.
   - `'preview'`: dataset header, virtual table, and the column-details `<aside>`. The preview branch is also shown while a load is ingesting (`selectDataViewMode`): one `app-dataset-preview` persists from loading through publication into the ready preview, and a failed load returns to selection with an alert (data-view D20).
 - On successful ingestion (`loadDatasetSucceeded`) the store sets `dataset`, `data.mode = 'preview'`, `data.selectedColumn = null`.
 - `data.selectedColumn` (the column whose `<aside>` is open) is persisted. Column statistics themselves are read from the IndexedDB `metadata` store, never from `localStorage`.
+- The connected data view keys the shared datasheet request to its selection sample or preview dataset and sample. A newer open, close or owner change invalidates that request and its Retry. The descriptor and article transports remain shared. A ready remote datasheet displays its source inside the dialog.
 - The virtual table scrolls with the document, so its offset is the route's document snapshot (`data:preview`, including horizontal `left`), not a region (§8.3). A dataset discard or the publication of a different dataset id clears `data:preview` as well as the non-data keys (a target discard keeps it), so a new dataset never reopens at the old one's offset.
 - Transient and **not** persisted: the Datasheet modal, the Upload modal, in-flight parsing progress, validation errors from a failed upload. A reload during validation or ingestion lands on `'select'` with no progress bar (the previous dataset, if any, is untouched until the new one completes; see [state-and-storage.md §6](state-and-storage.md#6-indexeddb-reconciliation)).
 - **Change Dataset.** A header action **Change Dataset** on the preview view opens a confirmation modal before discarding the active dataset. On user confirmation, the action `clearDataset()` resets `dataset = null`, `data.mode = 'select'`, `data.selectedColumn = null`, clears `target = null`, `models = []`, `nextModelNum = 1`, and clears remembered table scroll regions. If cancelled, all state remains intact.
@@ -333,8 +337,8 @@ Corresponds to workflow-steps §1.
 
 Corresponds to workflow-steps §2.
 
-- Table rows: Column Name (`<th scope="row">`), Type (`<code>Numeric</code>`, `<code>Categorical</code>`, `<code>Boolean</code>`, `<code>Text</code>`, `<code>Date</code>`, `<code>Time</code>`, `<code>Datetime</code>`), Notes, and Action.
-- Eligibility: Text, date, time, datetime, all-missing, and constant columns are disqualified and show disabling explanatory notes. Identifier hints, missing-value counts, high cardinality, and descriptor suggestions provide advisory guidance while remaining selectable.
+- Table rows keep a native Column Name row header, a Type code, small Notes and centred compact Action controls. Distinct authored display names precede raw names. Missing and invalid counts use locale grouping. See [workflow-steps §2](workflow-steps.md#2-set-target).
+- Eligibility: Text, date, time, datetime, all-missing and constant columns are disqualified and show explanatory notes. The effective identifier role, missing-value counts, high cardinality and descriptor suggestions are advisory. Rows that are otherwise eligible remain selectable.
 - Action buttons:
   - Active target shows a disabled button reading "Current Target".
   - Eligible candidate columns show a primary button reading "Set as Target".
@@ -348,7 +352,7 @@ Corresponds to workflow-steps §2.
 
 Corresponds to workflow-steps §3.
 
-**`/models`** lists the workspace models, setup, and durations. **View Results** opens a trained numbered route. **Continue** routes the current provisional draft to `/models/new` with its binding and historical drafts to their numbered routes. The header offers **Train New Model** and **Compare Results**.
+**`/models`** lists the workspace models, setup and localised rounded minutes and seconds from each saved duration. The acknowledged Step 5 completion displays the same duration separately from the training log. **View Results** opens a trained numbered route. **Continue** routes the current provisional draft to `/models/new` with its binding and historical drafts to their numbered routes. The header offers **Train New Model** and **Compare Results**.
 
 **`/models/new`** renders a focusable loading or recovery view until the source binds. Explicit entry may allocate under the protected state lock after checking dataset, target and metadata. Duplicate visits or concurrent tabs adopt the one valid provisional pointer. A pending entry's acknowledgement must match its captured entry, context and candidate. Reload and traversal never create a second draft for a pending or bound entry. Explicit retry can recover the current matching pointer. Only if the source still owns the loading heading's focus may acknowledgement transfer focus to the bound view.
 
@@ -367,7 +371,7 @@ The connected builder animates the measured block-size from the departing panel 
 Model-level rules:
 
 - **Eligible models** are classifiers for boolean and categorical targets. Numeric targets show the current classification limit (workflow-steps §3.1).
-- **Features**: all columns are listed; the target is shown but not selectable; ineligible (`text`) columns are not selectable. The target can never be in `features`.
+- **Features** list every column. Ineligible types, all-missing and constant columns are disabled. The target can never be in `features`. Eligible identifier and leakage-advised features default unticked and can be selected deliberately. An ineligible identifier keeps its primary disqualifying note.
 - **Multiclass strategy** (`native | one-vs-rest | one-vs-one`) is derived from the selected classifier for eligible multiclass targets and shown read-only in Step 3.
 - **Training Setup** (Section 4) displays **One-Shot** before the first write. The builder checks that the route, active model, dataset and target still match ready eligible metadata before accepting a change or submit. Cross-Validation uses the current target’s observed class counts to bound folds and shows a scrollable matrix. Valid **Train Model** submission captures the setup and requests an attempt. Accepted start activates Section 5 and focuses its heading for the initiating action. Rejected start leaves Section 4 open with a reason. The Models table uses the same summary and shows “Not configured” when there is no usable setup, including for read-only models.
 - **Help and transient edits.** Steps 2–4 have contextual heading links. Opening Help keeps the same builder, form, draft values and effective history entry. The native modal returns focus to the invoker on Close, Escape or Back. Covered workflow actions are unavailable. A different dataset, target or model gets a fresh keyed form.
@@ -388,6 +392,16 @@ Model-level rules:
 Inputs are trained models and their saved evaluations. `$comparison` groups compatible evaluations and derives the active group, selected models, ordered pair and visible views. Loading, legacy, lost and read-error resources remain distinct. Group and display choices live in `results.ui` and are owned by `{ datasetId, target, epoch }`; stale owners cannot write. A selected fingerprint identifies the group; model numbers are pruned against the current models and capped at eight. Changing dataset or target advances the context epoch and clears the choices. See [state-and-storage §5](state-and-storage.md#5-ui-state-persistence-rule) for validation and guarded merges.
 
 `app-results-view.focusHeading(signal)` focuses its own heading independently of result loading and honours cancellation. `whenSettled()` waits for current evaluations, the first terminal paired analysis and initially visible charts, and settles promptly on supersession or disconnection. The shell uses it for scroll restoration; later updates do not refocus.
+
+The sidebar owns its target descriptor independently of the mounted route. Trained links retain a hidden status label and visible feature count.
+
+### 6.6 Deleting the project
+
+The sidebar captures the current project and opens its native **Delete Project** confirmation. Cancel has initial focus. The protected reset cancels matching local attempts, checks for remote contention and publishes the empty project as described in [state-and-storage §4](state-and-storage.md#4-write-scheduling).
+
+The confirmation stays open through a busy or committed save. A transient committed failure offers **Retry saving** for the original operation. A compatible-version failure offers **Reload** and, when a committed token exists, **Check save status**. That status check may adopt the exact acknowledgement made by another document. A stale capture requires a fresh confirmation and leaves Cancel available. A superseded token dismisses with a notice and preserves the current route and project.
+
+Only current acknowledgement closes the successful confirmation and takes the initiating tab to Load Data (§5.2). Another tab applies the reset in place, with document scroll and focus handled by §§5.6 and 8. An old workflow URL shows its applicable blocked state. When live replay fails, the shell renders **Restore saved work** and hides stale sidebar summaries until recovery succeeds.
 
 ---
 
@@ -486,7 +500,7 @@ export interface ScrollSnapshot {
 
 The Training Setup matrix scrolls inside its own wrapper. Its horizontal offset is not restored on reload or remount while [scroll-region restoration](plans/scroll-region-restoration.md) is pending. The same wrapper stays mounted when Help opens over the model.
 
-**Invalidation.** Dataset change (§6.1) and model discard (§6.4) clear the affected keys.
+**Invalidation.** Dataset change (§6.1) and model discard (§6.4) clear the affected keys. Project reset clears every key. Active capture keys and awaiting restores are stamped with the reset generation. A generation change suppresses stale events and restores, cancels pending saves and leaves an old blocked route unarmed. The rendered eligible route may start new capture at the current generation. Programmatic restore events and the empty key's initial zero offset are ignored during the hand-off, so the reset's saved empty scroll snapshot survives until genuine interaction.
 
 ---
 
@@ -494,7 +508,7 @@ The Training Setup matrix scrolls inside its own wrapper. Its horizontal offset 
 
 ### 9.1 Startup sequence
 
-1. Read persisted state and the protected IndexedDB checkpoint under the state lock. Replay a committed pending candidate before showing workflow views. A failed read or replay displays Restore saved work and Retry saving.
+1. Read persisted state and the protected IndexedDB checkpoint under the state lock. Replay a committed pending candidate before showing workflow views. A failed read or replay displays **Restore saved work** with **Retry saving** for a transient failure or **Reload** if the saved scroll format requires a compatible version.
 2. Reconcile with IndexedDB and apply integrity checks and interrupted-training recovery ([state-and-storage.md §6](state-and-storage.md#6-indexeddb-reconciliation)).
 3. Initialise stores, **then** the router (hydrate-before-routing is retained from the previous design).
 4. Set `history.scrollRestoration = 'manual'`.
@@ -512,7 +526,9 @@ The Training Setup matrix scrolls inside its own wrapper. Its horizontal offset 
 | A reserved path            | Open over the validated recorded underlay or its inferred resume path. Keep the binding and do not modify `resumePath`.                                          |
 | Unknown path               | `replaceState` to `resumePath` and show a notification                                                                                                           |
 
-`resumePath` is written synchronously on every workflow navigation (push or replace). Opening the base URL in a new tab therefore shows whatever workflow page was most recently visited in any tab.
+`resumePath` is written on workflow navigation. Reset acknowledges `/data` as the durable resume path and discards queued older-generation writes. Direct workflow visits retain their own URLs. A receiving tab keeps its own route until the learner navigates.
+
+After startup the shell probes the reset checkpoint on focus, on becoming visible and every five seconds while visible. The probe triggers guarded refresh and replay for newer or unresolved reset work even when no app-state event arrives. The live gate clears only after safe refresh or exact adoption.
 
 ### 9.3 Interrupted training
 
@@ -529,7 +545,7 @@ Everything the user can see or has chosen is covered by exactly one of these, so
 - **Scroll:** per-key window and region offsets (§8).
 - **Onboarding:** `welcomeDismissed`.
 
-Deliberately **not** restored: reserved-route modals as persisted state (they restore only because the URL says so, §9.2), transient dialogs (Datasheet, Upload, Model Description), focus and hover, text typed into a field but not committed, in-flight ingestion, live training progress between ticks. _(Whether transient dialogs should be restored is a question in §12.)_
+Transient presentation includes reserved modals, which reopen from their URLs (§9.2), Datasheet, Upload, Model Description and Delete Project dialogs, focus, hover, uncommitted form text, in-flight ingestion and live training progress between ticks. The persistent reset checkpoint is recovered by the shell independently of its old confirmation.
 
 ---
 
@@ -542,6 +558,7 @@ State changes occur only through exported action functions in the store modules 
 | Onboarding                 | `dismissWelcome`                                                                                                                                                                                                                   |
 | Navigation (router module) | `navigate(path)`, `openReserved(path)`, `closeReserved()`                                                                                                                                                                          |
 | Data                       | Dataset publication and discard use the training service. View settings use the ordinary actions.                                                                                                                                  |
+| Project                    | `resetProject(capture)` requests guarded deletion. `retryProjectResetSave(token)` finishes the same publication or checks its exact acknowledgement.                                                                               |
 | Target                     | The training service acknowledges the target change and any confirmed result deletion.                                                                                                                                             |
 | Models                     | The training service acknowledges provisional allocation, abandonment and eligible wizard completion. Interactive draft edits use actions including `toggleFeature`, `setHyperparameters`, `setTrainingSetup` and `reopenSection`. |
 | Training                   | The training service owns start, cancel and retry. Run-scoped progress and the disclosure action update presentation state.                                                                                                        |

@@ -15,3 +15,12 @@ export const MOCKUPS_DIR = path.join(ROOT_DIR, 'specification', 'mockups');
 
 /** Directory containing Markdown pages and datasets, rooted at this checkout. */
 export const CONTENT_DIR = path.join(ROOT_DIR, 'content');
+
+/**
+ * Seconds the local app server keeps an idle connection open. Bun's default of 10 s is
+ * too short: `web-ml` closes each fold's compute worker about 5 s after the fold, so a
+ * slow `onModel` hook makes the next fold re-fetch its worker script over a keep-alive
+ * connection Bun has just closed, and training fails with `worker-startup-failed`.
+ * 255 is the largest value Bun accepts for HTTP servers.
+ */
+export const APP_SERVER_IDLE_TIMEOUT_SECONDS = 255;

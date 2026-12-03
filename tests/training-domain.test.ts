@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { openSamataDb, TRAINING_DOMAIN_KEY } from '../src/common/storage/db';
+import { deleteDatasetsExcept, openSamataDb, TRAINING_DOMAIN_KEY } from '../src/common/storage/db';
 import {
 	clearPendingTrainingCheckpoint,
 	commitTrainingCheckpoint,
@@ -14,12 +14,14 @@ import {
 	commitProtectedTrainingChange,
 	MemoryStorage,
 	readAppSnapshot,
+	retryProjectResetJournal,
 	retryTrainingPublication,
 	type TrainingPersistenceOptions
 } from '../src/stores/persister';
 import {
 	DEFAULT_ONE_SHOT_SETUP,
 	INITIAL_APP_STATE,
+	INITIAL_SCROLL_STATE,
 	SCROLL_STORAGE_KEY,
 	STATE_STORAGE_KEY
 } from '../src/types/state';
@@ -172,6 +174,7 @@ class FailingStorage extends MemoryStorage {
 	rejectWrites = 0;
 	stateWriteCount = 0;
 	scrollPurges = 0;
+	scrollWriteError: DOMException | null = null;
 
 	override getItem(key: string): string | null {
 		if (key === STATE_STORAGE_KEY && this.readError) throw this.readError;
@@ -179,6 +182,7 @@ class FailingStorage extends MemoryStorage {
 	}
 
 	override setItem(key: string, value: string): void {
+		if (key === SCROLL_STORAGE_KEY && this.scrollWriteError) throw this.scrollWriteError;
 		if (key === STATE_STORAGE_KEY) {
 			this.stateWriteCount++;
 			if (this.writeError && this.rejectWrites > 0) {
@@ -297,19 +301,23 @@ test('WML-P3-EVENT-4: commits captured deletion with its candidate and checks re
 
 test('WML-P3-EVENT-3: future checkpoints fail closed and absent wire generations decode to zero', async () => {
 	const storage = new MemoryStorage();
-	const { trainingDomainGeneration: _generation, ...historic } = INITIAL_APP_STATE;
+	const {
+		trainingDomainGeneration: _generation,
+		lastProjectResetGeneration: _reset,
+		...historic
+	} = INITIAL_APP_STATE;
 	storage.setItem(STATE_STORAGE_KEY, JSON.stringify(historic));
 	expect(readAppSnapshot(storage)).toMatchObject({
 		ok: true,
-		state: { trainingDomainGeneration: 0 }
+		state: { trainingDomainGeneration: 0, lastProjectResetGeneration: 0 }
 	});
-	expect(decodeTrainingCheckpoint({ schemaVersion: 2 })).toEqual({
+	expect(decodeTrainingCheckpoint({ schemaVersion: 3 })).toEqual({
 		ok: false,
 		reason: 'read-only'
 	});
 	await db.put('model_results', {
 		kind: 'training-domain-checkpoint',
-		schemaVersion: 2,
+		schemaVersion: 3,
 		datasetId: TRAINING_DOMAIN_KEY[0],
 		modelNum: 0,
 		generation: 7,
@@ -448,7 +456,7 @@ test('WML-P5-STATE-3: replacement replay clears stale choices without advancing 
 			owner,
 			ui: {
 				...INITIAL_APP_STATE.results.ui,
-				fingerprint: 'a'.repeat(64),
+				seenModelNums: [1],
 				selected: [1],
 				ropeWidth: 0.02
 			}
@@ -484,7 +492,7 @@ test('WML-P5-STATE-3: replacement replay clears stale choices without advancing 
 	expect(saved.ok && saved.state).toMatchObject({
 		comparisonContextEpoch: 1,
 		onboarding: { welcomeDismissed: true },
-		results: { owner: null, ui: { fingerprint: null, selected: [], ropeWidth: 0.01 } }
+		results: { owner: null, ui: { seenModelNums: null, selected: [], ropeWidth: 0.01 } }
 	});
 	expect(await retryTrainingPublication(options(storage))).toEqual({ ok: true, generation: 1 });
 	expect($appState.get().comparisonContextEpoch).toBe(1);
@@ -492,7 +500,7 @@ test('WML-P5-STATE-3: replacement replay clears stale choices without advancing 
 
 test('WML-P3-EVENT-4: retries quota once after purging only scroll data', async () => {
 	const storage = new FailingStorage();
-	storage.setItem(SCROLL_STORAGE_KEY, 'scroll');
+	storage.setItem(SCROLL_STORAGE_KEY, JSON.stringify(INITIAL_SCROLL_STATE));
 	storage.setItem('unrelated', 'keep');
 	storage.writeError = new DOMException('Test quota', 'QuotaExceededError');
 	storage.rejectWrites = 3;
@@ -509,3 +517,272 @@ test('WML-P3-EVENT-4: retries quota once after purging only scroll data', async 
 	expect(await retryTrainingPublication(options(storage))).toEqual({ ok: true, generation: 1 });
 	expect(storage.stateWriteCount).toBe(4);
 });
+
+const reset: PendingTrainingDomain = {
+	operationId: 'delete-project',
+	kind: 'reset-project',
+	domain: { ...emptyDomain, comparisonContextEpoch: 1 },
+	onboarding: { welcomeDismissed: false, betaTelemetryAccepted: false }
+};
+
+const resetChange = () => ({ pending: reset, mutation: { type: 'reset-project' as const } });
+const assertResetWire = (storage: MemoryStorage, generation = 1) => {
+	expect(readAppSnapshot(storage)).toMatchObject({
+		ok: true,
+		state: {
+			trainingDomainGeneration: generation,
+			lastProjectResetGeneration: generation,
+			comparisonContextEpoch: 1,
+			dataset: null,
+			target: null,
+			models: [],
+			resumePath: '/data',
+			data: { mode: 'select', selectedColumn: null }
+		}
+	});
+	expect(storage.getItem(SCROLL_STORAGE_KEY)).toBe(JSON.stringify(INITIAL_SCROLL_STATE));
+};
+
+test('PROJ-STORE-1/5: reset rolls back all resource deletions and then promotes the legacy journal atomically', async () => {
+	const storage = new MemoryStorage();
+	const legacy = {
+		...INITIAL_APP_STATE,
+		...trained(),
+		resumePath: '/results',
+		trainingDomainGeneration: 1,
+		onboarding: { welcomeDismissed: false, betaTelemetryAccepted: true }
+	};
+	storage.setItem(STATE_STORAGE_KEY, JSON.stringify(legacy));
+	const scroll = JSON.stringify({
+		version: 1,
+		snapshots: { results: { top: 400, viewportWidth: 1200, savedAt: 1 } }
+	});
+	storage.setItem(SCROLL_STORAGE_KEY, scroll);
+	expect(await commitTrainingCheckpoint(db, 0, finish(), { type: 'none' })).toMatchObject({
+		ok: true
+	});
+	expect(await clearPendingTrainingCheckpoint(db, 1, finish().operationId)).toMatchObject({
+		ok: true
+	});
+	await db.put('metadata', {
+		id: dataset.id,
+		name: dataset.name,
+		source: 'upload',
+		sampleId: null,
+		rowCount: 1,
+		byteLength: 1,
+		createdAt: 1,
+		delimiter: ',',
+		columns: [],
+		paddedRowCount: 0,
+		skippedRows: { count: 0, rowNumbers: [] }
+	});
+	await db.put('raw_records', { datasetId: dataset.id, rowIndex: 0, values: ['example'] });
+	await db.put('model_results', { ...fixtureTrainingResult() });
+	const put = IDBObjectStore.prototype.put;
+	IDBObjectStore.prototype.put = function (value: unknown, key?: IDBValidKey) {
+		if (
+			this.name === 'model_results' &&
+			(value as { schemaVersion?: number }).schemaVersion === 2
+		)
+			throw new DOMException('Test checkpoint write failed', 'QuotaExceededError');
+		return put.call(this, value, key);
+	};
+	try {
+		expect(await commitProtectedTrainingChange(resetChange, options(storage))).toMatchObject({
+			ok: false,
+			reason: 'quota'
+		});
+	} finally {
+		IDBObjectStore.prototype.put = put;
+	}
+	expect(await db.count('metadata')).toBe(1);
+	expect(await db.count('raw_records')).toBe(1);
+	expect(await db.count('model_results')).toBe(2);
+	expect(storage.getItem(STATE_STORAGE_KEY)).toBe(JSON.stringify(legacy));
+	expect(storage.getItem(SCROLL_STORAGE_KEY)).toBe(scroll);
+
+	expect(await commitProtectedTrainingChange(resetChange, options(storage))).toEqual({
+		ok: true,
+		generation: 2
+	});
+	expect(await db.count('metadata')).toBe(0);
+	expect(await db.count('raw_records')).toBe(0);
+	expect(await db.getAllKeys('model_results')).toEqual([TRAINING_DOMAIN_KEY]);
+	assertResetWire(storage, 2);
+	expect(readAppSnapshot(storage)).toMatchObject({
+		state: { onboarding: { welcomeDismissed: true, betaTelemetryAccepted: true } }
+	});
+	const journal = await db.get('model_results', TRAINING_DOMAIN_KEY);
+	expect(journal).toMatchObject({
+		schemaVersion: 2,
+		generation: 2,
+		lastProjectResetGeneration: 2,
+		comparisonContextEpoch: 1,
+		pending: null
+	});
+	expect((journal?.schemaVersion as number) > 1).toBe(true);
+	await db.put('raw_records', { datasetId: dataset.id, rowIndex: 0, values: ['staged orphan'] });
+	await deleteDatasetsExcept(db, null);
+	expect(await db.count('raw_records')).toBe(0);
+	expect(await db.get('model_results', TRAINING_DOMAIN_KEY)).toEqual(journal!);
+});
+
+test.each(['state', 'scroll', 'acknowledgement'] as const)(
+	'PROJ-STORE-2: exact retry completes a reset after failed %s publication',
+	async (failure) => {
+		const storage = new FailingStorage();
+		storage.setItem(SCROLL_STORAGE_KEY, JSON.stringify(INITIAL_SCROLL_STATE));
+		const error = new DOMException('Test publication blocked', 'SecurityError');
+		if (failure === 'state') {
+			storage.writeError = error;
+			storage.rejectWrites = 1;
+		}
+		if (failure === 'scroll') storage.scrollWriteError = error;
+		const put = IDBObjectStore.prototype.put;
+		if (failure === 'acknowledgement') {
+			IDBObjectStore.prototype.put = function (value: unknown, key?: IDBValidKey) {
+				const candidate = value as { schemaVersion?: number; pending?: unknown };
+				if (
+					this.name === 'model_results' &&
+					candidate.schemaVersion === 2 &&
+					candidate.pending === null
+				)
+					throw error;
+				return put.call(this, value, key);
+			};
+		}
+		try {
+			expect(
+				await commitProtectedTrainingChange(resetChange, options(storage))
+			).toMatchObject({
+				ok: false,
+				reason: 'security',
+				projectReset: 'retry'
+			});
+			expect(await readTrainingCheckpoint(db)).toMatchObject({
+				checkpoint: { schemaVersion: 2, generation: 1, pending: reset }
+			});
+			expect($appState.get().lastProjectResetGeneration).toBe(0);
+			await expect(deleteDatasetsExcept(db, null)).rejects.toThrow();
+		} finally {
+			IDBObjectStore.prototype.put = put;
+			storage.scrollWriteError = null;
+		}
+		expect(
+			await retryProjectResetJournal('other-operation', 1, options(storage))
+		).toMatchObject({ ok: false, reason: 'conflict' });
+		expect(await retryProjectResetJournal(reset.operationId, 1, options(storage))).toEqual({
+			ok: true,
+			generation: 1
+		});
+		assertResetWire(storage);
+		expect(storage.stateWriteCount).toBe(failure === 'state' ? 2 : 1);
+		expect(await retryProjectResetJournal(reset.operationId, 1, options(storage))).toEqual({
+			ok: true,
+			generation: 1
+		});
+		expect(storage.stateWriteCount).toBe(failure === 'state' ? 2 : 1);
+		expect(await readTrainingCheckpoint(db)).toMatchObject({
+			checkpoint: { generation: 1, pending: null }
+		});
+		expect(
+			await commitProtectedTrainingChange(
+				() => ({
+					pending: { ...replace, domain: { ...emptyDomain, comparisonContextEpoch: 2 } },
+					mutation: { type: 'none' }
+				}),
+				options(storage)
+			)
+		).toEqual({ ok: true, generation: 2 });
+		const latest = storage.getItem(STATE_STORAGE_KEY);
+		expect(
+			await retryProjectResetJournal(reset.operationId, 1, options(storage))
+		).toMatchObject({ ok: false, reason: 'conflict' });
+		expect(storage.getItem(STATE_STORAGE_KEY)).toBe(latest);
+		expect(await readTrainingCheckpoint(db)).toMatchObject({
+			checkpoint: {
+				schemaVersion: 2,
+				generation: 2,
+				lastProjectResetGeneration: 1,
+				comparisonContextEpoch: 2,
+				pending: null
+			}
+		});
+	}
+);
+
+test.each(['malformed', '{"version":99,"snapshots":{}}'])(
+	'PROJ-STORE-5: quota fallback preserves unreadable or newer scroll bytes %s',
+	async (wire) => {
+		const storage = new FailingStorage();
+		storage.setItem(SCROLL_STORAGE_KEY, wire);
+		storage.writeError = new DOMException('Test quota', 'QuotaExceededError');
+		storage.rejectWrites = 1;
+		expect(
+			await commitProtectedTrainingChange(
+				() => ({
+					pending: replace,
+					mutation: { type: 'none' }
+				}),
+				options(storage)
+			)
+		).toEqual({ ok: false, reason: 'quota' });
+		expect(storage.stateWriteCount).toBe(1);
+		expect(storage.scrollPurges).toBe(0);
+		expect(storage.getItem(SCROLL_STORAGE_KEY)).toBe(wire);
+	}
+);
+
+test.each([true, false])(
+	'PROJ-STORE-5: future scroll after reset commit latches replay read-only (immediate=%s)',
+	async (immediate) => {
+		const storage = new FailingStorage();
+		const future = '{"version":99,"snapshots":{"newer":true}}';
+		const supported = JSON.stringify(INITIAL_SCROLL_STATE);
+		storage.setItem(SCROLL_STORAGE_KEY, supported);
+		if (!immediate) {
+			storage.writeError = new DOMException('Temporary state write failure', 'SecurityError');
+			storage.rejectWrites = 1;
+		}
+		const result = await commitProtectedTrainingChange(resetChange, {
+			...options(storage),
+			onCommitted: () => {
+				if (immediate) storage.setItem(SCROLL_STORAGE_KEY, future);
+			}
+		});
+		expect(result).toMatchObject({
+			ok: false,
+			projectReset: immediate ? 'reload-required' : 'retry'
+		});
+		if (!immediate) storage.setItem(SCROLL_STORAGE_KEY, future);
+		expect(
+			await retryProjectResetJournal(reset.operationId, 1, options(storage))
+		).toMatchObject({
+			ok: false,
+			projectReset: 'reload-required'
+		});
+		expect(storage.getItem(SCROLL_STORAGE_KEY)).toBe(future);
+		storage.setItem(SCROLL_STORAGE_KEY, supported);
+		expect(
+			await retryProjectResetJournal(reset.operationId, 1, options(storage))
+		).toMatchObject({
+			ok: false,
+			projectReset: 'reload-required'
+		});
+
+		const fresh = new MemoryStorage();
+		fresh.setItem(SCROLL_STORAGE_KEY, supported);
+		expect(await retryTrainingPublication(options(fresh))).toEqual({ ok: true, generation: 1 });
+		assertResetWire(fresh);
+		const oldWrites = storage.stateWriteCount;
+		storage.setItem(STATE_STORAGE_KEY, fresh.getItem(STATE_STORAGE_KEY)!);
+		$appState.set(INITIAL_APP_STATE);
+		expect(await retryProjectResetJournal(reset.operationId, 1, options(storage))).toEqual({
+			ok: true,
+			generation: 1
+		});
+		expect(storage.stateWriteCount).toBe(oldWrites + 1);
+		expect($appState.get().lastProjectResetGeneration).toBe(1);
+	}
+);

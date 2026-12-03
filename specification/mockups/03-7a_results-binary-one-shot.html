@@ -1,0 +1,2242 @@
+<!doctype html>
+<!-- DRAFT: structure only, not normative for appearance. Source: plans/single-model-results-display.md. Open questions: Q1, Q4, Q5, Q7 and Q8. -->
+<html lang="en-GB">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="name" content="Results draft · Binary One-Shot" />
+		<meta
+			name="description"
+			content="A binary classifier with saved probabilities and an expanded threshold explorer." />
+		<meta name="status" content="draft" />
+		<link rel="stylesheet" href="./style.css" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>samatā.ml | Binary One-Shot results draft</title>
+	</head>
+	<body class="results-preview">
+		<svg style="display: none" aria-hidden="true" focusable="false">
+			<symbol
+				id="settings"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<path
+					d="M12 21.5c2 0 .8-2.3 2.7-3 1.8-.8 2.6 1.6 4 .2s-1-2.2-.2-4c.7-1.9 3-.7 3-2.7s-2.3-.8-3-2.7c-.8-1.8 1.6-2.6.2-4s-2.2 1-4 .2c-1.9-.7-.7-3-2.7-3s-.8 2.3-2.7 3c-1.8.8-2.6-1.6-4-.2s1 2.2.2 4c-.7 1.9-3 .7-3 2.7s2.3.8 3 2.7c.8 1.8-1.6 2.6-.2 4s2.2-1 4-.3c1.9.8.7 3.1 2.7 3.1Z" />
+				<circle cx="12" cy="12" r="3.5" />
+			</symbol>
+
+			<symbol
+				id="close"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<line x1="18" y1="6" x2="6" y2="18" />
+				<line x1="6" y1="6" x2="18" y2="18" />
+			</symbol>
+
+			<symbol id="check" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">
+				<path
+					d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m5.73 5.29a1 1 0 0 0-1.41 0L10 14.6l-2.31-2.32a1 1 0 1 0-1.42 1.42l3.02 3.02a1 1 0 0 0 1.42 0l7.02-7.03a1 1 0 0 0 0-1.41" />
+			</symbol>
+
+			<symbol id="help" viewBox="0 0 24 24">
+				<circle
+					cx="12"
+					cy="12"
+					r="9"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.5" />
+				<path
+					fill="currentColor"
+					d="M15.3 9.4q0 1.1-1.2 2.2l-.3.3q-1.1 1-1 2-.1.5-.8.6-.6 0-.7-.7 0-1 .4-1.7.3-.5 1-1.1l.3-.3q.9-.8.8-1.3 0-1.6-1.8-1.6-1.6.1-1.7 1.6-.1.6-.8.7t-.7-.7Q9 6.7 12 6.5q3.2.2 3.3 2.9M12 18a1 1 0 1 0 0-2 1 1 0 0 0 0 2" />
+			</symbol>
+
+			<symbol
+				id="delete"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="1.5">
+				<path
+					d="M4 7h16M10 11v6M14 11v6M5 7l1 12q.2 1.8 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4q0-1 1-1h4q1 0 1 1v3" />
+			</symbol>
+		</svg>
+
+		<div class="sidebar">
+			<h1>samat&amacr;.ml</h1>
+			<p class="tagline">Machine Learning in Your Browser</p>
+			<section class="project">
+				<h4>Project</h4>
+				<span class="project-name">New Project</span>
+				<button class="btn-icon project-settings" aria-label="Project settings">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#settings"></use>
+					</svg>
+				</button>
+			</section>
+			<nav class="workflow" aria-label="Workflow">
+				<ol class="steps">
+					<li class="step">
+						<a href="/load-data" class="step-link">
+							<span class="step-num">1</span>
+							<span class="step-label-small">Dataset</span>
+							<span class="step-value">{Dataset Name}</span>
+							<span class="step-chiclets">
+								<span class="chiclet">999 rows</span>
+								<span class="chiclet">999 columns</span>
+							</span>
+						</a>
+					</li>
+					<li class="step">
+						<a href="/select-target" class="step-link">
+							<span class="step-num">2</span>
+							<span class="step-label-small">Target</span>
+							<span class="step-value">{Target Variable Column Name}</span>
+							<span class="step-chiclets">
+								<span class="chiclet">Categorical</span>
+							</span>
+						</a>
+					</li>
+					<li class="step">
+						<div class="step-link">
+							<span class="step-num">3</span>
+							<a href="/models" class="step-link-small">All Trained Models</a>
+							<ol class="step-models">
+								<li class="step-model">
+									<a href="/models/1" class="step-model-link step-trained-model"
+										><span class="swatch swatch-amber">1</span>
+										<span class="step-model-name">Logistic Regression</span>
+										<span class="chiclet">7 features</span></a
+									>
+								</li>
+								<li class="step-model">
+									<a href="/models/2" class="step-model-link step-trained-model"
+										><span class="swatch swatch-blue">2</span>
+										<span class="step-model-name">Decision Tree</span>
+										<span class="chiclet">5 features</span></a
+									>
+								</li>
+								<li class="step-model">
+									<a
+										href="/models/new"
+										class="step-model-link"
+										aria-current="step">
+										Train Another Model
+									</a>
+								</li>
+							</ol>
+						</div>
+					</li>
+					<li class="step">
+						<a href="/compare-results" class="step-link">
+							<span class="step-num">4</span>
+							<span class="step-label">Compare Results</span>
+						</a>
+					</li>
+				</ol>
+			</nav>
+			<footer>
+				<a href="/about">about</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="/privacy">privacy</a>
+				&nbsp;&nbsp;|&nbsp;&nbsp;
+				<a href="/help">help</a>
+			</footer>
+		</div>
+
+		<main>
+			<header class="page-header">
+				<h1 class="model-results" tabindex="-1">
+					<span class="swatch swatch-large swatch-blue">2</span>
+					<span class="step-model-name">Decision tree</span> results
+				</h1>
+				<p>Binary One-Shot · Illustrative Palmer Penguins subset</p>
+			</header>
+			<!-- {Populated binary result} -->
+			<!-- This will display when a One-Shot binary run has saved scores and probabilities. -->
+
+			<details class="training-summary">
+				<summary>Training Details</summary>
+				<dl class="description-list">
+					<dt>Dataset</dt>
+					<dd>{DatasetName}</dd>
+					<dt>Model</dt>
+					<dd>{ModelName}</dd>
+					<dt>Source Records</dt>
+					<dd>{NumberRows}</dd>
+					<dt>Target</dt>
+					<dd>
+						<p>
+							<strong>{targetVariable}</strong>
+							<span class="chiclet" style="margin-left: 0.5rem"
+								>{targetVariableType}</span
+							>
+						</p>
+						<table class="table table-compact">
+							<caption>
+								Target Class Distribution
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Class</th>
+									<th scope="col">Rows</th>
+									<th scope="col">Proportion</th>
+								</tr>
+							</thead>
+							<tbody>
+								<!-- #each class -->
+								<tr>
+									<th scope="row">{ClassName1}</th>
+									<td>{ClassRows1}</td>
+									<td>{ClassProportion1}%</td>
+								</tr>
+								<tr>
+									<th scope="row">{ClassName2}</th>
+									<td>{ClassRows2}</td>
+									<td>{ClassProportion2}%</td>
+								</tr>
+								<!-- /#each -->
+							</tbody>
+						</table>
+					</dd>
+					<dt>Selected Features</dt>
+					<dd>
+						<ul>
+							<li>{Feature1}</li>
+							<li>{Feature2}</li>
+							<li>{Feature3}</li>
+							<li>{Feature4}</li>
+						</ul>
+					</dd>
+					<dt>Training Strategy</dt>
+					<dd>One-Shot (20% held out)</dd>
+					<dt>Hyperparameters</dt>
+					<dd>
+						<table class="table table-compact">
+							<thead>
+								<tr>
+									<th>Parameter</th>
+									<th>Selected Value</th>
+								</tr>
+							</thead>
+							<tbody>
+								<!-- #each hyperparameter -->
+								<tr>
+									<td>{ParameterName}</td>
+									<td>{ParameterValue}</td>
+								</tr>
+								<!-- /#each -->
+							</tbody>
+						</table>
+					</dd>
+					<dt>Training Rows</dt>
+					<dd>{numTrainingRows}</dd>
+					<dt>Held-out Rows</dt>
+					<dd>{numHeldoutRows}</dd>
+				</dl>
+			</details>
+
+			<section class="results-section" aria-labelledby="binary-overview-heading">
+				<header class="results-section-header">
+					<h2 id="binary-overview-heading" class="results-section-title">Overview</h2>
+					<p class="results-section-description">
+						See how well the model classified held-out rows.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="binary-overview-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Overview</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<ul class="metric-tiles">
+						<li class="metric-tile">
+							<a href="/help/metrics/balanced-accuracy" class="metric-tile-help-link"
+								>Understand Metric<span class="visually-hidden">
+									for Test-split balanced accuracy</span
+								><svg class="icon" aria-hidden="true" focusable="false">
+									<use href="#help"></use></svg
+							></a>
+							<div class="metric-tile-value">86.9%</div>
+							<div class="metric-tile-label">Test-split balanced accuracy</div>
+						</li>
+						<li class="metric-tile">
+							<a href="/help/metrics/macro-f1" class="metric-tile-help-link"
+								>Understand Metric<span class="visually-hidden">
+									for Test-split macro-F1</span
+								><svg class="icon" aria-hidden="true" focusable="false">
+									<use href="#help"></use></svg
+							></a>
+							<div class="metric-tile-value">86.4%</div>
+							<div class="metric-tile-label">Test-split macro-F1</div>
+						</li>
+					</ul>
+				</div>
+				<div class="results-section-details" id="binary-overview-details" hidden>
+					<div
+						class="compare-table-scroll"
+						role="region"
+						aria-labelledby="binary-overview-metrics"
+						tabindex="0">
+						<table class="compare-table">
+							<caption id="binary-overview-metrics" class="visually-hidden">
+								Model and reference scores on the test split
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Measure</th>
+									<th scope="col">Decision tree</th>
+									<th scope="col">Most frequent class baseline</th>
+									<th scope="col">Random by class share baseline</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th class="cell-subheading" scope="rowgroup" colspan="4">
+										Classification performance
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Accuracy</th>
+									<td class="cell-float">86.7%</td>
+									<td class="cell-float">58.3%</td>
+									<td class="cell-float">53.3%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Balanced accuracy</th>
+									<td class="cell-float">86.9%</td>
+									<td class="cell-float">50%</td>
+									<td class="cell-float">52.6%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Macro-F1</th>
+									<td class="cell-float">86.4%</td>
+									<td class="cell-float">36.8%</td>
+									<td class="cell-float">52.5%</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Matthews correlation coefficient (MCC)
+									</th>
+									<td class="cell-float">0.730</td>
+									<td>Undefined · predicts a single class</td>
+									<td class="cell-float">0.051</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th class="cell-subheading" scope="rowgroup" colspan="4">
+										Ranking performance
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">ROC AUC</th>
+									<td class="cell-float">92.8%</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Average precision</th>
+									<td class="cell-float">88.4%</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+								</tr>
+							</tbody>
+							<tbody>
+								<tr>
+									<th class="cell-subheading" scope="rowgroup" colspan="4">
+										Probability quality
+									</th>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Log loss</th>
+									<td class="cell-float">0.353</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">Brier score</th>
+									<td class="cell-float">0.105</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" class="cell-label">
+										Expected calibration error (ECE)
+									</th>
+									<td class="cell-float">7.7%</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+									<td class="cell-note">
+										<span class="visually-hidden"
+											>Reference score not shown</span
+										><span aria-hidden="true">—</span>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<p class="notification">
+						<strong>Training score is higher.</strong> Balanced accuracy was 97.8% on
+						training rows and 86.9% on held-out rows, a gap of 10.9 percentage points.
+					</p>
+				</div>
+			</section>
+			<section class="results-section" aria-labelledby="binary-folds-heading">
+				<header class="results-section-header">
+					<h2 id="binary-folds-heading" class="results-section-title">
+						Test-split score
+					</h2>
+					<p class="results-section-description">
+						Compare the model with the two reference scores on the test split.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="binary-folds-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Test-split score</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<p>Balanced accuracy on the test split was 86.9%.</p>
+				</div>
+				<div class="results-section-details" id="binary-folds-details" hidden>
+					<figure class="results-chart">
+						<figcaption class="results-chart-title" id="binary-strip-caption">
+							Balanced accuracy on the test split
+						</figcaption>
+						<p class="results-chart-description" id="binary-strip-description">
+							The dot shows the test-split score. The dashed lines show the two
+							test-split baselines.
+						</p>
+						<div
+							class="results-chart-scroll"
+							role="region"
+							aria-labelledby="binary-strip-caption"
+							tabindex="0">
+							<svg
+								class="results-chart-plot"
+								viewBox="0 0 620 195"
+								width="620"
+								height="195"
+								role="img"
+								aria-labelledby="binary-strip-caption"
+								aria-describedby="binary-strip-description">
+								<g
+									aria-hidden="true"
+									font-family="system-ui, sans-serif"
+									font-size="15"
+									fill="var(--chart-axis)">
+									<line
+										x1="85"
+										y1="45"
+										x2="85"
+										y2="114"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="85"
+										y1="114"
+										x2="85"
+										y2="120"
+										stroke="var(--chart-axis)" />
+									<text x="85" y="140" text-anchor="middle">0%</text>
+									<line
+										x1="212.5"
+										y1="45"
+										x2="212.5"
+										y2="114"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="212.5"
+										y1="114"
+										x2="212.5"
+										y2="120"
+										stroke="var(--chart-axis)" />
+									<text x="212.5" y="140" text-anchor="middle">25%</text>
+									<line
+										x1="340"
+										y1="45"
+										x2="340"
+										y2="114"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="340"
+										y1="114"
+										x2="340"
+										y2="120"
+										stroke="var(--chart-axis)" />
+									<text x="340" y="140" text-anchor="middle">50%</text>
+									<line
+										x1="467.5"
+										y1="45"
+										x2="467.5"
+										y2="114"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="467.5"
+										y1="114"
+										x2="467.5"
+										y2="120"
+										stroke="var(--chart-axis)" />
+									<text x="467.5" y="140" text-anchor="middle">75%</text>
+									<line
+										x1="595"
+										y1="45"
+										x2="595"
+										y2="114"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="595"
+										y1="114"
+										x2="595"
+										y2="120"
+										stroke="var(--chart-axis)" />
+									<text x="595" y="140" text-anchor="middle">100%</text>
+									<line
+										x1="85"
+										y1="45"
+										x2="85"
+										y2="114"
+										stroke="var(--chart-axis)"
+										stroke-width="1.5" />
+									<line
+										x1="85"
+										y1="114"
+										x2="595"
+										y2="114"
+										stroke="var(--chart-axis)"
+										stroke-width="1.5" />
+									<text x="75" y="63" text-anchor="end">Model 2</text>
+									<line
+										x1="340"
+										y1="32"
+										x2="340"
+										y2="114"
+										stroke="var(--chart-axis)"
+										stroke-width="2"
+										stroke-dasharray="6 4" />
+									<text x="335" y="23" text-anchor="end">Most frequent</text>
+									<line
+										x1="353.11"
+										y1="47"
+										x2="353.11"
+										y2="114"
+										stroke="var(--chart-axis)"
+										stroke-width="2"
+										stroke-dasharray="2 4" />
+									<text x="358.11" y="40" text-anchor="start">Stratified</text>
+									<circle cx="527.97" cy="58" r="5" fill="var(--chart-1)" />
+									<text x="340" y="166" text-anchor="middle">
+										Balanced accuracy
+									</text>
+								</g>
+							</svg>
+						</div>
+					</figure>
+					<div
+						class="table-region"
+						role="region"
+						aria-labelledby="binary-partitions"
+						tabindex="0">
+						<table class="table table-compact">
+							<caption id="binary-partitions">
+								Held-out partition scores and time
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Test set</th>
+									<th scope="col">Balanced accuracy</th>
+									<th scope="col">Fit time</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Test split</th>
+									<td>86.9%</td>
+									<td>0.12 s</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div
+						class="table-region"
+						role="region"
+						aria-labelledby="binary-baselines"
+						tabindex="0">
+						<table class="table table-compact">
+							<caption id="binary-baselines">
+								Reference scores
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Baseline</th>
+									<th scope="col">Balanced accuracy</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Most-frequent baseline</th>
+									<td>50%</td>
+								</tr>
+								<tr>
+									<th scope="row">Stratified baseline</th>
+									<td>52.6%</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<section class="results-section" aria-labelledby="binary-errors-heading">
+				<header class="results-section-header">
+					<h2 id="binary-errors-heading" class="results-section-title">
+						Class predictions
+					</h2>
+					<p class="results-section-description">
+						See which held-out rows the model classified correctly and where it made
+						mistakes.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="binary-errors-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Class predictions</span>
+						</button>
+					</div>
+				</header>
+
+				<div class="results-section-summary">
+					<div class="confusion-matrix-component">
+						<div
+							class="confusion-matrix-scroll table-region"
+							role="region"
+							aria-labelledby="binary-matrix"
+							tabindex="0">
+							<table class="confusion-matrix">
+								<caption id="binary-matrix">
+									Confusion matrix on the test split
+								</caption>
+								<colgroup span="2"></colgroup>
+								<colgroup span="2"></colgroup>
+								<thead>
+									<tr>
+										<td rowspan="2" colspan="2"></td>
+										<th
+											id="binary-matrix-predicted"
+											scope="colgroup"
+											colspan="2">
+											Predicted class
+										</th>
+									</tr>
+									<tr>
+										<th id="binary-matrix-col-positive" scope="col">
+											Male (positive)
+										</th>
+										<th id="binary-matrix-col-negative" scope="col">
+											Female (negative)
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<th id="binary-matrix-actual" scope="rowgroup" rowspan="2">
+											Actual class
+										</th>
+										<th id="binary-matrix-row-positive" scope="row">
+											Male (positive)
+										</th>
+										<td
+											class="confusion-cell not-confused"
+											headers="binary-matrix-actual binary-matrix-row-positive binary-matrix-predicted binary-matrix-col-positive"
+											style="background-color: #1c90c6; color: #000000">
+											<span class="confusion-label">True positive</span
+											><strong class="confusion-value">22</strong>
+										</td>
+										<td
+											class="confusion-cell"
+											headers="binary-matrix-actual binary-matrix-row-positive binary-matrix-predicted binary-matrix-col-negative"
+											style="background-color: #d0f1ed; color: #000000">
+											<span class="confusion-label">False negative</span
+											><span class="confusion-value">3</span>
+										</td>
+									</tr>
+									<tr>
+										<th id="binary-matrix-row-negative" scope="row">
+											Female (negative)
+										</th>
+										<td
+											class="confusion-cell"
+											headers="binary-matrix-actual binary-matrix-row-negative binary-matrix-predicted binary-matrix-col-positive"
+											style="background-color: #b1e7e1; color: #000000">
+											<span class="confusion-label">False positive</span
+											><span class="confusion-value">5</span>
+										</td>
+										<td
+											class="confusion-cell not-confused"
+											headers="binary-matrix-actual binary-matrix-row-negative binary-matrix-predicted binary-matrix-col-negative"
+											style="background-color: #2563eb; color: #ffffff">
+											<span class="confusion-label">True negative</span
+											><strong class="confusion-value">30</strong>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+						<div class="confusion-legend">
+							<span>Prediction count</span>
+							<span class="confusion-legend-gradient" aria-hidden="true"></span>
+							<div class="confusion-legend-ticks">
+								<span>0</span><span>15</span><span>30</span>
+							</div>
+							<p class="confusion-legend-diagonal">
+								Outlined cells: correct prediction category.
+							</p>
+						</div>
+					</div>
+				</div>
+				<div class="results-section-details" id="binary-errors-details" hidden>
+					<figure class="comparison-summary-chart results-chart">
+						<figcaption class="caption-title">
+							<span class="swatch swatch-blue">{ModelNum}</span>
+							<span class="step-model-name">{ModelName}</span>
+							Confusion Matrix from Pooled Held-out Rows
+						</figcaption>
+						<table class="confusion-matrix">
+							<colgroup span="2"></colgroup>
+							<colgroup span="2"></colgroup>
+							<thead>
+								<tr>
+									<td rowspan="2" colspan="2"></td>
+									<th id="predicted-group" scope="colgroup" colspan="2">
+										Predicted Class
+									</th>
+								</tr>
+								<tr>
+									<th scope="col" id="predicted-1">Positive (bad)</th>
+									<th scope="col" id="predicted-0">Negative (good)</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th id="actual-group" scope="rowgroup" rowspan="2">
+										<span>Actual Class</span>
+									</th>
+									<th scope="row" id="actual-1">
+										<span>Positive (bad)</span>
+									</th>
+									<td
+										headers="actual-group actual-1 predicted-group predicted-1"
+										data-intensity="0.2146341463414634"
+										style="
+											background-color: rgb(154, 225, 217);
+											color: var(--model-swatch-ink);
+										">
+										<div class="confusion-cell not-confused">
+											<ui-tooltip>
+												<span
+													class="confusion-label"
+													id="confusion-1-1-label"
+													>True Positive</span
+												>
+												<span
+													data-tooltip-touch=""
+													class="exact-value confusion-value"
+													id="confusion-1-1"
+													tabindex="-1"
+													aria-describedby="confusion-1-1-label confusion-1-1-description"
+													>132</span
+												>
+												<!-- <span
+													slot="tooltip"
+													role="tooltip"
+													id="confusion-1-1-description"
+													>True Positive: 132 rows</span
+												> -->
+											</ui-tooltip>
+										</div>
+									</td>
+									<td
+										headers="actual-group actual-1 predicted-group predicted-0"
+										data-intensity="0.2731707317073171"
+										style="
+											background-color: rgb(127, 216, 206);
+											color: var(--model-swatch-ink);
+										">
+										<div class="confusion-cell">
+											<ui-tooltip>
+												<span
+													class="confusion-label"
+													id="confusion-1-0-label"
+													>False Negative</span
+												>
+												<span
+													data-tooltip-touch=""
+													class="exact-value confusion-value"
+													id="confusion-1-0"
+													tabindex="-1"
+													aria-describedby="confusion-1-0-label confusion-1-0-description"
+													>168</span
+												>
+												<!-- <span
+													slot="tooltip"
+													role="tooltip"
+													id="confusion-1-0-description"
+													>False Negative: 168 rows</span
+												> -->
+											</ui-tooltip>
+										</div>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" id="actual-0">
+										<span>Negative (good)</span>
+									</th>
+									<td
+										headers="actual-group actual-0 predicted-group predicted-1"
+										data-intensity="0.13821138211382114"
+										style="
+											background-color: rgb(190, 235, 230);
+											color: var(--model-swatch-ink);
+										">
+										<div class="confusion-cell">
+											<ui-tooltip>
+												<span
+													class="confusion-label"
+													id="confusion-0-1-label"
+													>False Positive</span
+												>
+												<span
+													data-tooltip-touch=""
+													class="exact-value confusion-value"
+													id="confusion-0-1"
+													tabindex="0"
+													aria-describedby="confusion-0-1-label confusion-0-1-description"
+													>85</span
+												>
+												<!-- <span
+													slot="tooltip"
+													role="tooltip"
+													id="confusion-0-1-description"
+													>False Positive: 85 rows</span
+												> -->
+											</ui-tooltip>
+										</div>
+									</td>
+									<td
+										headers="actual-group actual-0 predicted-group predicted-0"
+										data-intensity="1"
+										style="
+											background-color: rgb(37, 99, 235);
+											color: var(--surface);
+										">
+										<div class="confusion-cell not-confused">
+											<ui-tooltip>
+												<span
+													class="confusion-label"
+													id="confusion-0-0-label"
+													>True Negative</span
+												>
+												<span
+													data-tooltip-touch=""
+													class="exact-value confusion-value"
+													id="confusion-0-0"
+													tabindex="-1"
+													aria-describedby="confusion-0-0-label confusion-0-0-description">
+													615</span
+												>
+												<!-- <span
+													slot="tooltip"
+													role="tooltip"
+													id="confusion-0-0-description">
+													True Negative: 615 rows
+												</span> -->
+											</ui-tooltip>
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+
+						<aside class="confusion-matrix-legend">
+							<div class="gradient" aria-hidden="true"></div>
+							<div class="legend" aria-label="Rows">
+								<span>0</span>
+								<span>307.5</span>
+								<span>615</span>
+							</div>
+						</aside>
+					</figure>
+
+					<p>Rows show actual classes. Columns show predicted classes.</p>
+					<div
+						class="table-region"
+						role="region"
+						aria-labelledby="binary-matrix"
+						tabindex="0">
+						<table class="table table-compact">
+							<caption id="binary-matrix">
+								Confusion matrix on the test split
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Actual / predicted</th>
+									<th scope="col">Male (positive)</th>
+									<th scope="col">Female (negative)</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Male (positive)</th>
+									<td>
+										<span class="confusion-label">True positive</span>
+										<strong class="confusion-value">22</strong>
+									</td>
+									<td>
+										<span class="confusion-label">False negative</span>
+										<strong class="confusion-value">3</strong>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row">Female (negative)</th>
+									<td>
+										<span class="confusion-label">False positive</span>
+										<strong class="confusion-value">5</strong>
+									</td>
+									<td>
+										<span class="confusion-label">True negative</span>
+										<strong class="confusion-value">30</strong>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<figure class="results-chart">
+						<figcaption class="results-chart-title" id="binary-binary-flow-caption">
+							Held-out outcomes by actual class
+						</figcaption>
+						<div
+							class="results-chart-scroll"
+							role="region"
+							aria-labelledby="binary-binary-flow-caption"
+							tabindex="0">
+							<svg
+								class="results-chart-plot"
+								viewBox="0 0 620 165"
+								width="620"
+								height="165"
+								role="img"
+								aria-labelledby="binary-binary-flow-caption"
+								aria-describedby="binary-binary-flow-description">
+								<desc id="binary-binary-flow-description">
+									Each strip shows the share of the actual class predicted
+									correctly or incorrectly.
+								</desc>
+								<g
+									aria-hidden="true"
+									font-family="system-ui, sans-serif"
+									font-size="15"
+									fill="var(--chart-axis)">
+									<text x="125.00" y="31.00" text-anchor="end">Actual class</text>
+									<text x="126.00" y="69.00" text-anchor="end">Male</text>
+									<rect
+										x="140.00"
+										y="48.00"
+										width="391.60"
+										height="30.00"
+										fill="var(--chart-1)" />
+									<rect
+										x="531.60"
+										y="48.00"
+										width="53.40"
+										height="30.00"
+										fill="var(--chart-3)" />
+									<text x="140.00" y="96.00" text-anchor="start">
+										22 → Male (correct); 3 → Female (wrong)
+									</text>
+									<text x="126.00" y="121.00" text-anchor="end">Female</text>
+									<rect
+										x="140.00"
+										y="100.00"
+										width="381.43"
+										height="30.00"
+										fill="var(--chart-1)" />
+									<rect
+										x="521.43"
+										y="100.00"
+										width="63.57"
+										height="30.00"
+										fill="var(--chart-3)" />
+									<text x="140.00" y="148.00" text-anchor="start">
+										30 → Female (correct); 5 → Male (wrong)
+									</text>
+								</g>
+							</svg>
+						</div>
+					</figure>
+					<div
+						class="table-region"
+						role="region"
+						aria-labelledby="binary-binary-outcomes"
+						tabindex="0">
+						<table class="table table-compact">
+							<caption id="binary-binary-outcomes">
+								Outcome counts and shares within each actual class
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Actual class</th>
+									<th scope="col">Predicted class</th>
+									<th scope="col">Outcome</th>
+									<th scope="col">Rows</th>
+									<th scope="col">Share</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Male</th>
+									<td>Male</td>
+									<td>Correct</td>
+									<td>22</td>
+									<td>88%</td>
+								</tr>
+								<tr>
+									<th scope="row">Male</th>
+									<td>Female</td>
+									<td>Wrong</td>
+									<td>3</td>
+									<td>12%</td>
+								</tr>
+								<tr>
+									<th scope="row">Female</th>
+									<td>Female</td>
+									<td>Correct</td>
+									<td>30</td>
+									<td>85.7%</td>
+								</tr>
+								<tr>
+									<th scope="row">Female</th>
+									<td>Male</td>
+									<td>Wrong</td>
+									<td>5</td>
+									<td>14.3%</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+					<div
+						class="table-region"
+						role="region"
+						aria-labelledby="binary-class-metrics"
+						tabindex="0">
+						<table class="table table-compact">
+							<caption id="binary-class-metrics">
+								Test-split precision, recall and F1
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Actual class</th>
+									<th scope="col">Precision</th>
+									<th scope="col">Recall</th>
+									<th scope="col">F1</th>
+									<th scope="col">Held-out rows</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Male</th>
+									<td>81.5%</td>
+									<td>88%</td>
+									<td>84.6%</td>
+									<td>25</td>
+								</tr>
+								<tr>
+									<th scope="row">Female</th>
+									<td>90.9%</td>
+									<td>85.7%</td>
+									<td>88.2%</td>
+									<td>35</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<section class="results-section" aria-labelledby="binary-probability-heading">
+				<header class="results-section-header">
+					<h2 id="binary-probability-heading" class="results-section-title">
+						Probability threshold
+					</h2>
+					<p class="results-section-description">
+						See how changing the cutoff trades off missed Male rows and Female rows
+						wrongly flagged.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="true"
+							aria-controls="binary-probability-details"
+							data-results-details>
+							<span data-details-label>Hide details</span
+							><span class="visually-hidden"> for Probability threshold</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<figure class="results-chart">
+						<figcaption class="results-chart-title" id="binary-histogram-caption">
+							Predicted probabilities by actual class
+						</figcaption>
+						<p class="results-chart-description" id="binary-histogram-description">
+							Bars count held-out rows in five-point bins. The vertical line marks the
+							selected cutoff.
+						</p>
+						<div
+							class="results-chart-scroll"
+							role="region"
+							aria-labelledby="binary-histogram-caption"
+							tabindex="0">
+							<svg
+								class="results-chart-plot"
+								viewBox="0 0 620 275"
+								width="620"
+								height="275"
+								role="img"
+								aria-labelledby="binary-histogram-caption"
+								aria-describedby="binary-histogram-description">
+								<g
+									aria-hidden="true"
+									font-family="system-ui, sans-serif"
+									font-size="15"
+									fill="var(--chart-axis)">
+									<line
+										x1="83.00"
+										y1="185.00"
+										x2="595.00"
+										y2="185.00"
+										stroke="var(--chart-axis)" />
+									<line
+										x1="83.00"
+										y1="185.00"
+										x2="83.00"
+										y2="59.00"
+										stroke="var(--chart-axis)" />
+									<text x="83.00" y="29.00" text-anchor="start">
+										Held-out rows
+									</text>
+									<line
+										x1="83.00"
+										y1="185.00"
+										x2="595.00"
+										y2="185.00"
+										stroke="var(--chart-axis)" />
+									<text x="75.00" y="189.00" text-anchor="end">0</text>
+									<line
+										x1="83.00"
+										y1="143.00"
+										x2="595.00"
+										y2="143.00"
+										stroke="var(--chart-grid)" />
+									<text x="75.00" y="147.00" text-anchor="end">4</text>
+									<line
+										x1="83.00"
+										y1="101.00"
+										x2="595.00"
+										y2="101.00"
+										stroke="var(--chart-grid)" />
+									<text x="75.00" y="105.00" text-anchor="end">8</text>
+									<line
+										x1="83.00"
+										y1="59.00"
+										x2="595.00"
+										y2="59.00"
+										stroke="var(--chart-grid)" />
+									<text x="75.00" y="63.00" text-anchor="end">12</text>
+									<line
+										x1="83.00"
+										y1="185.00"
+										x2="83.00"
+										y2="192.00"
+										stroke="var(--chart-axis)" />
+									<text x="83.00" y="208.00" text-anchor="middle">0%</text>
+									<line
+										x1="211.00"
+										y1="185.00"
+										x2="211.00"
+										y2="192.00"
+										stroke="var(--chart-axis)" />
+									<text x="211.00" y="208.00" text-anchor="middle">25%</text>
+									<line
+										x1="339.00"
+										y1="185.00"
+										x2="339.00"
+										y2="192.00"
+										stroke="var(--chart-axis)" />
+									<text x="339.00" y="208.00" text-anchor="middle">50%</text>
+									<line
+										x1="467.00"
+										y1="185.00"
+										x2="467.00"
+										y2="192.00"
+										stroke="var(--chart-axis)" />
+									<text x="467.00" y="208.00" text-anchor="middle">75%</text>
+									<line
+										x1="595.00"
+										y1="185.00"
+										x2="595.00"
+										y2="192.00"
+										stroke="var(--chart-axis)" />
+									<text x="595.00" y="208.00" text-anchor="middle">100%</text>
+									<rect
+										x="122.40"
+										y="59.00"
+										width="10.80"
+										height="126.00"
+										fill="var(--chart-3)" />
+									<rect
+										x="160.80"
+										y="174.50"
+										width="10.80"
+										height="10.50"
+										fill="var(--chart-1)" />
+									<rect
+										x="173.60"
+										y="101.00"
+										width="10.80"
+										height="84.00"
+										fill="var(--chart-3)" />
+									<rect
+										x="186.40"
+										y="174.50"
+										width="10.80"
+										height="10.50"
+										fill="var(--chart-1)" />
+									<rect
+										x="199.20"
+										y="122.00"
+										width="10.80"
+										height="63.00"
+										fill="var(--chart-3)" />
+									<rect
+										x="250.40"
+										y="153.50"
+										width="10.80"
+										height="31.50"
+										fill="var(--chart-3)" />
+									<rect
+										x="314.40"
+										y="174.50"
+										width="10.80"
+										height="10.50"
+										fill="var(--chart-1)" />
+									<rect
+										x="327.20"
+										y="174.50"
+										width="10.80"
+										height="10.50"
+										fill="var(--chart-3)" />
+									<rect
+										x="365.60"
+										y="164.00"
+										width="10.80"
+										height="21.00"
+										fill="var(--chart-1)" />
+									<rect
+										x="378.40"
+										y="164.00"
+										width="10.80"
+										height="21.00"
+										fill="var(--chart-3)" />
+									<rect
+										x="416.80"
+										y="153.50"
+										width="10.80"
+										height="31.50"
+										fill="var(--chart-1)" />
+									<rect
+										x="429.60"
+										y="174.50"
+										width="10.80"
+										height="10.50"
+										fill="var(--chart-3)" />
+									<rect
+										x="468.00"
+										y="132.50"
+										width="10.80"
+										height="52.50"
+										fill="var(--chart-1)" />
+									<rect
+										x="480.80"
+										y="174.50"
+										width="10.80"
+										height="10.50"
+										fill="var(--chart-3)" />
+									<rect
+										x="519.20"
+										y="111.50"
+										width="10.80"
+										height="73.50"
+										fill="var(--chart-1)" />
+									<rect
+										x="532.00"
+										y="174.50"
+										width="10.80"
+										height="10.50"
+										fill="var(--chart-3)" />
+									<rect
+										x="544.80"
+										y="132.50"
+										width="10.80"
+										height="52.50"
+										fill="var(--chart-1)" />
+									<line
+										x1="339.00"
+										y1="185.00"
+										x2="339.00"
+										y2="59.00"
+										stroke="var(--chart-axis)"
+										id="binary-threshold-line"
+										stroke-width="2" />
+									<text x="339.00" y="232.00" text-anchor="middle">
+										Predicted probability of Male
+									</text>
+									<rect
+										x="128.00"
+										y="242.00"
+										width="14.00"
+										height="14.00"
+										fill="var(--chart-1)" />
+									<text x="148.00" y="254.00" text-anchor="start">
+										Actual Male
+									</text>
+									<rect
+										x="331.00"
+										y="242.00"
+										width="14.00"
+										height="14.00"
+										fill="var(--chart-3)" />
+									<text x="351.00" y="254.00" text-anchor="start">
+										Actual Female
+									</text>
+								</g>
+							</svg>
+						</div>
+					</figure>
+				</div>
+				<div class="results-section-details" id="binary-probability-details">
+					<fieldset class="results-control-group">
+						<legend>Explore a threshold</legend>
+						<div class="results-control-fields">
+							<div class="results-control-field">
+								<label for="binary-threshold">Probability threshold for Male</label>
+								<input
+									id="binary-threshold"
+									type="range"
+									min="0"
+									max="100"
+									step="1"
+									value="50"
+									aria-describedby="binary-threshold-help"
+									aria-valuetext="Predict Male at 50% or higher" />
+								<output id="binary-cutoff" for="binary-threshold" aria-live="off"
+									>50%</output
+								>
+							</div>
+						</div>
+						<p id="binary-threshold-help">
+							Exploring a cutoff leaves the saved results unchanged.
+						</p>
+					</fieldset>
+					<p class="visually-hidden" id="binary-threshold-update" role="status"></p>
+					<dl id="binary-threshold-readout">
+						<dt>Actual Male predicted Male</dt>
+						<dd data-count="tp">22</dd>
+						<dt>Actual Female predicted Male</dt>
+						<dd data-count="fp">5</dd>
+						<dt>Actual Female predicted Female</dt>
+						<dd data-count="tn">30</dd>
+						<dt>Actual Male predicted Female</dt>
+						<dd data-count="fn">3</dd>
+						<dt>Sensitivity</dt>
+						<dd data-count="tpr">88% (22 of 25)</dd>
+						<dt>False-positive rate</dt>
+						<dd data-count="fpr">14.3% (5 of 35)</dd>
+					</dl>
+					<div
+						class="table-region"
+						role="region"
+						aria-labelledby="binary-threshold-data"
+						tabindex="0">
+						<table class="table table-compact">
+							<caption id="binary-threshold-data">
+								Held-out rows by five-point probability range
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Probability of Male</th>
+									<th scope="col">Actual Male</th>
+									<th scope="col">Actual Female</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">0–5%</th>
+									<td>0</td>
+									<td>0</td>
+								</tr>
+								<tr>
+									<th scope="row">5–10%</th>
+									<td>0</td>
+									<td>12</td>
+								</tr>
+								<tr>
+									<th scope="row">10–15%</th>
+									<td>0</td>
+									<td>0</td>
+								</tr>
+								<tr>
+									<th scope="row">15–20%</th>
+									<td>1</td>
+									<td>8</td>
+								</tr>
+								<tr>
+									<th scope="row">20–25%</th>
+									<td>1</td>
+									<td>6</td>
+								</tr>
+								<tr>
+									<th scope="row">25–30%</th>
+									<td>0</td>
+									<td>0</td>
+								</tr>
+								<tr>
+									<th scope="row">30–35%</th>
+									<td>0</td>
+									<td>3</td>
+								</tr>
+								<tr>
+									<th scope="row">35–40%</th>
+									<td>0</td>
+									<td>0</td>
+								</tr>
+								<tr>
+									<th scope="row">40–45%</th>
+									<td>0</td>
+									<td>0</td>
+								</tr>
+								<tr>
+									<th scope="row">45–50%</th>
+									<td>1</td>
+									<td>1</td>
+								</tr>
+								<tr>
+									<th scope="row">50–55%</th>
+									<td>0</td>
+									<td>0</td>
+								</tr>
+								<tr>
+									<th scope="row">55–60%</th>
+									<td>2</td>
+									<td>2</td>
+								</tr>
+								<tr>
+									<th scope="row">60–65%</th>
+									<td>0</td>
+									<td>0</td>
+								</tr>
+								<tr>
+									<th scope="row">65–70%</th>
+									<td>3</td>
+									<td>1</td>
+								</tr>
+								<tr>
+									<th scope="row">70–75%</th>
+									<td>0</td>
+									<td>0</td>
+								</tr>
+								<tr>
+									<th scope="row">75–80%</th>
+									<td>5</td>
+									<td>1</td>
+								</tr>
+								<tr>
+									<th scope="row">80–85%</th>
+									<td>0</td>
+									<td>0</td>
+								</tr>
+								<tr>
+									<th scope="row">85–90%</th>
+									<td>7</td>
+									<td>1</td>
+								</tr>
+								<tr>
+									<th scope="row">90–95%</th>
+									<td>5</td>
+									<td>0</td>
+								</tr>
+								<tr>
+									<th scope="row">95–100%</th>
+									<td>0</td>
+									<td>0</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<section class="results-section" aria-labelledby="binary-calibration-heading">
+				<header class="results-section-header">
+					<h2 id="binary-calibration-heading" class="results-section-title">
+						Calibration
+					</h2>
+					<p class="results-section-description">
+						Check how closely the predicted probability for Male matches the observed
+						share.
+					</p>
+					<div class="results-section-actions">
+						<button
+							type="button"
+							class="btn"
+							aria-expanded="false"
+							aria-controls="binary-calibration-details"
+							data-results-details>
+							<span data-details-label>Show details</span
+							><span class="visually-hidden"> for Calibration</span>
+						</button>
+					</div>
+				</header>
+				<div class="results-section-summary">
+					<ul class="metric-tiles">
+						<li class="metric-tile">
+							<a
+								href="/help/metrics/expected-calibration-error"
+								class="metric-tile-help-link"
+								>Understand Metric<span class="visually-hidden">
+									for Expected calibration error</span
+								><svg class="icon" aria-hidden="true" focusable="false">
+									<use href="#help"></use></svg
+							></a>
+							<div class="metric-tile-value">7.7%</div>
+							<div class="metric-tile-label">Expected calibration error</div>
+						</li>
+					</ul>
+				</div>
+				<div class="results-section-details" id="binary-calibration-details" hidden>
+					<figure class="results-chart results-chart--square">
+						<figcaption class="results-chart-title" id="binary-reliability-caption">
+							Reliability diagram
+						</figcaption>
+						<p class="visually-hidden" id="binary-reliability-description">
+							Connects adjacent non-empty bins. Each point compares the mean
+							probability of Male with the observed share.
+						</p>
+						<div
+							class="results-chart-scroll"
+							role="region"
+							aria-labelledby="binary-reliability-caption"
+							tabindex="0">
+							<svg
+								class="results-chart-plot"
+								viewBox="0 0 620 550"
+								width="620"
+								height="550"
+								role="img"
+								aria-labelledby="binary-reliability-caption"
+								aria-describedby="binary-reliability-description">
+								<g
+									aria-hidden="true"
+									font-family="system-ui, sans-serif"
+									font-size="15"
+									fill="var(--chart-axis)">
+									<line
+										x1="112"
+										y1="456"
+										x2="112"
+										y2="44"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="112"
+										y1="456"
+										x2="524"
+										y2="456"
+										stroke="var(--chart-grid)" />
+									<text x="112" y="482" text-anchor="middle">0%</text>
+									<text x="99" y="461" text-anchor="end">0%</text>
+									<line
+										x1="215"
+										y1="456"
+										x2="215"
+										y2="44"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="112"
+										y1="353"
+										x2="524"
+										y2="353"
+										stroke="var(--chart-grid)" />
+									<text x="215" y="482" text-anchor="middle">25%</text>
+									<text x="99" y="358" text-anchor="end">25%</text>
+									<line
+										x1="318"
+										y1="456"
+										x2="318"
+										y2="44"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="112"
+										y1="250"
+										x2="524"
+										y2="250"
+										stroke="var(--chart-grid)" />
+									<text x="318" y="482" text-anchor="middle">50%</text>
+									<text x="99" y="255" text-anchor="end">50%</text>
+									<line
+										x1="421"
+										y1="456"
+										x2="421"
+										y2="44"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="112"
+										y1="147"
+										x2="524"
+										y2="147"
+										stroke="var(--chart-grid)" />
+									<text x="421" y="482" text-anchor="middle">75%</text>
+									<text x="99" y="152" text-anchor="end">75%</text>
+									<line
+										x1="524"
+										y1="456"
+										x2="524"
+										y2="44"
+										stroke="var(--chart-grid)" />
+									<line
+										x1="112"
+										y1="44"
+										x2="524"
+										y2="44"
+										stroke="var(--chart-grid)" />
+									<text x="524" y="482" text-anchor="middle">100%</text>
+									<text x="99" y="49" text-anchor="end">100%</text>
+									<line
+										x1="112"
+										y1="456"
+										x2="524"
+										y2="456"
+										stroke="var(--chart-axis)"
+										stroke-width="1.5" />
+									<line
+										x1="112"
+										y1="456"
+										x2="112"
+										y2="44"
+										stroke="var(--chart-axis)"
+										stroke-width="1.5" />
+									<line
+										x1="112"
+										y1="456"
+										x2="524"
+										y2="44"
+										stroke="var(--chart-axis)"
+										stroke-width="2"
+										stroke-dasharray="7 5" />
+									<text x="318" y="512" text-anchor="middle">
+										Mean predicted probability of Male
+									</text>
+									<text
+										x="35"
+										y="250"
+										text-anchor="middle"
+										transform="rotate(-90 35 250)">
+										Observed Male share
+									</text>
+									<line
+										x1="185"
+										y1="536"
+										x2="216"
+										y2="536"
+										stroke="var(--chart-axis)"
+										stroke-width="2"
+										stroke-dasharray="7 5" />
+									<text x="228" y="541" text-anchor="start">
+										Perfect calibration
+									</text>
+									<line
+										x1="144.96"
+										y1="456"
+										x2="177.92"
+										y2="410.222"
+										stroke="var(--chart-1)"
+										stroke-width="2" />
+									<line
+										x1="177.92"
+										y1="410.222"
+										x2="210.88"
+										y2="397.143"
+										stroke="var(--chart-1)"
+										stroke-width="2" />
+									<line
+										x1="210.88"
+										y1="397.143"
+										x2="252.08"
+										y2="456"
+										stroke="var(--chart-1)"
+										stroke-width="2" />
+									<line
+										x1="252.08"
+										y1="456"
+										x2="297.4"
+										y2="250"
+										stroke="var(--chart-1)"
+										stroke-width="2" />
+									<line
+										x1="297.4"
+										y1="250"
+										x2="346.84"
+										y2="250"
+										stroke="var(--chart-1)"
+										stroke-width="2" />
+									<line
+										x1="346.84"
+										y1="250"
+										x2="383.92"
+										y2="147"
+										stroke="var(--chart-1)"
+										stroke-width="2" />
+									<line
+										x1="383.92"
+										y1="147"
+										x2="425.12"
+										y2="112.667"
+										stroke="var(--chart-1)"
+										stroke-width="2" />
+									<line
+										x1="425.12"
+										y1="112.667"
+										x2="470.44"
+										y2="95.5"
+										stroke="var(--chart-1)"
+										stroke-width="2" />
+									<line
+										x1="470.44"
+										y1="95.5"
+										x2="499.28"
+										y2="44"
+										stroke="var(--chart-1)"
+										stroke-width="2" />
+									<circle cx="144.96" cy="456" r="5" fill="var(--chart-1)" />
+									<circle cx="177.92" cy="410.222" r="5" fill="var(--chart-1)" />
+									<circle cx="210.88" cy="397.143" r="5" fill="var(--chart-1)" />
+									<circle cx="252.08" cy="456" r="5" fill="var(--chart-1)" />
+									<circle cx="297.4" cy="250" r="5" fill="var(--chart-1)" />
+									<circle cx="346.84" cy="250" r="5" fill="var(--chart-1)" />
+									<circle cx="383.92" cy="147" r="5" fill="var(--chart-1)" />
+									<circle cx="425.12" cy="112.667" r="5" fill="var(--chart-1)" />
+									<circle cx="470.44" cy="95.5" r="5" fill="var(--chart-1)" />
+									<circle cx="499.28" cy="44" r="5" fill="var(--chart-1)" />
+								</g>
+							</svg>
+						</div>
+					</figure>
+					<figure class="results-chart">
+						<figcaption
+							class="results-chart-title"
+							id="binary-calibration-counts-caption">
+							Rows by calibration bin
+						</figcaption>
+						<p class="visually-hidden" id="binary-calibration-counts-description">
+							The count beneath each range shows how much held-out evidence it
+							contains.
+						</p>
+						<div
+							class="results-chart-scroll"
+							role="region"
+							aria-labelledby="binary-calibration-counts-caption"
+							tabindex="0">
+							<svg
+								class="results-chart-plot"
+								viewBox="0 0 620 300"
+								width="620"
+								height="300"
+								role="img"
+								aria-labelledby="binary-calibration-counts-caption"
+								aria-describedby="binary-calibration-counts-description">
+								<g
+									aria-hidden="true"
+									font-family="system-ui, sans-serif"
+									font-size="15"
+									fill="var(--chart-axis)">
+									<text x="112" y="29" text-anchor="start">Held-out rows</text>
+									<line
+										x1="112"
+										y1="238"
+										x2="112"
+										y2="45"
+										stroke="var(--chart-grid)" />
+									<text x="112" y="264" text-anchor="middle">0%</text>
+									<line
+										x1="215"
+										y1="238"
+										x2="215"
+										y2="45"
+										stroke="var(--chart-grid)" />
+									<text x="215" y="264" text-anchor="middle">25%</text>
+									<line
+										x1="318"
+										y1="238"
+										x2="318"
+										y2="45"
+										stroke="var(--chart-grid)" />
+									<text x="318" y="264" text-anchor="middle">50%</text>
+									<line
+										x1="421"
+										y1="238"
+										x2="421"
+										y2="45"
+										stroke="var(--chart-grid)" />
+									<text x="421" y="264" text-anchor="middle">75%</text>
+									<line
+										x1="524"
+										y1="238"
+										x2="524"
+										y2="45"
+										stroke="var(--chart-grid)" />
+									<text x="524" y="264" text-anchor="middle">100%</text>
+									<line
+										x1="112"
+										y1="238"
+										x2="524"
+										y2="238"
+										stroke="var(--chart-grid)" />
+									<text x="99" y="243" text-anchor="end">0</text>
+									<line
+										x1="112"
+										y1="189.75"
+										x2="524"
+										y2="189.75"
+										stroke="var(--chart-grid)" />
+									<text x="99" y="194.75" text-anchor="end">3</text>
+									<line
+										x1="112"
+										y1="141.5"
+										x2="524"
+										y2="141.5"
+										stroke="var(--chart-grid)" />
+									<text x="99" y="146.5" text-anchor="end">6</text>
+									<line
+										x1="112"
+										y1="93.25"
+										x2="524"
+										y2="93.25"
+										stroke="var(--chart-grid)" />
+									<text x="99" y="98.25" text-anchor="end">9</text>
+									<line
+										x1="112"
+										y1="45"
+										x2="524"
+										y2="45"
+										stroke="var(--chart-grid)" />
+									<text x="99" y="50" text-anchor="end">12</text>
+									<line
+										x1="112"
+										y1="238"
+										x2="524"
+										y2="238"
+										stroke="var(--chart-axis)"
+										stroke-width="1.5" />
+									<line
+										x1="112"
+										y1="238"
+										x2="112"
+										y2="45"
+										stroke="var(--chart-axis)"
+										stroke-width="1.5" />
+									<text x="318" y="291" text-anchor="middle">
+										Predicted probability of Male
+									</text>
+									<rect
+										x="114.472"
+										y="45"
+										width="36.256"
+										height="193"
+										fill="var(--chart-1)" />
+									<rect
+										x="155.672"
+										y="93.25"
+										width="36.256"
+										height="144.75"
+										fill="var(--chart-1)" />
+									<rect
+										x="196.872"
+										y="125.417"
+										width="36.256"
+										height="112.583"
+										fill="var(--chart-1)" />
+									<rect
+										x="238.072"
+										y="189.75"
+										width="36.256"
+										height="48.25"
+										fill="var(--chart-1)" />
+									<rect
+										x="279.272"
+										y="205.833"
+										width="36.256"
+										height="32.1667"
+										fill="var(--chart-1)" />
+									<rect
+										x="320.472"
+										y="173.667"
+										width="36.256"
+										height="64.3333"
+										fill="var(--chart-1)" />
+									<rect
+										x="361.672"
+										y="173.667"
+										width="36.256"
+										height="64.3333"
+										fill="var(--chart-1)" />
+									<rect
+										x="402.872"
+										y="141.5"
+										width="36.256"
+										height="96.5"
+										fill="var(--chart-1)" />
+									<rect
+										x="444.072"
+										y="109.333"
+										width="36.256"
+										height="128.667"
+										fill="var(--chart-1)" />
+									<rect
+										x="485.272"
+										y="157.583"
+										width="36.256"
+										height="80.4167"
+										fill="var(--chart-1)" />
+								</g>
+							</svg>
+						</div>
+					</figure>
+					<div
+						class="table-region"
+						role="region"
+						aria-labelledby="binary-calibration-data"
+						tabindex="0">
+						<table class="table table-compact">
+							<caption id="binary-calibration-data">
+								Calibration values and counts by probability range
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Range</th>
+									<th scope="col">Mean predicted</th>
+									<th scope="col">Observed</th>
+									<th scope="col">Rows</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">0–10%</th>
+									<td>8%</td>
+									<td>0%</td>
+									<td>12</td>
+								</tr>
+								<tr>
+									<th scope="row">10–20%</th>
+									<td>16%</td>
+									<td>11.1%</td>
+									<td>9</td>
+								</tr>
+								<tr>
+									<th scope="row">20–30%</th>
+									<td>24%</td>
+									<td>14.3%</td>
+									<td>7</td>
+								</tr>
+								<tr>
+									<th scope="row">30–40%</th>
+									<td>34%</td>
+									<td>0%</td>
+									<td>3</td>
+								</tr>
+								<tr>
+									<th scope="row">40–50%</th>
+									<td>45%</td>
+									<td>50%</td>
+									<td>2</td>
+								</tr>
+								<tr>
+									<th scope="row">50–60%</th>
+									<td>57%</td>
+									<td>50%</td>
+									<td>4</td>
+								</tr>
+								<tr>
+									<th scope="row">60–70%</th>
+									<td>66%</td>
+									<td>75%</td>
+									<td>4</td>
+								</tr>
+								<tr>
+									<th scope="row">70–80%</th>
+									<td>76%</td>
+									<td>83.3%</td>
+									<td>6</td>
+								</tr>
+								<tr>
+									<th scope="row">80–90%</th>
+									<td>87%</td>
+									<td>87.5%</td>
+									<td>8</td>
+								</tr>
+								<tr>
+									<th scope="row">90–100%</th>
+									<td>94%</td>
+									<td>100%</td>
+									<td>5</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</section>
+
+			<!-- / {Populated binary result} -->
+			<!-- {Loading} -->
+			<!-- This will display when the app reads the saved result. -->
+			<section>
+				<h2>Loading results</h2>
+				<progress aria-label="Loading saved model results"></progress>
+			</section>
+			<!-- / {Loading} -->
+			<!-- {Legacy} -->
+			<!-- This will display when the model was trained before detailed results were saved. -->
+			<section>
+				<h2>Detailed results unavailable</h2>
+				<p>
+					Train the model again to see detailed results.
+					<a href="/models">Go to Models</a>
+				</p>
+			</section>
+			<!-- / {Legacy} -->
+		</main>
+		<script>
+			for (const button of document.querySelectorAll("button[data-results-details]")) {
+				const panel = document.getElementById(button.getAttribute("aria-controls"));
+				const label = button.querySelector("[data-details-label]");
+				button.addEventListener("click", () => {
+					const opening = panel.hidden;
+					if (!opening && panel.contains(document.activeElement)) button.focus();
+					panel.hidden = !opening;
+					button.setAttribute("aria-expanded", String(opening));
+					label.textContent = opening ? "Hide details" : "Show details";
+				});
+			}
+
+			const threshold = document.getElementById("binary-threshold");
+			const readout = document.getElementById("binary-threshold-readout");
+			const cutoff = document.getElementById("binary-cutoff");
+			const thresholdLine = document.getElementById("binary-threshold-line");
+			const announcement = document.getElementById("binary-threshold-update");
+			const sweep = [
+				[25, 35, 0, 0],
+				[25, 35, 0, 0],
+				[25, 35, 0, 0],
+				[25, 35, 0, 0],
+				[25, 35, 0, 0],
+				[25, 35, 0, 0],
+				[25, 35, 0, 0],
+				[25, 35, 0, 0],
+				[25, 35, 0, 0],
+				[25, 23, 12, 0],
+				[25, 23, 12, 0],
+				[25, 23, 12, 0],
+				[25, 23, 12, 0],
+				[25, 23, 12, 0],
+				[25, 23, 12, 0],
+				[25, 23, 12, 0],
+				[25, 23, 12, 0],
+				[24, 15, 20, 1],
+				[24, 15, 20, 1],
+				[24, 15, 20, 1],
+				[24, 15, 20, 1],
+				[24, 15, 20, 1],
+				[24, 15, 20, 1],
+				[24, 15, 20, 1],
+				[24, 15, 20, 1],
+				[23, 9, 26, 2],
+				[23, 9, 26, 2],
+				[23, 9, 26, 2],
+				[23, 9, 26, 2],
+				[23, 9, 26, 2],
+				[23, 9, 26, 2],
+				[23, 9, 26, 2],
+				[23, 9, 26, 2],
+				[23, 9, 26, 2],
+				[23, 9, 26, 2],
+				[23, 6, 29, 2],
+				[23, 6, 29, 2],
+				[23, 6, 29, 2],
+				[23, 6, 29, 2],
+				[23, 6, 29, 2],
+				[23, 6, 29, 2],
+				[23, 6, 29, 2],
+				[23, 6, 29, 2],
+				[23, 6, 29, 2],
+				[23, 6, 29, 2],
+				[23, 6, 29, 2],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[22, 5, 30, 3],
+				[20, 3, 32, 5],
+				[20, 3, 32, 5],
+				[20, 3, 32, 5],
+				[20, 3, 32, 5],
+				[20, 3, 32, 5],
+				[20, 3, 32, 5],
+				[20, 3, 32, 5],
+				[20, 3, 32, 5],
+				[20, 3, 32, 5],
+				[17, 2, 33, 8],
+				[17, 2, 33, 8],
+				[17, 2, 33, 8],
+				[17, 2, 33, 8],
+				[17, 2, 33, 8],
+				[17, 2, 33, 8],
+				[17, 2, 33, 8],
+				[17, 2, 33, 8],
+				[17, 2, 33, 8],
+				[17, 2, 33, 8],
+				[12, 1, 34, 13],
+				[12, 1, 34, 13],
+				[12, 1, 34, 13],
+				[12, 1, 34, 13],
+				[12, 1, 34, 13],
+				[12, 1, 34, 13],
+				[12, 1, 34, 13],
+				[12, 1, 34, 13],
+				[12, 1, 34, 13],
+				[12, 1, 34, 13],
+				[12, 1, 34, 13],
+				[5, 0, 35, 20],
+				[5, 0, 35, 20],
+				[5, 0, 35, 20],
+				[5, 0, 35, 20],
+				[5, 0, 35, 20],
+				[5, 0, 35, 20],
+				[5, 0, 35, 20],
+				[0, 0, 35, 25],
+				[0, 0, 35, 25],
+				[0, 0, 35, 25],
+				[0, 0, 35, 25],
+				[0, 0, 35, 25],
+				[0, 0, 35, 25]
+			];
+			const percent = new Intl.NumberFormat("en-GB", {
+				style: "percent",
+				maximumFractionDigits: 1
+			});
+			let announceTimeout;
+			function updateThreshold(announceImmediately) {
+				const value = Number(threshold.value);
+				const [tp, fp, tn, fn] = sweep[value];
+				const entries = {
+					tp,
+					fp,
+					tn,
+					fn,
+					tpr: `${percent.format(tp / (tp + fn))} (${tp} of ${tp + fn})`,
+					fpr: `${percent.format(fp / (fp + tn))} (${fp} of ${fp + tn})`
+				};
+				cutoff.value = `${value}%`;
+				threshold.setAttribute("aria-valuetext", `Predict Male at ${value}% or higher`);
+				const x = String(83 + (512 * value) / 100);
+				thresholdLine.setAttribute("x1", x);
+				thresholdLine.setAttribute("x2", x);
+				for (const [key, count] of Object.entries(entries)) {
+					readout.querySelector(`[data-count="${key}"]`).textContent = count;
+				}
+				clearTimeout(announceTimeout);
+				const announce = () => {
+					announcement.textContent = `At ${value}%, ${tp} of ${tp + fn} Male rows and ${fp} of ${fp + tn} Female rows are flagged.`;
+				};
+				if (announceImmediately) announce();
+				else announceTimeout = setTimeout(announce, 250);
+			}
+			threshold.addEventListener("input", () => updateThreshold(false));
+			threshold.addEventListener("change", () => updateThreshold(true));
+		</script>
+		<script src="./results-preview.js"></script>
+	</body>
+</html>

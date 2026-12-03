@@ -110,3 +110,129 @@ test('WML-P3-TRAIN-6/7: reload withholds old views until committed confirmation 
 		}))
 	).toEqual({ target: 'sepal length', modelCount: 0 });
 });
+
+type ResetFixtureWindow = Window & {
+	blockResetWrite?: 'state' | 'scroll';
+	resetStateEvents?: number;
+};
+
+function installResetWriteFixture(block: string): void {
+	const fixture = window as ResetFixtureWindow;
+	fixture.blockResetWrite = block === 'state' || block === 'scroll' ? block : undefined;
+	fixture.resetStateEvents = 0;
+	const write = Storage.prototype.setItem;
+	Storage.prototype.setItem = function (key, value) {
+		if (
+			(fixture.blockResetWrite === 'state' &&
+				key === 'samata-ml:state' &&
+				JSON.parse(value).lastProjectResetGeneration > 0) ||
+			(fixture.blockResetWrite === 'scroll' && key === 'samata-ml:scroll')
+		)
+			throw new DOMException('Test reset publication failed', 'SecurityError');
+		return write.call(this, key, value);
+	};
+	window.addEventListener('storage', (event) => {
+		if (
+			event.key === 'samata-ml:state' &&
+			event.newValue &&
+			JSON.parse(event.newValue).lastProjectResetGeneration > 0
+		)
+			fixture.resetStateEvents!++;
+	});
+}
+
+test('PROJ-STORE-2/4: a visible tab probes and recovers an abandoned reset without any state event', async ({
+	page,
+	context
+}) => {
+	await configuredTarget(page);
+	await page.goto('/data');
+	await expect(page.locator('app-dataset-preview')).toBeVisible();
+	const receiver = await context.newPage();
+	try {
+		await receiver.goto('/target');
+		await expect(receiver.locator('[data-testid="target-ready"]')).toBeVisible();
+		await receiver.evaluate(installResetWriteFixture, 'observe');
+		await page.evaluate(installResetWriteFixture, 'state');
+		const surviving = receiver.locator('app-sidebar a[href="/target"]');
+		await surviving.focus();
+		await expect(surviving).toBeFocused();
+
+		expect(await page.evaluate(() => window.__resetProject!())).toMatchObject({
+			ok: false,
+			code: 'committed-pending',
+			disposition: 'retry'
+		});
+		await page.close();
+		await receiver.bringToFront();
+		await expect
+			.poll(
+				() => receiver.evaluate(() => window.__appState!.get().lastProjectResetGeneration),
+				{
+					timeout: 15_000
+				}
+			)
+			.toBeGreaterThan(0);
+		await expect(receiver).toHaveURL('/target');
+		await expect(surviving).toBeFocused();
+		expect(
+			await receiver.evaluate(() => ({
+				events: (window as ResetFixtureWindow).resetStateEvents,
+				dataset: window.__appState!.get().dataset,
+				resources: window.__datasetResources!.get().datasetId,
+				route: window.__appState!.get().resumePath,
+				saved: JSON.parse(localStorage.getItem('samata-ml:state')!).resumePath,
+				scroll: JSON.parse(localStorage.getItem('samata-ml:scroll')!).snapshots
+			}))
+		).toEqual({
+			events: 0,
+			dataset: null,
+			resources: null,
+			route: '/target',
+			saved: '/data',
+			scroll: {}
+		});
+	} finally {
+		await receiver.close();
+	}
+});
+
+test('PROJ-STORE-2/4: live reset recovery exits after a scroll retry without a second app-state event', async ({
+	page,
+	context
+}) => {
+	await configuredTarget(page);
+	const receiver = await context.newPage();
+	try {
+		await receiver.goto('/target');
+		await expect(receiver.locator('[data-testid="target-ready"]')).toBeVisible();
+		await receiver.evaluate(installResetWriteFixture, 'scroll');
+		await page.evaluate(installResetWriteFixture, 'scroll');
+		await receiver.getByRole('button', { name: 'Set as Target: sepal length' }).focus();
+		expect(await page.evaluate(() => window.__resetProject!())).toMatchObject({
+			ok: false,
+			code: 'committed-pending',
+			disposition: 'retry'
+		});
+		const recovery = receiver.getByRole('heading', { name: 'Restore saved work' });
+		await expect(recovery).toBeFocused();
+		await expect(receiver.locator('app-target-view')).toHaveCount(0);
+		await page.close();
+		await receiver.bringToFront();
+		await receiver.getByRole('button', { name: 'Retry saving' }).focus();
+		await receiver.evaluate(() => {
+			(window as ResetFixtureWindow).blockResetWrite = undefined;
+		});
+		await expect(recovery).toHaveCount(0, { timeout: 15_000 });
+		await expect(receiver).toHaveURL('/target');
+		await expect(receiver.locator('app-target-view h1')).toBeFocused();
+		expect(
+			await receiver.evaluate(() => ({
+				events: (window as ResetFixtureWindow).resetStateEvents,
+				scroll: JSON.parse(localStorage.getItem('samata-ml:scroll')!).snapshots
+			}))
+		).toEqual({ events: 1, scroll: {} });
+	} finally {
+		await receiver.close();
+	}
+});

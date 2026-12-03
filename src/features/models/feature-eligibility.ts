@@ -1,4 +1,4 @@
-import type { DatasetMetadata } from '../../types/dataset';
+import { resolveColumnRole, type DatasetMetadata } from '../../types/dataset';
 import type { SampleDatasetGuidance } from '../../types/sample-dataset';
 import { isTemporalColumnType, type ColumnType } from '../../types/state';
 
@@ -82,6 +82,9 @@ export function buildFeatureRows(
 
 	return metadata.columns.map((col) => {
 		const isTarget = col.name === target;
+		const authoredRole = descriptor?.columns?.find((column) => column.name === col.name)?.role;
+		const isIdentifier = resolveColumnRole(col, authoredRole) === 'identifier';
+		const identifierAdvice: FeatureNoteCode[] = isIdentifier ? ['IDENTIFIER'] : [];
 
 		// 1. Target column
 		if (isTarget) {
@@ -91,7 +94,7 @@ export function buildFeatureRows(
 				eligible: false,
 				isTarget: true,
 				initiallySelected: false,
-				reasonCodes: ['TARGET']
+				reasonCodes: ['TARGET', ...identifierAdvice]
 			};
 		}
 
@@ -103,7 +106,7 @@ export function buildFeatureRows(
 				eligible: false,
 				isTarget: false,
 				initiallySelected: false,
-				reasonCodes: ['UNSUPPORTED']
+				reasonCodes: ['UNSUPPORTED', ...identifierAdvice]
 			};
 		}
 
@@ -124,7 +127,7 @@ export function buildFeatureRows(
 				eligible: false,
 				isTarget: false,
 				initiallySelected: false,
-				reasonCodes: ['ALL_MISSING']
+				reasonCodes: ['ALL_MISSING', ...identifierAdvice]
 			};
 		}
 
@@ -147,21 +150,12 @@ export function buildFeatureRows(
 				eligible: false,
 				isTarget: false,
 				initiallySelected: false,
-				reasonCodes: ['CONSTANT']
+				reasonCodes: ['CONSTANT', ...identifierAdvice]
 			};
 		}
 
 		// Column is eligible
-		const reasonCodes: FeatureNoteCode[] = [];
-
-		const isIdentifier =
-			(col.type === 'numeric' && col.identifierHint) ||
-			Boolean(
-				descriptor?.columns?.some((c) => c.name === col.name && c.role === 'identifier')
-			);
-		if (isIdentifier) {
-			reasonCodes.push('IDENTIFIER');
-		}
+		const reasonCodes = identifierAdvice;
 
 		const isLeaky = leakyColumns.some((item) =>
 			typeof item === 'string' ? item === col.name : item.column === col.name

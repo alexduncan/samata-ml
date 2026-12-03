@@ -1,6 +1,6 @@
 # Spec: Button (`.btn`)
 
-**Status:** draft — default/primary/icon styling, A11Y-01 contrast and three-browser acceptance/stories are implemented; Q1/Q2 are answered, Q3–Q8 remain unresolved policy questions. · Tier: **Style primitive** (conventions §2) · Criterion prefix: `BTN`
+**Status:** draft — default, primary, icon and compact styling, A11Y-01 contrast and three-browser acceptance and stories are implemented. Q3–Q8 remain unresolved policy questions. · Tier: **Style primitive** (conventions §2) · Criterion prefix: `BTN`
 
 ## 1. Summary
 
@@ -30,6 +30,7 @@ state with an announced status). That requires a new spec, not an agent's judgem
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `class="btn"`             | Default variant. Valid only on `<button>`.                                                                                 |
 | `class="btn btn-primary"` | Primary variant. `btn-primary` has no effect without `btn`.                                                                |
+| `class="btn btn-small"`   | Compact modifier for native Set Target row actions. Combines with the default, primary or disabled state.                  |
 | `class="btn btn-red"`     | Destructive variant, only for destructive or discarding actions (for example Change Dataset). Has no effect without `btn`. |
 | `class="btn-icon"`        | Independent native icon button, without `.btn`; direct decorative SVG and a translated accessible name are required.       |
 | `buttonStyles`            | `CSSResult` exported from `src/styles/button.styles.ts`.                                                                   |
@@ -78,6 +79,8 @@ Usage rules:
 All from `css/root.css`: `--stone-50`, `--stone-200`, `--stone-300`, `--stone-400`,
 `--stone-700` (default text colour, A11Y-01), `--blue-100`, `--blue-700`, `--red-100`, `--red-700`, plus the tokens named in
 Open questions Q1 to Q3 once decided.
+
+The compact modifier sets a 0.875rem font, 0.5rem inline and 0.25rem block padding, and 24 CSS px minimum inline and block size. It inherits the underlying variant's borders, colours, focus and states. Native Set Target controls use it for **Set as Target** and **Current Target** alike.
 
 ### 5.2 States
 
@@ -202,7 +205,7 @@ Manual checks (record results in the PR):
 | BTN-AC-8  | Computed `font-family` equals its parent's.                                                                                                                                                                                                                                                                                     |
 | BTN-AC-9  | With a 60-character label inside a 200px-wide container, the button does not overflow the container.                                                                                                                                                                                                                            |
 | BTN-AC-10 | With `forced-colors: active` emulated, a keyboard-focused button still has a visible outline.                                                                                                                                                                                                                                   |
-| BTN-AC-11 | Rendered height is at least 24 CSS px.                                                                                                                                                                                                                                                                                          |
+| BTN-AC-11 | Default and compact text button heights are at least 24 CSS px. Compact buttons also reserve at least 24 CSS px inline, including disabled actions.                                                                                                                                                                             |
 | BTN-AC-12 | `btn-primary` without `btn` applies no button styles.                                                                                                                                                                                                                                                                           |
 | BTN-AC-13 | Icon control has the supplied accessible name, decorative SVG and reference/shared styles.                                                                                                                                                                                                                                      |
 | BTN-AC-14 | Icon target is at least 24px, actual default button 40px with a 24px glyph.                                                                                                                                                                                                                                                     |
@@ -216,6 +219,7 @@ BTN-AC-1–14 run independently in `tests/app-shell.e2e.ts` in Chromium, Firefox
 
 - **Default**: "Datasheet"
 - **Primary**: "Select Dataset"
+- **Small**, **Small long label**, **Small RTL**: compact primary Set as Target and disabled Current Target, including long and bidirectional examples
 - **Pair**: both side by side, as they will commonly appear
 - **Red**, **Red hover**, **Red focus**, **Red long label**, **Red RTL**: the destructive variant ("Change Dataset")
 - **Disabled**: both variants disabled
@@ -238,7 +242,8 @@ Docs page: purpose, the usage rules from §4 as Do / Don't, and the rationale in
 
 ## 11. Non-goals
 
-Do not build any of these: an `<app-button>` element; size variants; a generic icon system;
+The commissioned Set Target control is the only size modifier. The primitive has no custom button element or generic icon system.
+Further scope excludes:
 loading or busy state; toggle buttons (`aria-pressed`); button groups;
 danger, ghost or other variants; links styled as buttons; dark-mode values
 (handled by tokens, if at all); a pressed/active style (unless Q6 says otherwise).

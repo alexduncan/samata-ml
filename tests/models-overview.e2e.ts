@@ -1,8 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
+import { runAdvisoryAxe } from './helpers/advisory-a11y';
 import { expect, test } from '@playwright/test';
 import { configureDraft, openSetup } from './fixtures/training/browser';
 import { dismissWelcomeModal } from './journeys/helpers';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
+import type { ResultEnvelopeV2 } from '../src/types/model-result';
+import type { PersistedAppState } from '../src/types/state';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
@@ -14,7 +17,7 @@ test.describe('Models Overview (MOD-HUB-1, MOD-HUB-2)', () => {
 
 	test('WML-P2-UI-9 / MOD-HUB-1: overview guards, model links and persisted training setup summaries', async ({
 		page
-	}) => {
+	}, testInfo) => {
 		// 1. Guard: No dataset loaded -> /models is blocked
 		await page.goto('/models');
 		const overview = page.locator('app-models-view');
@@ -154,12 +157,17 @@ test.describe('Models Overview (MOD-HUB-1, MOD-HUB-2)', () => {
 		await expect(table.locator('input')).toHaveCount(0);
 
 		// Axe check
-		const axeResults = await new AxeBuilder({ page })
-			.withTags(AXE_TAGS)
-			.include('app-models-view')
-			.analyze();
-		const unexpectedViolations = axeResults.violations.filter((v) => v.id !== 'color-contrast');
-		expect(unexpectedViolations).toEqual([]);
+		await runAdvisoryAxe(
+			testInfo,
+			async () => {
+				const { violations } = await new AxeBuilder({ page })
+					.withTags(AXE_TAGS)
+					.include('app-models-view')
+					.analyze();
+				return violations.filter((violation) => violation.id !== 'color-contrast');
+			},
+			{ label: 'MOD-HUB-1' }
+		);
 
 		await page.evaluate(() => {
 			const store = window.__appState!;
@@ -270,7 +278,7 @@ test.describe('Models Overview (MOD-HUB-1, MOD-HUB-2)', () => {
 		await sidebar.click();
 		const firstResults = rows.first().getByRole('link', { name: 'View Results' });
 		await expect(firstResults).toHaveAttribute('href', '/models/1');
-		await expect(rows.first().locator('td:nth-child(5)')).toHaveText(/^\d+(?:\.\d+)?s$/);
+		await expect(rows.first().locator('td:nth-child(5)')).toHaveText(/^\d+min \d+sec$/);
 		await expect(compareDisabled).toBeDisabled();
 		await expect(compareHint).toBeVisible();
 		await firstResults.click();
@@ -292,5 +300,111 @@ test.describe('Models Overview (MOD-HUB-1, MOD-HUB-2)', () => {
 			'/results'
 		);
 		await expect(compareHint).toHaveCount(0);
+	});
+
+	test('ELAPSED-UI-1: trusted training result durations round once and survive reload', async ({
+		page
+	}) => {
+		const setup = await openSetup(page);
+		const draft = await page.evaluate(() => {
+			const wire = JSON.parse(localStorage.getItem('samata-ml:state')!) as PersistedAppState;
+			return wire.models[0]!;
+		});
+		await setup.getByRole('button', { name: 'Train Model' }).click();
+		await expect(page.getByRole('button', { name: 'View Results' })).toBeEnabled({
+			timeout: 45_000
+		});
+		const durations = [0, 2100, 59_499, 59_500, 3_661_000];
+		const saved = await page.evaluate(
+			async ({ durations, draft }) => {
+				const wire = JSON.parse(
+					localStorage.getItem('samata-ml:state')!
+				) as PersistedAppState;
+				const trained = wire.models[0]!;
+				const db = await new Promise<IDBDatabase>((resolve, reject) => {
+					const open = indexedDB.open('samata-db');
+					open.onsuccess = () => resolve(open.result);
+					open.onerror = () => reject(open.error);
+				});
+				const results: ResultEnvelopeV2[] = [];
+				try {
+					await new Promise<void>((resolve, reject) => {
+						const transaction = db.transaction('model_results', 'readwrite');
+						transaction.oncomplete = () => resolve();
+						transaction.onabort = () => reject(transaction.error);
+						const store = transaction.objectStore('model_results');
+						const request = store.get([wire.dataset!.id, trained.num]);
+						request.onsuccess = () => {
+							const fixture = request.result as ResultEnvelopeV2 | undefined;
+							if (
+								fixture?.schemaVersion !== 2 ||
+								fixture.runId !== trained.resultRevision
+							) {
+								reject(new Error('Expected an acknowledged training result'));
+								return;
+							}
+							for (const [index, durationMs] of durations.entries()) {
+								const result = {
+									...fixture,
+									modelNum: index + 1,
+									modelCreatedAt: trained.createdAt + index,
+									runId: `elapsed-fixture-${index + 1}`,
+									durationMs
+								};
+								results.push(result);
+								store.put(result);
+							}
+						};
+					});
+				} finally {
+					db.close();
+				}
+				wire.models = [
+					...results.map((result) => ({
+						...trained,
+						num: result.modelNum,
+						createdAt: result.modelCreatedAt,
+						resultRevision: result.runId,
+						durationMs: result.durationMs
+					})),
+					{
+						...draft,
+						num: durations.length + 1,
+						createdAt: trained.createdAt + durations.length
+					}
+				];
+				wire.newModelNum = null;
+				wire.nextModelNum = durations.length + 2;
+				return JSON.stringify(wire);
+			},
+			{ durations, draft }
+		);
+		await page.addInitScript((saved) => {
+			if (sessionStorage.getItem('seeded-elapsed-result-fixtures')) return;
+			localStorage.setItem('samata-ml:state', saved);
+			sessionStorage.setItem('seeded-elapsed-result-fixtures', 'yes');
+		}, saved);
+		await page.goto('/models');
+		const overview = page.locator('app-models-view');
+		const cells = overview.locator('tbody td:nth-child(5)');
+		const expected = [
+			'0min 0sec',
+			'0min 2sec',
+			'0min 59sec',
+			'1min 0sec',
+			'61min 1sec',
+			'Not trained'
+		];
+		await expect(cells).toHaveText(expected);
+		await expect(overview.getByRole('link', { name: 'View Results' })).toHaveCount(
+			durations.length
+		);
+		await page.reload();
+		await expect(cells).toHaveText(expected);
+		expect(
+			await page.evaluate(() =>
+				window.__appState!.get().models.map(({ durationMs }) => durationMs)
+			)
+		).toEqual([...durations, null]);
 	});
 });

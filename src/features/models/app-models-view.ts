@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues, type TemplateResul
 import { customElement } from 'lit/decorators.js';
 import { StoreController } from '@nanostores/lit';
 import { params } from '@nanostores/i18n';
-import { i18n } from '../../i18n';
+import { $format, i18n } from '../../i18n';
 import { $appState } from '../../stores/app.store';
 import { $datasetResources, loadDatasetResources } from '../../stores/dataset.store';
 import { $canCompare, blockedReason } from '../../stores/predicates';
@@ -10,6 +10,7 @@ import { buttonStyles } from '../../styles/button.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { tableStyles } from '../../styles/table.styles';
 import { headingFocusStyles } from '../../styles/heading-focus.styles';
+import { pageHeaderAppearance } from '../../styles/page-header.styles';
 import { provisionalModelIn, type ModelRecord } from '../../types/state';
 import { savedModelName } from './model-catalogue';
 import { formatTrainingSetupSummary } from './training-setup';
@@ -19,6 +20,8 @@ const messages = i18n('app-models-view', {
 	oneShotSummary: 'One-Shot (80% / 20%)',
 	crossValidationSummary: params<{ folds: number }>('Cross-Validation ({folds} folds)'),
 	notConfigured: 'Not configured',
+	notTrained: 'Not trained',
+	duration: params<{ minutes: string; seconds: string }>('{minutes}min {seconds}sec'),
 	create: 'Train New Model'
 });
 
@@ -54,13 +57,11 @@ export class AppModelsView extends LitElement {
 				grid-template-areas:
 					'title       action'
 					'description action';
-				column-gap: 2rem;
-				row-gap: 0.5rem;
 				align-items: center;
 				z-index: 10;
 				box-sizing: border-box;
 				inset-block-start: 0;
-				background-color: var(--stone-50);
+				${pageHeaderAppearance}
 				padding: 1.5rem 2rem;
 				inline-size: 100%;
 
@@ -136,6 +137,7 @@ export class AppModelsView extends LitElement {
 	private readonly appStateController = new StoreController(this, $appState);
 	private readonly resourcesController = new StoreController(this, $datasetResources);
 	private readonly translations = new StoreController(this, messages);
+	private readonly formatter = new StoreController(this, $format);
 	private readonly canCompareController = new StoreController(this, $canCompare);
 	private readonly messagesController = new StoreController(this, messages);
 
@@ -263,11 +265,15 @@ export class AppModelsView extends LitElement {
 	}
 
 	private formatDuration(durationMs: number | null): string {
-		if (durationMs === null) {
-			return 'Not trained';
-		}
-		const seconds = (durationMs / 1000).toFixed(1);
-		return `${seconds}s`;
+		const t = this.translations.value;
+		if (durationMs === null || !Number.isFinite(durationMs) || durationMs < 0)
+			return t.notTrained;
+		const totalSeconds = Math.round(durationMs / 1000);
+		const { number } = this.formatter.value;
+		return t.duration({
+			minutes: number(Math.floor(totalSeconds / 60), { useGrouping: false }),
+			seconds: number(totalSeconds % 60, { useGrouping: false })
+		});
 	}
 
 	private renderModelRow(model: ModelRecord): TemplateResult {

@@ -26,12 +26,14 @@ import {
 	type WizardStepSubmission
 } from '../../../stores/app.store';
 import {
+	checkProjectResetScroll,
 	commitProtectedTrainingChange,
 	flushSubmittedDraft,
 	publishNewerTrainingSnapshot,
 	publishRecoveredTrainingSnapshot,
 	readGuardedTrainingSnapshot,
 	retryTrainingPublication,
+	retryProjectResetJournal,
 	sameDraft,
 	stageSubmittedDraft,
 	withTrainingStateLock,
@@ -102,6 +104,49 @@ export type TrainingCommandResult<Value = undefined> =
 	| { ok: true; value: Value }
 	| TrainingCommandFailure;
 
+/** Project identity captured when opening Delete Project. */
+export type ProjectResetCapture = Readonly<{
+	datasetId: string | null;
+	target: string | null;
+	comparisonContextEpoch: number;
+}>;
+
+/** Identifies one committed reset for exact publication or acknowledgement. */
+export type ProjectResetToken = Readonly<{ operationId: string; generation: number }>;
+
+/** Result of a project reset or exact retry after its transaction committed. */
+export type ProjectResetResult =
+	| { ok: true }
+	| { ok: false; code: 'conflict' | 'busy' }
+	| {
+			ok: false;
+			code: 'saving-failed';
+			disposition: 'retry' | 'reload-required';
+	  }
+	| {
+			ok: false;
+			code: 'committed-pending';
+			disposition: 'retry' | 'reload-required';
+			token: ProjectResetToken;
+	  };
+
+/** Captures the current project's deletion scope without mutating it. */
+export function captureProjectReset(state = $appState.get()): ProjectResetCapture {
+	return {
+		datasetId: state.dataset?.id ?? null,
+		target: state.target,
+		comparisonContextEpoch: state.comparisonContextEpoch
+	};
+}
+
+function sameProject(left: ProjectResetCapture, right: ProjectResetCapture): boolean {
+	return (
+		left.datasetId === right.datasetId &&
+		left.target === right.target &&
+		left.comparisonContextEpoch === right.comparisonContextEpoch
+	);
+}
+
 type StopPublication = {
 	identity: TrainingRunIdentity;
 	stoppedStatus: 'cancelled' | 'failed';
@@ -144,6 +189,7 @@ export interface TrainingServiceOptions {
 }
 
 type ActiveAttempt = {
+	project: ProjectResetCapture;
 	request: TrainingStartRequest;
 	done: Promise<TrainingCommandResult>;
 	cancelled: boolean;
@@ -310,7 +356,8 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 	const active = new Map<number, ActiveAttempt>();
 	const stoppedRepairs = new Map<string, StoppedRepair>();
 	const committedStops = new Map<string, CommittedStop>();
-	const exclusiveIntents = new Set<string>();
+	const projectResetIntent = Symbol('project reset');
+	const exclusiveIntents = new Set<string | symbol>();
 	const abandoning = new Set<number>();
 	const pendingAbandonments = new Map<string, string>();
 	const wizardSubmissions = new Set<number>();
@@ -335,7 +382,7 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 	};
 
 	async function checkpoint(
-		kind: PendingTrainingDomain['kind'],
+		kind: Exclude<PendingTrainingDomain['kind'], 'reset-project'>,
 		prepare: (
 			current: GuardedSnapshot,
 			context: TrainingStateContext
@@ -547,24 +594,44 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 		name: string,
 		mode: LockMode,
 		ifAvailable: boolean,
-		operation: () => Promise<TrainingCommandResult<Value>>
+		operation: () => Promise<TrainingCommandResult<Value>>,
+		signal?: AbortSignal
 	): Promise<TrainingCommandResult<Value>> {
+		if (signal?.aborted) return { ok: false, code: 'cancelled' };
 		const locks = getLocks();
 		if (!locks) return { ok: false, code: 'storage-unavailable', reason: 'unavailable' };
 		try {
-			return await locks.request(name, { mode, ifAvailable }, async (lock) => {
-				if (lock) return operation();
-				const snapshot = await locks.query();
-				const remote =
-					name === INGESTION_LOCK &&
-					snapshot.held?.some(
-						(entry) => entry.name === INGESTION_LOCK && entry.mode === 'shared'
-					);
-				return { ok: false, code: remote ? 'remote-training' : 'busy' };
-			});
+			return await locks.request(
+				name,
+				{ mode, ifAvailable, ...(signal && { signal }) },
+				async (lock) => {
+					if (lock) return operation();
+					const snapshot = await locks.query();
+					const remote =
+						name === INGESTION_LOCK &&
+						snapshot.held?.some(
+							(entry) => entry.name === INGESTION_LOCK && entry.mode === 'shared'
+						);
+					return { ok: false, code: remote ? 'remote-training' : 'busy' };
+				}
+			);
 		} catch {
+			if (signal?.aborted) return { ok: false, code: 'cancelled' };
 			return { ok: false, code: 'storage-unavailable', reason: 'unavailable' };
 		}
+	}
+
+	async function discardStagedDataset(id: string): Promise<void> {
+		await withTrainingStateLock(async (context) => {
+			const latest = await readGuardedTrainingSnapshot(context, false);
+			if (
+				latest.ok &&
+				(latest.state || latest.generation === 0) &&
+				latest.state?.dataset?.id !== id
+			) {
+				await deleteDataset(context.db, id);
+			}
+		}, persistence);
 	}
 
 	function cancel(attempt: ActiveAttempt): void {
@@ -809,6 +876,8 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 		if (
 			active.has(modelNum) ||
 			abandoning.has(modelNum) ||
+			$publicationPending.get()?.kind === 'reset-project' ||
+			exclusiveIntents.has(projectResetIntent) ||
 			exclusiveIntents.has(captured.dataset.id)
 		)
 			return { ok: false, code: 'busy' };
@@ -831,6 +900,7 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 			runId: newId()
 		};
 		const attempt: ActiveAttempt = {
+			project: captureProjectReset(captured),
 			request: {
 				kind: 'start',
 				identity,
@@ -864,6 +934,7 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 
 	async function retry(expected?: TrainingRunIdentity): Promise<TrainingCommandResult> {
 		const pending = $publicationPending.get();
+		if (pending?.kind === 'reset-project') return notice(conflict, pending.kind);
 		const identity = pending?.identity;
 		const expectedStop = expected && committedStops.get(expected.runId);
 		const matchingStop =
@@ -1041,6 +1112,8 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 			}
 		};
 		const unlistenState = $appState.listen((state, previous) => {
+			if (state.lastProjectResetGeneration > (previous?.lastProjectResetGeneration ?? 0))
+				retireProjectOperations();
 			if (state.trainingDomainGeneration !== previous?.trainingDomainGeneration) recover();
 		});
 		const unlistenPending = $publicationPending.listen(recover);
@@ -1248,7 +1321,8 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 		capturedTarget: string | null,
 		newTarget: string | null
 	): Promise<TrainingCommandResult> {
-		if (exclusiveIntents.has(datasetId)) return { ok: false, code: 'busy' };
+		if (exclusiveIntents.has(datasetId) || exclusiveIntents.has(projectResetIntent))
+			return { ok: false, code: 'busy' };
 		exclusiveIntents.add(datasetId);
 		try {
 			await cancelDataset(datasetId);
@@ -1288,8 +1362,133 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 		}
 	}
 
+	function retireProjectOperations(): void {
+		stoppedRepairs.clear();
+		committedStops.clear();
+		pendingAbandonments.clear();
+		pendingWizardSteps.clear();
+		pendingDatasetCleanup = null;
+		// The confirmation owns its reset retry token independently of this notice.
+		$publicationPending.set(null);
+	}
+
+	function resetFailure(ack: PersistenceFailure, token?: ProjectResetToken): ProjectResetResult {
+		if (!token && ack.reason === 'conflict' && !ack.projectReset)
+			return { ok: false, code: 'conflict' };
+		const disposition =
+			ack.projectReset ?? (ack.reason === 'read-only' ? 'reload-required' : 'retry');
+		return token
+			? { ok: false, code: 'committed-pending', disposition, token }
+			: { ok: false, code: 'saving-failed', disposition };
+	}
+
+	/** Validates reset identity, then settles local attempts before acquiring exclusive storage. */
+	async function resetProject(
+		capture: ProjectResetCapture,
+		settleLocalLoad: () => Promise<void>
+	): Promise<ProjectResetResult> {
+		if (exclusiveIntents.size !== 0) return { ok: false, code: 'busy' };
+		exclusiveIntents.add(projectResetIntent);
+		try {
+			const preflight = await withTrainingStateLock(async (context) => {
+				const ready = checkProjectResetScroll(context.storage);
+				if (!ready.ok) return ready;
+				const snapshot = await readGuardedTrainingSnapshot(context, false);
+				if (!snapshot.ok) return snapshot;
+				const state =
+					snapshot.state ?? (snapshot.generation === 0 ? INITIAL_APP_STATE : null);
+				if (!state || !sameProject(capture, captureProjectReset(state))) return conflict;
+				return checkProjectResetScroll(context.storage);
+			}, persistence);
+			if (!preflight.ok) return resetFailure(preflight);
+
+			const attempts = [...active.values()].filter((attempt) =>
+				sameProject(capture, attempt.project)
+			);
+			for (const attempt of attempts) cancel(attempt);
+			await Promise.all([settleLocalLoad(), ...attempts.map((attempt) => attempt.done)]);
+
+			const locked = await withResource<ProjectResetResult>(
+				INGESTION_LOCK,
+				'exclusive',
+				true,
+				async () => {
+					const operationId = newId();
+					let token: ProjectResetToken | undefined;
+					const ack = await commitProtectedTrainingChange(
+						(snapshot, context) => {
+							const state =
+								snapshot.state ??
+								(snapshot.generation === 0 ? INITIAL_APP_STATE : null);
+							if (!state || !sameProject(capture, captureProjectReset(state)))
+								return conflict;
+							const ready = checkProjectResetScroll(context.storage);
+							if (!ready.ok) return ready;
+							return {
+								pending: {
+									operationId,
+									kind: 'reset-project',
+									domain: protectedDomainSnapshot(
+										reduceDatasetReplacement(state, null)
+									),
+									onboarding: $appState.get().onboarding
+								},
+								mutation: { type: 'reset-project' }
+							};
+						},
+						{
+							...persistence,
+							onCommitted: (checkpoint) => {
+								token = { operationId, generation: checkpoint.generation };
+							}
+						}
+					);
+					if (ack.ok) {
+						retireProjectOperations();
+						return { ok: true, value: { ok: true } };
+					}
+					if (token) $publicationPending.set({ kind: 'reset-project', operationId });
+					else if (ack.reason !== 'conflict' && !ack.projectReset) {
+						const ready = await withTrainingStateLock(
+							async ({ storage }) => checkProjectResetScroll(storage),
+							persistence
+						);
+						if (!ready.ok && ready.projectReset === 'reload-required')
+							return { ok: true, value: resetFailure(ready) };
+					}
+					return { ok: true, value: resetFailure(ack, token) };
+				}
+			);
+			if (locked.ok) return locked.value;
+			if (locked.code === 'busy' || locked.code === 'remote-training')
+				return { ok: false, code: 'busy' };
+			return resetFailure({ ok: false, reason: locked.reason ?? 'unavailable' });
+		} catch {
+			return resetFailure({ ok: false, reason: 'unavailable' });
+		} finally {
+			exclusiveIntents.delete(projectResetIntent);
+		}
+	}
+
+	/** Retries exactly one committed project reset or checks its acknowledgement. */
+	async function retryProjectResetSave(token: ProjectResetToken): Promise<ProjectResetResult> {
+		const ack = await retryProjectResetJournal(
+			token.operationId,
+			token.generation,
+			persistence
+		);
+		if (ack.ok || ack.reason === 'conflict') {
+			if ($publicationPending.get()?.operationId === token.operationId)
+				$publicationPending.set(null);
+			return ack.ok ? { ok: true } : { ok: false, code: 'conflict' };
+		}
+		return resetFailure(ack, token);
+	}
+
 	return {
 		start,
+		resetProject,
+		retryProjectResetSave,
 		saveWizardStep,
 		retryWizardStep,
 		abandonNewModel,
@@ -1435,43 +1634,60 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 		async publishDataset(
 			dataset: DatasetSummary,
 			previousDataset: string | null,
-			cleanup: () => Promise<void>
+			cleanup: () => Promise<void>,
+			resetGeneration = $appState.get().lastProjectResetGeneration,
+			signal?: AbortSignal
 		): Promise<TrainingCommandResult> {
-			return withResource(INGESTION_LOCK, 'exclusive', false, async () => {
-				const result = await checkpoint('replace', ({ state, generation }) => {
-					const previous = state ?? (generation === 0 ? INITIAL_APP_STATE : null);
-					if (!previous) return conflict;
-					if ((previous.dataset?.id ?? null) !== previousDataset) return conflict;
-					return {
-						state: reduceDatasetReplacement(previous, dataset),
-						mutation: { type: 'publish-replacement', datasetId: dataset.id }
-					};
-				});
-				if (!result.ack.ok) {
-					if (result.committed) pendingDatasetCleanup = { id: dataset.id, cleanup };
-					if (!result.committed && result.ack.reason === 'conflict') {
-						await withTrainingStateLock(async (context) => {
-							const latest = await readGuardedTrainingSnapshot(context);
-							if (latest.ok && latest.state?.dataset?.id !== dataset.id) {
-								await deleteDataset(context.db, dataset.id);
-							}
-						}, persistence);
-					}
-					return notice(result.ack, result.committed ? 'replace' : undefined);
-				}
-				if (previousDataset !== dataset.id)
-					clearScroll(
-						Object.keys($scrollState.get().snapshots).filter(
-							(key) => key !== 'data:select'
+			let entered = false;
+			const outcome = await withResource(
+				INGESTION_LOCK,
+				'exclusive',
+				false,
+				async () => {
+					entered = true;
+					const result = await checkpoint('replace', ({ state, generation }) => {
+						const previous = state ?? (generation === 0 ? INITIAL_APP_STATE : null);
+						if (!previous) return conflict;
+						if (
+							signal?.aborted ||
+							previous.lastProjectResetGeneration !== resetGeneration ||
+							(previous.dataset?.id ?? null) !== previousDataset
 						)
-					);
-				try {
-					await cleanup();
-				} catch {
-					/* Startup cleanup can retry orphaned dataset records. */
-				}
-				return { ok: true, value: undefined };
-			});
+							return conflict;
+						return {
+							state: reduceDatasetReplacement(previous, dataset),
+							mutation: { type: 'publish-replacement', datasetId: dataset.id }
+						};
+					});
+					if (!result.ack.ok) {
+						if (result.committed) pendingDatasetCleanup = { id: dataset.id, cleanup };
+						else await discardStagedDataset(dataset.id);
+						if (signal?.aborted && !result.committed)
+							return { ok: false, code: 'cancelled' };
+						return notice(result.ack, result.committed ? 'replace' : undefined);
+					}
+					if (previousDataset !== dataset.id)
+						clearScroll(
+							Object.keys($scrollState.get().snapshots).filter(
+								(key) => key !== 'data:select'
+							)
+						);
+					try {
+						await cleanup();
+					} catch {
+						/* Startup cleanup can retry orphaned dataset records. */
+					}
+					return { ok: true, value: undefined };
+				},
+				signal
+			);
+			if (!entered && !outcome.ok && outcome.code === 'cancelled') {
+				await withResource(INGESTION_LOCK, 'exclusive', true, async () => {
+					await discardStagedDataset(dataset.id);
+					return { ok: true, value: undefined };
+				});
+			}
+			return outcome;
 		},
 		async viewResults(identity: TrainingRunIdentity): Promise<TrainingCommandResult> {
 			return withResource(INGESTION_LOCK, 'shared', true, () =>

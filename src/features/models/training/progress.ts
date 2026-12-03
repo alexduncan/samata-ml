@@ -123,5 +123,13 @@ export function createTrainingProgressMapper(foldCount: number | null = null) {
 		}
 	}
 
-	return { training, crossValidation };
+	/**
+	 * Wraps a log message with the current progress without changing it, so notes raised outside
+	 * the library event streams cannot race those streams or regress the stage.
+	 */
+	function note(message: TrainingLogMessage): TrainingUpdate {
+		return { progress, note: message };
+	}
+
+	return { training, crossValidation, note };
 }

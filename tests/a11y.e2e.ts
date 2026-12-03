@@ -23,13 +23,23 @@ test('DOT-AC-7: a static suggested link keeps its name, description and accessib
 	expect(violations).toEqual([]);
 });
 
-test('TERM-AC-9: WML-P5-UI-12 populated comparison and open terms have no unexpected findings', async ({
+test('MCR-06 / TERM-AC-9: expanded comparison evidence and terms have no unexpected findings', async ({
 	page
 }) => {
 	await seedComparablePair(page);
 	await page.goto('/results');
-	await expect(page.locator('app-results-view app-comparison-table')).toBeVisible();
-	const terms = page.locator('app-results-view details.terms-disclosure');
+	const view = page.locator('app-results-view');
+	await expect(view.locator('#overview app-comparison-metric-table')).toBeVisible();
+	const disclosures = view.locator('section.results-section > header button[aria-expanded]');
+	for (const button of await disclosures.all()) {
+		if (await button.isEnabled()) await button.click();
+	}
+	await expect(
+		view.locator('#instance-agreement .results-section-details > app-comparison-metric-table')
+	).toBeVisible();
+	const terms = view.locator('details.terms-disclosure').filter({
+		has: page.getByText('What do these results terms mean?', { exact: true })
+	});
 	await terms.locator('summary').press('Enter');
 	await expect(terms.locator('dl')).toBeVisible();
 	await assertNoUnexpectedViolations(page);
@@ -151,7 +161,11 @@ test('A11Y-E2E-CONTENT: the ready reserved-route dialog passes scoped WCAG check
 	page
 }) => {
 	await page.goto('/privacy');
-	await expect(page.locator('app-content-modal h2')).toHaveText('Privacy Policy');
+	const dialog = page.locator('app-content-modal dialog');
+	await expect(dialog).toBeVisible();
+	const body = dialog.locator('.modal-content');
+	await expect(body).toHaveAttribute('aria-busy', 'false');
+	await expect(body).toHaveText(/\S/);
 	const results = await new AxeBuilder({ page })
 		.include('app-content-modal')
 		.withTags(AXE_TAGS)
@@ -512,13 +526,24 @@ test.describe('Accessibility Audits (WCAG 2.2 AA)', () => {
 		}) => {
 			await seedTrainedModel(page, seed);
 			const results = page.locator('app-model-results');
-			await expect(results.locator('app-results-summary')).toBeVisible({ timeout: 15_000 });
+			await expect(results.locator('#overview')).toBeVisible({ timeout: 15_000 });
+			const toggles = results.locator(
+				'section.results-section > header button[aria-expanded]'
+			);
+			for (const toggle of await toggles.all()) {
+				if (
+					(await toggle.isEnabled()) &&
+					(await toggle.getAttribute('aria-expanded')) === 'false'
+				) {
+					await toggle.press('Enter');
+				}
+			}
 			await page
 				.locator('app-model-builder-view')
 				.evaluate((builder) =>
 					(builder as unknown as { whenSettled(): Promise<void> }).whenSettled()
 				);
-			// Open every native disclosure, in any nested shadow root, so tables are scanned too.
+			// Include Training Details, definitions and any native table disclosure.
 			await page.evaluate(() => {
 				const open = (root: ParentNode) => {
 					for (const node of root.querySelectorAll('*')) {

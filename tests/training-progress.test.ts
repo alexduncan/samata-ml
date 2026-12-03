@@ -126,3 +126,33 @@ test('WML-P3-EVENT-1: logs are bounded, warning text is discarded and only saved
 	});
 	expect(setTrainingSessionStatus(identity, 'failed')).toBe(false);
 });
+
+test('CFI-WORKER-4: note returns the current progress without mutating mapper state', () => {
+	const mapper = createTrainingProgressMapper(3);
+	createTrainingSession(identity);
+	const initial = mapper.note({ key: 'importance-start' });
+	expect(initial).toEqual({
+		progress: { percent: null, stage: 'preparing', phase: null, statusMessage: 'preparing' },
+		note: { key: 'importance-start' }
+	});
+	expect(applyTrainingSessionUpdate(identity, initial)).toBe(true);
+	expect(getTrainingSession(identity)?.logEntries.at(-1)?.message).toEqual({
+		key: 'importance-start'
+	});
+	mapper.crossValidation({ type: 'fold-start', foldCount: 3, foldIndex: 0 });
+	mapper.crossValidation({ type: 'fold-complete', foldIndex: 0, score: 1, meanScore: 1 });
+	const midRun = mapper.note({ key: 'importance-unavailable' });
+	expect(midRun.progress).toMatchObject({
+		stage: 'cross-validation',
+		percent: 35
+	});
+	expect(applyTrainingSessionUpdate(identity, midRun)).toBe(true);
+	expect(getTrainingSession(identity)?.logEntries.at(-1)?.message).toEqual({
+		key: 'importance-unavailable'
+	});
+	// The next fold still starts without a duplicate or regression.
+	expect(
+		mapper.crossValidation({ type: 'fold-start', foldCount: 3, foldIndex: 1 })?.progress.stage
+	).toBe('cross-validation');
+	expect(mapper.crossValidation({ type: 'fold-start', foldCount: 3, foldIndex: 1 })).toBeNull();
+});

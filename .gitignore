@@ -55,3 +55,6 @@ Thumbs.db
 # agent session worktrees
 .claude/worktrees/
 .worktrees/
+
+# agent-workflow per-worktree lock, journal and verification logs
+/.agent-workflow/

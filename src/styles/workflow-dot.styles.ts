@@ -26,19 +26,20 @@ export const workflowDotStyles = css`
 	}
 	.workflow-dot-burst {
 		position: fixed;
-		translate: -50% -50%;
 		z-index: 101;
+		inline-size: 12.5rem;
+		block-size: 12.5rem;
 		@media (prefers-reduced-motion: no-preference) {
-			animation: workflow-dot-arrival 2000ms ease-out;
+			animation: workflow-dot-arrival 1500ms ease-out;
 		}
 	}
 	@keyframes workflow-dot-arrival {
 		from {
-			transform: scale(1);
+			transform: translate(-50%, -50%) scale(0.05);
 			opacity: 1;
 		}
 		to {
-			transform: scale(30);
+			transform: translate(-50%, -50%) scale(1);
 			opacity: 0;
 		}
 	}

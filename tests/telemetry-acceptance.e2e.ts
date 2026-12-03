@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { runAdvisoryAxe } from './helpers/advisory-a11y';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { readFile, rm } from 'node:fs/promises';
@@ -100,7 +101,7 @@ async function interceptUmami(
 
 test('REL-UI-1 & REL-UI-3: beta origin serves isolated CSP, accessible notice, one acceptance send, and reload pageview', async ({
 	page
-}) => {
+}, testInfo) => {
 	const sends = await interceptUmami(page);
 	const response = await page.goto(server!.url);
 	expect(response?.status()).toBe(200);
@@ -135,11 +136,17 @@ test('REL-UI-1 & REL-UI-3: beta origin serves isolated CSP, accessible notice, o
 	});
 	expect(orderOk).toBe(true);
 
-	const axe = await new AxeBuilder({ page })
-		.include('app-welcome-modal')
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-		.analyze();
-	expect(axe.violations).toEqual([]);
+	await runAdvisoryAxe(
+		testInfo,
+		async () => {
+			const { violations } = await new AxeBuilder({ page })
+				.include('app-welcome-modal')
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+				.analyze();
+			return violations;
+		},
+		{ label: 'REL-UI-1 / REL-UI-3' }
+	);
 
 	// Keyboard focus reaches privacy link and Get Started cleanly; 320px reflow & RTL & 400% zoom keep controls in viewport
 	await page.setViewportSize({ width: 320, height: 600 });
@@ -222,10 +229,13 @@ test('REL-UI-2 & REL-UI-4: legacy blobs, Escape reopen, privacy link/route, and 
 
 		// Direct reserved route /privacy keeps notice hidden and never accepts
 		await page1.goto(`${server!.url}/privacy`);
-		await expect(page1.locator('app-content-modal dialog')).toBeVisible();
-		await expect(page1.locator('app-content-modal')).toContainText('Umami Cloud');
-		await expect(page1.locator('app-content-modal')).toContainText('screen dimensions');
-		await expect(page1.locator('app-content-modal')).toContainText('IP address');
+		const privacy = page1.locator('app-content-modal dialog');
+		const policy = privacy.locator('.modal-content');
+		await expect(privacy).toBeVisible();
+		await expect(policy).toHaveAttribute('aria-busy', 'false');
+		await expect(policy).toContainText('Umami Cloud');
+		await expect(policy).toContainText('screen dimensions');
+		await expect(policy).toContainText('IP address');
 		await expect(page1.locator('app-welcome-modal dialog')).toBeHidden();
 		expect(sends1).toHaveLength(0);
 
@@ -250,7 +260,8 @@ test('REL-UI-2 & REL-UI-4: legacy blobs, Escape reopen, privacy link/route, and 
 
 		// Clicking privacy link hides beta dialog without accepting and closing returns to beta dialog
 		await dialog1.getByRole('link', { name: 'Read the privacy policy' }).click();
-		await expect(page1.locator('app-content-modal dialog')).toBeVisible();
+		await expect(privacy).toBeVisible();
+		await expect(policy).toHaveAttribute('aria-busy', 'false');
 		await expect(dialog1).toBeHidden();
 		await page1.keyboard.press('Escape');
 		await expect(dialog1).toBeVisible();

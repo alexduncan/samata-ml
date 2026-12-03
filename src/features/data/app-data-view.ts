@@ -17,15 +17,17 @@ import {
 import { buildPreviewColumns, formatPreviewValue } from './preview-columns';
 import { selectDataViewMode } from './data-view-mode';
 import { toLoadProgressView, type LoadStageKind } from './load-progress';
-import { loadSampleCatalogue, loadSampleDatasheet } from './sample-datasets';
+import { loadSampleCatalogue, loadSampleDatasheet, loadSampleDescriptor } from './sample-datasets';
 import { getTrainingService } from '../models/training/training-service';
 import type { SampleDatasetIndex } from '../../types/sample-dataset';
 import { buttonStyles } from '../../styles/button.styles';
 import { dialogStyles } from '../../styles/dialog.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { headingFocusStyles } from '../../styles/heading-focus.styles';
+import { pageHeaderAppearance } from '../../styles/page-header.styles';
 import './app-dataset-card';
 import './app-datasheet-dialog';
+import type { AppDatasheetDialog, DatasheetDialogLabels } from './app-datasheet-dialog';
 import './app-upload-dataset-dialog';
 import './app-dataset-preview';
 import './app-column-details';
@@ -44,9 +46,26 @@ import type { IngestionProgress } from './ingestion/pipeline';
 import { StickyHeaderController } from '../shell/sticky-header-controller';
 
 const noticeMessages = i18n('app-data-sample-notice', {
-	remote: 'Downloaded from the source when loaded. Internet connection required.',
 	samples: 'Sample datasets'
 });
+
+const datasheetMessages = i18n('app-data-datasheet', {
+	remoteNotice: params<{ source: string }>(
+		'When loaded, this dataset will be downloaded from {source}.'
+	),
+	retry: 'Retry'
+});
+
+const DATASHEET_SOURCE_MARKER = '\uE000';
+
+type DatasheetOwner =
+	| { kind: 'selection'; sampleId: string }
+	| { kind: 'preview'; sampleId: string; datasetId: string };
+
+interface DatasheetFocusHandoff {
+	controller: AbortController;
+	view: string;
+}
 
 const changeMessages = i18n('app-data-change-dataset', {
 	remote: 'Training in another tab',
@@ -77,6 +96,11 @@ const previewMessages = i18n('app-data-preview', {
 	loaded: params<{ name: string; rows: string; columns: string }>(
 		'{name} loaded: {rows} rows, {columns} columns'
 	)
+});
+
+const columnMessages = i18n('app-data-column-details', {
+	identifierWarning:
+		'Identifier column: likely identifies individual records and should usually be excluded from targets and model features.'
 });
 
 /** Formats a stored row window for the table with the active locale. */
@@ -123,13 +147,11 @@ export class AppDataView extends LitElement {
 				grid-template-areas:
 					'title       action'
 					'description action';
-				column-gap: 2rem;
-				row-gap: 0.5rem;
 				align-items: center;
 				z-index: 10;
 				box-sizing: border-box;
 				inset-block-start: 0;
-				background-color: var(--stone-50);
+				${pageHeaderAppearance}
 				padding: 1.5rem 2rem;
 				inline-size: 100%;
 
@@ -171,7 +193,6 @@ export class AppDataView extends LitElement {
 			.card-item {
 				display: flex;
 				flex-direction: column;
-				gap: 0.5rem;
 			}
 
 			.visually-hidden {
@@ -181,14 +202,6 @@ export class AppDataView extends LitElement {
 				block-size: 1px;
 				overflow: hidden;
 				white-space: nowrap;
-			}
-
-			.remote-notice {
-				margin: 0;
-				color: var(--stone-700);
-				font-size: 0.8125rem;
-				line-height: 1.25rem;
-				overflow-wrap: anywhere;
 			}
 
 			.status-notice {
@@ -212,9 +225,10 @@ export class AppDataView extends LitElement {
 	@state() private accessor catalogue: SampleDatasetIndex | null = null;
 	@state() private accessor catalogueError: string | null = null;
 
-	@state() private accessor datasheetOpen = false;
+	@state() private accessor datasheetOwner: DatasheetOwner | null = null;
 	@state() private accessor datasheetHeading = '';
 	@state() private accessor datasheetContent: DocumentFragment | null = null;
+	@state() private accessor datasheetSourceUrl: string | null = null;
 	@state() private accessor datasheetStatus: 'loading' | 'ready' | 'error' = 'loading';
 
 	@state() private accessor uploadOpen = false;
@@ -226,11 +240,13 @@ export class AppDataView extends LitElement {
 	private changeIdentity: { datasetId: string; target: string | null } | null = null;
 	private readonly changeMessagesController = new StoreController(this, changeMessages);
 	private readonly noticeMessagesController = new StoreController(this, noticeMessages);
+	private readonly datasheetMessagesController = new StoreController(this, datasheetMessages);
+	private readonly columnMessagesController = new StoreController(this, columnMessages);
 
 	private cataloguePromise: Promise<void> | null = null;
-	private catalogueSelection: AbortController | null = null;
-	private activeDatasheetId: string | null = null;
+	private catalogueSelection: symbol | null = null;
 	private datasheetInvoker: HTMLElement | null = null;
+	private datasheetFocusHandoff: DatasheetFocusHandoff | null = null;
 	private uploadInvoker: HTMLElement | null = null;
 	private ownedUpload: Promise<boolean> | null = null;
 	private changeDatasetInvoker: HTMLElement | null = null;
@@ -274,7 +290,7 @@ export class AppDataView extends LitElement {
 					void loadDatasetResources(datasetId);
 				});
 			}
-		} else {
+		} else if (selectDataViewMode(appState, this.loadController.value).mode === 'selection') {
 			this.startCatalogueSelection();
 		}
 	}
@@ -283,7 +299,8 @@ export class AppDataView extends LitElement {
 		super.disconnectedCallback();
 		this.settleResources();
 		this.stopCatalogueSelection();
-		this.datasheetSeq++;
+		this.retireDatasheet();
+		this.cancelDatasheetFocusHandoff();
 		this.abortController.abort();
 	}
 
@@ -292,6 +309,20 @@ export class AppDataView extends LitElement {
 		const appState = this.appStateController.value;
 		const load = this.loadController.value;
 		const { mode } = selectDataViewMode(appState, load);
+		const datasheetView = this.datasheetViewIdentity();
+		if (this.datasheetFocusHandoff && this.datasheetFocusHandoff.view !== datasheetView) {
+			this.cancelDatasheetFocusHandoff();
+		}
+		if (this.datasheetOwner && !this.isDatasheetOwnerCurrent(this.datasheetOwner)) {
+			const dialog = this.renderRoot.querySelector('app-datasheet-dialog');
+			const focused = dialog && this.shadowRoot?.activeElement === dialog;
+			this.retireDatasheet();
+			if (focused) {
+				const handoff = { controller: new AbortController(), view: datasheetView };
+				this.datasheetFocusHandoff = handoff;
+				void this.focusAfterDatasheetClose(dialog, handoff);
+			}
+		}
 
 		// D26: once pass 1 of an owned upload succeeds, the in-page progress takes over and the
 		// dialog goes with the selection template. Clearing the owner first means no close or
@@ -338,8 +369,9 @@ export class AppDataView extends LitElement {
 		}
 
 		const appState = this.appStateController.value;
+		const { mode } = selectDataViewMode(appState, this.loadController.value);
+		if (mode === 'preview') this.stopCatalogueSelection();
 		if (appState.dataset && appState.data.mode === 'preview') {
-			this.stopCatalogueSelection();
 			const datasetId = appState.dataset.id;
 			const resources = this.resourcesController.value;
 			if (resources.datasetId !== datasetId && resources.status !== 'loading') {
@@ -347,7 +379,7 @@ export class AppDataView extends LitElement {
 					void loadDatasetResources(datasetId);
 				});
 			}
-		} else {
+		} else if (mode === 'selection') {
 			this.startCatalogueSelection();
 		}
 	}
@@ -442,13 +474,12 @@ export class AppDataView extends LitElement {
 	}
 
 	private startCatalogueSelection(): void {
-		this.catalogueSelection ??= new AbortController();
+		this.catalogueSelection ??= Symbol();
 		if (this.catalogueStatus === 'idle') this.fetchCatalogue();
 	}
 
 	private stopCatalogueSelection(): void {
 		if (!this.catalogueSelection) return;
-		this.catalogueSelection.abort();
 		this.catalogueSelection = null;
 		this.cataloguePromise = null;
 		queueMicrotask(() => {
@@ -463,11 +494,11 @@ export class AppDataView extends LitElement {
 		const selection = this.catalogueSelection;
 		if (!selection || this.cataloguePromise) return;
 		const current = () => {
-			const { dataset, data } = this.appStateController.value;
 			return (
 				this.isConnected &&
 				this.catalogueSelection === selection &&
-				(!dataset || data.mode === 'select')
+				selectDataViewMode(this.appStateController.value, this.loadController.value)
+					.mode === 'selection'
 			);
 		};
 		const promise = Promise.resolve()
@@ -476,18 +507,12 @@ export class AppDataView extends LitElement {
 				this.catalogueStatus = 'loading';
 				this.catalogueError = null;
 				try {
-					const index = await loadSampleCatalogue(selection.signal);
+					const index = await loadSampleCatalogue();
 					if (!current()) return;
 					this.catalogue = index;
 					this.catalogueStatus = 'ready';
 				} catch (error) {
 					if (!current()) return;
-					// A newly connected view can briefly share an aborted loader request.
-					if (error instanceof DOMException && error.name === 'AbortError') {
-						this.cataloguePromise = null;
-						this.catalogueStatus = 'idle';
-						return;
-					}
 					this.catalogue = null;
 					this.catalogueStatus = 'error';
 					this.catalogueError = error instanceof Error ? error.message : String(error);
@@ -537,48 +562,122 @@ export class AppDataView extends LitElement {
 	private handleCardDatasheet(
 		e: CustomEvent<{ datasetId: string; name: string; invoker?: HTMLElement }>
 	): void {
-		this.openDatasheet(e.detail.datasetId, e.detail.name, e.detail.invoker ?? null);
+		this.openDatasheet(
+			{ kind: 'selection', sampleId: e.detail.datasetId },
+			e.detail.name,
+			e.detail.invoker ?? null
+		);
 	}
 
 	private handlePreviewDatasheet(e: CustomEvent<{ invoker: HTMLButtonElement }>): void {
 		const dataset = this.appStateController.value.dataset;
 		if (!dataset?.sampleId) return;
-		this.openDatasheet(dataset.sampleId, dataset.name, e.detail.invoker);
+		this.openDatasheet(
+			{ kind: 'preview', sampleId: dataset.sampleId, datasetId: dataset.id },
+			dataset.name,
+			e.detail.invoker
+		);
 	}
 
-	private openDatasheet(datasetId: string, name: string, invoker: HTMLElement | null): void {
-		this.activeDatasheetId = datasetId;
+	private isDatasheetOwnerCurrent(owner: DatasheetOwner): boolean {
+		const appState = this.appStateController.value;
+		const { mode } = selectDataViewMode(appState, this.loadController.value);
+		if (!this.isConnected || mode !== owner.kind) return false;
+		return (
+			owner.kind === 'selection' ||
+			(appState.dataset?.id === owner.datasetId &&
+				appState.dataset.sampleId === owner.sampleId)
+		);
+	}
+
+	private datasheetViewIdentity(): string {
+		const appState = this.appStateController.value;
+		const { mode } = selectDataViewMode(appState, this.loadController.value);
+		return JSON.stringify([mode, appState.dataset?.id, appState.dataset?.sampleId]);
+	}
+
+	private cancelDatasheetFocusHandoff(): void {
+		this.datasheetFocusHandoff?.controller.abort();
+		this.datasheetFocusHandoff = null;
+	}
+
+	private async focusAfterDatasheetClose(
+		dialog: AppDatasheetDialog,
+		handoff: DatasheetFocusHandoff
+	): Promise<void> {
+		await this.updateComplete;
+		await dialog.updateComplete;
+		if (
+			this.datasheetFocusHandoff !== handoff ||
+			this.datasheetOwner !== null ||
+			this.datasheetViewIdentity() !== handoff.view
+		)
+			return;
+		await this.focusHeading(handoff.controller.signal);
+		if (this.datasheetFocusHandoff === handoff) this.datasheetFocusHandoff = null;
+	}
+
+	private openDatasheet(owner: DatasheetOwner, name: string, invoker: HTMLElement | null): void {
+		if (!this.isDatasheetOwnerCurrent(owner)) return;
+		this.cancelDatasheetFocusHandoff();
+		this.datasheetOwner = owner;
 		this.datasheetHeading = name;
-		this.datasheetOpen = true;
 		this.datasheetInvoker = invoker;
-		this.loadDatasheet(datasetId);
+		this.loadDatasheet(owner);
 	}
 
-	private loadDatasheet(id: string): void {
+	private loadDatasheet(owner: DatasheetOwner): void {
 		const seq = ++this.datasheetSeq;
+		const current = () =>
+			this.datasheetSeq === seq &&
+			this.datasheetOwner === owner &&
+			this.isDatasheetOwnerCurrent(owner);
 		this.datasheetStatus = 'loading';
 		this.datasheetContent = null;
+		this.datasheetSourceUrl = null;
 
-		void loadSampleDatasheet(id, this.abortController.signal)
-			.then((fragment) => {
-				if (seq !== this.datasheetSeq) return;
+		// Both loaders cache their transports. Invalidate the local owner only.
+		void Promise.all([
+			loadSampleDescriptor(owner.sampleId),
+			loadSampleDatasheet(owner.sampleId)
+		])
+			.then(([descriptor, fragment]) => {
+				if (!current()) return;
+				const files = descriptor.files;
 				this.datasheetContent = fragment;
+				this.datasheetSourceUrl =
+					files?.csvOrigin === 'remote' && typeof files.csv === 'string'
+						? files.csv
+						: null;
 				this.datasheetStatus = 'ready';
 			})
 			.catch(() => {
-				if (seq !== this.datasheetSeq) return;
-				this.datasheetContent = null;
-				this.datasheetStatus = 'error';
+				if (current()) this.datasheetStatus = 'error';
 			});
 	}
 
-	private handleDatasheetClose(): void {
-		this.datasheetOpen = false;
+	private retireDatasheet(): void {
+		this.datasheetSeq++;
+		this.datasheetOwner = null;
+		this.datasheetInvoker = null;
+		this.datasheetContent = null;
+		this.datasheetSourceUrl = null;
+		this.datasheetStatus = 'loading';
 	}
 
-	private handleDatasheetRetry(): void {
-		if (this.activeDatasheetId) {
-			this.loadDatasheet(this.activeDatasheetId);
+	private handleDatasheetClose(): void {
+		this.retireDatasheet();
+	}
+
+	private handleDatasheetRetry(seq: number): void {
+		const owner = this.datasheetOwner;
+		if (
+			this.datasheetStatus === 'error' &&
+			seq === this.datasheetSeq &&
+			owner &&
+			this.isDatasheetOwnerCurrent(owner)
+		) {
+			this.loadDatasheet(owner);
 		}
 	}
 
@@ -665,15 +764,27 @@ export class AppDataView extends LitElement {
 	}
 
 	private renderDatasheetDialog(): TemplateResult {
+		const seq = this.datasheetSeq;
+		const messages = this.datasheetMessagesController.value;
+		const sentence = messages.remoteNotice({ source: DATASHEET_SOURCE_MARKER });
+		const parts = sentence.split(DATASHEET_SOURCE_MARKER);
+		const labels: DatasheetDialogLabels = { retry: messages.retry };
+		if (parts.length === 2) {
+			labels.remoteNoticeBefore = parts[0];
+			labels.remoteNoticeAfter = parts[1];
+		}
 		return html`<app-datasheet-dialog
-			?open=${this.datasheetOpen}
+			?open=${this.datasheetOwner !== null}
 			.invoker=${this.datasheetInvoker}
 			.heading=${this.datasheetHeading}
 			.content=${this.datasheetContent}
+			.remoteSourceUrl=${this.datasheetSourceUrl}
 			.status=${this.datasheetStatus}
+			.labels=${labels}
 			close-label="Close modal"
 			@app-datasheet-dialog-close=${this.handleDatasheetClose}
-			@app-datasheet-dialog-retry=${this.handleDatasheetRetry}></app-datasheet-dialog>`;
+			@app-datasheet-dialog-retry=${() =>
+				this.handleDatasheetRetry(seq)}></app-datasheet-dialog>`;
 	}
 
 	/** Preview labels for the active locale; the same object while nothing changes. */
@@ -798,12 +909,6 @@ export class AppDataView extends LitElement {
 												@app-dataset-select=${this.handleCardSelect}
 												@app-dataset-datasheet-open=${this
 													.handleCardDatasheet}></app-dataset-card>
-											${entry.csvOrigin === 'remote'
-												? html`<p class="remote-notice">
-														${this.noticeMessagesController.value
-															.remote}
-													</p>`
-												: nothing}
 										</li>
 									`
 								)}
@@ -811,8 +916,6 @@ export class AppDataView extends LitElement {
 						`
 					: nothing}
 			</div>
-
-			${this.renderDatasheetDialog()}
 
 			<app-upload-dataset-dialog
 				?open=${this.uploadOpen}
@@ -873,14 +976,9 @@ export class AppDataView extends LitElement {
 		const selectedColumnStats = selectedColumnName
 			? (columns.find((c) => c.name === selectedColumnName) ?? null)
 			: null;
-		const selectedColumnDisplayName =
-			(selectedColumnName &&
-				descriptor?.columns.find((c) => c.name === selectedColumnName)?.displayName) ||
-			'';
-		const selectedColumnDescription =
-			(selectedColumnName &&
-				descriptor?.columns.find((c) => c.name === selectedColumnName)?.description) ||
-			'';
+		const selectedColumnDescriptor = descriptor?.columns.find(
+			(column) => column.name === selectedColumnName
+		);
 
 		const failure = current ? resources.error || previewState.error : null;
 		const messages = previewMessages.get();
@@ -911,12 +1009,12 @@ export class AppDataView extends LitElement {
 
 			<app-column-details
 				.column=${selectedColumnStats}
-				.displayName=${selectedColumnDisplayName}
-				.description=${selectedColumnDescription}
+				.authoredColumnRole=${selectedColumnDescriptor?.role}
+				.displayName=${selectedColumnDescriptor?.displayName ?? ''}
+				.description=${selectedColumnDescriptor?.description ?? ''}
+				.labels=${this.columnMessagesController.value}
 				.rowCount=${metadata?.rowCount ?? 0}
 				@app-column-details-close=${this.handleColumnDetailsClose}></app-column-details>
-
-			${this.renderDatasheetDialog()}
 
 			<dialog
 				class="confirm-dialog change-dataset-modal"
@@ -967,7 +1065,10 @@ export class AppDataView extends LitElement {
 			this.appStateController.value,
 			this.loadController.value
 		);
-		return mode === 'preview' ? this.renderPreviewMode() : this.renderSelectionMode();
+		return html`
+			${mode === 'preview' ? this.renderPreviewMode() : this.renderSelectionMode()}
+			${this.renderDatasheetDialog()}
+		`;
 	}
 }
 

@@ -1,4 +1,5 @@
 import { $scrollState, recordScroll } from '../stores/scroll.store';
+import { $appState } from '../stores/app.store';
 import type { ParsedRoute } from '../types/routes';
 import type { ScrollSnapshot } from '../types/state';
 import { getEffectiveModelNum, getEffectiveWorkflowRoute } from './router';
@@ -9,6 +10,19 @@ let restorerInitialized = false;
 let cleanupRestorer: (() => void) | undefined;
 let activeKey: string | null = null;
 let savingEnabled = false;
+let activeGeneration = 0;
+let restoration = 0;
+let programmaticOffset: { top: number; left: number } | undefined;
+let skipEmptyZero = false;
+
+/** Retires the active route's scroll key and any restore awaiting layout. */
+export function disarmScrollRestoration(): void {
+	restoration++;
+	activeKey = null;
+	savingEnabled = false;
+	isRestoringScroll = false;
+	programmaticOffset = undefined;
+}
 
 /**
  * Returns the canonical scroll memory key for a given parsed route.
@@ -56,6 +70,7 @@ export function recordCurrentScroll(
 	if (isRestoringScroll) {
 		return;
 	}
+	if (activeGeneration !== $appState.get().lastProjectResetGeneration) return;
 
 	const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1024;
 	const top =
@@ -64,6 +79,8 @@ export function recordCurrentScroll(
 			: liveScrollTop;
 
 	const left = typeof window !== 'undefined' ? window.scrollX : 0;
+	if (skipEmptyZero && activeKey === routeKey && top === 0 && left === 0 && !regions) return;
+	skipEmptyZero = false;
 
 	const snapshot: ScrollSnapshot = {
 		viewportWidth,
@@ -93,8 +110,15 @@ export async function restoreScroll(
 	routeKey: string,
 	whenSettled?: Promise<void>
 ): Promise<boolean> {
+	const request = ++restoration;
+	const generation = $appState.get().lastProjectResetGeneration;
+	const current = () =>
+		request === restoration && generation === $appState.get().lastProjectResetGeneration;
 	activeKey = routeKey;
+	activeGeneration = generation;
 	savingEnabled = false;
+	isRestoringScroll = false;
+	programmaticOffset = undefined;
 
 	try {
 		if (typeof window === 'undefined') {
@@ -102,14 +126,20 @@ export async function restoreScroll(
 		}
 
 		const snapshot = $scrollState.get().snapshots[routeKey];
+		skipEmptyZero = generation > 0 && !snapshot;
+		const jump = (top: number, left?: number) => {
+			window.scrollTo({ top, ...(left !== undefined && { left }), behavior: 'instant' });
+			liveScrollTop = window.scrollY;
+			if (generation > 0) programmaticOffset = { top: window.scrollY, left: window.scrollX };
+		};
 		if (!snapshot) {
-			window.scrollTo({ top: 0, behavior: 'instant' });
+			jump(0);
 			return false;
 		}
 
 		// Viewport-width rule (§8.3): ignore snapshot if window.innerWidth differs
 		if (snapshot.viewportWidth !== window.innerWidth) {
-			window.scrollTo({ top: 0, behavior: 'instant' });
+			jump(0);
 			return false;
 		}
 
@@ -148,22 +178,21 @@ export async function restoreScroll(
 				await whenSettled;
 			}
 
-			if (userInterrupted) {
+			if (userInterrupted || !current()) {
 				return false;
 			}
 
 			// Perform instant restoration
-			window.scrollTo({ top: snapshot.top, left: snapshot.left ?? 0, behavior: 'instant' });
-			liveScrollTop = snapshot.top;
+			jump(snapshot.top, snapshot.left ?? 0);
 			return true;
 		} finally {
-			isRestoringScroll = false;
+			if (current()) isRestoringScroll = false;
 			for (const evt of abortEvents) {
 				window.removeEventListener(evt, onUserScrollInput);
 			}
 		}
 	} finally {
-		savingEnabled = true;
+		if (current()) savingEnabled = true;
 	}
 }
 
@@ -204,6 +233,9 @@ export function initScrollRestorer(): () => void {
 
 	const onScroll = () => {
 		liveScrollTop = window.scrollY || document.documentElement?.scrollTop || 0;
+		const expected = programmaticOffset;
+		programmaticOffset = undefined;
+		if (expected?.top === liveScrollTop && expected.left === window.scrollX) return;
 		if (activeKey !== null && savingEnabled && !isRestoringScroll) {
 			recordCurrentScroll(activeKey);
 		}
@@ -229,7 +261,7 @@ export function stopScrollRestorer(): void {
 	}
 	restorerInitialized = false;
 	liveScrollTop = 0;
-	isRestoringScroll = false;
-	activeKey = null;
-	savingEnabled = false;
+	disarmScrollRestoration();
+	activeGeneration = $appState.get().lastProjectResetGeneration;
+	skipEmptyZero = false;
 }

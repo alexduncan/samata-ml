@@ -1,5 +1,5 @@
 import type { ComparisonModel } from '../../../src/features/results/comparison-model';
-import { breastCancerOneShot, irisCrossValidation } from './evaluations';
+import { breastCancerOneShot, importanceBlock, irisCrossValidation } from './evaluations';
 
 /** Evaluations with shared and distinct partition identities for comparison tests. */
 export function comparisonFixtures(): {
@@ -22,11 +22,16 @@ export function comparisonFixtures(): {
 	const oneShot = {
 		...evaluation,
 		protocol: { kind: 'one_shot' as const, testRatio: 0.2, randomState: 42 },
+		featureImportance: importanceBlock(
+			['sepal length', 'sepal width', 'petal length', 'petal width'],
+			[5]
+		),
 		partitionFingerprint: 'b'.repeat(64),
 		partitions: [
 			{ ...partition, kind: 'holdout-test' as const, timing: 'holdout-fit' as const }
 		],
 		pooled: { test: partition.test, baselines: partition.baselines },
+		curves: { thresholdSweep: null, calibration: null, ranking: null },
 		outputs: {
 			...evaluation.outputs,
 			sourceRowIndex: Uint32Array.from(

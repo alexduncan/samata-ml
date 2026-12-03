@@ -135,6 +135,40 @@ describe('Feature Eligibility Logic (MOD-FEAT-1)', () => {
 		}
 	} as unknown as SampleDatasetDescriptor;
 
+	it('ROLE-UI-4: uses stored and authored roles before hints and preserves blocked reasons', () => {
+		const metadata = {
+			...mockMetadata,
+			columns: mockMetadata.columns.map((column) => {
+				if (column.name === 'id_col') return { ...column, role: 'feature' } as const;
+				if (column.type === 'text') return { ...column, identifierHint: true };
+				return column;
+			})
+		};
+		const descriptor = {
+			...mockDescriptor,
+			columns: [
+				...mockDescriptor.columns,
+				{ ...mockDescriptor.columns[0]!, name: 'constant_col' }
+			]
+		};
+		const rows = buildFeatureRows(metadata, 'target_col', descriptor);
+		expect(rows.find(({ name }) => name === 'id_col')).toMatchObject({
+			eligible: true,
+			initiallySelected: true,
+			reasonCodes: []
+		});
+		expect(rows.find(({ name }) => name === 'text_col')).toMatchObject({
+			eligible: false,
+			initiallySelected: false,
+			reasonCodes: ['UNSUPPORTED', 'IDENTIFIER']
+		});
+		expect(rows.find(({ name }) => name === 'constant_col')).toMatchObject({
+			eligible: false,
+			initiallySelected: false,
+			reasonCodes: ['CONSTANT', 'IDENTIFIER']
+		});
+	});
+
 	it('MOD-FEAT-1: accurately identifies target, unsupported, constant, all-missing, and advisory codes', () => {
 		const rows = buildFeatureRows(mockMetadata, 'target_col', mockDescriptor);
 		expect(rows).toHaveLength(9);

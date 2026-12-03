@@ -1,7 +1,11 @@
 import { atom } from 'nanostores';
 import { $appState } from './app.store';
 import { $scrollState } from './scroll.store';
-import { emptyComparisonResults, ownedComparisonResults } from './comparison-preferences';
+import {
+	emptyComparisonResults,
+	migrateComparisonResults,
+	ownedComparisonResults
+} from './comparison-preferences';
 import { parseRoute } from '../router/route-parser';
 import { openSamataDb } from '../common/storage/db';
 import {
@@ -174,9 +178,16 @@ function validateAppState(val: unknown):
 		...val,
 		onboarding,
 		...decoded.domain,
-		trainingDomainGeneration: generation
+		trainingDomainGeneration: generation,
+		lastProjectResetGeneration:
+			typeof val.lastProjectResetGeneration === 'number' &&
+			Number.isSafeInteger(val.lastProjectResetGeneration) &&
+			val.lastProjectResetGeneration > 0 &&
+			val.lastProjectResetGeneration <= generation
+				? val.lastProjectResetGeneration
+				: 0
 	} as PersistedAppState;
-	state.results = epochValid ? ownedComparisonResults(state, state) : emptyComparisonResults();
+	state.results = epochValid ? migrateComparisonResults(state) : emptyComparisonResults();
 	return {
 		valid: true,
 		state,
@@ -317,9 +328,11 @@ let unbindScrollState: (() => void) | undefined;
 let pendingStateTimer: ReturnType<typeof setTimeout> | undefined;
 let pendingProgressTimer: ReturnType<typeof setTimeout> | undefined;
 let pendingScrollTimer: ReturnType<typeof setTimeout> | undefined;
+let pendingScroll: { snapshot: PersistedScroll; generation: number } | undefined;
 
 let previousAppState: PersistedAppState | undefined;
 let publishingSnapshot = false;
+let suppressScrollWrite = false;
 let protectedPersistence: TrainingPersistenceOptions | undefined;
 let ordinaryBase: PersistedAppState | undefined;
 let acknowledgedState: PersistedAppState | undefined;
@@ -408,6 +421,27 @@ function noteOrdinaryFailure(ack: { ok: true } | PersistenceFailure): void {
 	if (!ack.ok && !$storageSaveNotice.get()) $storageSaveNotice.set(ack);
 }
 
+/** Checks the current scroll wire and retains the document's newer-version write fence. */
+export function checkProjectResetScroll(
+	storage: StorageAdapter
+): { ok: true } | PersistenceFailure {
+	const reload = { ok: false, reason: 'read-only', projectReset: 'reload-required' } as const;
+	if (readOnlyKeys.get(storage)?.has(SCROLL_STORAGE_KEY)) return reload;
+	try {
+		const wire = storage.getItem(SCROLL_STORAGE_KEY);
+		if (wire === null) return { ok: true };
+		const decoded = validateScrollState(JSON.parse(wire));
+		if (decoded.valid) return { ok: true };
+		if (decoded.isNewer) {
+			markReadOnly(storage, SCROLL_STORAGE_KEY);
+			return reload;
+		}
+		return { ok: false, reason: 'unavailable', projectReset: 'retry' };
+	} catch (error) {
+		return { ...storageFailure(error), projectReset: 'retry' };
+	}
+}
+
 /**
  * Safely writes a key/value pair to storage, catching QuotaExceededError by clearing scroll snapshots and retrying.
  */
@@ -425,6 +459,8 @@ function safeSetItem(
 	} catch (error) {
 		const failure = storageFailure(error);
 		if (failure.reason === 'quota') {
+			const scroll = checkProjectResetScroll(storage);
+			if (!scroll.ok) return { ok: false, reason: failure.reason };
 			try {
 				storage.removeItem(SCROLL_STORAGE_KEY);
 				storage.setItem(key, value);
@@ -487,6 +523,21 @@ export async function withTrainingStateLock<T>(
 export function publishAcknowledgedAppSnapshot(state: PersistedAppState): void {
 	state = { ...state, results: ownedComparisonResults(state, state) };
 	const local = $appState.get();
+	if (state.lastProjectResetGeneration > local.lastProjectResetGeneration) {
+		clearTimeout(pendingStateTimer);
+		clearTimeout(pendingProgressTimer);
+		clearTimeout(pendingScrollTimer);
+		pendingStateTimer = pendingProgressTimer = pendingScrollTimer = undefined;
+		pendingScroll = undefined;
+		ordinaryBase = undefined;
+		trainingLogEdits.clear();
+		suppressScrollWrite = true;
+		try {
+			$scrollState.set(INITIAL_SCROLL_STATE);
+		} finally {
+			suppressScrollWrite = false;
+		}
+	}
 	const base = ordinaryBase ?? acknowledgedState;
 	const localResults = ownedComparisonResults(local, state);
 	const dirtyResults =
@@ -544,6 +595,56 @@ async function publishPending(
 	if (!pending || (current?.trainingDomainGeneration ?? 0) > checkpoint.generation) {
 		return { ok: false, reason: 'conflict' };
 	}
+	if (pending.kind === 'reset-project' && checkpoint.schemaVersion === 2) {
+		const readiness = checkProjectResetScroll(context.storage);
+		if (!readiness.ok) return readiness;
+		const resetFailure = (failure: PersistenceFailure): PersistenceFailure => ({
+			...failure,
+			projectReset: readOnlyKeys.get(context.storage)?.has(SCROLL_STORAGE_KEY)
+				? 'reload-required'
+				: 'retry'
+		});
+		const lastProjectResetGeneration = checkpoint.lastProjectResetGeneration;
+		const state: PersistedAppState = {
+			...INITIAL_APP_STATE,
+			...pending.domain,
+			trainingDomainGeneration: checkpoint.generation,
+			lastProjectResetGeneration,
+			updatedAt:
+				current?.trainingDomainGeneration === checkpoint.generation
+					? current.updatedAt
+					: Date.now(),
+			onboarding: mergeOnboarding(
+				mergeOnboarding(pending.onboarding, pending.onboarding),
+				current?.onboarding ?? INITIAL_APP_STATE.onboarding
+			)
+		};
+		if (
+			current?.trainingDomainGeneration !== checkpoint.generation ||
+			current.lastProjectResetGeneration !== lastProjectResetGeneration
+		) {
+			const written = writeAcknowledgedSnapshot(context.storage, state);
+			if (!written.ok) return resetFailure(written);
+		}
+		const scroll = safeSetItem(
+			context.storage,
+			SCROLL_STORAGE_KEY,
+			JSON.stringify(INITIAL_SCROLL_STATE)
+		);
+		if (!scroll.ok) return resetFailure(scroll);
+		const cleared = await clearPendingTrainingCheckpoint(
+			context.db,
+			checkpoint.generation,
+			pending.operationId
+		);
+		if (!cleared.ok) return resetFailure(cleared);
+		publishAcknowledgedAppSnapshot(
+			!firstPublication && protectedPersistence
+				? { ...state, resumePath: $appState.get().resumePath }
+				: state
+		);
+		return { ok: true, state };
+	}
 	const acknowledged = current?.trainingDomainGeneration === checkpoint.generation;
 	const candidate = acknowledged
 		? current
@@ -551,6 +652,8 @@ async function publishPending(
 				...(current ?? INITIAL_APP_STATE),
 				...pending.domain,
 				trainingDomainGeneration: checkpoint.generation,
+				lastProjectResetGeneration:
+					checkpoint.schemaVersion === 2 ? checkpoint.lastProjectResetGeneration : 0,
 				updatedAt: Date.now()
 			};
 	let state =
@@ -582,27 +685,44 @@ export type GuardedSnapshot = {
 	ok: true;
 	state: PersistedAppState | null;
 	generation: number;
+	lastProjectResetGeneration: number;
+	checkpointEpoch: number | undefined;
 	trainingSetupDecodeOutcomes: readonly TrainingSetupDecodeOutcome[];
 	replayed: boolean;
 };
 
 /** Reads the snapshot and fence under the state lock, replaying only an already committed candidate. */
 export async function readGuardedTrainingSnapshot(
-	context: TrainingStateContext
+	context: TrainingStateContext,
+	replayReset = true
 ): Promise<GuardedSnapshot | PersistenceFailure> {
-	const snapshot = readAppSnapshot(context.storage);
-	if (!snapshot.ok) return snapshot;
 	const stored = await readTrainingCheckpoint(context.db);
 	if (!stored.ok) return stored;
 	const checkpoint = stored.checkpoint;
+	const snapshot = readAppSnapshot(context.storage);
+	if (!snapshot.ok)
+		return checkpoint?.pending?.kind === 'reset-project'
+			? {
+					...snapshot,
+					projectReset: snapshot.reason === 'read-only' ? 'reload-required' : 'retry'
+				}
+			: snapshot;
 	const generation = checkpoint?.generation ?? 0;
+	const lastProjectResetGeneration =
+		checkpoint?.schemaVersion === 2 ? checkpoint.lastProjectResetGeneration : 0;
+	const checkpointEpoch =
+		checkpoint?.schemaVersion === 2 ? checkpoint.comparisonContextEpoch : undefined;
 	if (checkpoint?.pending) {
+		if (!replayReset && checkpoint.pending.kind === 'reset-project')
+			return { ok: false, reason: 'conflict', projectReset: 'retry' };
 		const replay = await publishPending(context, checkpoint, snapshot.state);
 		return replay.ok
 			? {
 					ok: true,
 					state: replay.state,
 					generation,
+					lastProjectResetGeneration,
+					checkpointEpoch,
 					replayed: true,
 					trainingSetupDecodeOutcomes: replay.state.models.map((model) =>
 						model.trainingSetup ? 'valid' : 'explicit-null'
@@ -613,8 +733,20 @@ export async function readGuardedTrainingSnapshot(
 	if (snapshot.state && snapshot.state.trainingDomainGeneration !== generation) {
 		return { ok: false, reason: 'conflict' };
 	}
-	if (snapshot.state) pruneTrainingLogEdits(snapshot.state);
-	return { ...snapshot, generation, replayed: false };
+	const state = snapshot.state && {
+		...snapshot.state,
+		lastProjectResetGeneration,
+		comparisonContextEpoch: checkpointEpoch ?? snapshot.state.comparisonContextEpoch
+	};
+	if (state) pruneTrainingLogEdits(state);
+	return {
+		...snapshot,
+		state,
+		generation,
+		lastProjectResetGeneration,
+		checkpointEpoch,
+		replayed: false
+	};
 }
 
 /**
@@ -701,6 +833,58 @@ export function refreshTrainingSnapshot(
 		if (!snapshot.state) return { ok: false, reason: 'conflict' };
 		publishNewerTrainingSnapshot(snapshot.state);
 		return { ok: true, generation: snapshot.generation };
+	}, options);
+}
+
+/** Checks only the journal for a newer project reset; callers must refresh under the state lock. */
+export async function probeProjectReset(): Promise<boolean> {
+	const db = await openSamataDb();
+	try {
+		const stored = await readTrainingCheckpoint(db);
+		return (
+			stored.ok &&
+			stored.checkpoint?.schemaVersion === 2 &&
+			(stored.checkpoint.lastProjectResetGeneration >
+				$appState.get().lastProjectResetGeneration ||
+				stored.checkpoint.pending?.kind === 'reset-project')
+		);
+	} finally {
+		db.close();
+	}
+}
+
+/** Retries or adopts only the reset identified by the journal generation and operation ID. */
+export function retryProjectResetJournal(
+	operationId: string,
+	generation: number,
+	options: TrainingPersistenceOptions = {}
+): Promise<PersistenceAck> {
+	return withTrainingStateLock(async (context): Promise<PersistenceAck> => {
+		const stored = await readTrainingCheckpoint(context.db);
+		if (!stored.ok) return stored;
+		const checkpoint = stored.checkpoint;
+		if (
+			checkpoint?.schemaVersion !== 2 ||
+			checkpoint.generation !== generation ||
+			checkpoint.lastProjectResetGeneration !== generation ||
+			(checkpoint.pending &&
+				(checkpoint.pending.kind !== 'reset-project' ||
+					checkpoint.pending.operationId !== operationId))
+		)
+			return { ok: false, reason: 'conflict' };
+		const snapshot = readAppSnapshot(context.storage);
+		if (!snapshot.ok) return snapshot;
+		if (checkpoint.pending) {
+			const result = await publishPending(context, checkpoint, snapshot.state);
+			return result.ok ? { ok: true, generation } : result;
+		}
+		if (
+			snapshot.state?.trainingDomainGeneration !== generation ||
+			snapshot.state.lastProjectResetGeneration !== generation
+		)
+			return { ok: false, reason: 'conflict' };
+		publishNewerTrainingSnapshot(snapshot.state);
+		return { ok: true, generation };
 	}, options);
 }
 
@@ -961,7 +1145,8 @@ function writeOrdinaryGuarded(
 ): void {
 	void withTrainingStateLock(
 		async (context): Promise<PersistenceAck> => {
-			const snapshot = await readGuardedTrainingSnapshot(context);
+			const snapshot = await readGuardedTrainingSnapshot(context, false);
+			if (!snapshot.ok && snapshot.projectReset) return { ok: true, generation: 0 };
 			if (!snapshot.ok) return snapshot;
 			if (snapshot.replayed) return { ok: true, generation: snapshot.generation };
 			return write(context, snapshot);
@@ -1061,6 +1246,19 @@ function writeAppStateNow(storage: StorageAdapter, state: PersistedAppState): vo
 	ordinaryBase = undefined;
 	writeOrdinaryGuarded(storage, (context, snapshot) => {
 		if (!snapshot.state && snapshot.generation !== 0) return { ok: false, reason: 'conflict' };
+		if (state.lastProjectResetGeneration !== snapshot.lastProjectResetGeneration) {
+			if (
+				snapshot.state &&
+				state.onboarding.betaTelemetryAccepted &&
+				!snapshot.state.onboarding.betaTelemetryAccepted
+			) {
+				return writeAcknowledgedSnapshot(context.storage, {
+					...snapshot.state,
+					onboarding: { welcomeDismissed: true, betaTelemetryAccepted: true }
+				});
+			}
+			return { ok: true, generation: snapshot.generation };
+		}
 		const stateToWrite = mergeTrainingLogEdits(
 			mergeOrdinaryState(snapshot.state ?? INITIAL_APP_STATE, base, state)
 		);
@@ -1073,16 +1271,25 @@ function writeAppStateNow(storage: StorageAdapter, state: PersistedAppState): vo
 /**
  * Writes current scroll state synchronously to storage.
  */
-function writeScrollStateNow(storage: StorageAdapter, scroll: PersistedScroll): void {
+function writeScrollStateNow(
+	storage: StorageAdapter,
+	scroll: PersistedScroll,
+	generation = $appState.get().lastProjectResetGeneration
+): void {
 	if (pendingScrollTimer !== undefined) {
 		clearTimeout(pendingScrollTimer);
 		pendingScrollTimer = undefined;
 	}
+	pendingScroll = undefined;
 	if (!protectedPersistence) {
 		noteOrdinaryFailure(safeSetItem(storage, SCROLL_STORAGE_KEY, JSON.stringify(scroll)));
 		return;
 	}
 	writeOrdinaryGuarded(storage, (context, snapshot) => {
+		if (generation !== snapshot.lastProjectResetGeneration)
+			return { ok: true, generation: snapshot.generation };
+		const permitted = checkProjectResetScroll(context.storage);
+		if (!permitted.ok && permitted.projectReset === 'reload-required') return permitted;
 		const ack = safeSetItem(context.storage, SCROLL_STORAGE_KEY, JSON.stringify(scroll));
 		return ack.ok ? { ok: true, generation: snapshot.generation } : ack;
 	});
@@ -1107,6 +1314,7 @@ export function persistNow(storage?: StorageAdapter): void {
 		clearTimeout(pendingScrollTimer);
 		pendingScrollTimer = undefined;
 	}
+	pendingScroll = undefined;
 	writeAppStateNow(s, $appState.get());
 	writeScrollStateNow(s, $scrollState.get());
 }
@@ -1227,11 +1435,8 @@ export function flushNow(): void {
 		pendingProgressTimer = undefined;
 		writeAppStateNow(activeStorage, $appState.get());
 	}
-	if (pendingScrollTimer !== undefined) {
-		clearTimeout(pendingScrollTimer);
-		pendingScrollTimer = undefined;
-		writeScrollStateNow(activeStorage, $scrollState.get());
-	}
+	if (pendingScroll)
+		writeScrollStateNow(activeStorage, pendingScroll.snapshot, pendingScroll.generation);
 }
 
 /**
@@ -1305,14 +1510,20 @@ export function initPersister(storage?: StorageAdapter, options: PersisterOption
 		}
 	});
 
-	unbindScrollState = $scrollState.subscribe((nextScroll) => {
+	const queueScroll = (nextScroll: PersistedScroll) => {
+		if (suppressScrollWrite) return;
+		const generation = $appState.get().lastProjectResetGeneration;
 		if (pendingScrollTimer !== undefined) {
 			clearTimeout(pendingScrollTimer);
 		}
+		pendingScroll = { snapshot: nextScroll, generation };
 		pendingScrollTimer = setTimeout(() => {
-			writeScrollStateNow(activeStorage, nextScroll);
+			writeScrollStateNow(activeStorage, nextScroll, generation);
 		}, debounceScrollMs);
-	});
+	};
+	unbindScrollState = protectedPersistence
+		? $scrollState.listen(queueScroll)
+		: $scrollState.subscribe(queueScroll);
 
 	// Register lifecycle listeners in browser environment
 	if (typeof window !== 'undefined' && typeof document !== 'undefined') {

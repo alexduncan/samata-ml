@@ -22,16 +22,23 @@ import {
 	retryProvisionalRoute,
 	takeFocusRequest
 } from './router/router';
-import { getScrollKeyForRoute, initScrollRestorer, restoreScroll } from './router/scroll-restorer';
+import {
+	disarmScrollRestoration,
+	getScrollKeyForRoute,
+	initScrollRestorer,
+	restoreScroll
+} from './router/scroll-restorer';
 import { $appState } from './stores/app.store';
-import { $datasetResources } from './stores/dataset.store';
+import { $datasetResources, resetProject } from './stores/dataset.store';
 import { blockedReason } from './stores/predicates';
 import {
 	$storageSaveNotice,
 	adoptStoredBetaAcceptance,
 	initPersister,
+	probeProjectReset,
 	refreshTrainingSnapshot
 } from './stores/persister';
+import type { PersistenceFailure } from './common/storage/training-domain';
 import { reconcileProtectedStartup } from './stores/reconciler';
 import { observeStickyHeader } from './common/sticky-header';
 import { initGlobalStyles } from './styles/global';
@@ -46,18 +53,27 @@ import { i18n } from './i18n';
 import { STATE_STORAGE_KEY } from './types/state';
 import {
 	$publicationPending,
+	captureProjectReset,
 	getTrainingService
 } from './features/models/training/training-service';
 import type { ParsedRoute } from './types/routes';
 
 let lastRestoredScrollKey: string | null = null;
+let lastRestoredResetGeneration = 0;
 let pendingHeadingFocus: AbortController | undefined;
-let startupRecovery = false;
+type ResetFocusOrigin = { control: Element; shadowHosts: ReadonlySet<Element> };
+let resetFocusOrigin: ResetFocusOrigin | undefined;
+let startupRecovery: PersistenceFailure | null = null;
+let liveResetRecovery: PersistenceFailure | null = null;
+let retryLiveReset: (() => Promise<void>) | undefined;
 let retryingStartup = false;
 let retryingDatasetPublication = false;
 const storageMessages = i18n('app-shell-storage', {
 	title: 'Restore saved work',
 	startup: 'Your saved work could not be restored. Retry saving.',
+	compatible:
+		'Reload to continue. If this problem remains, use a version of samatā.ml compatible with your saved data.',
+	reload: 'Reload',
 	retry: 'Retry saving',
 	retrying: 'Saving…',
 	bestEffort: 'Your changes could not be saved. They are available in this tab.',
@@ -85,10 +101,36 @@ async function retryStartup(container: HTMLElement): Promise<void> {
 	if (retryingStartup) return;
 	retryingStartup = true;
 	renderAppShell(container);
-	const ack = await reconcileProtectedStartup();
-	startupRecovery = !ack.ok;
+	if (liveResetRecovery) await retryLiveReset?.();
+	else {
+		const ack = await reconcileProtectedStartup();
+		if (ack.ok) rememberResetFocus();
+		startupRecovery = ack.ok ? null : ack;
+	}
 	retryingStartup = false;
 	renderAppShell(container);
+}
+
+function focusedControl(shadowHosts?: Set<Element>): Element | undefined {
+	let active = document.activeElement;
+	while (active?.shadowRoot?.activeElement) {
+		shadowHosts?.add(active);
+		active = active.shadowRoot.activeElement;
+	}
+	return active && active !== document.body && active !== document.documentElement
+		? active
+		: undefined;
+}
+
+function rememberResetFocus(): void {
+	if (resetFocusOrigin) return;
+	const shadowHosts = new Set<Element>();
+	const control = focusedControl(shadowHosts);
+	if (control) resetFocusOrigin = { control, shadowHosts };
+}
+
+function clearResetFocus(origin: ResetFocusOrigin | undefined): void {
+	if (resetFocusOrigin === origin) resetFocusOrigin = undefined;
 }
 
 type WorkflowFocusView = HTMLElementTagNameMap[
@@ -102,12 +144,14 @@ declare global {
 	interface Window {
 		__appState?: typeof $appState;
 		__datasetResources?: typeof $datasetResources;
+		__resetProject?: () => ReturnType<typeof resetProject>;
 	}
 }
 
 if (typeof window !== 'undefined') {
 	window.__appState = $appState;
 	window.__datasetResources = $datasetResources;
+	if (DEBUG) window.__resetProject = () => resetProject(captureProjectReset());
 }
 
 /**
@@ -273,9 +317,16 @@ export function renderAppShell(container: HTMLElement): void {
 		active?.getAttribute('data-provisional-entry') === getWorkflowEntryId();
 	const messages = storageMessages.get();
 	const release = releaseMessages.get();
+	const recovery = startupRecovery ?? liveResetRecovery;
+	const reloadRequired = recovery?.projectReset === 'reload-required';
+	const projectRecoveryPending = Boolean(
+		liveResetRecovery ||
+		startupRecovery?.projectReset ||
+		$publicationPending.get()?.kind === 'reset-project'
+	);
 
 	const template = html`
-		<app-sidebar></app-sidebar>
+		<app-sidebar .projectRecoveryPending=${projectRecoveryPending}></app-sidebar>
 		<main id="content">
 			${$staleAssetDetected.get()
 				? html`<div class="notification notification-alert" role="alert">
@@ -285,21 +336,27 @@ export function renderAppShell(container: HTMLElement): void {
 						</button>
 					</div>`
 				: nothing}
-			${startupRecovery
+			${recovery
 				? html`
 						<header class="page-header">
 							<h1 tabindex="-1">${messages.title}</h1>
 						</header>
 						<section class="page-body">
 							<p class="notification notification-alert" role="alert">
-								${messages.startup}
+								${reloadRequired ? messages.compatible : messages.startup}
 							</p>
 							<button
 								class="btn btn-primary"
 								type="button"
-								?disabled=${retryingStartup}
-								@click=${() => void retryStartup(container)}>
-								${retryingStartup ? messages.retrying : messages.retry}
+								?disabled=${retryingStartup && !reloadRequired}
+								@click=${reloadRequired
+									? () => window.location.reload()
+									: () => void retryStartup(container)}>
+								${reloadRequired
+									? messages.reload
+									: retryingStartup
+										? messages.retrying
+										: messages.retry}
 							</button>
 						</section>
 					`
@@ -335,28 +392,77 @@ export function renderAppShell(container: HTMLElement): void {
 
 	// Focus handling on user workflow navigation per §5.6
 	const requestedFocus = takeFocusRequest();
-	if ((requestedFocus || transferProvisionalFocus) && currentRoute.kind === 'workflow') {
+	const focusOrigin = resetFocusOrigin;
+	if (
+		(requestedFocus || transferProvisionalFocus || focusOrigin) &&
+		currentRoute.kind === 'workflow'
+	) {
 		const controller = new AbortController();
 		pendingHeadingFocus = controller;
 		const view = container.querySelector<WorkflowFocusView>(
 			'#content > app-data-view, #content > app-target-view, #content > app-models-view, #content > app-model-builder-view, #content > app-results-view'
 		);
-		if (view) {
-			void view.focusHeading(controller.signal).finally(() => {
-				if (pendingHeadingFocus === controller) pendingHeadingFocus = undefined;
-			});
-		} else {
-			container.querySelector<HTMLElement>('#content > .page-header > h1')?.focus({
-				preventScroll: true
-			});
-			pendingHeadingFocus = undefined;
-		}
+		const focus = async () => {
+			if (focusOrigin && !requestedFocus && !transferProvisionalFocus) {
+				// Let the route and sidebar controllers observe the state change before waiting for render.
+				await Promise.resolve();
+				await Promise.all([
+					view?.updateComplete,
+					container.querySelector('app-sidebar')?.updateComplete
+				]);
+				if (controller.signal.aborted) return;
+				const current = focusedControl();
+				// Firefox can retain a shadow host as active when its focused child is removed.
+				if (
+					focusOrigin.control.isConnected ||
+					(current && !focusOrigin.shadowHosts.has(current))
+				) {
+					clearResetFocus(focusOrigin);
+					return;
+				}
+			}
+			if (view) {
+				await view.focusHeading(controller.signal);
+				// Firefox can leave focus on the document after the first call on the replacement heading.
+				if (
+					focusOrigin &&
+					!requestedFocus &&
+					!transferProvisionalFocus &&
+					!controller.signal.aborted &&
+					!focusedControl()
+				)
+					await view.focusHeading(controller.signal);
+			} else
+				container.querySelector<HTMLElement>('#content > .page-header > h1')?.focus({
+					preventScroll: true
+				});
+			// A subsequent shell render retries an aborted reset hand-off.
+			const current = focusedControl();
+			if (!controller.signal.aborted && current && !focusOrigin?.shadowHosts.has(current))
+				clearResetFocus(focusOrigin);
+		};
+		void focus().finally(() => {
+			if (pendingHeadingFocus === controller) pendingHeadingFocus = undefined;
+		});
+	} else if (currentRoute.kind !== 'workflow') {
+		resetFocusOrigin = undefined;
 	}
 
 	// Trigger scroll restoration only when scroll key changes (D13)
 	if (currentRoute.kind === 'workflow') {
-		const dataMode = $appState.get().data.mode;
-		const scrollKey = getScrollKeyForRoute(currentRoute, dataMode);
+		const state = $appState.get();
+		const { lastProjectResetGeneration: generation } = state;
+		if (lastRestoredResetGeneration !== generation) {
+			lastRestoredResetGeneration = generation;
+			lastRestoredScrollKey = null;
+			disarmScrollRestoration();
+		}
+		if (recovery || (generation > 0 && blockedReason(currentRoute.path, state))) {
+			lastRestoredScrollKey = null;
+			disarmScrollRestoration();
+			return;
+		}
+		const scrollKey = getScrollKeyForRoute(currentRoute, state.data.mode);
 		if (currentRoute.path === '/models/new' && getEffectiveModelNum(currentRoute) === undefined)
 			lastRestoredScrollKey = null;
 		if (scrollKey && scrollKey !== lastRestoredScrollKey) {
@@ -373,6 +479,83 @@ export function renderAppShell(container: HTMLElement): void {
 			restoreScroll(scrollKey, settled);
 		}
 	}
+}
+
+function connectProjectResetMonitor(root: HTMLElement): void {
+	let running: Promise<void> | undefined;
+	let refreshRequested = false;
+	let disconnected = false;
+	function refresh(force = false): Promise<void> {
+		if (disconnected) return Promise.resolve();
+		if (running) {
+			refreshRequested ||= force;
+			return running;
+		}
+		running = (async () => {
+			if (!force && !liveResetRecovery && !(await probeProjectReset())) return;
+			if (!root.isConnected) return;
+			const ack = await refreshTrainingSnapshot();
+			if (!root.isConnected) return;
+			if (ack.ok) {
+				if (liveResetRecovery || startupRecovery?.projectReset) {
+					rememberResetFocus();
+					if (startupRecovery?.projectReset) startupRecovery = null;
+					liveResetRecovery = null;
+					renderAppShell(root);
+				}
+				adoptStoredBetaAcceptance();
+				initBetaTelemetry(() => $appState.get().onboarding.betaTelemetryAccepted);
+			} else if (ack.projectReset) {
+				if (liveResetRecovery?.projectReset !== ack.projectReset) {
+					rememberResetFocus();
+					liveResetRecovery = ack;
+					renderAppShell(root);
+				}
+			} else if (force && !liveResetRecovery) {
+				startupRecovery = ack;
+				renderAppShell(root);
+			}
+		})()
+			.catch(() => {
+				// A failed probe is a wake-up hint only. A later probe may succeed.
+			})
+			.finally(() => {
+				running = undefined;
+				if (refreshRequested) {
+					refreshRequested = false;
+					void refresh(true);
+				}
+			});
+		return running;
+	}
+	const onStorage = (event: StorageEvent) => {
+		if (event.key === STATE_STORAGE_KEY || event.key === null) void refresh(true);
+	};
+	const whenVisible = () => {
+		if (document.visibilityState === 'visible') void refresh();
+	};
+	const observer = new MutationObserver(() => {
+		if (!root.isConnected) disconnect();
+	});
+	const timer = window.setInterval(() => {
+		if (!root.isConnected) disconnect();
+		else whenVisible();
+	}, 5000);
+	function disconnect(): void {
+		disconnected = true;
+		window.clearInterval(timer);
+		window.removeEventListener('storage', onStorage);
+		window.removeEventListener('focus', whenVisible);
+		document.removeEventListener('visibilitychange', whenVisible);
+		observer.disconnect();
+		resetFocusOrigin = undefined;
+		retryLiveReset = undefined;
+	}
+	observer.observe(document.body, { childList: true });
+	window.addEventListener('storage', onStorage);
+	window.addEventListener('focus', whenVisible);
+	document.addEventListener('visibilitychange', whenVisible);
+	retryLiveReset = () => refresh(true);
 }
 
 function initModalScrollLock(): void {
@@ -452,7 +635,7 @@ export async function bootstrapApp(): Promise<void> {
 
 	// 1. Reconcile storage and IndexedDB
 	const startup = await reconcileProtectedStartup();
-	startupRecovery = !startup.ok;
+	startupRecovery = startup.ok ? null : startup;
 
 	// 2. Initialize persistence persister
 	initPersister(undefined, { trainingPersistence: {} });
@@ -488,8 +671,16 @@ export async function bootstrapApp(): Promise<void> {
 			renderAppShell(root);
 		});
 		$storageSaveNotice.listen(() => renderAppShell(root));
-		$publicationPending.listen(() => renderAppShell(root));
+		$publicationPending.listen((pending) => {
+			if (pending?.kind === 'reset-project') rememberResetFocus();
+			renderAppShell(root);
+		});
 		$appState.listen((state, previous) => {
+			if (state.lastProjectResetGeneration > previous.lastProjectResetGeneration) {
+				rememberResetFocus();
+				renderAppShell(root);
+				return;
+			}
 			const route = getEffectiveWorkflowRoute($route.get());
 			if (route.kind !== 'workflow' || route.path !== '/models/new' || !previous) return;
 			const binding = route.provisional?.kind === 'bound' && route.provisional.identity;
@@ -509,18 +700,7 @@ export async function bootstrapApp(): Promise<void> {
 		storageMessages.listen(() => renderAppShell(root));
 		releaseMessages.listen(() => renderAppShell(root));
 		provisionalMessages.listen(() => renderAppShell(root));
-		window.addEventListener('storage', (event) => {
-			if (event.key !== STATE_STORAGE_KEY && event.key !== null) return;
-			void refreshTrainingSnapshot().then((ack) => {
-				if (!ack.ok) {
-					startupRecovery = true;
-					renderAppShell(root);
-					return;
-				}
-				adoptStoredBetaAcceptance();
-				initBetaTelemetry(() => $appState.get().onboarding.betaTelemetryAccepted);
-			});
-		});
+		connectProjectResetMonitor(root);
 		let prevMode = $appState.get().data.mode;
 		$appState.subscribe((state) => {
 			if (state.data.mode !== prevMode) {

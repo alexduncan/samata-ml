@@ -53,6 +53,7 @@ import { notificationStyles } from '../../styles/notification.styles';
 import { tableStyles } from '../../styles/table.styles';
 import { trainModelStyles } from '../../styles/train-model.styles';
 import { headingFocusStyles } from '../../styles/heading-focus.styles';
+import { pageHeaderAppearance } from '../../styles/page-header.styles';
 import { helpLinkStyles } from '../../styles/help-link.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import type { ColumnStats } from '../../types/dataset';
@@ -201,7 +202,7 @@ const messages = i18n('app-model-builder-view', {
 	trainingStoppedHeading: '5. Training Stopped',
 	trainingCompleteHeading: '5. Training Complete',
 	resultsHeading: '6. Model Results',
-	savedResultsHeading: params<{ name: string }>('{name} Results'),
+	savedResultsSuffix: 'Results',
 	savedModelFallback: params<{ num: string }>('Model {num}'),
 	trainingProgress: 'Training progress',
 	waitingToTrain: 'Waiting to train',
@@ -227,6 +228,8 @@ const messages = i18n('app-model-builder-view', {
 	trainingCancelling: 'Cancelling training',
 	trainingCancelled: 'Training was cancelled. You can start again.',
 	trainingFailed: 'Training could not finish. Check your setup and try again.',
+	trainingImportanceStart: 'Measuring feature importance on held-out rows…',
+	trainingImportanceUnavailable: 'Feature importance could not be measured for this run.',
 	trainingInterrupted: 'Training was interrupted. You can start again.',
 	trainingPartitionRejected:
 		'The training library rejected this setup. Try a different evaluation method or adjust the model settings.',
@@ -251,7 +254,8 @@ const messages = i18n('app-model-builder-view', {
 	leavePending: 'The change is saved, but finishing is pending. Retry saving.',
 	leaveBusy: 'This model is busy. Try again when training in the other tab has finished.',
 	leaveError: 'The unfinished model could not be discarded. Try again.',
-	trainingElapsed: params<{ seconds: string }>('Elapsed time {seconds}'),
+	duration: params<{ minutes: string; seconds: string }>('{minutes}min {seconds}sec'),
+	trainingElapsed: params<{ duration: string }>('Elapsed time {duration}'),
 	cancelTraining: 'Cancel Training',
 	viewResults: 'View Results',
 	retrySaving: 'Retry saving',
@@ -421,7 +425,7 @@ export class AppModelBuilderView extends LitElement {
 				z-index: 10;
 				box-sizing: border-box;
 				inset-block-start: 0;
-				background-color: var(--stone-50);
+				${pageHeaderAppearance}
 				padding: 1.5rem 2rem;
 				inline-size: 100%;
 
@@ -438,8 +442,9 @@ export class AppModelBuilderView extends LitElement {
 
 				> .model-results {
 					display: flex;
+					flex-wrap: wrap;
 					align-items: center;
-					gap: 0.875rem;
+					gap: 0.25rem 0.5rem;
 					overflow-wrap: anywhere;
 				}
 
@@ -561,6 +566,7 @@ export class AppModelBuilderView extends LitElement {
 	private readonly departure = new StoreController(this, $leaveConfirmation);
 	private readonly routeController = new StoreController(this, $route);
 	private readonly translations = new StoreController(this, messages);
+	private readonly formatter = new StoreController(this, $format);
 
 	/** Monotonically allocated sequential model number (e.g. 1 for /models/1). */
 	@property({ type: Number, attribute: 'model-num' })
@@ -1986,6 +1992,19 @@ export class AppModelBuilderView extends LitElement {
 		}
 	}
 
+	private formatTrainingDuration(durationMs: number | null): string {
+		if (durationMs === null || !Number.isFinite(durationMs) || durationMs < 0) return '';
+		const t = this.translations.value;
+		const totalSeconds = Math.round(durationMs / 1000);
+		const { number } = this.formatter.value;
+		return t.trainingElapsed({
+			duration: t.duration({
+				minutes: number(Math.floor(totalSeconds / 60), { useGrouping: false }),
+				seconds: number(totalSeconds % 60, { useGrouping: false })
+			})
+		});
+	}
+
 	private formatTrainingLogEntry(entry: TrainingLogEntry): string {
 		const t = this.translations.value;
 		const number = $format.get().number;
@@ -2012,6 +2031,10 @@ export class AppModelBuilderView extends LitElement {
 				return t.trainingCancelled;
 			case 'failed':
 				return t.trainingFailed;
+			case 'importance-start':
+				return t.trainingImportanceStart;
+			case 'importance-unavailable':
+				return t.trainingImportanceUnavailable;
 			default:
 				return this.trainingProgressMessage(message.key);
 		}
@@ -2411,16 +2434,7 @@ export class AppModelBuilderView extends LitElement {
 							: latest
 								? this.formatTrainingLogEntry(latest)
 								: this.trainingProgressMessage(rawProgress.statusMessage);
-		const duration =
-			complete && model.durationMs !== null
-				? t.trainingElapsed({
-						seconds: $format.get().number(model.durationMs / 1000, {
-							style: 'unit',
-							unit: 'second',
-							maximumFractionDigits: 1
-						})
-					})
-				: '';
+		const duration = complete ? this.formatTrainingDuration(model.durationMs) : '';
 		const percent = complete
 			? 100
 			: rawProgress.percent === null
@@ -2657,10 +2671,10 @@ export class AppModelBuilderView extends LitElement {
 				<header class="page-header">
 					<h1 tabindex="-1" class="model-results">
 						<span class="swatch swatch-large swatch-${colour}">${num}</span>
-						<span class="step-model-name">${t.savedResultsHeading({ name })}</span>
+						<span class="step-model-name">${name}</span> ${t.savedResultsSuffix}
 					</h1>
 				</header>
-				<article class="page-body" data-testid="results-step">
+				<article data-testid="results-step">
 					<app-model-results
 						model-num=${model.num}
 						.headingLevel=${2}></app-model-results>

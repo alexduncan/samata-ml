@@ -48,6 +48,14 @@ async function main() {
 		return;
 	}
 
+	if (isMaintainerOnly(cmd)) {
+		output({
+			decision: 'ask',
+			reason: 'Maintainer-only workflow command; the maintainer runs it'
+		});
+		return;
+	}
+
 	if (isWhitelisted(cmd)) {
 		output({
 			decision: 'allow',
@@ -76,11 +84,29 @@ function hasDangerousChaining(cmd: string): boolean {
 	return false;
 }
 
+/**
+ * Commands only the maintainer may run (agent-workflow consumer-adoption section 3):
+ * `plans:review amend`, `plans:close authorize-fix`, and any `--maintainer-approved` land,
+ * sync or release. These always ask, even though their wrappers are otherwise whitelisted.
+ */
+function isMaintainerOnly(cmd: string): boolean {
+	if (/^bun\s+run\s+plans:review\s+amend(\s|$)/.test(cmd)) return true;
+	if (/^bun\s+run\s+plans:close\s+authorize-fix(\s|$)/.test(cmd)) return true;
+	if (
+		/^bun\s+run\s+git:(sync|land|release|tidy)\b/.test(cmd) &&
+		/--maintainer-approved/.test(cmd)
+	)
+		return true;
+	return /^python3\s+.*\b(review_gate|close_plan|git_land)\.py\b.*(\bamend\b|\bauthorize-fix\b|--maintainer-approved)/.test(
+		cmd
+	);
+}
+
 function isWhitelisted(cmd: string): boolean {
 	// Whitelist patterns for samata-ml repository
 	const WHITELIST_PATTERNS: RegExp[] = [
 		// Bun commands
-		/^bun\s+run\s+(check|typecheck|build|server|mockups|audit:mockups|test:e2e|storybook|storybook:build|storybook:manifest|test:stories|now|plans:(check|task|review|close|baseline)|git:(sync|land|status|release|tidy))(\s+.*)?$/,
+		/^bun\s+run\s+(check|typecheck|build|server|mockups|audit:mockups|test:e2e|storybook|storybook:build|storybook:manifest|test:stories|now|plans:(check|task|review|records|close|baseline)|git:(sync|land|status|release|tidy))(\s+.*)?$/,
 		/^bun\s+run\s+--silent\s+now$/,
 		/^bun\s+test(\s+.*)?$/,
 		/^bun\s+(install|add|remove)(\s+.*)?$/,

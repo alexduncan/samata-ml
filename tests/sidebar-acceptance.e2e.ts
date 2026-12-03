@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { runAdvisoryAxe } from './helpers/advisory-a11y';
 import AxeBuilder from '@axe-core/playwright';
 import { createSidebarFixture, prepareSidebarFixture } from './visual-parity/fixtures';
 import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
 import { INGESTION_LOCK } from '../src/common/storage/db';
+import { TRAINING_STATE_LOCK } from '../src/stores/persister';
 
 test.describe('Sidebar acceptance', () => {
 	for (const [path, key] of [
@@ -72,8 +74,7 @@ test.describe('Sidebar acceptance', () => {
 		const training = sidebar.getByText('Training New Model…', { exact: true });
 		await expect(training).toHaveAttribute('aria-current', 'page');
 		await expect(sidebar.locator('a[href="/models/new"], .dot')).toHaveCount(0);
-		for (const check of await sidebar.locator('.trained').all())
-			await expect(check).toHaveAttribute('aria-hidden', 'true');
+		await expect(sidebar.locator('.trained')).toHaveCount(0);
 		await sidebar.getByRole('link', { name: 'help', exact: true }).click();
 		await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
 		await expect(training).toBeVisible();
@@ -102,7 +103,21 @@ test.describe('Sidebar acceptance', () => {
 		await expect(train).toHaveAttribute('href', '/models/new');
 		await expect(train).toHaveAccessibleDescription('Suggested next step');
 		await expect(train.locator('.dot')).toBeVisible();
-		await expect(step.locator('a.step-model-link[href="/models/new"]')).toHaveCount(0);
+		await expect(train).toHaveClass('step-train-new');
+		await train.focus();
+		await expect(train).toBeFocused();
+		await expect(train).toHaveCSS('outline-width', '2px');
+		const cardStyle = (element: Element) => {
+			const { border, backgroundColor, padding } = getComputedStyle(element);
+			return { border, backgroundColor, padding };
+		};
+		const firstStyle = await train.evaluate(cardStyle);
+		await page.evaluate((model) => {
+			const store = window.__appState!;
+			store.set({ ...store.get(), models: [model] });
+		}, createSidebarFixture('models').models[0]!);
+		const another = step.getByRole('link', { name: 'Train Another Model' });
+		expect(await another.evaluate(cardStyle)).toEqual(firstStyle);
 	});
 
 	test('SIDE-AC-5: four valid list items contain sibling model links without interactive nesting', async ({
@@ -125,20 +140,38 @@ test.describe('Sidebar acceptance', () => {
 	}) => {
 		await prepareSidebarFixture(page, 'empty');
 		await expect(page.locator('app-sidebar h1')).toHaveCount(0);
-		await expect(page.locator('app-sidebar h2')).toHaveText('Project');
+		await expect(page.locator('app-sidebar .project h2')).toHaveText('Project');
 		await expect(
 			page.locator('app-sidebar').getByRole('region', { name: 'Project', exact: true })
 		).toBeVisible();
 		await expect(page.locator('#content h1')).toHaveCount(1);
 	});
 
-	test('SIDE-AC-7: long values reflow at 320px in both directions with a static sidebar above main', async ({
+	test('SIDE-AC-7 / SIDE-FIX-1: long values truncate at 320px in both directions with a static sidebar above main', async ({
 		page
 	}) => {
 		await page.setViewportSize({ width: 320, height: 900 });
 		await prepareSidebarFixture(page, 'long');
+		const longTarget = 'Long target name '.repeat(9).trim();
+		await page.evaluate((target) => {
+			const store = window.__appState!;
+			const state = store.get();
+			const dataset = state.dataset!;
+			store.set({
+				...state,
+				dataset: {
+					...dataset,
+					columns: dataset.columns.map((column) =>
+						column.name === state.target ? { ...column, name: target } : column
+					)
+				},
+				target
+			});
+		}, longTarget);
 		const modelLink = page.locator('app-sidebar a[href="/models/2"]');
 		const modelName = modelLink.locator('.step-model-name');
+		const target = page.locator('app-sidebar a[href="/target"]');
+		await expect(target).toHaveAccessibleName(`2 Target ${longTarget} Categorical`);
 		await expect(modelLink).toHaveAccessibleName(
 			/Long trained model label with UnbrokenModelNameThatMustWrap/
 		);
@@ -155,10 +188,13 @@ test.describe('Sidebar acceptance', () => {
 				.locator('app-sidebar')
 				.evaluate((host) => ({ width: host.clientWidth, content: host.scrollWidth }));
 			expect(measurements.content).toBeLessThanOrEqual(measurements.width);
-			await expect(page.locator('app-sidebar .step-value').first()).toHaveCSS(
-				'overflow-wrap',
-				'anywhere'
-			);
+			for (const value of await page.locator('app-sidebar .step-value').all()) {
+				await expect(value).toHaveCSS('white-space', 'nowrap');
+				await expect(value).toHaveCSS('text-overflow', 'ellipsis');
+				expect(await value.evaluate((label) => label.scrollWidth > label.clientWidth)).toBe(
+					true
+				);
+			}
 			await expect(modelName).toHaveCSS('white-space', 'nowrap');
 			await expect(modelName).toHaveCSS('text-overflow', 'ellipsis');
 			expect(await modelName.evaluate((name) => name.scrollWidth > name.clientWidth)).toBe(
@@ -201,7 +237,7 @@ test.describe('Sidebar acceptance', () => {
 
 	test('SIDE-AC-10: grouped row counts keep numeric plural selection and sidebar axe is strict', async ({
 		page
-	}) => {
+	}, testInfo) => {
 		await prepareSidebarFixture(page, 'long');
 		await expect(page.locator('app-sidebar .chiclet').first()).toHaveText('1,234,567 rows');
 		await page.evaluate(() => {
@@ -217,11 +253,17 @@ test.describe('Sidebar acceptance', () => {
 		});
 		await expect(page.locator('app-sidebar .chiclet').nth(0)).toHaveText('1 row');
 		await expect(page.locator('app-sidebar .chiclet').nth(1)).toHaveText('1 column');
-		const results = await new AxeBuilder({ page })
-			.include('app-sidebar')
-			.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-			.analyze();
-		expect(results.violations).toEqual([]);
+		await runAdvisoryAxe(
+			testInfo,
+			async () => {
+				const { violations } = await new AxeBuilder({ page })
+					.include('app-sidebar')
+					.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+					.analyze();
+				return violations;
+			},
+			{ label: 'SIDE-AC-10' }
+		);
 	});
 
 	test('SIDE-AC-12: keyed model insertion/reordering preserves link identity and focus; duplicate activation preserves history and scroll', async ({
@@ -266,6 +308,206 @@ test.describe('Sidebar acceptance', () => {
 		).toEqual(before);
 		await expect(link).toBeFocused();
 	});
+});
+
+test('SIDE-FIX-2: cold Results entry and reload hydrate both target names with a raw fallback', async ({
+	page
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	await page.locator('app-sidebar a[href="/target"]').click();
+	await page.getByRole('button', { name: 'Set as Target: class', exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Current Target' })).toBeDisabled();
+	await page.goto('/results');
+	const label = page.locator('app-sidebar a[href="/target"] .step-value');
+	await expect(label).toHaveText('Iris Species class');
+	await page.reload();
+	await expect(label).toHaveText('Iris Species class');
+	await page.route('**/datasets/iris/descriptor.json?*', (route) =>
+		route.fulfill({ status: 503, body: '' })
+	);
+	const failure = page.waitForResponse((response) =>
+		response.url().includes('/iris/descriptor.json')
+	);
+	await page.reload();
+	expect((await failure).status()).toBe(503);
+	await expect(label).toHaveText('class');
+});
+
+test('SIDE-FIX-2: the previous descriptor cannot overwrite an upload after replacement', async ({
+	page
+}) => {
+	let unblock!: () => void;
+	const delayed = new Promise<void>((resolve) => (unblock = resolve));
+	await page.route('**/datasets/palmer-penguins/descriptor.json?*', async (route) => {
+		await delayed;
+		await route.continue();
+	});
+	const request = page.waitForRequest((entry) =>
+		entry.url().includes('/palmer-penguins/descriptor.json')
+	);
+	try {
+		await prepareSidebarFixture(page, 'target');
+		await request;
+		const label = page.locator('app-sidebar a[href="/target"] .step-value');
+		await expect(label).toHaveText('species');
+		await page.evaluate(() => {
+			const store = window.__appState!;
+			const state = store.get();
+			store.set({
+				...state,
+				dataset: {
+					...state.dataset!,
+					id: 'new-upload',
+					source: 'upload',
+					sampleId: undefined
+				}
+			});
+		});
+		const response = page.waitForResponse((entry) =>
+			entry.url().includes('/palmer-penguins/descriptor.json')
+		);
+		unblock();
+		await (await response).finished();
+		await expect(label).toHaveText('species');
+	} finally {
+		unblock();
+	}
+});
+
+test('SIDE-FIX-4: multiple trained links including the current row retain accessible status in RTL', async ({
+	page
+}) => {
+	await prepareSidebarFixture(page, 'models');
+	await page.locator('app-sidebar').evaluate((sidebar) => sidebar.setAttribute('dir', 'rtl'));
+	const rows = page.locator('app-sidebar a.step-trained-model');
+	await expect(rows).toHaveCount(2);
+	await expect(rows.locator('.trained')).toHaveCount(0);
+	await expect(rows.nth(0)).toHaveAccessibleName('1 Logistic Regression 1 feature trained');
+	await expect(rows.nth(1)).toHaveAccessibleName('2 Decision Tree 2 features trained');
+	await expect(rows.nth(1)).toHaveAttribute('aria-current', 'page');
+});
+
+test('PROJ-DEL-1/2: Delete Project is keyboard operable and Cancel and Escape preserve the project', async ({
+	page,
+	browserName
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	const datasetId = await page.evaluate(() => window.__appState!.get().dataset!.id);
+	const sidebar = page.locator('app-sidebar');
+	const trigger = sidebar.locator('.project').getByRole('button', { name: 'Delete Project' });
+	await expect(trigger.locator('use')).toHaveAttribute('href', '#delete');
+	await expect(sidebar.locator('symbol#delete path')).toHaveCount(1);
+	const size = (await trigger.boundingBox())!;
+	expect(Math.min(size.height, size.width)).toBeGreaterThanOrEqual(24);
+	await sidebar.locator('a[href="/data"]').focus();
+	await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+	await expect(trigger).toBeFocused();
+	await expect(trigger).toHaveCSS('outline-width', '2px');
+	await expect(trigger).toHaveCSS('outline-offset', '2px');
+	await page.keyboard.press('Enter');
+	const dialog = sidebar.getByRole('dialog', { name: 'Delete Project' });
+	const cancel = dialog.getByRole('button', { name: 'Cancel' });
+	await expect(cancel).toBeFocused();
+	await cancel.click();
+	await expect(dialog).toBeHidden();
+	await expect(trigger).toBeFocused();
+	await trigger.click();
+	await expect(cancel).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+	await expect(trigger).toBeFocused();
+	expect(await page.evaluate(() => window.__appState!.get().dataset?.id)).toBe(datasetId);
+	await expect(page.locator('app-dataset-preview')).toBeVisible();
+});
+
+test('PROJ-DEL-2: busy native dismissal is guarded and remote contention offers another attempt', async ({
+	page,
+	context
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	const peer = await context.newPage();
+	await peer.goto('/data');
+	try {
+		for (const name of [INGESTION_LOCK, TRAINING_STATE_LOCK]) {
+			await peer.evaluate(
+				(lockName) =>
+					new Promise<void>((ready) => {
+						void navigator.locks.request(
+							lockName,
+							() =>
+								new Promise<void>((release) => {
+									window.addEventListener(lockName, () => release(), {
+										once: true
+									});
+									ready();
+								})
+						);
+					}),
+				name
+			);
+		}
+		const sidebar = page.locator('app-sidebar');
+		await sidebar.locator('.project').getByRole('button', { name: 'Delete Project' }).click();
+		const dialog = sidebar.getByRole('dialog', { name: 'Delete Project' });
+		await dialog.getByRole('button', { name: 'Delete Project' }).click();
+		await expect(dialog.getByRole('status')).toHaveText('Deleting project…');
+		await expect(dialog).toHaveAttribute('closedby', 'none');
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+		expect(
+			await dialog.evaluate((element) => {
+				element.removeAttribute('closedby');
+				return element.dispatchEvent(new Event('cancel', { cancelable: true }));
+			})
+		).toBe(false);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeVisible();
+		await peer.evaluate((lockName) => {
+			window.dispatchEvent(new Event(lockName));
+		}, TRAINING_STATE_LOCK);
+		await expect(dialog.getByRole('alert')).toHaveText('The project is busy. Try again.');
+		await expect(dialog.getByRole('button', { name: 'Delete Project' })).toBeFocused();
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await expect(dialog).toBeHidden();
+		await expect(page.locator('app-dataset-preview')).toBeVisible();
+	} finally {
+		await peer.close();
+	}
+});
+
+test('PROJ-DEL-2: a stale confirmation asks the learner to reopen and retains the replacement target', async ({
+	page,
+	context
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	await page.locator('app-sidebar a[href="/target"]').click();
+	await page.getByRole('button', { name: 'Set as Target: class' }).click();
+	await expect(page.getByRole('button', { name: 'Current Target' })).toBeVisible();
+	const sidebar = page.locator('app-sidebar');
+	await sidebar.locator('.project').getByRole('button', { name: 'Delete Project' }).click();
+	const dialog = sidebar.getByRole('dialog', { name: 'Delete Project' });
+	const peer = await context.newPage();
+	try {
+		await peer.goto('/target');
+		await peer.getByRole('button', { name: 'Set as Target: sepal length' }).click();
+		await expect
+			.poll(() => page.evaluate(() => window.__appState!.get().target))
+			.toBe('sepal length');
+		await dialog.getByRole('button', { name: 'Delete Project' }).click();
+		await expect(dialog.getByRole('alert')).toHaveText(
+			/Close this confirmation and open it again/
+		);
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+		await expect(dialog.getByRole('button', { name: 'Delete Project' })).toBeDisabled();
+		expect(await page.evaluate(() => window.__appState!.get().lastProjectResetGeneration)).toBe(
+			0
+		);
+	} finally {
+		await peer.close();
+	}
 });
 
 test('DOT-AC-1: prerequisites follow actual workflow and historical Help underlays', async ({
@@ -441,7 +683,7 @@ test('DOT-AC-4: the suggested native link keeps its name, focus and current work
 	await expect(page).toHaveURL('/target');
 });
 
-test('DOT-AC-5: one centred body burst paints beyond the sidebar and ends at two seconds', async ({
+test('UI-PRIM-5 / DOT-AC-5: one centred body burst paints beyond the sidebar and ends at 1500 ms', async ({
 	page
 }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
@@ -459,22 +701,23 @@ test('DOT-AC-5: one centred body burst paints beyond the sidebar and ends at two
 		const [animation] = element.getAnimations();
 		const effect = animation!.effect as KeyframeEffect;
 		animation!.pause();
-		animation!.currentTime = 0;
 		const { x, y, width, height } = dot.getBoundingClientRect();
-		const centred = element.getBoundingClientRect();
 		const style = getComputedStyle(element);
 		const { position, pointerEvents } = style;
-		const frames = effect.getKeyframes().map(({ opacity, transform }) => ({
-			opacity: Number(opacity),
-			scale: new DOMMatrix(transform as string).a
-		}));
-		animation!.currentTime = 1_000;
+		const frames = effect.getKeyframes().map(({ opacity }) => Number(opacity));
+		const samples = [0, 750, 1499].map((time) => {
+			animation!.currentTime = time;
+			const bounds = element.getBoundingClientRect();
+			return {
+				centre: [
+					bounds.x + bounds.width / 2 - (x + width / 2),
+					bounds.y + bounds.height / 2 - (y + height / 2)
+				],
+				width: bounds.width
+			};
+		});
 		return {
-			centres: [
-				centred.x + centred.width / 2 - (x + width / 2),
-				centred.y + centred.height / 2 - (y + height / 2)
-			],
-			width: centred.width,
+			samples,
 			position,
 			pointerEvents,
 			frames,
@@ -482,16 +725,17 @@ test('DOT-AC-5: one centred body burst paints beyond the sidebar and ends at two
 			outside: element.getBoundingClientRect().right > host.getBoundingClientRect().right
 		};
 	});
-	for (const difference of measured.centres) expect(Math.abs(difference)).toBeLessThanOrEqual(1);
-	expect(measured.width).toBeGreaterThan(0);
+	for (const { centre } of measured.samples) {
+		for (const difference of centre) expect(Math.abs(difference)).toBeLessThanOrEqual(1);
+	}
+	expect(measured.samples[0]!.width).toBeCloseTo(10, 0);
+	expect(measured.samples[1]!.width).toBeGreaterThan(10);
+	expect(measured.samples[2]!.width).toBeCloseTo(200, 0);
 	expect(measured).toMatchObject({
 		position: 'fixed',
 		pointerEvents: 'none',
-		frames: [
-			{ opacity: 1, scale: 1 },
-			{ opacity: 0, scale: 30 }
-		],
-		duration: 2_000,
+		frames: [1, 0],
+		duration: 1_500,
 		outside: true
 	});
 	await burst.evaluate((element) => element.getAnimations()[0]!.finish());

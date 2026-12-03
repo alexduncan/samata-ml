@@ -17,7 +17,7 @@ import type { ClassifierConfiguration } from './classifier-adapters';
 import {
 	isTrainingLogMessage,
 	isTrainingProgress,
-	isTrainingResultPayload,
+	decodeTrainingResultPayload,
 	isTrainingRunIdentity,
 	sameTrainingRun
 } from './result-validation';
@@ -153,10 +153,10 @@ export function decodeTrainingWorkerReply(value: unknown): TrainingWorkerReply |
 				(value.note === undefined || isTrainingLogMessage(value.note))
 				? { kind: value.kind, identity, progress: value.progress, note: value.note }
 				: null;
-		case 'success':
-			return isTrainingResultPayload(value.result)
-				? { kind: value.kind, identity, result: value.result }
-				: null;
+		case 'success': {
+			const result = decodeTrainingResultPayload(value.result);
+			return result ? { kind: value.kind, identity, result } : null;
+		}
 		default:
 			return null;
 	}

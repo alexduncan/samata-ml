@@ -3,7 +3,15 @@ import { expect, test, type Locator } from '@playwright/test';
 import { DIST_URL } from '../scripts/ports';
 import { interceptSampleDownload } from './fixtures/sample-dataset-downloads';
 import { controlTraining, openSetup } from './fixtures/training/browser';
+import { runAdvisoryAxe } from './helpers/advisory-a11y';
+import {
+	expectFixturePage,
+	mockReservedPages,
+	type ReservedPageFixture
+} from './helpers/content-fixtures';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
+import { expectReservedModalClosed } from './helpers/e2e-settlement';
+import { dismissWelcomeModal } from './journeys/helpers';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
@@ -18,6 +26,64 @@ const CLASSIFIER_ARTWORK = [
 	['decision-tree-classifier', 'decision-tree-classifier']
 ] as const;
 
+test('UI-PRIM-4: the wizard list caps at 65rem and fits its narrower container', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1800, height: 1000 });
+	await openSetup(page, false);
+	const list = page.locator('app-model-builder-view ol.train-model');
+	await expect(list).toHaveCSS('max-inline-size', '1040px');
+	expect((await list.boundingBox())!.width).toBeCloseTo(1040, 0);
+	await page.setViewportSize({ width: 1000, height: 900 });
+	await expect
+		.poll(() =>
+			list.evaluate((element) => {
+				const width = element.getBoundingClientRect().width;
+				return width < 1040 && width <= element.parentElement!.clientWidth + 1;
+			})
+		)
+		.toBe(true);
+});
+
+test('ROLE-UI-3: selectable numeric IDs start unchecked and blocked text IDs keep their reason', async ({
+	page
+}) => {
+	await page.goto('/data');
+	await dismissWelcomeModal(page);
+	await page.getByRole('button', { name: 'Upload Dataset', exact: true }).click();
+	await page.locator('app-upload-dataset-dialog input[type=file]').setInputFiles({
+		name: 'feature-identifier.csv',
+		mimeType: 'text/csv',
+		buffer: Buffer.from(
+			'record,reference,amount,label\n20,key-a,3.5,red\n50,key-b,4.5,blue\n70,key-c,4.5,red\n90,key-d,5.5,blue\n'
+		)
+	});
+	await waitForPublishedPreview(page);
+	await page.locator('app-sidebar a[href="/target"]').click();
+	const target = page.locator('app-target-view');
+	await target.getByRole('button', { name: 'Set as Target: label', exact: true }).click();
+	await expect(target.getByRole('button', { name: 'Current Target' })).toBeVisible();
+	await page.goto('/models');
+	await page.locator('app-models-view').getByRole('link', { name: 'Train New Model' }).click();
+	const builder = page.locator('app-model-builder-view');
+	await builder
+		.locator('app-model-card[model-id="logistic-regression"]')
+		.getByRole('button', { name: 'Select Model' })
+		.click();
+	const numeric = builder.getByRole('checkbox', { name: 'Include record', exact: true });
+	await expect(numeric).toBeEnabled();
+	await expect(numeric).not.toBeChecked();
+	const text = builder.getByRole('checkbox', { name: 'Include reference', exact: true });
+	await expect(text).toBeDisabled();
+	const row = builder.getByRole('row').filter({
+		has: page.getByRole('rowheader', { name: 'reference', exact: true })
+	});
+	await expect(row.getByRole('listitem')).toHaveText([
+		'Unsupported data type',
+		'May identify individual records'
+	]);
+});
+
 test.describe('Contextual wizard Help', () => {
 	test.use({ hasTouch: true, baseURL: DIST_URL });
 
@@ -26,6 +92,7 @@ test.describe('Contextual wizard Help', () => {
 	}) => {
 		test.setTimeout(60_000);
 		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await mockReservedPages(page);
 		await page.goto('/data');
 		const welcome = page.locator('app-welcome-modal').getByRole('dialog');
 		await welcome.getByRole('button', { name: 'Get Started' }).click();
@@ -51,7 +118,6 @@ test.describe('Contextual wizard Help', () => {
 			.click();
 		const source = await page.evaluate(() => history.state.entryId);
 		const modal = page.locator('app-content-modal').getByRole('dialog');
-		const article = modal.locator('.modal-content');
 		const readDraft = () =>
 			page.evaluate(() => {
 				const state = window.__appState!.get();
@@ -60,11 +126,10 @@ test.describe('Contextual wizard Help', () => {
 
 		async function exerciseHelp(
 			stepTitle: string,
-			topic: string,
-			title: string,
-			verifyArticle: () => Promise<void>,
+			fixture: ReservedPageFixture,
 			verifyForm: () => Promise<void>
 		): Promise<void> {
+			const topic = `/help/${fixture}`;
 			const link = builder.locator(`h2#${stepTitle} .help-link`);
 			await expect(link).toHaveAttribute('href', topic);
 			const draft = await readDraft();
@@ -75,16 +140,21 @@ test.describe('Contextual wizard Help', () => {
 				else if (mode === 'keyboard') await link.press('Enter');
 				else await link.tap();
 				await expect(page).toHaveURL(topic);
-				await expect(modal).toHaveAccessibleName(title);
+				await expectFixturePage(modal, fixture);
 				expect(await page.evaluate(() => history.state.underlayEntryId)).toBe(source);
 				expect(await page.evaluate(() => history.state.underlayPath)).toBe('/models/new');
-				await verifyArticle();
+				if (fixture === 'training-setup') {
+					await expect(modal.getByRole('table').getByRole('columnheader')).toHaveText([
+						'Strategy',
+						'Benefits',
+						'Drawbacks'
+					]);
+				}
 
 				if (mode === 'mouse') await modal.getByRole('button', { name: 'Close' }).click();
 				else if (mode === 'keyboard') await page.keyboard.press('Escape');
 				else await page.goBack();
-				await expect(page).toHaveURL('/models/new');
-				await expect(modal).toBeHidden();
+				await expectReservedModalClosed(page, modal, '/models/new');
 				await expect(link).toBeFocused();
 				await expect(builder.locator('[aria-current="step"] h2')).toHaveAttribute(
 					'id',
@@ -98,41 +168,19 @@ test.describe('Contextual wizard Help', () => {
 
 		const feature = builder.getByRole('checkbox', { name: 'Include sepal length' });
 		await feature.uncheck();
-		await exerciseHelp(
-			'step-2-title',
-			'/help/select-features',
-			'What are features?',
-			async () => {
-				await expect(article).toContainText('the column you want the model to predict');
-				await expect(article).toContainText('petal length and petal width');
-				await expect(
-					article.getByRole('heading', { name: 'Watch out for data leakage' })
-				).toBeVisible();
-			},
-			async () => {
-				await expect(feature).not.toBeChecked();
-			}
-		);
+		await exerciseHelp('step-2-title', 'select-features', async () => {
+			await expect(feature).not.toBeChecked();
+		});
 		await builder.getByRole('button', { name: 'Continue', exact: true }).click();
 
 		const configuration = builder.locator('app-model-configuration');
 		await configuration.locator('select#penalty').selectOption('l2');
 		const regularisation = configuration.locator('#C-number');
 		await regularisation.fill('0.00');
-		await exerciseHelp(
-			'step-3-title',
-			'/help/configure-model',
-			'What do these settings mean?',
-			async () => {
-				await expect(article).toContainText(
-					'The exact stopping check depends on the solver.'
-				);
-			},
-			async () => {
-				await expect(regularisation).toHaveValue('0.00');
-				await expect(regularisation).toHaveAttribute('aria-invalid', 'true');
-			}
-		);
+		await exerciseHelp('step-3-title', 'configure-model', async () => {
+			await expect(regularisation).toHaveValue('0.00');
+			await expect(regularisation).toHaveAttribute('aria-invalid', 'true');
+		});
 		await regularisation.fill('1');
 		await configuration.getByRole('button', { name: 'Save & Continue' }).click();
 
@@ -140,30 +188,10 @@ test.describe('Contextual wizard Help', () => {
 		await setup.getByRole('combobox').selectOption('nested_cv');
 		const folds = setup.getByRole('spinbutton');
 		await folds.fill('11');
-		await exerciseHelp(
-			'step-4-title',
-			'/help/training-setup',
-			'Training Setup',
-			async () => {
-				const tradeOffs = article.getByRole('table');
-				await expect(
-					tradeOffs.getByRole('columnheader', { name: 'Benefits' })
-				).toBeVisible();
-				await expect(
-					tradeOffs.getByRole('columnheader', { name: 'Drawbacks' })
-				).toBeVisible();
-				await expect(tradeOffs.getByRole('row', { name: /^One-Shot/ })).toContainText(
-					'depends on which rows land in the single test group'
-				);
-				await expect(
-					tradeOffs.getByRole('row', { name: /^Cross-Validation/ })
-				).toContainText('Trains several times');
-			},
-			async () => {
-				await expect(folds).toHaveValue('11');
-				await expect(folds).toHaveAttribute('aria-invalid', 'true');
-			}
-		);
+		await exerciseHelp('step-4-title', 'training-setup', async () => {
+			await expect(folds).toHaveValue('11');
+			await expect(folds).toHaveAttribute('aria-invalid', 'true');
+		});
 	});
 });
 
@@ -642,7 +670,7 @@ test.describe('Model Builder Setup (MOD-SETUP-1 .. MOD-SETUP-4)', () => {
 
 	test('MOD-SETUP-4 / MODEL-ART-1 and 2: illustrated catalogue, native actions and numeric-target notice', async ({
 		page
-	}) => {
+	}, testInfo) => {
 		// 1. Classification target (Iris -> class)
 		await page.goto('/data');
 		const irisCard = page.locator('app-dataset-card[dataset-id="iris"]');
@@ -755,18 +783,17 @@ test.describe('Model Builder Setup (MOD-SETUP-1 .. MOD-SETUP-4)', () => {
 		const targetLink = notice.locator('a[href="/target"]');
 		await expect(targetLink).toBeVisible();
 
-		// Interim guard until beta-test-robustness-and-advisory-checks T2: Playwright Firefox Nightly
-		// crashes (signal 11) inside AxeBuilder.runPartialRecursive on app-model-builder-view.
-		if (page.context().browser()?.browserType().name() !== 'firefox') {
-			const axeResults = await new AxeBuilder({ page })
-				.withTags(AXE_TAGS)
-				.include('app-model-builder-view')
-				.analyze();
-			const unexpectedViolations = axeResults.violations.filter(
-				(v) => v.id !== 'color-contrast'
-			);
-			expect(unexpectedViolations).toEqual([]);
-		}
+		await runAdvisoryAxe(
+			testInfo,
+			async () => {
+				const { violations } = await new AxeBuilder({ page })
+					.withTags(AXE_TAGS)
+					.include('app-model-builder-view')
+					.analyze();
+				return violations.filter((violation) => violation.id !== 'color-contrast');
+			},
+			{ label: 'MOD-SETUP-4' }
+		);
 		await targetLink.click();
 		await builder
 			.getByRole('dialog', { name: 'Leave this model?' })

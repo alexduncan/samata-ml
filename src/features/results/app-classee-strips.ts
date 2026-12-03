@@ -11,6 +11,12 @@ import {
 	truncateLabel
 } from './charts/chart-encoding';
 import type { ChartCaption, ClasseeView } from './results-view-model';
+import {
+	focusResultTableMetric,
+	moveResultTableMetric,
+	renderResultMetric,
+	type MetricTooltipContent
+} from './result-metric-value';
 
 /** Text supplied by the connected results view. */
 export interface ClasseeStripsLabels {
@@ -31,6 +37,12 @@ export interface ClasseeStripsLabels {
 	readonly yAxis: string;
 	readonly legendLabel: string;
 	readonly description: (view: ClasseeView) => string;
+	/** Exact count and units for a row in the numbered results evidence table. */
+	readonly exactCount?: (
+		actual: string,
+		predicted: string,
+		count: number
+	) => MetricTooltipContent | string;
 }
 
 /** Empty labels: the parent supplies every string. */
@@ -69,6 +81,9 @@ export class AppClasseeStrips extends LitElement {
 	/** Localised text. */
 	@property({ attribute: false }) accessor labels: ClasseeStripsLabels =
 		DEFAULT_CLASSEE_STRIPS_LABELS;
+	/** Places the data table after the figure when a containing panel already discloses it. */
+	@property({ attribute: false }) accessor tablePresentation: 'disclosure' | 'inline' =
+		'disclosure';
 
 	private readonly plot = new PlotController(
 		this,
@@ -92,7 +107,9 @@ export class AppClasseeStrips extends LitElement {
 	) {
 		const view = this.strips;
 		if (!view || !this.caption || view.rows.length === 0) return null;
+		const inline = this.tablePresentation === 'inline';
 		const surface = tokens['--surface'];
+		const axis = inline ? tokens['--stone-800'] : tokens['--chart-axis'];
 		const { margin: marginLeft, labelWidth } = computeAxisMargin(
 			view.rows.map((row) => row.label),
 			fontSize,
@@ -151,7 +168,7 @@ export class AppClasseeStrips extends LitElement {
 			ariaDescription: this.caption.takeaway,
 			style: {
 				background: 'transparent',
-				color: tokens['--chart-axis'],
+				color: axis,
 				fontSize: '0.8125rem'
 			},
 			marks: [
@@ -176,24 +193,99 @@ export class AppClasseeStrips extends LitElement {
 					text: 'text',
 					textAnchor: 'start',
 					dx: 4,
-					fill: tokens['--chart-axis']
+					fill: axis
 				}),
 				chart.text(
 					wrong.filter((d) => d.wide),
 					{ x: mid, y: 'label', text: 'text', fill: surface }
 				),
-				chart.ruleX([0], { stroke: tokens['--chart-axis'], strokeWidth: 2 })
+				chart.ruleX([0], {
+					stroke: inline ? tokens['--chart-neutral'] : axis,
+					strokeWidth: 2,
+					strokeDasharray: inline ? '4 3' : undefined
+				}),
+				...(inline
+					? [
+							chart.frame({ anchor: 'bottom', stroke: axis, strokeWidth: 1 }),
+							chart.frame({ anchor: 'left', stroke: axis, strokeWidth: 1 })
+						]
+					: [])
 			]
 		});
+	}
+
+	private renderTable(view: ClasseeView) {
+		const { labels } = this;
+		const exactCount = this.tablePresentation === 'inline' && labels.exactCount;
+		const firstRow = view.rows.find((row) => row.correct.count > 0 || row.errors.length > 0);
+		return html`
+			<div class="table-region" role="region" tabindex="0" aria-labelledby="caption">
+				<table
+					class="table table-compact"
+					@focusin=${exactCount ? focusResultTableMetric : nothing}
+					@keydown=${exactCount ? moveResultTableMetric : nothing}>
+					<caption id="caption">
+						${labels.tableCaption}
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">${labels.trueClass}</th>
+							<th scope="col">${labels.predictedClass}</th>
+							<th scope="col" class="number">${labels.count}</th>
+							<th scope="col">${labels.outcome}</th>
+						</tr>
+					</thead>
+					<tbody>
+						${repeat(
+							view.rows,
+							(row) => row.classIndex,
+							(row) =>
+								[row.correct, ...row.errors]
+									.filter((segment) => segment.count > 0)
+									.map(
+										(segment, index) => html`
+											<tr>
+												<th scope="row">${row.label}</th>
+												<td>${segment.predicted}</td>
+												<td class="number">
+													${exactCount
+														? renderResultMetric(
+																`classee-${row.classIndex}-${segment.predictedIndex}`,
+																segment.text,
+																exactCount(
+																	row.label,
+																	segment.predicted,
+																	segment.count
+																),
+																row === firstRow && index === 0
+																	? 0
+																	: -1
+															)
+														: segment.text}
+												</td>
+												<td>
+													${segment === row.correct
+														? labels.correct
+														: labels.error}
+												</td>
+											</tr>
+										`
+									)
+						)}
+					</tbody>
+				</table>
+			</div>
+		`;
 	}
 
 	override render() {
 		const view = this.strips;
 		if (!view || !this.caption) return nothing;
 		const { labels } = this;
+		const inline = this.tablePresentation === 'inline';
 		return html`
-			<figure>
-				<figcaption>
+			<figure class=${inline ? 'results-chart' : nothing}>
+				<figcaption id="chart-caption">
 					<span class="caption-title">${this.caption.title}</span>
 					<span class="muted">${this.caption.takeaway}</span>
 				</figcaption>
@@ -217,57 +309,24 @@ export class AppClasseeStrips extends LitElement {
 					<span dir="auto">${view.totalErrors > 0 ? labels.errorsSide : nothing}</span>
 					<span dir="auto">${labels.correctSide}</span>
 				</div>
-				<div class="chart"></div>
+				${inline
+					? html`<div
+							class="results-chart-scroll"
+							role="region"
+							tabindex="0"
+							aria-labelledby="chart-caption">
+							<div class="chart"></div>
+						</div>`
+					: html`<div class="chart"></div>`}
 				<p>${labels.xAxis}</p>
-				<details>
-					<summary>${labels.showTable}</summary>
-					<div class="table-region" role="region" tabindex="0" aria-labelledby="caption">
-						<table class="table table-compact">
-							<caption id="caption">
-								${labels.tableCaption}
-							</caption>
-							<thead>
-								<tr>
-									<th scope="col">${labels.trueClass}</th>
-									<th scope="col">${labels.predictedClass}</th>
-									<th scope="col" class="number">${labels.count}</th>
-									<th scope="col">${labels.outcome}</th>
-								</tr>
-							</thead>
-							<tbody>
-								${repeat(
-									view.rows,
-									(row) => row.classIndex,
-									(row) => html`
-										${[
-											{ segment: row.correct, correct: true },
-											...row.errors.map((segment) => ({
-												segment,
-												correct: false
-											}))
-										]
-											.filter(({ segment }) => segment.count > 0)
-											.map(
-												({ segment, correct }) => html`
-													<tr>
-														<th scope="row">${row.label}</th>
-														<td>${segment.predicted}</td>
-														<td class="number">${segment.text}</td>
-														<td>
-															${correct
-																? labels.correct
-																: labels.error}
-														</td>
-													</tr>
-												`
-											)}
-									`
-								)}
-							</tbody>
-						</table>
-					</div>
-				</details>
+				${inline
+					? nothing
+					: html`<details>
+							<summary>${labels.showTable}</summary>
+							${this.renderTable(view)}
+						</details>`}
 			</figure>
+			${inline ? this.renderTable(view) : nothing}
 		`;
 	}
 }

@@ -20,7 +20,11 @@ function renderDialog(longContent = false, rtl = false) {
 		<dialog class="modal" closedby="any" ${ref(dialog)} aria-labelledby="dialog-story-title">
 			<header class="modal-header">
 				<h2 id="dialog-story-title">
-					${rtl ? 'معلومات مجموعة البيانات' : 'Dataset information'}
+					${rtl
+						? 'معلومات مجموعة البيانات'
+						: longContent
+							? 'Dataset information and guidance for using these records in the workflow'
+							: 'Dataset information'}
 				</h2>
 				<button
 					type="button"

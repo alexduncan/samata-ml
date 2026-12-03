@@ -25,8 +25,20 @@ function storedModel(page: Page) {
 	});
 }
 
+function section(page: Page, id: string): Locator {
+	return results(page).locator(`section.results-section[id="${id}"]`);
+}
+
+function sectionToggle(owner: Locator): Locator {
+	return owner.getByRole('button', { name: /^(Show|Hide) details for / });
+}
+
+function trainingValue(details: Locator, label: string): Locator {
+	return details.locator(`dt:text-is("${label}") + dd`);
+}
+
 async function waitForResults(page: Page): Promise<void> {
-	await expect(results(page).locator('app-results-summary')).toBeVisible({ timeout: 15_000 });
+	await expect(section(page, 'overview')).toBeVisible({ timeout: 15_000 });
 	await settled(page);
 }
 
@@ -37,19 +49,6 @@ function settled(page: Page): Promise<void> {
 		.evaluate((builder) =>
 			(builder as unknown as { whenSettled(): Promise<void> }).whenSettled()
 		);
-}
-
-/** Sequence of the shared blocks inside Section 6, in DOM order. */
-function blocks(page: Page): Promise<string[]> {
-	return results(page).evaluate((host) =>
-		[
-			...host.shadowRoot!.querySelectorAll(
-				'section.block > h2, section.block > [class], section.block > app-results-summary, section.block > app-fold-strip, section.block > app-confusion-flowchart, section.block > app-classee-strips, section.block > app-confusion-matrix, section.block > app-class-metrics-table, section.block > app-threshold-explorer, section.block > app-reliability-diagram'
-			)
-		].map((node) =>
-			node.tagName === 'H2' ? `h2:${node.textContent!.trim()}` : node.tagName.toLowerCase()
-		)
-	);
 }
 
 test.describe('Section 6 shared results', () => {
@@ -64,15 +63,15 @@ test.describe('Section 6 shared results', () => {
 		});
 		await seedTrainedModel(page, 'iris');
 		await settled(page);
-		await expect(results(page).locator('app-results-summary')).toBeVisible();
+		await expect(section(page, 'overview')).toBeVisible();
 
 		await page.locator('app-sidebar a[href="/models"]').click();
 		await page.goBack();
 		await settled(page);
-		await expect(results(page).locator('app-results-summary')).toBeVisible();
+		await expect(section(page, 'overview')).toBeVisible();
 		await page.reload();
 		await settled(page);
-		await expect(results(page).locator('app-results-summary')).toBeVisible();
+		await expect(section(page, 'overview')).toBeVisible();
 		expect(warnings).toEqual([]);
 	});
 
@@ -90,9 +89,7 @@ test.describe('Section 6 shared results', () => {
 			await expect(disclosure).toHaveCount(1);
 			await expect(summary).toHaveText('What do these results terms mean?');
 			await expect(disclosure).toHaveJSProperty('open', false);
-			await expect(
-				host.locator('app-results-summary + details.terms-disclosure')
-			).toHaveCount(1);
+			await expect(host.locator('#overview + details.terms-disclosure')).toHaveCount(1);
 			await summary.focus();
 			await summary.click();
 			await expect(disclosure).toHaveJSProperty('open', true);
@@ -124,7 +121,9 @@ test.describe('Section 6 shared results', () => {
 		});
 	});
 
-	test('TERM-AC-6: the CV headline and train–test gap retain the fold mean', async ({ page }) => {
+	test('SMR-02: pooled balanced accuracy and fold mean have distinct labels', async ({
+		page
+	}) => {
 		const payload = payloadFor(divergentBinaryCrossValidation());
 		expect(payload).toMatchObject({
 			strategy: 'cross_validation',
@@ -138,29 +137,55 @@ test.describe('Section 6 shared results', () => {
 		await seedTrainedModel(page, 'divergent-binary-cv');
 		await waitForResults(page);
 		const host = results(page);
-		const scores = host.locator('app-results-summary');
-		await expect(scores.locator('.headline .primary .value')).toHaveText(/^75%/);
-		await expect(scores.locator('.notification')).toContainText('25 percentage points lower');
+		const overview = section(page, 'overview');
+		const scores = overview.locator('.results-section-summary');
+		await expect(
+			scores.getByRole('term').filter({ hasText: /^Pooled balanced accuracy$/ })
+		).toBeVisible();
+		const score = scores.locator('.exact-value').first();
+		await expect(score).toHaveText('83.3%');
+		await expect(score).toHaveAccessibleDescription(
+			/Pooled balanced accuracy.*83\.33.*percent/i
+		);
+		const gap = overview.locator('.notification .exact-value').last();
+		await expect(gap).toHaveAccessibleDescription(/25 percentage points/i);
+		await sectionToggle(overview).press('Enter');
+		const folds = section(page, 'folds');
+		const clampNote = folds.locator('app-fold-strip .fold-clamped-note');
+		await expect(clampNote).toContainText('extends beyond the score range');
+		const clampMean = clampNote.locator('#fold-clamped-mean');
+		const clampSpread = clampNote.locator('#fold-clamped-sd');
+		await expect(clampMean).toHaveText('75%');
+		await expect(clampMean).toHaveAccessibleDescription(
+			/Fold mean balanced accuracy.*75 percent/i
+		);
+		await expect(clampSpread).toHaveText('35.4 pp');
+		await expect(clampSpread).toHaveAccessibleDescription(
+			/Held-out fold standard deviation.*35\.355339.*percentage points/i
+		);
+		await sectionToggle(folds).press('Enter');
+		const foldMean = folds.getByRole('row', { name: /Fold mean balanced accuracy/i });
+		await expect(foldMean.locator('.exact-value')).toHaveText('75%');
+		await expect(score).toHaveText('83.3%');
 		const disclosure = host.locator('details.terms-disclosure');
 		await expect(disclosure).toHaveJSProperty('open', false);
 		await disclosure.locator('summary').click();
 		await expect(disclosure.getByText('Mean across folds', { exact: true })).toBeVisible();
 		await expect(disclosure.getByText('Probability threshold', { exact: true })).toBeVisible();
-		await expect(disclosure.getByText('Pooled held-out score', { exact: true })).toHaveCount(0);
 	});
 
-	test('TERM-AC-8: expansions are visible independently of More metrics and chart tables', async ({
+	test('TERM-AC-8: definitions are available independently of results Details', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'svc-no-probabilities');
 		await waitForResults(page);
 		const host = results(page);
 		const disclosure = host.locator('details.terms-disclosure');
-		const more = host.locator('app-results-summary details');
-		const chartTable = host.locator('app-fold-strip details');
+		const overview = section(page, 'overview');
+		const folds = section(page, 'folds');
 		await disclosure.locator('summary').click();
-		await expect(more).toHaveJSProperty('open', false);
-		await expect(chartTable).toHaveJSProperty('open', false);
+		await expect(sectionToggle(overview)).toHaveAttribute('aria-expanded', 'false');
+		await expect(sectionToggle(folds)).toHaveAttribute('aria-expanded', 'false');
 		for (const [term, expansion] of [
 			['MCC', 'Matthews correlation coefficient'],
 			['ROC-AUC', 'Area under the receiver operating characteristic curve'],
@@ -172,85 +197,207 @@ test.describe('Section 6 shared results', () => {
 			await expect(disclosure.locator('dd').filter({ hasText: expansion })).toBeVisible();
 		}
 		await expect(disclosure.locator('abbr')).toHaveCount(3);
-		await more.locator('summary').click();
-		await expect(more).toContainText(
-			'Unavailable because this model was trained without probability estimates.'
-		);
-		await chartTable.locator('summary').click();
-		await expect(chartTable.getByRole('table')).toBeVisible();
+		await sectionToggle(overview).press('Enter');
+		await expect(
+			overview.getByRole('table', { name: 'Classification Performance' })
+		).toBeVisible();
+		await expect(overview).toContainText(/without probability estimates/i);
+		await sectionToggle(folds).press('Enter');
+		await expect(folds.locator('.results-section-details table').first()).toBeVisible();
 		await expect(disclosure).toHaveJSProperty('open', true);
 		await page.reload();
 		await waitForResults(page);
 		await expect(disclosure).toHaveJSProperty('open', false);
-		await expect(more).toHaveJSProperty('open', true);
+		await expect(sectionToggle(overview)).toHaveAttribute('aria-expanded', 'false');
+		await expect(sectionToggle(folds)).toHaveAttribute('aria-expanded', 'false');
 	});
 
-	test('WML-P4-UI-10: a seeded binary model shows every shared section in order', async ({
+	test('SMR-01: View Results opens the numbered route with the five binary sections', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'breast-cancer');
 		await waitForResults(page);
-		expect(await blocks(page)).toEqual([
-			'h2:Scores on held-out rows',
-			'app-results-summary',
-			'details',
-			'h2:Score on the test split',
-			'app-fold-strip',
-			'h2:Where the model makes mistakes',
-			'app-confusion-flowchart',
-			'app-confusion-matrix',
-			'app-class-metrics-table',
-			'h2:Probability threshold',
-			'app-threshold-explorer',
-			'h2:Calibration',
-			'app-reliability-diagram'
+		await expect(page).toHaveURL('/models/1');
+		const host = results(page);
+		const sections = host.locator('section.results-section');
+		await expect(sections.getByRole('heading', { level: 2 })).toHaveText([
+			'Overview',
+			'Fold Scores',
+			'Class Predictions',
+			'Probabilities & Threshold',
+			'Calibration'
 		]);
+		await expect(sections.locator('.results-section-description')).toHaveCount(5);
+		expect(
+			(await sections.locator('.results-section-description').allTextContents()).every(
+				(description) => description.trim().length > 0
+			)
+		).toBe(true);
+		const headings = page.getByRole('heading', { level: 1 });
+		await expect(headings).toHaveCount(1);
+		await expect(headings).toHaveText('1 Logistic Regression Results');
+		await expect(headings).toBeFocused();
 		await expect(
-			page.getByRole('heading', { level: 1, name: '1 Logistic Regression Results' })
+			section(page, 'overview')
+				.getByRole('term')
+				.filter({ hasText: /^Test-split balanced accuracy$/ })
 		).toBeVisible();
-		await expect(results(page).locator('app-results-summary')).toContainText(
-			'Balanced accuracy on held-out rows'
-		);
+		await expect(host.locator('.results-section-details')).toHaveCount(0);
 	});
 
-	test('WML-P4-UI-10: a seeded multiclass model uses Classee strips and no threshold explorer', async ({
+	test('SMR-03: independent Details dispose chart elements and preserve Summary and focus', async ({
+		page
+	}) => {
+		await seedTrainedModel(page, 'breast-cancer');
+		await waitForResults(page);
+		const overview = section(page, 'overview');
+		const calibration = section(page, 'calibration');
+		const calibrationToggle = sectionToggle(calibration);
+		const summary = await overview.locator('.results-section-summary').elementHandle();
+		const chart = calibration.locator('app-reliability-diagram');
+		await expect(chart).toHaveCount(0);
+		await expect(calibrationToggle).toHaveAttribute('aria-expanded', 'false');
+		await expect(calibrationToggle).not.toHaveAttribute('aria-controls', /.+/);
+
+		await sectionToggle(overview).press('Enter');
+		for (let attempt = 0; attempt < 2; attempt += 1) {
+			await calibrationToggle.press('Enter');
+			await expect(calibrationToggle).toBeFocused();
+			await expect(calibrationToggle).toHaveAttribute('aria-expanded', 'true');
+			await expect(calibrationToggle).toHaveAttribute('aria-controls', 'calibration-details');
+			await settled(page);
+			await expect(chart.locator('svg[role="img"]')).toHaveCount(2);
+			const mountedChart = await chart.elementHandle();
+
+			if (attempt === 0) {
+				const chartRegion = chart.getByRole('region').first();
+				await chartRegion.focus();
+				await expect(chartRegion).toBeFocused();
+				await calibrationToggle.evaluate((button) => (button as HTMLButtonElement).click());
+			} else {
+				await calibrationToggle.press('Enter');
+			}
+			await expect(calibrationToggle).toBeFocused();
+			await expect(chart).toHaveCount(0);
+			expect(await mountedChart!.evaluate((element) => element.isConnected)).toBe(false);
+			await expect(sectionToggle(overview)).toHaveAttribute('aria-expanded', 'true');
+			expect(await summary!.evaluate((element) => element.isConnected)).toBe(true);
+		}
+	});
+
+	test('SMR-04: binary matrix orients the saved actual and predicted classes and exposes exact counts', async ({
+		page
+	}) => {
+		await seedTrainedModel(page, 'breast-cancer');
+		await waitForResults(page);
+		const predictions = section(page, 'predictions');
+		const matrix = predictions.locator('.results-section-summary app-confusion-matrix');
+		const table = matrix.getByRole('table', { name: /Confusion Matrix.*Test Split/i });
+		await expect(table).toBeVisible();
+		await expect(matrix.locator('figcaption .swatch')).toHaveText('1');
+		await expect(matrix.locator('figcaption .step-model-name')).toHaveText(
+			'Logistic Regression'
+		);
+		await expect(table.getByRole('columnheader', { name: /^(Positive|Negative) / })).toHaveText(
+			['Positive (Malignant)', 'Negative (Benign)']
+		);
+		await expect(table.getByRole('rowheader', { name: /^(Positive|Negative) / })).toHaveText([
+			'Positive (Malignant)',
+			'Negative (Benign)'
+		]);
+		const cells = table.locator('tbody td');
+		await expect(cells.locator('.confusion-label')).toHaveText([
+			'True Positive',
+			'False Negative',
+			'False Positive',
+			'True Negative'
+		]);
+		await expect(cells.locator('.confusion-value')).toHaveText(['39', '4', '3', '68']);
+		for (const [actual, predicted, name, count] of [
+			[1, 1, 'True Positive', 39],
+			[1, 0, 'False Negative', 4],
+			[0, 1, 'False Positive', 3],
+			[0, 0, 'True Negative', 68]
+		] as const) {
+			const headers = `actual-group actual-${actual} predicted-group predicted-${predicted}`;
+			const cell = table.locator(`td[headers="${headers}"]`);
+			await expect(cell.locator('ui-tooltip .confusion-value')).toHaveAccessibleDescription(
+				new RegExp(`${name}.*${count}.*rows`, 'i')
+			);
+			expect(
+				await cell.evaluate((element) => {
+					const ids = element.getAttribute('headers')!.split(/\s+/);
+					const table = element.closest('table')!;
+					return ids.every((id) => table.querySelector(`th[id="${id}"]`));
+				})
+			).toBe(true);
+			await expect(cell.locator('.confusion-cell.not-confused')).toHaveCount(
+				actual === predicted ? 1 : 0
+			);
+		}
+	});
+
+	test('SMR-04: a seeded multiclass model uses Classee strips and full class metrics in Details', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'iris');
 		await waitForResults(page);
-		expect(await blocks(page)).toEqual([
-			'h2:Scores on held-out rows',
-			'app-results-summary',
-			'details',
-			'h2:Scores across folds',
-			'app-fold-strip',
-			'h2:Where the model makes mistakes',
-			'app-classee-strips',
-			'app-confusion-matrix',
-			'app-class-metrics-table',
-			'h2:Calibration',
-			'app-reliability-diagram'
-		]);
-		await expect(results(page).locator('app-threshold-explorer')).toHaveCount(0);
-		await expect(results(page).locator('app-results-summary')).toContainText('5-fold');
+		const host = results(page);
 		await expect(
-			results(page)
-				.locator('.terms-disclosure')
-				.getByText('Probability threshold', { exact: true })
+			host.locator('section.results-section').getByRole('heading', { level: 2 })
+		).toHaveText(['Overview', 'Fold Scores', 'Class Predictions', 'Calibration']);
+		const predictions = section(page, 'predictions');
+		await expect(predictions.locator('app-classee-strips')).toHaveCount(0);
+		await sectionToggle(predictions).press('Enter');
+		const strips = predictions.locator('app-classee-strips');
+		await expect(strips).toBeVisible();
+		await expect(strips.locator('table.table.table-compact')).toBeVisible();
+		const metrics = predictions.locator('app-class-metrics-table');
+		await expect(metrics.locator('tbody th[scope="row"]')).toHaveText([
+			'setosa',
+			'versicolor',
+			'virginica'
+		]);
+		await expect(
+			metrics.locator('tbody tr').first().locator('.exact-value').first()
+		).toHaveAccessibleDescription(/50.*rows/i);
+		await sectionToggle(section(page, 'calibration')).press('Enter');
+		await expect(
+			section(page, 'calibration').locator('app-reliability-diagram svg[role="img"]')
+		).toHaveCount(2);
+		await expect(host.locator('.results-section details')).toHaveCount(0);
+		await expect(host.locator('app-threshold-explorer')).toHaveCount(0);
+		await expect(
+			host.locator('.terms-disclosure').getByText('Probability threshold', { exact: true })
 		).toHaveCount(0);
 	});
 
-	test('WML-P4-UI-10: a model without probabilities explains each unavailable section', async ({
+	test('SMR-05: decision scores and confusion evidence stay available without probabilities', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'svc-no-probabilities');
 		await waitForResults(page);
-		await expect(results(page).locator('app-threshold-explorer')).toContainText(
-			'Log loss and the threshold explorer are unavailable because this Logistic Regression was trained without probability estimates.'
+		const threshold = section(page, 'threshold');
+		await expect(threshold).toContainText(/without probability estimates/i);
+		await expect(threshold.locator('svg[role="img"]')).toHaveCount(0);
+		const overview = section(page, 'overview');
+		await sectionToggle(overview).press('Enter');
+		await expect(
+			overview.getByRole('row', { name: /^ROC-AUC/ }).locator('.exact-value')
+		).toHaveText('97%');
+		await expect(
+			overview.getByRole('row', { name: /^Average precision/ }).locator('.exact-value')
+		).toHaveText('95%');
+		await expect(overview.getByRole('row', { name: /^Log loss/ })).toContainText(
+			/without probability estimates/i
 		);
-		await expect(results(page).locator('app-reliability-diagram')).toContainText(
-			'The reliability diagram is unavailable'
-		);
+		await expect(
+			section(page, 'predictions').locator('app-confusion-matrix table')
+		).toBeVisible();
+		const calibration = section(page, 'calibration');
+		await sectionToggle(calibration).press('Enter');
+		await expect(calibration).toContainText(/unavailable/i);
+		await expect(calibration.locator('svg[role="img"]')).toHaveCount(0);
 		await expect(results(page).getByRole('slider')).toHaveCount(0);
 	});
 
@@ -271,11 +418,11 @@ test.describe('Section 6 shared results', () => {
 			'href',
 			'/models'
 		);
-		await expect(results(page).locator('app-results-summary')).toHaveCount(0);
+		await expect(section(page, 'overview')).toHaveCount(0);
 		const details = results(page).locator('.training-summary');
 		await details.locator('summary').click();
-		await expect(details.getByRole('row', { name: 'Training rows Unavailable' })).toBeVisible();
-		await expect(details.getByRole('row', { name: 'Held-out rows Unavailable' })).toBeVisible();
+		await expect(trainingValue(details, 'Training Rows')).toHaveText(/unavailable/i);
+		await expect(trainingValue(details, 'Held-out Rows')).toHaveText(/unavailable/i);
 		expect((await storedModel(page)).status).toBe('trained');
 		expect((await storedModel(page)).metrics).toBeNull();
 	});
@@ -301,34 +448,56 @@ test.describe('Section 6 shared results', () => {
 			await summary.press('Enter');
 			await expect(details).toHaveJSProperty('open', true);
 			await expect(summary).toBeFocused();
-			const table = details.getByRole('table', { name: 'Training Details' });
-			await expect(summary).toHaveAttribute('id', 'training-details-label');
-			await expect(table).toHaveAttribute('aria-labelledby', 'training-details-label');
-			await expect(details.getByRole('row', { name: 'Target class' })).toBeVisible();
+			await expect(details.locator('dl.description-list > dt')).toHaveText([
+				'Dataset',
+				'Model',
+				'Source Records',
+				'Target',
+				'Selected Features',
+				'Training Strategy',
+				'Hyperparameters',
+				'Training Rows',
+				'Held-out Rows'
+			]);
+			await expect(trainingValue(details, 'Source Records')).toContainText('150');
+			await expect(trainingValue(details, 'Target').locator('strong')).toHaveText('class');
+			await expect(trainingValue(details, 'Target').locator('.chiclet')).toHaveText(
+				/categorical/i
+			);
 			await expect(
-				details.getByRole('row', { name: /Features.*petal length/ })
+				trainingValue(details, 'Selected Features').getByText('petal length', {
+					exact: true
+				})
 			).toBeVisible();
-			const train = details.getByRole('row', { name: /^Training rows/ });
-			const heldOut = details.getByRole('row', { name: /^Held-out rows/ }).getByRole('cell');
+			const distribution = details.getByRole('table', { name: 'Target Class Distribution' });
+			for (const species of ['setosa', 'versicolor', 'virginica']) {
+				const row = distribution.getByRole('row', { name: new RegExp(species, 'i') });
+				await expect(row.getByRole('cell').first()).toContainText('50');
+				await expect(row.getByRole('cell').last()).toContainText(/33\.\d+%/);
+			}
+			await expect(distribution.locator('tbody tr')).toHaveCount(3);
+			const train = trainingValue(details, 'Training Rows');
+			const heldOut = trainingValue(details, 'Held-out Rows');
 			if (strategy === 'iris') {
-				await expect(
-					details.getByRole('row', { name: 'Evaluation strategy Cross-Validation' })
-				).toBeVisible();
-				await expect(train.locator('li')).toHaveText(
-					evaluation.partitions.map(
-						(fold) => `Fold ${fold.index + 1}: ${fold.trainSampleCount}`
-					)
+				await expect(trainingValue(details, 'Training Strategy')).toContainText(
+					'Cross-Validation'
 				);
+				const foldRows = train.locator('li');
+				await expect(foldRows).toHaveCount(evaluation.partitions.length);
+				for (const [index, fold] of evaluation.partitions.entries()) {
+					await expect(foldRows.nth(index)).toContainText(`Fold ${fold.index + 1}`);
+					await expect(foldRows.nth(index)).toContainText(String(fold.trainSampleCount));
+				}
 				await expect(train).toContainText('Training folds overlap.');
-				await expect(heldOut).toHaveText(String(evaluation.pooled.test.sampleCount));
+				await expect(heldOut).toContainText(String(evaluation.pooled.test.sampleCount));
 			} else {
-				await expect(
-					details.getByRole('row', { name: 'Evaluation strategy One-Shot' })
-				).toBeVisible();
-				await expect(train.getByRole('cell')).toHaveText(
+				await expect(trainingValue(details, 'Training Strategy')).toContainText('One-Shot');
+				await expect(train).toContainText(
 					String(evaluation.partitions[0]!.trainSampleCount)
 				);
-				await expect(heldOut).toHaveText(String(evaluation.partitions[0]!.testSampleCount));
+				await expect(heldOut).toContainText(
+					String(evaluation.partitions[0]!.testSampleCount)
+				);
 			}
 
 			await page.evaluate(() => {
@@ -351,7 +520,7 @@ test.describe('Section 6 shared results', () => {
 			await expect(header).toContainText(
 				'A long unbroken ModelNameThatMustWrapAtNarrowWidths Results'
 			);
-			await expect(table).toBeVisible();
+			await expect(distribution).toBeVisible();
 			expect(
 				await page.evaluate(() => document.documentElement.scrollWidth)
 			).toBeLessThanOrEqual(320);
@@ -397,7 +566,7 @@ test.describe('Section 6 shared results', () => {
 			.click();
 		await expect(results(page)).toContainText('no longer available in this browser');
 		await expect(results(page).getByRole('link', { name: /Train New Model/ })).toBeVisible();
-		await expect(results(page).locator('app-results-summary')).toHaveCount(0);
+		await expect(section(page, 'overview')).toHaveCount(0);
 	});
 
 	test('MW-ROUTE-2: a lost provisional result cannot route to a later numbered rerun', async ({
@@ -465,51 +634,104 @@ test.describe('Section 6 shared results', () => {
 		const alert = results(page).getByRole('alert');
 		await expect(alert).toContainText('could not be read from this browser');
 		await results(page).getByRole('button', { name: 'Retry' }).click();
-		await expect(results(page).locator('app-results-summary')).toBeVisible({ timeout: 15_000 });
+		await expect(section(page, 'overview')).toBeVisible({ timeout: 15_000 });
 		await expect(results(page).getByRole('alert')).toHaveCount(0);
 	});
 
-	test('WML-P4-UI-11: the threshold and More metrics state survive reload', async ({ page }) => {
+	test('SMR-05: the cutoff changes the grouped chart, persists, and leaves saved evidence intact', async ({
+		page
+	}) => {
 		await seedTrainedModel(page, 'breast-cancer');
 		await waitForResults(page);
-		await results(page).getByRole('slider', { name: 'Probability threshold' }).fill('70');
-		await results(page).locator('app-results-summary summary').click();
+		const threshold = section(page, 'threshold');
+		const summary = threshold.locator('.results-section-summary');
+		const cutoff = summary.locator('svg[role="img"] text').filter({ hasText: /^Cutoff \d+%$/ });
+		const matrixCounts = section(page, 'predictions').locator('.confusion-value');
+		await expect(summary.locator('svg[role="img"]')).toHaveCount(1);
+		await expect(summary.locator('.chart-legend li')).toHaveText(['Benign', 'Malignant']);
+		await expect(cutoff).toHaveText('Cutoff 50%');
+		await sectionToggle(threshold).press('Enter');
+		await threshold.getByRole('slider', { name: 'Probability threshold' }).fill('70');
+		await expect(cutoff).toHaveText('Cutoff 70%');
+		await expect(matrixCounts).toHaveText(['39', '4', '3', '68']);
+		await expect(
+			threshold.locator('.results-section-details table.table.table-compact')
+		).toBeVisible();
+		await expect(
+			threshold.locator('.readout dd .exact-value').first()
+		).toHaveAccessibleDescription(/threshold.*70 percent/i);
+		await expect
+			.poll(async () => (await storedModel(page)).ui.results)
+			.toEqual({ thresholdIndex: 70 });
+		await page.evaluate(() => {
+			const store = window.__appState!;
+			const state = store.get();
+			const model = state.models[0]!;
+			store.set({
+				...state,
+				models: [
+					{
+						...model,
+						ui: { ...model.ui, results: { ...model.ui.results, moreMetricsOpen: true } }
+					}
+				]
+			});
+		});
 		await expect
 			.poll(async () => (await storedModel(page)).ui.results)
 			.toEqual({ thresholdIndex: 70, moreMetricsOpen: true });
+		await sectionToggle(section(page, 'overview')).press('Enter');
 		await page.reload();
 		await waitForResults(page);
-		await expect(
-			results(page).getByRole('slider', { name: 'Probability threshold' })
-		).toHaveValue('70');
-		await expect(results(page).locator('app-results-summary details')).toHaveJSProperty(
-			'open',
-			true
+		await expect(results(page).locator('.results-section-details')).toHaveCount(0);
+		await expect(threshold.getByRole('slider')).toHaveCount(0);
+		await expect(cutoff).toHaveText('Cutoff 70%');
+		await sectionToggle(threshold).press('Enter');
+		await expect(threshold.getByRole('slider', { name: 'Probability threshold' })).toHaveValue(
+			'70'
 		);
-		await expect(
-			results(page).locator('app-threshold-explorer .readout dd').first()
-		).toHaveText('70%');
+		await expect(threshold.locator('.readout dd .exact-value').first()).toHaveText('70%');
 	});
 
-	test('WML-P4-UI-11: the class filter survives reload and whenSettled resolves after the charts draw', async ({
+	test('SMR-04 / SMR-05: the matrix row filter keeps canonical columns, metric scope and saved choice', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'many-classes');
 		await waitForResults(page);
 		const matrix = results(page).locator('app-confusion-matrix');
-		await matrix.getByLabel('Show true class').selectOption({ label: 'Class 7' });
+		const filter = matrix.getByLabel('Show true class');
+		const predictions = section(page, 'predictions');
+		const columns = matrix.locator('th[scope="col"][id^="predicted-"]');
+		const actualClasses = matrix.locator('tbody th[scope="row"] > span');
+		const classes = Array.from({ length: 25 }, (_, index) => `Class ${index + 1}`);
+		await expect(actualClasses).toHaveText(classes.slice(0, 20));
+		await expect(columns).toHaveText(classes);
+		await sectionToggle(predictions).press('Enter');
+		const metrics = predictions.locator('app-class-metrics-table tbody th[scope="row"]');
+		await expect(metrics).toHaveText(classes);
+		await filter.selectOption({ label: 'Class 25' });
 		await expect(matrix.locator('tbody tr')).toHaveCount(1);
+		await expect(actualClasses).toHaveText('Class 25');
+		await expect(columns).toHaveText(classes);
+		await expect(metrics).toHaveText(classes);
+		const hit = matrix.locator('tbody td').last();
+		await expect(hit.locator('.confusion-value')).toHaveText('100%');
+		await expect(hit.locator('.confusion-count')).toHaveAccessibleDescription(/10.*rows/i);
 		await expect
 			.poll(async () => (await storedModel(page)).ui.results)
-			.toEqual({ classFilter: 6 });
+			.toEqual({ classFilter: 24 });
 		await page.reload();
+		await waitForResults(page);
+		await expect(predictions.locator('app-classee-strips')).toHaveCount(0);
+		await sectionToggle(predictions).press('Enter');
 		await settled(page);
-		const drawn = await results(page)
+		const drawn = await predictions
 			.locator('app-classee-strips')
 			.evaluate((strips) => strips.shadowRoot!.querySelectorAll('svg rect').length);
 		expect(drawn).toBeGreaterThan(0);
-		await expect(matrix.getByLabel('Show true class')).toHaveValue('6');
+		await expect(filter).toHaveValue('24');
 		await expect(matrix.locator('tbody tr')).toHaveCount(1);
+		await expect(metrics).toHaveText(classes);
 	});
 
 	test('WML-P4-UI-11: scroll restoration lands on the same Section 6 block after reload', async ({
@@ -517,7 +739,7 @@ test.describe('Section 6 shared results', () => {
 	}) => {
 		await seedTrainedModel(page, 'breast-cancer');
 		await waitForResults(page);
-		const explorer = results(page).locator('app-threshold-explorer');
+		const explorer = section(page, 'threshold');
 		const savedTop = await explorer.evaluate((element) => {
 			const top = Math.round(element.getBoundingClientRect().top + window.scrollY);
 			window.scrollTo({ top, behavior: 'instant' });
@@ -605,14 +827,15 @@ test.describe('Section 6 shared results', () => {
 					? `${node.tagName.toLowerCase()}:${(node.getAttribute('aria-label') ?? node.textContent ?? '').trim().slice(0, 40)}`
 					: '';
 			});
-		await results(page).locator('app-results-summary summary').focus();
-		for (let step = 0; step < 40; step += 1) {
+		const threshold = section(page, 'threshold');
+		await sectionToggle(threshold).press('Enter');
+		for (let step = 0; step < 20; step += 1) {
 			order.push(await active());
 			if (order.at(-1)!.startsWith('input:')) break;
 			await page.keyboard.press('Tab');
 		}
 		expect(order.at(-1)!.startsWith('input:')).toBe(true);
-		expect(order[0]).toContain('summary:More metrics');
+		expect(order[0]).toMatch(/^button:Hide details for Probabilities/);
 		const before = Number(
 			await results(page)
 				.getByRole('slider')
@@ -622,7 +845,7 @@ test.describe('Section 6 shared results', () => {
 		await expect(results(page).getByRole('slider')).toHaveValue(String(before + 1));
 	});
 
-	test('WML-P4-UI-12: tables carry the chart values in forced colours', async ({
+	test('SMR-06: result tables and matrix keyboard navigation work at narrow RTL zoom in forced colours', async ({
 		page,
 		browserName
 	}) => {
@@ -630,13 +853,42 @@ test.describe('Section 6 shared results', () => {
 		await page.emulateMedia({ forcedColors: 'active' });
 		await seedTrainedModel(page, 'breast-cancer');
 		await waitForResults(page);
-		for (const tag of ['app-fold-strip', 'app-threshold-explorer', 'app-reliability-diagram']) {
-			const element = results(page).locator(tag);
-			await element.locator('summary').click();
-			await expect(element.locator('table')).toBeVisible();
-			await expect(element.locator('tbody tr').first()).toBeVisible();
+		await page.setViewportSize({ width: 640, height: 900 });
+		await page.evaluate(() => {
+			document.documentElement.dir = 'rtl';
+			document.documentElement.style.zoom = '2';
+		});
+		const matrix = section(page, 'predictions').locator('app-confusion-matrix');
+		const region = matrix.getByRole('region', { name: /Confusion Matrix/i });
+		await expect(region).toBeVisible();
+		expect(
+			await region.evaluate((element) => element.scrollWidth - element.clientWidth)
+		).toBeGreaterThan(0);
+		await region.focus();
+		await expect(region).toBeFocused();
+		const matrixValues = matrix.locator('tbody td .confusion-value');
+		await matrixValues.first().focus();
+		await expect(matrixValues.first()).toHaveAccessibleDescription(/True Positive.*39.*rows/i);
+		await page.keyboard.press('ArrowLeft');
+		await expect(matrixValues.nth(1)).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect(matrixValues.nth(3)).toBeFocused();
+		await expect(matrix.locator('.not-confused').last()).toHaveCSS('outline-style', 'solid');
+		for (const id of ['overview', 'folds', 'threshold', 'calibration']) {
+			const evidence = section(page, id);
+			await sectionToggle(evidence).press('Enter');
+			const table = evidence.locator('.results-section-details table').first();
+			await expect(table).toBeVisible();
+			await expect(table.locator('tbody tr').first()).toBeVisible();
 		}
+		await sectionToggle(section(page, 'predictions')).press('Enter');
 		await expect(results(page).locator('app-confusion-flowchart .outcomes li')).toHaveCount(4);
 		await expect(results(page).locator('app-confusion-flowchart .icon').first()).toBeVisible();
+		await expect(results(page).locator('.results-section details')).toHaveCount(0);
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			)
+		).toBeLessThanOrEqual(1);
 	});
 });

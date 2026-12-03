@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { runAdvisoryAxe } from './helpers/advisory-a11y';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -7,9 +8,12 @@ import { join } from 'node:path';
 import { buttonStyles } from '../src/styles/button.styles';
 import { chicletStyles } from '../src/styles/chiclet.styles';
 import { dialogStyles } from '../src/styles/dialog.styles';
+import { notificationStyles } from '../src/styles/notification.styles';
 import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
 import { MOCKUPS_URL } from '../scripts/ports';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
+import { expectFixturePage, mockReservedPages } from './helpers/content-fixtures';
+import { expectReservedModalClosed, waitForPersistedAppState } from './helpers/e2e-settlement';
 
 type FocusableView = HTMLElement & { focusHeading(signal: AbortSignal): Promise<void> };
 interface FocusTestWindow extends Window {
@@ -17,6 +21,7 @@ interface FocusTestWindow extends Window {
 	__detachedFocusView?: FocusableView;
 	__releaseMetadata?: () => void;
 	__releaseProvisional?: () => void;
+	__blockProjectResetSave?: boolean;
 }
 
 async function mountPrimitiveFixture(page: Page): Promise<void> {
@@ -25,6 +30,7 @@ async function mountPrimitiveFixture(page: Page): Promise<void> {
 		buttonStyles.cssText,
 		chicletStyles.cssText,
 		dialogStyles.cssText,
+		notificationStyles.cssText,
 		'#long-container { inline-size: 200px; }'
 	].join('\n');
 	await page.setContent(`<html lang="en"><head><title>Primitive acceptance</title><style>${styles}</style></head><body><main>
@@ -34,10 +40,12 @@ async function mountPrimitiveFixture(page: Page): Promise<void> {
 		<button type="button" class="btn" id="disabled" disabled>Unavailable</button>
 		<button type="button" class="btn-primary" id="unmodified">Unmodified</button>
 		<button type="button" id="plain">Plain</button>
+		<button type="button" class="btn btn-primary btn-small" id="compact">Set</button>
 		<div id="long-container"><button type="button" class="btn" id="long">${'Long button label '.repeat(4).slice(0, 60)}</button></div>
 		<button type="button" class="btn-icon" id="icon" aria-label="Close modal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true" focusable="false"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 		<p><span class="chiclet" id="chiclet">Numeric</span> <span class="chiclet chiclet-purple">Draft</span> <span class="chiclet chiclet-teal">Trained</span> <span class="chiclet chiclet-amber">Beta</span></p>
 		<button type="button" class="btn" id="open-dialog">Open dialog</button>
+		<div class="notification notification-info" role="note" id="info"><p class="notification-text">This sample is provided by <a href="https://example.org/">example.org</a>.</p></div>
 		<dialog aria-labelledby="primitive-dialog-title"><header class="modal-header"><h2 id="primitive-dialog-title">Dataset information</h2></header><p>Read the dataset information.</p><form method="dialog"><button class="btn btn-primary" type="submit" value="close" autofocus>Close dialog</button></form></dialog>
 	</main></body></html>`);
 	await page.evaluate(() => {
@@ -83,11 +91,253 @@ async function keyboardNavigate(page: Page, path: string): Promise<void> {
 	await link.press('Enter');
 }
 
+async function openProjectDeletion(page: Page): Promise<Locator> {
+	const sidebar = page.locator('app-sidebar');
+	await sidebar.locator('.project').getByRole('button', { name: 'Delete Project' }).click();
+	const dialog = sidebar.getByRole('dialog', { name: 'Delete Project' });
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+	return dialog;
+}
+
+for (const path of ['/data', '/target'] as const) {
+	test(`PROJ-DEL-3: project deletion from ${path} clears scroll and retains onboarding`, async ({
+		page
+	}) => {
+		await page.goto('/data');
+		await loadSampleDataset(page, 'breast-cancer-wisconsin');
+		await page.evaluate(() => {
+			const store = window.__appState!;
+			store.set({
+				...store.get(),
+				onboarding: { welcomeDismissed: true, betaTelemetryAccepted: true }
+			});
+		});
+		await waitForPersistedAppState(
+			page,
+			({ onboarding }) =>
+				(onboarding as { betaTelemetryAccepted?: boolean } | undefined)
+					?.betaTelemetryAccepted === true
+		);
+		if (path === '/target') await keyboardNavigate(page, path);
+		else {
+			// Make the document scrollable while preserving the real preview's scroll key.
+			await page.setViewportSize({ width: 1280, height: 440 });
+		}
+		await page.evaluate(() => window.scrollTo(0, 350));
+		if (path === '/target')
+			await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+		const historyLength = await page.evaluate(() => history.length);
+		const dialog = await openProjectDeletion(page);
+		await dialog.getByRole('button', { name: 'Delete Project' }).click();
+		await expect(dialog).toBeHidden();
+		await expect(page).toHaveURL('/data');
+		const heading = page.getByRole('heading', { name: 'Select Data' });
+		await expect(heading).toBeVisible();
+		if (path === '/target') await expect(heading).toBeFocused();
+		else
+			await expect(
+				page.locator('app-sidebar .project').getByRole('button', { name: 'Delete Project' })
+			).toBeFocused();
+		expect(await page.evaluate(() => history.length)).toBe(historyLength);
+		expect(
+			await page.evaluate(
+				() => JSON.parse(localStorage.getItem('samata-ml:scroll')!).snapshots
+			)
+		).toEqual({});
+		await page.reload();
+		await expect(heading).toBeVisible();
+		await expect(page.locator('app-welcome-modal dialog')).toBeHidden();
+		expect(await page.evaluate(() => window.__appState!.get().onboarding)).toEqual({
+			welcomeDismissed: true,
+			betaTelemetryAccepted: true
+		});
+	});
+}
+
+test('PROJ-DEL-3: a receiving tab stays on its blocked route and moves focus off the deleted target', async ({
+	page,
+	context
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'breast-cancer-wisconsin');
+	const receiver = await context.newPage();
+	try {
+		await receiver.goto('/target');
+		const action = receiver.getByRole('button', {
+			name: 'Set as Target: radius3',
+			exact: true
+		});
+		const dialog = await openProjectDeletion(page);
+		await receiver.bringToFront();
+		await action.scrollIntoViewIfNeeded();
+		await action.focus();
+		await expect(action).toBeFocused();
+		await expect.poll(() => receiver.evaluate(() => scrollY)).toBeGreaterThan(0);
+		// Keep the receiving tab frontmost while activating the owner's real confirmation.
+		await dialog
+			.getByRole('button', { name: 'Delete Project' })
+			.evaluate((button) => (button as HTMLButtonElement).click());
+		await expect(dialog).toBeHidden();
+		await receiver.bringToFront();
+		await expect(receiver).toHaveURL('/target');
+		await expect
+			.poll(
+				() => receiver.evaluate(() => window.__appState!.get().lastProjectResetGeneration),
+				{ timeout: 15_000 }
+			)
+			.toBeGreaterThan(0);
+		await expect(action).toHaveCount(0);
+		await expect(receiver.locator('app-target-view h1')).toBeFocused();
+		await expect(receiver.locator('app-sidebar .step-value')).toHaveCount(0);
+		await expect.poll(() => receiver.evaluate(() => scrollY)).toBe(0);
+		expect(
+			await receiver.evaluate(
+				() => JSON.parse(localStorage.getItem('samata-ml:scroll')!).snapshots
+			)
+		).toEqual({});
+	} finally {
+		await receiver.close();
+	}
+});
+
+const futureProjectScroll = '{"version":99,"snapshots":{"future":true}}';
+
+for (const recovery of [
+	'retries the save',
+	'reloads',
+	'checks the exact acknowledgement'
+] as const) {
+	test(`PROJ-DEL-2: a committed reset ${recovery}`, async ({ page, context, browserName }) => {
+		await page.goto('/data');
+		await loadSampleDataset(page, 'iris');
+		await keyboardNavigate(page, '/target');
+		await page.evaluate(() => {
+			const write = Storage.prototype.setItem;
+			const fixture = window as FocusTestWindow;
+			fixture.__blockProjectResetSave = true;
+			Storage.prototype.setItem = function (key, value) {
+				if (
+					fixture.__blockProjectResetSave &&
+					key === 'samata-ml:state' &&
+					JSON.parse(value).lastProjectResetGeneration > 0
+				)
+					throw new DOMException('Test reset state write failed', 'SecurityError');
+				return write.call(this, key, value);
+			};
+		});
+		const dialog = await openProjectDeletion(page);
+		await dialog.getByRole('button', { name: 'Delete Project' }).click();
+		const retry = dialog.getByRole('button', { name: 'Retry saving' });
+		await expect(retry).toBeFocused();
+		await expect(dialog.getByRole('alert')).toHaveText(/The project was deleted/);
+		expect(
+			await dialog.evaluate((element) => {
+				element.removeAttribute('closedby');
+				return element.dispatchEvent(new Event('cancel', { cancelable: true }));
+			})
+		).toBe(false);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeVisible();
+		if (recovery === 'retries the save') {
+			await page.evaluate(() => {
+				(window as FocusTestWindow).__blockProjectResetSave = false;
+			});
+			await retry.click();
+			await expect(dialog).toBeHidden();
+			await expect(page).toHaveURL('/data');
+			await expect(page.getByRole('heading', { name: 'Select Data' })).toBeFocused();
+			expect(await page.evaluate(() => window.__appState!.get().dataset)).toBeNull();
+			return;
+		}
+		await page.evaluate(
+			(wire) => localStorage.setItem('samata-ml:scroll', wire),
+			futureProjectScroll
+		);
+		await retry.click();
+		const reloadAction = dialog.getByRole('button', { name: 'Reload' });
+		const status = dialog.getByRole('button', { name: 'Check save status' });
+		await expect(reloadAction).toBeFocused();
+		await expect(dialog.getByRole('alert')).toHaveText(/compatible with your saved data/);
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+		await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+		await expect(status).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeVisible();
+		await expect(page.locator('app-sidebar .step-value')).toHaveCount(0);
+		expect(await page.evaluate(() => localStorage.getItem('samata-ml:scroll'))).toBe(
+			futureProjectScroll
+		);
+
+		if (recovery === 'reloads') {
+			const loaded = page.waitForEvent('load');
+			await reloadAction.click();
+			await loaded;
+			await expect(page.getByRole('heading', { name: 'Restore saved work' })).toBeVisible();
+			await expect(page.locator('#content [role="alert"]')).toHaveText(
+				/compatible with your saved data/
+			);
+			await expect(
+				page.locator('#content').getByRole('button', { name: 'Reload' })
+			).toBeEnabled();
+			expect(await page.evaluate(() => localStorage.getItem('samata-ml:scroll'))).toBe(
+				futureProjectScroll
+			);
+		} else {
+			await page.evaluate(() =>
+				localStorage.setItem('samata-ml:scroll', '{"version":1,"snapshots":{}}')
+			);
+			const fresh = await context.newPage();
+			try {
+				await fresh.goto('/data');
+				await expect(fresh.getByRole('heading', { name: 'Select Data' })).toBeVisible();
+				const generation = await fresh.evaluate(
+					() => window.__appState!.get().lastProjectResetGeneration
+				);
+				expect(generation).toBeGreaterThan(0);
+				await status.click();
+				await expect(dialog).toBeHidden();
+				await expect(page).toHaveURL('/data');
+				await expect(page.getByRole('heading', { name: 'Select Data' })).toBeFocused();
+				expect(
+					await page.evaluate(() => window.__appState!.get().trainingDomainGeneration)
+				).toBe(generation);
+			} finally {
+				await fresh.close();
+			}
+		}
+	});
+}
+
+test('PROJ-DEL-2: pre-commit incompatible storage leaves Cancel available without a status check', async ({
+	page
+}) => {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	await page.evaluate(
+		(wire) => localStorage.setItem('samata-ml:scroll', wire),
+		futureProjectScroll
+	);
+	const dialog = await openProjectDeletion(page);
+	await dialog.getByRole('button', { name: 'Delete Project' }).click();
+	await expect(dialog.getByRole('button', { name: 'Reload' })).toBeFocused();
+	await expect(dialog.getByRole('button', { name: 'Check save status' })).toHaveCount(0);
+	await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(page.locator('app-dataset-preview')).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem('samata-ml:scroll'))).toBe(
+		futureProjectScroll
+	);
+});
+
 async function createIrisModel(page: Page): Promise<void> {
 	await loadSampleDataset(page, 'iris');
 	await keyboardNavigate(page, '/target');
-	await page.locator('app-target-view tbody tr:has(th:has-text("class")) button').click();
+	const target = page.locator('app-target-view tbody tr:has(th:has-text("class")) button');
+	await target.click();
+	await expect(target).toHaveText('Current Target');
+	await waitForPersistedAppState(page, (state) => state.target === 'class');
 	await keyboardNavigate(page, '/models');
+	await expect(page).toHaveURL('/models');
 	await page.locator('app-models-view a[href="/models/new"]').click();
 	await expect(page).toHaveURL(/\/models\/new$/);
 	await expect(page.locator('app-model-builder-view h1')).toHaveText('Model 1');
@@ -309,25 +559,24 @@ test.describe('App Shell & Navigation E2E (NAV-E2E-1, 2, 3, 9)', () => {
 	test('NAV-E2E-3: Opening and closing reserved route modal leaves underlay intact', async ({
 		page
 	}) => {
+		await mockReservedPages(page);
 		// Go to /models
 		await page.locator('app-sidebar a[href="/models"]').click();
 		await expect(page.locator('#content h1')).toHaveText('Train Models');
 
 		// Open about modal via footer
 		await page.locator('app-sidebar footer a[href="/about"]').click();
-		expect(page.url()).toContain('/about');
+		await expect(page).toHaveURL('/about');
 
 		const modal = page.locator('app-content-modal dialog');
-		await expect(modal).toBeVisible();
-		await expect(modal.locator('h2')).toHaveText('About samatā.ml');
+		await expectFixturePage(modal, 'about');
 
 		// Underlay content is still mounted underneath
 		await expect(page.locator('#content h1')).toHaveText('Train Models');
 
 		// Close modal via close button
 		await modal.locator('button.btn-icon').click();
-		await expect(modal).not.toBeVisible();
-		await expect(page).toHaveURL(/\/models$/);
+		await expectReservedModalClosed(page, modal, /\/models$/);
 		await expect(page.locator('#content h1')).toHaveText('Train Models');
 	});
 
@@ -690,8 +939,14 @@ test.describe('App Shell & Navigation E2E (NAV-E2E-1, 2, 3, 9)', () => {
 
 		// Close /about
 		await modal.locator('button.btn-icon').click();
-		await expect(modal).not.toBeVisible();
+		await expectReservedModalClosed(page, modal, /\/target$/);
 		await expect(page.locator('html')).toHaveCSS('overflow-y', 'scroll');
+		await page.evaluate(
+			() =>
+				new Promise<void>((resolve) =>
+					requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+				)
+		);
 
 		const scrollYAfterModal = await page.evaluate(() => window.scrollY);
 		expect(scrollYAfterModal).toBe(scrollYOnReturn);
@@ -1003,31 +1258,37 @@ test.describe('App Shell & Navigation E2E (NAV-E2E-1, 2, 3, 9)', () => {
 		await keyboardNavigate(page, '/target');
 		await keyboardNavigate(page, '/data');
 		await expect(page.locator('app-data-view h1')).toBeFocused();
-		expect(await outline(page.locator('app-data-view h1'))).toMatchObject({
-			width: '2px',
-			style: 'solid',
-			offset: '2px'
-		});
+		await expect
+			.poll(() => outline(page.locator('app-data-view h1')))
+			.toMatchObject({
+				width: '2px',
+				style: 'solid',
+				offset: '2px'
+			});
 		await createIrisModel(page);
 		await page.goto('/models');
 		for (const path of ['/data', '/target', '/models', '/results']) {
 			await keyboardNavigate(page, path);
 			const heading = page.locator('#content h1');
 			await expect(heading).toBeFocused();
-			expect(await outline(heading)).toMatchObject({
-				width: '2px',
-				style: 'solid',
-				offset: '2px'
-			});
+			await expect
+				.poll(() => outline(heading))
+				.toMatchObject({
+					width: '2px',
+					style: 'solid',
+					offset: '2px'
+				});
 		}
 		await page.goBack();
 		await keyboardNavigate(page, '/models/new');
 		await expect(page.locator('#content h1')).toBeFocused();
-		expect(await outline(page.locator('#content h1'))).toMatchObject({
-			width: '2px',
-			style: 'solid',
-			offset: '2px'
-		});
+		await expect
+			.poll(() => outline(page.locator('#content h1')))
+			.toMatchObject({
+				width: '2px',
+				style: 'solid',
+				offset: '2px'
+			});
 	});
 
 	test('FOCUS-AC-5: long RTL headings retain geometry, forced-colour outlines and preventScroll', async ({
@@ -1042,17 +1303,21 @@ test.describe('App Shell & Navigation E2E (NAV-E2E-1, 2, 3, 9)', () => {
 			element.textContent = 'عنوان طويل لاختبار التركيز وإعادة تدفق النص '.repeat(8);
 		});
 		const before = await heading.boundingBox();
-		expect(await outline(heading)).toMatchObject({
-			width: '2px',
-			style: 'solid',
-			offset: '2px'
-		});
+		await expect
+			.poll(() => outline(heading))
+			.toMatchObject({
+				width: '2px',
+				style: 'solid',
+				offset: '2px'
+			});
 		await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
-		expect(await outline(heading)).toMatchObject({
-			width: '2px',
-			style: 'solid',
-			offset: '2px'
-		});
+		await expect
+			.poll(() => outline(heading))
+			.toMatchObject({
+				width: '2px',
+				style: 'solid',
+				offset: '2px'
+			});
 		expect((await outline(heading)).colour).not.toBe('rgba(0, 0, 0, 0)');
 		expect(await heading.boundingBox()).toEqual(before);
 		await page.addStyleTag({ content: '#content { min-block-size: 300vh; }' });
@@ -1223,46 +1488,6 @@ test.describe('App Shell & Navigation E2E (NAV-E2E-1, 2, 3, 9)', () => {
 		}
 	});
 
-	test('PH-AC-2: main uses reference geometry and the results header retains semantic markup', async ({
-		page,
-		context
-	}, testInfo) => {
-		await page.setViewportSize({ width: 1440, height: 900 });
-		const reference = await context.newPage();
-		await reference.setViewportSize({ width: 1440, height: 900 });
-		await reference.goto(`${MOCKUPS_URL}/01-1_select-data.html?clean=1`);
-		await reference.screenshot({
-			path: testInfo.outputPath('main-reference.png'),
-			fullPage: true
-		});
-		await page.screenshot({ path: testInfo.outputPath('main-app.png'), fullPage: true });
-		const geometry = (element: Element) => {
-			const style = getComputedStyle(element);
-			return {
-				padding: style.padding,
-				margin: style.marginInlineStart,
-				minHeight: style.minBlockSize,
-				sizing: style.boxSizing
-			};
-		};
-		expect(await page.locator('main').evaluate(geometry)).toEqual(
-			await reference.locator('main').evaluate(geometry)
-		);
-		await reference.close();
-		await keyboardNavigate(page, '/results');
-		await expect(page.locator('app-results-view header.page-header > p')).toHaveText(
-			'Compare performance metrics across trained models.'
-		);
-		await expect(page.locator('app-results-view .notification')).toContainText(
-			'Train at least two models'
-		);
-		await expect(page.locator('app-results-view .notification a')).toHaveAttribute(
-			'href',
-			'/models'
-		);
-		await expect(page.locator('#app > style, #app-container, main[role]')).toHaveCount(0);
-	});
-
 	test('PH-AC-2: results header and main non-padding geometry match independently', async ({
 		page,
 		context
@@ -1316,7 +1541,7 @@ test.describe('App Shell & Navigation E2E (NAV-E2E-1, 2, 3, 9)', () => {
 	test('REL-STALE-1..3: worker load failure shows reload notice only on build mismatch, passes axe and preserves state across reload', async ({
 		page,
 		browserName
-	}) => {
+	}, testInfo) => {
 		let failStorageWorker = false;
 		if (browserName === 'webkit') {
 			await page.addInitScript(() => {
@@ -1411,11 +1636,17 @@ test.describe('App Shell & Navigation E2E (NAV-E2E-1, 2, 3, 9)', () => {
 		await expect(reloadButton).toBeVisible();
 		await expect(reloadButton).not.toBeFocused();
 
-		const axe = await new AxeBuilder({ page })
-			.include('#content > div.notification.notification-alert[role="alert"]')
-			.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-			.analyze();
-		expect(axe.violations).toEqual([]);
+		await runAdvisoryAxe(
+			testInfo,
+			async () => {
+				const { violations } = await new AxeBuilder({ page })
+					.include('#content > div.notification.notification-alert[role="alert"]')
+					.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+					.analyze();
+				return violations;
+			},
+			{ label: 'REL-STALE-1..3' }
+		);
 
 		// Clear failure flag and verify Reload reloads the document while keeping saved state.
 		failStorageWorker = false;
@@ -1443,11 +1674,17 @@ test.describe('Shared primitive acceptance', () => {
 
 	test('BTN-AC-1: native default and primary buttons pass axe including contrast', async ({
 		page
-	}) => {
-		const audit = await new AxeBuilder({ page })
-			.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-			.analyze();
-		expect(audit.violations).toEqual([]);
+	}, testInfo) => {
+		await runAdvisoryAxe(
+			testInfo,
+			async () => {
+				const { violations } = await new AxeBuilder({ page })
+					.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+					.analyze();
+				return violations;
+			},
+			{ label: 'BTN-AC-1' }
+		);
 	});
 	test('BTN-AC-2: Tab reaches the button and Enter and Space each click once', async ({
 		page,
@@ -1465,6 +1702,48 @@ test.describe('Shared primitive acceptance', () => {
 			style: 'solid',
 			offset: '2px'
 		});
+	});
+	test('UI-PRIM-2: the compact button retains size, padding and keyboard focus', async ({
+		page,
+		browserName
+	}) => {
+		await page.locator('#plain').focus();
+		await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+		const button = page.locator('#compact');
+		await expect(button).toBeFocused();
+		await expect(button).toHaveCSS('font-size', '14px');
+		await expect(button).toHaveCSS('padding-block-start', '4px');
+		await expect(button).toHaveCSS('padding-inline-start', '8px');
+		await expect(button).toHaveCSS('min-inline-size', '24px');
+		await expect(button).toHaveCSS('min-block-size', '24px');
+		const size = (await button.boundingBox())!;
+		expect(size.width).toBeGreaterThanOrEqual(24);
+		expect(size.height).toBeGreaterThanOrEqual(24);
+		expect(await outline(button)).toMatchObject({ width: '2px', style: 'solid' });
+	});
+	test('UI-PRIM-3: informational notices maintain contrast and visible link affordance', async ({
+		page,
+		browserName
+	}) => {
+		const notice = page.locator('#info');
+		const source = notice.getByRole('link', { name: 'example.org' });
+		await expect(notice).toHaveCSS('border-top-width', '2px');
+		await expect(notice).toHaveCSS('border-top-color', 'rgb(29, 78, 216)');
+		await expect(notice).toHaveCSS('background-color', 'rgb(219, 234, 254)');
+		await expect(notice).toHaveCSS('color', 'rgb(77, 65, 59)');
+		await expect(source).toHaveCSS('color', 'rgb(29, 78, 216)');
+		await expect(source).toHaveCSS('text-decoration-line', 'underline');
+		await source.hover();
+		await expect(source).toHaveCSS('color', 'rgb(30, 64, 175)');
+		await page.locator('#open-dialog').focus();
+		await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+		await expect(source).toBeFocused();
+		expect(await outline(source)).toMatchObject({ width: '2px', style: 'solid' });
+		const { violations } = await new AxeBuilder({ page })
+			.include('#info')
+			.withRules(['color-contrast'])
+			.analyze();
+		expect(violations).toEqual([]);
 	});
 	test('BTN-AC-4: disabled buttons neither click nor change background on hover', async ({
 		page

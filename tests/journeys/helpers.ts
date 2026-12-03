@@ -174,32 +174,42 @@ export interface PopulatedResultsExpectation {
 }
 
 /**
- * Confirms the numbered page shows every shared multiclass block for a real trained model: headline,
- * fold or test-split score, Classee errors, confusion matrix, per-class table and calibration
- * state, in order. Draws no threshold explorer.
+ * Confirms the live numbered multiclass page exposes the saved evidence in its named sections.
  */
 export async function expectPopulatedResults(
 	page: Page,
 	expected: PopulatedResultsExpectation
 ): Promise<void> {
 	const results = page.locator('app-model-results');
-	await expect(results.locator('app-results-summary')).toBeVisible({ timeout: 15_000 });
-	await expect(results.locator('h2')).toHaveText([
-		'Scores on held-out rows',
-		expected.protocol === 'one_shot' ? 'Score on the test split' : 'Scores across folds',
-		'Where the model makes mistakes',
-		'Calibration'
+	await expect(results.locator('#overview')).toBeVisible({ timeout: 15_000 });
+	await expect(results.locator('.results-section > header h2')).toHaveText([
+		/^Overview$/i,
+		/^Fold Scores$/i,
+		/^Class Predictions$/i,
+		/^Calibration$/i
 	]);
-	const summary = results.locator('app-results-summary');
-	await expect(summary).toContainText(`Held-out rows scored: ${expected.heldOutRows}`);
+	const training = results.locator('details.training-summary');
+	await training.locator('summary').click();
+	await expect(training.locator('dt:text-is("Held-out Rows") + dd .exact-value')).toHaveText(
+		String(expected.heldOutRows)
+	);
+	await expect(training.locator('dt:text-is("Training Strategy") + dd')).toContainText(
+		expected.protocol === 'one_shot' ? /one-shot/i : new RegExp(`${expected.folds}-fold`, 'i')
+	);
+	await training.locator('summary').click();
+	const summary = results.locator('#overview .results-section-summary');
 	await expect(summary).toContainText(
 		expected.protocol === 'one_shot'
-			? 'One test split'
-			: `${expected.folds}-fold cross-validation`
+			? /test.split balanced accuracy/i
+			: /pooled balanced accuracy/i
 	);
-	await expect(summary.locator('.headline dt').first()).toHaveText(
-		'Balanced accuracy on held-out rows'
-	);
+	await expect(results.locator('app-classee-strips')).toHaveCount(0);
+	await results
+		.getByRole('button', { name: 'Show details for Class Predictions', exact: false })
+		.click();
+	await results
+		.getByRole('button', { name: 'Show details for Calibration', exact: false })
+		.click();
 	await expect(results.locator('app-fold-strip svg[role="img"]')).toBeVisible();
 	await expect(results.locator('app-classee-strips svg[role="img"]')).toBeVisible();
 	await expect(results.locator('app-confusion-matrix table')).toBeVisible();

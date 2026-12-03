@@ -1,4 +1,3 @@
-import type { BaseTrainingAlgorithm } from 'web-ml';
 import indexJson from 'web-ml/model-specifications';
 
 import bernoulliNb from 'web-ml/model-specifications/bernoulli-nb';
@@ -10,19 +9,9 @@ import mlpClassifier from 'web-ml/model-specifications/mlp-classifier';
 import multinomialNb from 'web-ml/model-specifications/multinomial-nb';
 import supportVectorClassifier from 'web-ml/model-specifications/support-vector-classifier';
 import type { ColumnType, ModelRecord } from '../../types/state';
+import { isClassifierId, type ClassifierId } from './classifier-ids';
 
-/** Identifiers of the eight `web-ml` classifiers that samata-ml can configure and train. */
-export type ClassifierId = Extract<
-	BaseTrainingAlgorithm,
-	| 'logistic-regression'
-	| 'mlp-classifier'
-	| 'decision-tree-classifier'
-	| 'k-neighbors-classifier'
-	| 'gaussian-nb'
-	| 'multinomial-nb'
-	| 'bernoulli-nb'
-	| 'support-vector-classifier'
->;
+export { isClassifierId, type ClassifierId } from './classifier-ids';
 
 /**
  * Supervised model entry in the catalogue adapter.
@@ -52,16 +41,6 @@ export const MODEL_DOCUMENTS: Readonly<Record<ClassifierId, unknown>> = {
 	'multinomial-nb': multinomialNb,
 	'support-vector-classifier': supportVectorClassifier
 };
-
-/**
- * Reports whether a persisted model identifier names an available classifier.
- *
- * @param id - Candidate identifier.
- * @returns `true` when the identifier is one of the eight classifier ids.
- */
-export function isClassifierId(id: string): id is ClassifierId {
-	return Object.hasOwn(MODEL_DOCUMENTS, id);
-}
 
 /** The eight classifiers in library index order. */
 export const SUPERVISED_MODELS: readonly ModelCatalogueEntry[] = indexJson.models

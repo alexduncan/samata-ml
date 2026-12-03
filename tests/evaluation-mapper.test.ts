@@ -135,6 +135,7 @@ function input(
 		// Original rows skip 1 and 4: a row dropped for a missing target never reappears.
 		sourceRowIndices: [0, 2, 3, 5, 6, 9],
 		evaluation,
+		featureImportance: null,
 		partitions: [
 			{
 				trainSampleCount: 4,
@@ -381,7 +382,8 @@ describe('snapshots', () => {
 		datasetId: 'fixture',
 		sourceRowIndices: [0, 2, 3, 5, 6, 9],
 		classLabels: binary.labels,
-		protocol: { kind: 'one_shot', testRatio: 0.2, randomState: 42 } as const
+		protocol: { kind: 'one_shot', testRatio: 0.2, randomState: 42 } as const,
+		featureImportance: null
 	};
 	const holdout = (extra: object) =>
 		({
@@ -391,6 +393,34 @@ describe('snapshots', () => {
 			evaluation: evaluationFor(binary),
 			...extra
 		}) as never;
+
+	test('CFI-WORKER-1: the collector result reaches the stored evaluation and transfers', async () => {
+		const featureImportance = {
+			scoring: 'balanced-accuracy',
+			seed: 0,
+			nRepeatsRequested: 5,
+			features: ['x'],
+			partitions: [
+				{ nRepeats: 2, baselineScore: 0.75, importances: Float64Array.of(0.1, -0.05) }
+			]
+		};
+		const snapshot = await snapshotHoldoutResult(runtime, holdout({ fit: fit({ count: 0 }) }), {
+			...context,
+			featureImportance
+		});
+		expect(snapshot.evaluation.schemaVersion).toBe(2);
+		expect(snapshot.evaluation.featureImportance).toEqual(featureImportance);
+		expect(evaluationTransferables(snapshot.evaluation)).toContain(
+			featureImportance.partitions[0]!.importances.buffer
+		);
+		const failed = await snapshotHoldoutResult(
+			runtime,
+			holdout({ fit: fit({ count: 0 }) }),
+			context
+		);
+		expect(failed.evaluation.schemaVersion).toBe(2);
+		expect(failed.evaluation.featureImportance).toBeNull();
+	});
 
 	test('WML-P4-EVAL-4: a holdout snapshot disposes the owned model once on success', async () => {
 		const disposals = { count: 0 };
@@ -456,7 +486,8 @@ describe('snapshots', () => {
 		} as never;
 		const cvContext = {
 			...context,
-			protocol: { kind: 'cross_validation', folds: 2, randomState: 42 } as const
+			protocol: { kind: 'cross_validation', folds: 2, randomState: 42 } as const,
+			featureImportance: null
 		};
 		const snapshot = await snapshotCrossValidationResult(runtime, result, cvContext);
 		expect(disposals.count).toBe(1);
@@ -501,7 +532,8 @@ describe('snapshots', () => {
 					{
 						...context,
 						classLabels: requested,
-						protocol: { kind: 'cross_validation', folds: 2, randomState: 42 } as const
+						protocol: { kind: 'cross_validation', folds: 2, randomState: 42 } as const,
+						featureImportance: null
 					}
 				)
 			).rejects.toThrow('contract-error');

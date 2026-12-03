@@ -73,7 +73,8 @@ function evaluationFixture(
 			positiveScores: null,
 			rankingScoreSource: null
 		},
-		curves: { thresholdSweep: null, calibration: null, ranking: null }
+		curves: { thresholdSweep: null, calibration: null, ranking: null },
+		featureImportance: null
 	};
 }
 

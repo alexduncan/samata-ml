@@ -1,4 +1,4 @@
-import type { ColumnType } from './state';
+import type { ColumnRole, ColumnType } from './state';
 
 export type TaskType = 'binary-classification' | 'multiclass-classification' | 'regression';
 export type DatasetDomain =
@@ -37,7 +37,7 @@ export interface AuthoredColumn {
 	displayName: string;
 	description: string;
 	dataType: ColumnType;
-	role: 'feature' | 'identifier';
+	role: ColumnRole;
 	sensitive?: boolean;
 	unit?: string;
 	implicitMissingValues?: (string | number)[];

@@ -13,6 +13,8 @@ export interface LoadDatasetOptions extends IngestOptions {
 	client?: StorageClient;
 	/** Receives each stage as it starts: uploads validate first, samples only ingest. */
 	onStage?: (stage: 'validating' | 'ingesting') => void;
+	/** Dataset pointer and reset fence captured by a route-owned load before it starts. */
+	previousProject?: { datasetId: string | null; resetGeneration: number };
 }
 
 /** Ingests a source, updates application state, then removes older stored datasets. */
@@ -21,7 +23,13 @@ export async function loadDataset(
 	options: LoadDatasetOptions = {}
 ): Promise<DatasetSummary> {
 	const client = options.client ?? getStorageClient();
-	const previousDataset = $appState.get().dataset?.id ?? null;
+	const previous = $appState.get();
+	const { datasetId, resetGeneration } = options.previousProject ?? {
+		datasetId: previous.dataset?.id ?? null,
+		resetGeneration: previous.lastProjectResetGeneration
+	};
+	if (options.signal?.aborted)
+		throw new IngestionError('CANCELLED', 'Dataset loading was cancelled.');
 	if (source.kind === 'file') {
 		options.onStage?.('validating');
 		// Pass 1: parse and profile the whole file without writing to IndexedDB.
@@ -35,14 +43,20 @@ export async function loadDataset(
 		onProgress: options.onProgress
 	});
 	const summary = toDatasetSummary(metadata);
-	const publication = await getTrainingService().publishDataset(summary, previousDataset, () =>
-		client.deleteDatasetsExcept(metadata.id)
+	const publication = await getTrainingService().publishDataset(
+		summary,
+		datasetId,
+		() => client.deleteDatasetsExcept(metadata.id),
+		resetGeneration,
+		options.signal
 	);
 	if (!publication.ok)
 		throw new IngestionError(
-			publication.code === 'busy' || publication.code === 'remote-training'
-				? 'BUSY'
-				: 'UNKNOWN',
+			publication.code === 'cancelled'
+				? 'CANCELLED'
+				: publication.code === 'busy' || publication.code === 'remote-training'
+					? 'BUSY'
+					: 'UNKNOWN',
 			'The loaded dataset could not be published.'
 		);
 	return summary;

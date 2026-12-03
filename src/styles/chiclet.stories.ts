@@ -19,6 +19,10 @@ type Story = StoryObj<typeof meta>;
 
 /** Inline default label. */
 export const Default: Story = {};
+/** Inline label for a literal column name. */
+export const Monospace: Story = {
+	render: () => html`<span class="chiclet chiclet-mono">species</span>`
+};
 /** Purple solid status label. */
 export const Purple: Story = {
 	render: () => html`<span class="chiclet chiclet-purple">Draft</span>`

@@ -138,10 +138,44 @@ export const TrainingSetupSummaries: Story = {
 	}
 };
 
+function seedTrainedModels() {
+	const restore = seedModels();
+	const state = $appState.get();
+	const [first, second, draft] = state.models;
+	$appState.set({
+		...state,
+		models: [
+			{ ...first!, status: 'trained', resultRevision: 'one-shot', durationMs: 59_500 },
+			{
+				...second!,
+				status: 'trained',
+				resultRevision: 'cross-validation',
+				durationMs: 3_661_000
+			},
+			draft!
+		]
+	});
+	return restore;
+}
+
+const checkElapsedRows: NonNullable<Story['play']> = async ({ canvasElement }) => {
+	const models = canvasElement.querySelector('app-models-view')!;
+	await models.updateComplete;
+	const cells = models.shadowRoot!.querySelectorAll('tbody td:nth-child(5)');
+	expect([...cells].map((cell) => cell.textContent?.trim())).toEqual([
+		'1min 0sec',
+		'61min 1sec',
+		'Not trained'
+	]);
+};
+
+/** Trained rows show rounded durations alongside the untrained fallback. */
+export const TrainedDurations: Story = { beforeEach: seedTrainedModels, play: checkElapsedRows };
+
 /** The overview with a longer caption in right-to-left direction. */
 export const RtlLongLabel: Story = {
 	beforeEach: () => {
-		const restore = seedModels();
+		const restore = seedTrainedModels();
 		const direction = document.documentElement.dir;
 		const state = $appState.get();
 		document.documentElement.dir = 'rtl';
@@ -156,7 +190,8 @@ export const RtlLongLabel: Story = {
 			document.documentElement.dir = direction;
 			restore();
 		};
-	}
+	},
+	play: checkElapsedRows
 };
 
 /** Starts new work and resumes the current draft at the same workflow path. */

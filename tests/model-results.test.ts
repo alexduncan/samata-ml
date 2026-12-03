@@ -229,3 +229,37 @@ test('WML-P3-EVENT-2: rejects obsolete versions, mismatched shapes and legacy ke
 	db.close();
 	await expect(readModelResult(db, seed.datasetId, seed.modelNum)).rejects.toBeDefined();
 });
+
+test('CFI-SCHEMA-3: envelopes return the decoded evaluation with null or valid importance', () => {
+	const seed = fixtureTrainingResult('one_shot');
+	const v1 = decodeResultEnvelope(seed);
+	expect(v1).not.toBeNull();
+	expect(v1!.schemaVersion === 2 && v1!.evaluation.featureImportance).toBeNull();
+	const corrupt = {
+		...seed,
+		evaluation: {
+			...seed.evaluation,
+			schemaVersion: 2,
+			featureImportance: { scoring: 'balanced-accuracy', seed: 1, features: [] }
+		}
+	};
+	const decoded = decodeResultEnvelope(corrupt);
+	expect(decoded).not.toBeNull();
+	expect(decoded!.schemaVersion === 2 && decoded!.evaluation.featureImportance).toBeNull();
+});
+
+test('CFI-WORKER-4: persisted log entries may hold importance notes', () => {
+	const seed = fixtureTrainingResult('one_shot');
+	const entry = (id: number, key: string) => ({
+		id,
+		timestamp: id,
+		level: 'status',
+		message: { key }
+	});
+	const accepted = decodeResultEnvelope({
+		...seed,
+		logEntries: [entry(1, 'importance-start'), entry(2, 'importance-unavailable')]
+	});
+	expect(accepted).not.toBeNull();
+	expect(decodeResultEnvelope({ ...seed, logEntries: [entry(1, 'importance-nope')] })).toBeNull();
+});

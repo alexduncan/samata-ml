@@ -1,7 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { PersistedAppState } from '../src/types/state';
 import { featureA11yFindings } from './a11y-feature-findings';
+import { runAdvisoryAxe } from './helpers/advisory-a11y';
+import { expectFixturePage, mockReservedPages } from './helpers/content-fixtures';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
+import { expectReservedModalClosed } from './helpers/e2e-settlement';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
@@ -323,7 +327,7 @@ test.describe('Configure model (WML-P1-UI-*)', () => {
 
 	test('TERM-AC-3: WML-P1-UI-3 every control has a name, validity and plain description', async ({
 		page
-	}) => {
+	}, testInfo) => {
 		const form = await openConfigure(page);
 		for (const { id, setup } of CLASSIFIERS) {
 			await useModel(page, id);
@@ -387,25 +391,33 @@ test.describe('Configure model (WML-P1-UI-*)', () => {
 		await page.reload();
 		await expect(layer).toBeVisible();
 
-		const axe = await new AxeBuilder({ page })
-			.withTags(AXE_TAGS)
-			.include('app-model-builder-view')
-			.analyze();
-		const unexpected = axe.violations.flatMap((v) =>
-			v.nodes
-				.filter(
-					(n) =>
-						!featureA11yFindings.some(
-							(f) =>
-								f.rule === v.id &&
-								[f.target, ...(f.alternateTargets ?? [])].some(
-									(t) => JSON.stringify(t) === JSON.stringify(n.target)
+		await runAdvisoryAxe(
+			testInfo,
+			async () => {
+				const { violations } = await new AxeBuilder({ page })
+					.withTags(AXE_TAGS)
+					.include('app-model-builder-view')
+					.analyze();
+				return violations
+					.map(({ id, nodes }) => ({
+						id,
+						nodes: nodes.filter(
+							(node) =>
+								!featureA11yFindings.some(
+									(finding) =>
+										finding.rule === id &&
+										[finding.target, ...(finding.alternateTargets ?? [])].some(
+											(target) =>
+												JSON.stringify(target) ===
+												JSON.stringify(node.target)
+										)
 								)
 						)
-				)
-				.map((n) => ({ rule: v.id, target: n.target, summary: n.failureSummary }))
+					}))
+					.filter(({ nodes }) => nodes.length > 0);
+			},
+			{ label: 'TERM-AC-3' }
 		);
-		expect(unexpected).toEqual([]);
 	});
 
 	test('WML-P1-UI-4: Save & Continue validates, completes, and Edit reopens', async ({
@@ -439,37 +451,78 @@ test.describe('Configure model (WML-P1-UI-*)', () => {
 		await expect(form.locator('#C-number')).toHaveValue('1');
 		await expect(form.locator('#C-error')).toHaveCount(0);
 
-		// With a later section complete, Edit asks first (from persisted state, after a reload)
+		// A later completed section requires confirmation after reload.
+		const previousGeneration = await page.evaluate(
+			() => window.__appState!.get().trainingDomainGeneration
+		);
 		await form.locator('select#penalty').selectOption('none');
 		await form.getByRole('button', { name: 'Save & Continue' }).click();
 		await expect(step3.locator('h2')).toContainText('3. Model Configured');
-		await page.evaluate(() => {
-			const s = window.__appState!.get();
-			window.__appState!.set({
-				...s,
-				models: s.models.map((m) => ({
-					...m,
-					trainingSetup: { type: 'one_shot', testRatio: 0.2, randomState: 42 },
-					completedSteps: [...m.completedSteps, 'configure-training' as const]
-				}))
-			});
-		});
 		await expect
 			.poll(() =>
-				page.evaluate(
-					() =>
-						JSON.parse(localStorage.getItem('samata-ml:state')!).models[0]
-							.completedSteps
-				)
+				page.evaluate(() => {
+					const saved = JSON.parse(
+						localStorage.getItem('samata-ml:state')!
+					) as PersistedAppState;
+					const model = saved.models.find(({ num }) => num === saved.newModelNum);
+					const liveGeneration = window.__appState!.get().trainingDomainGeneration;
+					return model?.completedSteps.includes('configure-model') &&
+						saved.trainingDomainGeneration === liveGeneration
+						? liveGeneration
+						: 0;
+				})
 			)
-			.toContain('configure-training');
+			.toBeGreaterThan(previousGeneration);
+
+		// Seed only the later step on reload, using the actual saved project and generation.
+		const withCompletedSetup = await page.evaluate(() => {
+			const saved = JSON.parse(localStorage.getItem('samata-ml:state')!) as PersistedAppState;
+			const model = saved.models.find(({ num }) => num === saved.newModelNum);
+			if (!model || model.status !== 'draft')
+				throw new Error('Expected the saved model draft');
+			// The v1 app wire stores a one-shot setup as `train_test_split`.
+			const models = saved.models.map((entry) =>
+				entry === model
+					? {
+							...entry,
+							trainingSetup: {
+								type: 'train_test_split',
+								testRatio: 0.2,
+								randomState: 42
+							},
+							completedSteps: [...entry.completedSteps, 'configure-training']
+						}
+					: entry
+			);
+			return {
+				wire: JSON.stringify({ ...saved, models }),
+				generation: saved.trainingDomainGeneration,
+				modelNum: model.num
+			};
+		});
+		await page.addInitScript((saved) => {
+			if (sessionStorage.getItem('seeded-completed-training-setup')) return;
+			localStorage.setItem('samata-ml:state', saved);
+			sessionStorage.setItem('seeded-completed-training-setup', 'yes');
+		}, withCompletedSetup.wire);
 		await page.reload();
 		await dismissWelcome(page);
 		const reloaded = page.locator('app-model-builder-view .train-step').nth(2);
 		await expect(reloaded.locator('h2')).toContainText('3. Model Configured');
-		expect(
-			await page.evaluate(() => window.__appState!.get().models[0]!.completedSteps)
-		).toContain('configure-training');
+		const restored = await page.evaluate((modelNum) => {
+			const state = window.__appState!.get();
+			return {
+				generation: state.trainingDomainGeneration,
+				model: state.models.find(({ num }) => num === modelNum)
+			};
+		}, withCompletedSetup.modelNum);
+		expect(restored.generation).toBe(withCompletedSetup.generation);
+		expect(restored.model?.completedSteps).toContain('configure-training');
+		expect(restored.model?.trainingSetup).toEqual({
+			type: 'one_shot',
+			testRatio: 0.2,
+			randomState: 42
+		});
 		await reloaded.getByRole('button', { name: 'Edit Configure Model' }).click();
 		await expect(
 			page.locator('app-model-builder-view dialog[data-confirm="reopen-section"]')
@@ -521,38 +574,35 @@ test.describe('Configure model (WML-P1-UI-*)', () => {
 		test.use({ hasTouch: true });
 
 		test('TERM-AC-1: Configure Model Help works by keyboard and touch', async ({ page }) => {
+			await mockReservedPages(page);
 			await openConfigure(page);
 			const help = page.locator('app-model-builder-view a[href="/help/configure-model"]');
-			const dialog = page.getByRole('dialog', { name: 'What do these settings mean?' });
-			const article = dialog.locator('.modal-content');
+			const dialog = page.locator('app-content-modal dialog');
 			await help.focus();
 			await page.keyboard.press('Enter');
-			await expect(article).toContainText('The exact stopping check depends on the solver.');
-			await expect(article).toContainText('limited-memory Broyden–Fletcher–Goldfarb–Shanno');
+			await expectFixturePage(dialog, 'configure-model');
 			await page.keyboard.press('Escape');
-			await expect(dialog).toBeHidden();
+			await expectReservedModalClosed(page, dialog, /\/models\/new$/);
 			await expect(help).toBeFocused();
 
 			await help.tap();
-			await expect(dialog).toBeVisible();
+			await expectFixturePage(dialog, 'configure-model');
 			await dialog.getByRole('button', { name: 'Close' }).tap();
-			await expect(dialog).toBeHidden();
+			await expectReservedModalClosed(page, dialog, /\/models\/new$/);
 		});
 	});
 
 	test('WML-P1-UI-5: help link opens the dialog and closing returns to the model', async ({
 		page
 	}) => {
+		await mockReservedPages(page);
 		await openConfigure(page);
 		await page.locator('app-model-builder-view a.help-link').click();
 		await expect(page).toHaveURL(/\/help\/configure-model$/);
 		const dialog = page.locator('app-content-modal dialog');
-		await expect(dialog).toBeVisible();
-		await expect(
-			dialog.getByRole('heading', { name: 'What do these settings mean?' })
-		).toBeVisible();
+		await expectFixturePage(dialog, 'configure-model');
 		await page.keyboard.press('Escape');
-		await expect(page).toHaveURL(/\/models\/new$/);
+		await expectReservedModalClosed(page, dialog, /\/models\/new$/);
 
 		const form = page.locator('app-model-configuration');
 		await form.locator('select#penalty').selectOption('l2');

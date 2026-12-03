@@ -29,6 +29,11 @@ export const dialogStyles: CSSResult = css`
 		overscroll-behavior: contain;
 	}
 
+	dialog.modal {
+		padding-inline: 1.5rem;
+		padding-block: 0 1.5rem;
+	}
+
 	.modal-header {
 		display: flex;
 		justify-content: space-between;
@@ -43,11 +48,14 @@ export const dialogStyles: CSSResult = css`
 		}
 	}
 
+	dialog.modal > .modal-header {
+		padding-block-start: 1.5rem;
+	}
+
 	dialog.modal:not([data-header-unpinned]) > .modal-header {
 		position: sticky;
 		z-index: 1;
-		/* Pin at the inside border once the dialog's 1.5rem padding scrolls away. */
-		inset-block-start: -1.5rem;
+		inset-block-start: 0;
 		background-color: var(--surface);
 	}
 

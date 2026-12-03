@@ -367,6 +367,34 @@ describe('Target Eligibility Unit Tests', () => {
 	});
 
 	describe('TARG-UNIT-2: Advisory codes and active target state', () => {
+		it('ROLE-UI-4: stored roles override legacy advice and blocked reasons remain first', () => {
+			const columns = [
+				createTextStats('reference', { identifierHint: true }),
+				createNumericStats('constant', { role: 'identifier', min: 2, max: 2 }),
+				createNumericStats('stored_feature', { role: 'feature', identifierHint: true }),
+				createNumericStats('legacy_feature', { identifierHint: true })
+			];
+			const meta = createMetadata('ds-1', columns);
+			const dataset = createDatasetSummary('ds-1', columns);
+			const guidance = {
+				columns: [
+					{ name: 'stored_feature', role: 'identifier' },
+					{ name: 'legacy_feature', role: 'feature' }
+				]
+			} as SampleDatasetDescriptor;
+			expect(
+				buildTargetRows(dataset, null, meta, guidance).map((row) => row.reasonCodes)
+			).toEqual([
+				['INELIGIBLE_TEXT', 'ADVISORY_IDENTIFIER'],
+				['INELIGIBLE_CONSTANT', 'ADVISORY_IDENTIFIER'],
+				[],
+				[]
+			]);
+			expect(buildTargetRows(dataset, null, meta, null)[3]?.reasonCodes).toEqual([
+				'ADVISORY_IDENTIFIER'
+			]);
+		});
+
 		it('flags current target independently of eligibility or advisories', () => {
 			const summary = createDatasetSummary('ds-1', [
 				{ name: 'col_1', type: 'numeric', missingCount: 0 },
@@ -566,6 +594,12 @@ describe('Target Eligibility Unit Tests', () => {
 			expect(formatTargetNote('ADVISORY_MISSING_VALUES', { count: 4 })).toBe(
 				'4 missing or invalid values.'
 			);
+			expect(
+				formatTargetNote('ADVISORY_MISSING_VALUES', {
+					count: 1234,
+					formattedCount: '1,234'
+				})
+			).toBe('1,234 missing or invalid values.');
 			expect(formatTargetNote('ADVISORY_HIGH_CARDINALITY', { count: 85 })).toBe(
 				'85 categories; check that this is a meaningful target.'
 			);

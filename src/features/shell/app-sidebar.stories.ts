@@ -6,6 +6,11 @@ import { $route } from '../../router/router';
 import { parseRoute } from '../../router/route-parser';
 import type { WorkflowPath } from '../../types/state';
 import { createSidebarFixture, type SidebarFixture } from '../../../tests/visual-parity/fixtures';
+import {
+	createTrainingService,
+	setTrainingServiceForTesting,
+	type ProjectResetResult
+} from '../models/training/training-service';
 import './app-sidebar';
 
 const prepare =
@@ -56,15 +61,116 @@ export const Empty: Story = { beforeEach: prepare('empty') };
 /** Dataset summary with grouped counts and plural messages. */
 export const DatasetLoaded: Story = { beforeEach: prepare('dataset') };
 /** Target name and type alongside the loaded dataset. */
-export const TargetSet: Story = { beforeEach: prepare('target') };
+export const TargetSet: Story = {
+	beforeEach: prepare('target'),
+	play: async ({ canvasElement }) => {
+		const sidebar = canvasElement.querySelector('app-sidebar')!;
+		await sidebar.updateComplete;
+		const action = sidebar.shadowRoot!.querySelector('a.step-train-new');
+		await expect(action).toHaveAttribute('class', 'step-train-new');
+		await expect(action).toHaveAccessibleName('Train New Model');
+	}
+};
+
+const checkTrainedLinks: NonNullable<Story['play']> = async ({ canvasElement }) => {
+	const sidebar = canvasElement.querySelector('app-sidebar')!;
+	await sidebar.updateComplete;
+	const root = within(sidebar.shadowRoot as unknown as HTMLElement);
+	await expect(
+		root.getByRole('link', { name: /1 Logistic Regression 1 feature trained/ })
+	).toBeVisible();
+	await expect(root.getAllByRole('link', { name: /^\d.+ trained$/ })).toHaveLength(2);
+	await expect(sidebar.shadowRoot!.querySelectorAll('.trained')).toHaveLength(0);
+};
+
 /** Trained links with catalogue and saved names, with the second result current. */
-export const Models: Story = { beforeEach: prepare('models') };
+export const Models: Story = { beforeEach: prepare('models'), play: checkTrainedLinks };
 /** The active provisional wizard has a static current row below the trained links. */
 export const Provisional: Story = { beforeEach: prepare('provisional') };
 /** Unbroken long values and a large grouped row count. */
-export const LongLabel: Story = { beforeEach: prepare('long') };
+export const LongLabel: Story = { beforeEach: prepare('long'), play: checkTrainedLinks };
 /** Logical layout inheriting right-to-left document direction. */
-export const RTL: Story = { beforeEach: prepare('long', true) };
+export const RTL: Story = {
+	beforeEach: prepare('long', true, '/models/2'),
+	play: checkTrainedLinks
+};
+
+const resetToken = { operationId: 'story-project-reset', generation: 1 };
+
+function deleteProjectStory(result?: ProjectResetResult, rtl = false): Story {
+	return {
+		beforeEach: () => {
+			const cleanup = prepare(rtl ? 'long' : 'models', rtl)();
+			if (result)
+				setTrainingServiceForTesting({
+					...createTrainingService(),
+					resetProject: async () => result
+				});
+			return () => {
+				setTrainingServiceForTesting();
+				cleanup();
+			};
+		},
+		play: async ({ canvasElement }) => {
+			const sidebar = canvasElement.querySelector('app-sidebar')!;
+			await sidebar.updateComplete;
+			const root = within(sidebar.shadowRoot as unknown as HTMLElement);
+			root.getByRole('button', { name: 'Delete Project' }).click();
+			const dialog = await root.findByRole('dialog', { name: 'Delete Project' });
+			const content = within(dialog);
+			const cancel = content.getByRole('button', { name: 'Cancel' });
+			await expect(sidebar.shadowRoot!.activeElement).toBe(cancel);
+			if (!result || result.ok) return;
+			content.getByRole('button', { name: 'Delete Project' }).click();
+			const alert = await content.findByRole('alert');
+			await expect(alert).toBeVisible();
+			if (result.code === 'committed-pending') {
+				await expect(cancel).toBeDisabled();
+				await expect(dialog).toHaveAttribute('closedby', 'none');
+				const reload = result.disposition === 'reload-required';
+				const action = content.getByRole('button', {
+					name: reload ? 'Reload' : 'Retry saving'
+				});
+				await waitFor(() => expect(sidebar.shadowRoot!.activeElement).toBe(action));
+				if (reload)
+					await expect(
+						content.getByRole('button', { name: 'Check save status' })
+					).toBeEnabled();
+			} else {
+				await expect(cancel).toBeEnabled();
+			}
+		}
+	};
+}
+
+/** Native deletion confirmation initially focuses Cancel. */
+export const DeleteProjectConfirmation = deleteProjectStory();
+
+/** A pre-commit error keeps cancellation available. */
+export const DeleteProjectError = deleteProjectStory({
+	ok: false,
+	code: 'saving-failed',
+	disposition: 'retry'
+});
+
+/** A committed reset stays open while its save needs a retry. */
+export const DeleteProjectRecovery = deleteProjectStory({
+	ok: false,
+	code: 'committed-pending',
+	disposition: 'retry',
+	token: resetToken
+});
+
+/** Reload and status actions remain available with long project labels in RTL. */
+export const DeleteProjectRecoveryRTL = deleteProjectStory(
+	{
+		ok: false,
+		code: 'committed-pending',
+		disposition: 'reload-required',
+		token: resetToken
+	},
+	true
+);
 
 function suggestion(
 	fixture: SidebarFixture,

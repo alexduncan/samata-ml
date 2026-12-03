@@ -117,4 +117,17 @@
 	--pink-700: #be185d;
 	--sky-600: #0284c7;
 	--olive-700: #717a16;
+
+	/* Shared surface and chart tokens from the application. */
+	--surface: #fff;
+	--model-swatch-ink: #000;
+	--chart-1: var(--blue-700);
+	--chart-2: var(--amber-700);
+	--chart-3: var(--teal-700);
+	--chart-4: var(--purple-700);
+	--chart-5: var(--red-700);
+	--chart-6: var(--green-800);
+	--chart-neutral: var(--stone-600);
+	--chart-axis: var(--stone-700);
+	--chart-grid: var(--stone-200);
 }

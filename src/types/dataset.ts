@@ -1,4 +1,4 @@
-import type { ColumnType, DatasetSummary } from './state';
+import type { ColumnRole, ColumnType, DatasetSummary } from './state';
 
 /** A stored cell after type inference and coercion. */
 export type CellValue = number | boolean | string | null;
@@ -14,6 +14,8 @@ export interface RawRecord {
 export interface BaseColumnStats {
 	name: string;
 	type: ColumnType;
+	/** Explicit role for new metadata, absent on historical records. */
+	role?: ColumnRole;
 	missingCount: number;
 	missingTokens: Record<string, number>;
 	invalidCount: number;
@@ -117,6 +119,21 @@ export type ColumnStats =
 	| TimeColumnStats
 	| DatetimeColumnStats
 	| TextColumnStats;
+
+/**
+ * Resolves a column's stored or authored role, with heuristic fallback for legacy metadata.
+ *
+ * @param stats - Stored column statistics.
+ * @param authoredRole - Role from the sample descriptor, when available.
+ * @returns The effective role of the column.
+ */
+export function resolveColumnRole(stats: ColumnStats, authoredRole?: ColumnRole): ColumnRole {
+	if (stats.role === 'feature' || stats.role === 'identifier') return stats.role;
+	if (authoredRole === 'feature' || authoredRole === 'identifier') return authoredRole;
+	return (stats.type === 'numeric' || stats.type === 'text') && stats.identifierHint
+		? 'identifier'
+		: 'feature';
+}
 
 /** Complete ingestion metadata stored after all rows have been processed. */
 export interface DatasetMetadata {

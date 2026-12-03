@@ -1,4 +1,4 @@
-import type { ColumnStats, DatasetMetadata } from '../../types/dataset';
+import { resolveColumnRole, type ColumnStats, type DatasetMetadata } from '../../types/dataset';
 import type { SampleDatasetGuidance } from '../../types/sample-dataset';
 import { isTemporalColumnType, type ColumnType, type DatasetSummary } from '../../types/state';
 
@@ -36,10 +36,13 @@ export interface TargetColumnRow {
  * Formats human-readable copy for a target note code.
  *
  * @param code - Note code to format.
- * @param params - Optional parameters (e.g. missing cell count or distinct categories).
+ * @param params - Raw count and optional locale-formatted missing or invalid count.
  * @returns Localised English copy matching specification/plans/step-2-set-target.md.
  */
-export function formatTargetNote(code: TargetNoteCode, params?: { count?: number }): string {
+export function formatTargetNote(
+	code: TargetNoteCode,
+	params?: { count?: number; formattedCount?: string }
+): string {
 	switch (code) {
 		case 'METADATA_UNAVAILABLE':
 			return 'Column information is unavailable.';
@@ -54,7 +57,7 @@ export function formatTargetNote(code: TargetNoteCode, params?: { count?: number
 		case 'ADVISORY_IDENTIFIER':
 			return 'This column may identify individual records.';
 		case 'ADVISORY_MISSING_VALUES':
-			return `${params?.count ?? 0} missing or invalid values.`;
+			return `${params?.formattedCount ?? params?.count ?? 0} missing or invalid values.`;
 		case 'ADVISORY_HIGH_CARDINALITY':
 			return `${params?.count ?? 0} categories; check that this is a meaningful target.`;
 		case 'ADVISORY_TARGET_CANDIDATE':
@@ -107,6 +110,12 @@ export function buildTargetRows(
 			};
 		}
 
+		const authoredRole = descriptor?.columns?.find(
+			(column) => column.name === stats.name
+		)?.role;
+		const identifierAdvice: TargetNoteCode[] =
+			resolveColumnRole(stats, authoredRole) === 'identifier' ? ['ADVISORY_IDENTIFIER'] : [];
+
 		// Disqualifying check 1: Unsupported types (text, date, time, datetime)
 		if (stats.type === 'text') {
 			return {
@@ -114,7 +123,7 @@ export function buildTargetRows(
 				type: summaryCol.type,
 				eligible: false,
 				isCurrentTarget,
-				reasonCodes: ['INELIGIBLE_TEXT']
+				reasonCodes: ['INELIGIBLE_TEXT', ...identifierAdvice]
 			};
 		}
 
@@ -124,7 +133,7 @@ export function buildTargetRows(
 				type: summaryCol.type,
 				eligible: false,
 				isCurrentTarget,
-				reasonCodes: ['INELIGIBLE_DATETIME']
+				reasonCodes: ['INELIGIBLE_DATETIME', ...identifierAdvice]
 			};
 		}
 
@@ -144,7 +153,7 @@ export function buildTargetRows(
 				type: summaryCol.type,
 				eligible: false,
 				isCurrentTarget,
-				reasonCodes: ['INELIGIBLE_ALL_MISSING']
+				reasonCodes: ['INELIGIBLE_ALL_MISSING', ...identifierAdvice]
 			};
 		}
 
@@ -166,24 +175,12 @@ export function buildTargetRows(
 				type: summaryCol.type,
 				eligible: false,
 				isCurrentTarget,
-				reasonCodes: ['INELIGIBLE_CONSTANT']
+				reasonCodes: ['INELIGIBLE_CONSTANT', ...identifierAdvice]
 			};
 		}
 
 		// Column is eligible; collect advisory codes in fixed order
-		const reasonCodes: TargetNoteCode[] = [];
-
-		// Advisory 1: Identifier
-		const isIdentifier =
-			(stats.type === 'numeric' && stats.identifierHint) ||
-			Boolean(
-				descriptor?.columns?.some(
-					(col) => col.name === summaryCol.name && col.role === 'identifier'
-				)
-			);
-		if (isIdentifier) {
-			reasonCodes.push('ADVISORY_IDENTIFIER');
-		}
+		const reasonCodes = identifierAdvice;
 
 		// Advisory 2: Missing values
 		const missingCount = stats.missingCount + stats.invalidCount;

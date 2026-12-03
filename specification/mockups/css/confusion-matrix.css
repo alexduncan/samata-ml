@@ -1,0 +1,131 @@
+.confusion-matrix-scroll {
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	overflow-x: auto;
+
+	&:focus-visible {
+		outline: 2px solid var(--blue-700);
+		outline-offset: -2px;
+	}
+}
+
+.confusion-legend {
+	margin-block: 0.75rem;
+	max-inline-size: 18rem;
+	color: var(--stone-800);
+	font-size: 0.875rem;
+}
+
+.confusion-legend-gradient {
+	display: block;
+	margin-block-start: 0.25rem;
+	border: 1px solid var(--stone-600);
+	background: linear-gradient(90deg in srgb, var(--surface), var(--teal-500), var(--blue-600));
+	block-size: 0.75rem;
+}
+
+.confusion-legend-ticks {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.5rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.confusion-legend-diagonal {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-block: 0.25rem;
+	font-size: 0.875rem;
+
+	&::before {
+		box-sizing: border-box;
+		border: 2px solid currentColor;
+		inline-size: 0.75rem;
+		block-size: 0.75rem;
+		content: "";
+	}
+}
+
+.confusion-matrix {
+	margin-top: 1rem;
+	border-collapse: collapse;
+	font-size: 0.875rem;
+
+	caption {
+		margin-bottom: 0.5rem;
+		caption-side: top;
+		color: var(--stone-800);
+		font-weight: 600;
+		text-align: left;
+	}
+
+	th {
+		color: var(--stone-800);
+		font-weight: 500;
+	}
+
+	thead th {
+		padding-bottom: 0.5rem;
+	}
+
+	th[scope="row"] {
+		vertical-align: middle;
+		transform: rotate(180deg);
+		padding-inline-start: 0.5rem;
+		writing-mode: vertical-rl;
+		text-align: center;
+	}
+
+	&:has(.confusion-support) th[scope="row"] {
+		transform: none;
+		writing-mode: horizontal-tb;
+	}
+
+	.confusion-support,
+	.confusion-count {
+		display: block;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.confusion-cell {
+		display: grid;
+		place-items: center;
+		border: 1px solid #333;
+		padding: 1rem;
+		aspect-ratio: 1 / 1;
+		width: 100%;
+		text-align: center;
+
+		&.not-confused {
+			outline: 2px solid currentColor;
+			outline-offset: -4px;
+		}
+
+		&.is-undefined {
+			background-color: var(--stone-100);
+			color: var(--stone-900);
+		}
+
+		.confusion-label {
+			display: block;
+			font-weight: 500;
+		}
+
+		.confusion-value {
+			display: block;
+			font-size: 1rem;
+			font-variant-numeric: tabular-nums;
+		}
+
+		&.not-confused .confusion-value {
+			font-weight: 700;
+		}
+	}
+}
+
+@media (forced-colors: active) {
+	.confusion-legend-gradient {
+		display: none;
+	}
+}
