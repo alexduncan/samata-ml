@@ -14,6 +14,8 @@ import {
 } from './charts/chart-encoding';
 import type { BaselineMark, ChartCaption, FoldSeries } from './results-view-model';
 
+const REFERENCE_DASHES = ['5 4', '2 3'] as const;
+
 /** Text supplied by the connected results view. */
 export interface FoldStripLabels {
 	readonly showTable: string;
@@ -80,6 +82,14 @@ export class AppFoldStrip extends LitElement {
 				text-overflow: ellipsis;
 				white-space: nowrap;
 			}
+
+			.fold-reference-legend svg {
+				flex: none;
+			}
+
+			.fold-reference-legend span {
+				overflow-wrap: anywhere;
+			}
 		`
 	];
 
@@ -114,6 +124,20 @@ export class AppFoldStrip extends LitElement {
 
 	private seriesLabel(row: FoldSeries): string {
 		return row.num === undefined ? row.label : `${row.num} ${row.label}`;
+	}
+
+	private get referenceRules() {
+		const byValue = new Map<number, string[]>();
+		for (const { value, label } of this.baselines) {
+			const labels = byValue.get(value);
+			if (labels) labels.push(label);
+			else byValue.set(value, [label]);
+		}
+		return Array.from(byValue, ([value, labels], index) => ({
+			value,
+			labels,
+			dash: REFERENCE_DASHES[index % REFERENCE_DASHES.length]!
+		}));
 	}
 
 	private draw(
@@ -242,12 +266,22 @@ export class AppFoldStrip extends LitElement {
 							)
 						]
 					: []),
-				chart.ruleX(sorted, {
-					x: 'value',
-					stroke: tokens['--chart-neutral'],
-					strokeDasharray: '5 4',
-					strokeWidth: 1.5
-				}),
+				...(single
+					? this.referenceRules.map(({ value, dash }) =>
+							chart.ruleX([value], {
+								stroke: tokens['--chart-neutral'],
+								strokeDasharray: dash,
+								strokeWidth: 1.5
+							})
+						)
+					: [
+							chart.ruleX(sorted, {
+								x: 'value',
+								stroke: tokens['--chart-neutral'],
+								strokeDasharray: '5 4',
+								strokeWidth: 1.5
+							})
+						]),
 				chart.ruleY(outlinedSpread, {
 					...spreadRule,
 					stroke: tokens['--stone-900'],
@@ -346,6 +380,25 @@ export class AppFoldStrip extends LitElement {
 				<p class="visually-hidden" id="description">
 					${labels.description(this.series, this.baselines)}
 				</p>
+				${single && this.baselines.length
+					? html`<ul class="chart-legend fold-reference-legend">
+							${this.referenceRules.map(
+								({ labels, dash }) =>
+									html`<li>
+										<svg aria-hidden="true" width="24" height="12">
+											<line
+												x2="24"
+												y1="6"
+												y2="6"
+												stroke="var(--chart-neutral)"
+												stroke-width="1.5"
+												stroke-dasharray=${dash}></line>
+										</svg>
+										<span>${labels.join(' / ')}</span>
+									</li>`
+							)}
+						</ul>`
+					: nothing}
 				${!summary && this.series.some((row) => row.color)
 					? html`<ul class="chart-legend" aria-label=${labels.legendLabel}>
 							${repeat(

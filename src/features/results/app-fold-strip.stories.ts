@@ -22,6 +22,7 @@ interface FoldStripArgs {
 	clamped?: boolean;
 	summary?: boolean;
 	single?: boolean;
+	baselineValues?: readonly [number, number];
 }
 
 const meta = {
@@ -45,11 +46,12 @@ const meta = {
 		multiModel = false,
 		clamped = false,
 		summary = false,
-		single = false
+		single = false,
+		baselineValues
 	}: FoldStripArgs) => {
 		const wrapper = document.createElement('div');
 		wrapper.dir = dir;
-		if (summary) wrapper.style.inlineSize = 'min(100%, 20rem)';
+		if (summary || baselineValues) wrapper.style.inlineSize = 'min(100%, 20rem)';
 		const view = buildFoldStripView(
 			evaluation,
 			{
@@ -69,7 +71,9 @@ const meta = {
 			: clamped
 				? view.series.map((row) => ({ ...row, mean: 0.95, sd: 0.1 }))
 				: view.series;
-		element.baselines = view.baselines;
+		element.baselines = baselineValues
+			? view.baselines.map((mark, index) => ({ ...mark, value: baselineValues[index]! }))
+			: view.baselines;
 		element.caption = sampleCaption;
 		element.formatPercent = format.percent;
 		if (summary) {
@@ -123,6 +127,49 @@ export const CrossValidation: Story = {
 		expect(element.shadowRoot!.querySelector('details summary')).toHaveTextContent(
 			englishFoldStripLabels.showTable
 		);
+	}
+};
+
+function assertBaselineLegend(element: AppFoldStrip, count: number) {
+	const root = element.shadowRoot!;
+	const legend = root.querySelector('.fold-reference-legend')!;
+	const svg = root.querySelector('.chart svg[role="img"]')!;
+	const dashedRules = Array.from(svg.querySelectorAll('line')).filter(
+		(line) => getComputedStyle(line).strokeDasharray !== 'none'
+	);
+	const samples = Array.from(legend.querySelectorAll('line'));
+	expect(legend).toBeVisible();
+	expect(legend).toHaveTextContent('Most frequent class');
+	expect(legend).toHaveTextContent('Random by class share');
+	expect(samples).toHaveLength(count);
+	expect(dashedRules).toHaveLength(count);
+	expect(new Set(samples.map((line) => getComputedStyle(line).strokeDasharray)).size).toBe(count);
+	expect(samples.map((line) => getComputedStyle(line).strokeDasharray)).toEqual(
+		dashedRules.map((line) => getComputedStyle(line).strokeDasharray)
+	);
+	expect(root.querySelector('details, table')).toBeNull();
+}
+
+/** Separate dashed references keep their names visible on a narrow Summary. */
+export const NarrowNamedBaselines: Story = {
+	args: { evaluation: irisCrossValidation(), single: true, baselineValues: [0.35, 0.65] },
+	play: async ({ canvasElement }) => {
+		const element = canvasElement.querySelector('app-fold-strip')!;
+		await element.whenSettled();
+		assertBaselineLegend(element, 2);
+		const root = element.shadowRoot!;
+		const scroller = root.querySelector('.comparison-chart-scroll')!;
+		expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+	}
+};
+
+/** A shared position uses one rule with both baseline labels. */
+export const CoincidentNamedBaselines: Story = {
+	args: { evaluation: irisCrossValidation(), single: true, baselineValues: [0.5, 0.5] },
+	play: async ({ canvasElement }) => {
+		const element = canvasElement.querySelector('app-fold-strip')!;
+		await element.whenSettled();
+		assertBaselineLegend(element, 1);
 	}
 };
 /** One test split draws a single dot and no spread. */
