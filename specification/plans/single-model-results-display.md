@@ -1,6 +1,6 @@
 # Single-model results display
 
-**Status:** ready | **Updated:** 2026-12-03T11:40:38Z
+**Status:** ready | **Updated:** 2026-12-03T11:55:32Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-03T11:08:37Z | **Verification:** approved
 **Verified hash:** sha256:dc368d9921434d3eabea8e3354f0c2ab7832cbe6193aaf67de6ca1550bd92541
@@ -190,11 +190,11 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 - **Must not touch:** `src/features/models/training/`, `src/types/model-evaluation.ts`, `vendor/`
 - **Implementation:** Compose the existing error, fold, threshold and calibration elements at the specified summary/detail levels. Connect the opt-in presentation properties verified in T5. Add the inline presentation to Classee and its story if it was not needed for the binary previews. Keep default presentation and coverage in other callers. Apply the matrix colour rules for the current reference status and verify its non-colour cues.
 - **Acceptance criteria:**
-  - [ ] SMR-04. Counts, class orientation, zero support and >20-class filtering agree with the saved class IDs and test results. Expanded class metrics preserve the same scope.
-  - [ ] SMR-05. Threshold, curves and calibration use their own availability conditions. Unavailable probabilities do not block confusion results or other valid scores. Controls reopen with the agreed preferences.
-  - [ ] SMR-06. Native table navigation, keyboard path, long labels, RTL, forced colours and narrow widths preserve readable values and meaningful focus. Co-located stories cover changed variants and states with usage guidance.
+  - [x] SMR-04. Counts, class orientation, zero support and >20-class filtering agree with the saved class IDs and test results. Expanded class metrics preserve the same scope.
+  - [x] SMR-05. Threshold, curves and calibration use their own availability conditions. Unavailable probabilities do not block confusion results or other valid scores. Controls reopen with the agreed preferences.
+  - [x] SMR-06. Native table navigation, keyboard path, long labels, RTL, forced colours and narrow widths preserve readable values and meaningful focus. Co-located stories cover changed variants and states with usage guidance.
 - **Verification:** `bun run test:e2e tests/results-probability.e2e.ts`, `bun run test:e2e tests/a11y.e2e.ts`, `bun test tests/style-tokens.test.ts`, `bun run test:stories`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T11:55:32Z)
 
 ### T4 — Sync specification and verify normal entry points
 

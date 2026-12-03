@@ -99,6 +99,168 @@ export const resultsStyles: CSSResult = css`
 		outline-offset: 2px;
 	}
 
+	.confusion-figure > .caption-title {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+	}
+
+	.confusion-matrix {
+		flex: none;
+		border-collapse: collapse;
+		inline-size: 18rem;
+		table-layout: fixed;
+	}
+
+	.confusion-matrix .actual-columns {
+		inline-size: 2rem;
+	}
+
+	.confusion-matrix .predicted-columns {
+		inline-size: 7rem;
+	}
+
+	.confusion-matrix--multiclass {
+		inline-size: max-content;
+		table-layout: auto;
+		font-size: 0.875rem;
+	}
+
+	.confusion-layout {
+		display: flex;
+		gap: 1.5rem;
+		margin-block: 0.75rem;
+		inline-size: max-content;
+	}
+
+	.confusion-matrix th {
+		color: var(--stone-800);
+		font-weight: 500;
+		font-size: 0.875rem;
+	}
+
+	.confusion-matrix th > span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.confusion-matrix thead th {
+		padding-block-end: 0.5rem;
+		text-align: center;
+	}
+
+	.confusion-matrix thead th > span {
+		display: block;
+	}
+
+	.confusion-matrix tbody th {
+		vertical-align: middle;
+		padding-inline: 0.25rem;
+		text-align: center;
+	}
+
+	.confusion-matrix tbody th > span {
+		display: inline-block;
+		vertical-align: middle;
+		transform: rotate(180deg);
+		max-inline-size: 6.875rem;
+		writing-mode: vertical-rl;
+		text-align: start;
+	}
+
+	.confusion-matrix th[scope='rowgroup'] > span {
+		max-inline-size: 13.5rem;
+	}
+
+	.confusion-matrix td:is([data-intensity], .is-undefined) {
+		border: 1px solid var(--stone-900);
+		padding: 0;
+	}
+
+	.confusion-matrix td.is-undefined {
+		background-color: var(--stone-100);
+		color: var(--stone-900);
+	}
+
+	.confusion-matrix--multiclass th[scope='row'] {
+		padding-inline: 0.5rem;
+		min-inline-size: 6rem;
+	}
+
+	.confusion-matrix--multiclass th[scope='row'] > span {
+		display: block;
+		transform: none;
+		max-inline-size: 12rem;
+		writing-mode: horizontal-tb;
+		text-align: center;
+	}
+
+	.confusion-cell {
+		display: grid;
+		place-content: center;
+		place-items: center;
+		box-sizing: border-box;
+		padding: 1rem;
+		aspect-ratio: 1;
+		inline-size: 100%;
+		text-align: center;
+	}
+
+	.confusion-cell.not-confused {
+		box-shadow: inset 0 0 0 0.5rem color-mix(in srgb, var(--surface) 20%, transparent);
+	}
+
+	.confusion-matrix--multiclass .confusion-cell {
+		inline-size: 7rem;
+	}
+
+	.confusion-matrix--multiclass th[scope='col'] > span {
+		max-inline-size: 7rem;
+	}
+
+	.confusion-matrix--multiclass .not-confused .confusion-value {
+		font-weight: 700;
+	}
+
+	.confusion-label {
+		display: block;
+		font-weight: 500;
+		font-size: 0.875rem;
+	}
+
+	.confusion-value,
+	.confusion-support,
+	.confusion-count {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.confusion-matrix-legend {
+		display: grid;
+		grid-template-columns: 0.75rem max-content;
+		gap: 0.5rem;
+	}
+
+	.confusion-matrix-legend .legend {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+	}
+
+	.confusion-matrix-legend .gradient {
+		border: 1px solid var(--neutral-800);
+		border-radius: 0.125rem;
+		background: linear-gradient(to bottom, var(--surface), var(--teal-500), var(--blue-600));
+	}
+
+	@media (forced-colors: active), print {
+		.confusion-cell.not-confused {
+			outline: 2px solid currentColor;
+			outline-offset: -4px;
+		}
+	}
+
 	.results-evidence-table :is(.cell-float, .cell-percentage) {
 		padding-inline-end: 0.5rem;
 		font-variant-numeric: tabular-nums;

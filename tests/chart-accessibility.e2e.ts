@@ -243,7 +243,9 @@ for (const route of ['binary', 'multiclass', 'comparison'] as const) {
 				});
 				if (route !== 'comparison') {
 					await expectHistogramTicksToFit(
-						page.locator(`${container} app-reliability-diagram .counts`)
+						page.locator(`${container} app-reliability-diagram .counts`),
+						undefined,
+						'inline'
 					);
 				}
 				for (const svg of await charts.all()) {

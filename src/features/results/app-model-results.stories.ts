@@ -7,7 +7,7 @@ import {
 	manyClasses,
 	svcBinaryNoProbabilities
 } from '../../../tests/fixtures/results/evaluations';
-import { withLongLabels } from '../../../tests/fixtures/results/variants';
+import { withLongLabels, withPooledConfusion } from '../../../tests/fixtures/results/variants';
 import { $appState } from '../../stores/app.store';
 import {
 	$modelResults,
@@ -148,12 +148,38 @@ export const Multiclass: Story = {
 		expect(root.querySelector('app-threshold-explorer')).toBeNull();
 		await userEvent.click(root.querySelector<HTMLButtonElement>('#predictions button')!);
 		await element.whenSettled();
-		expect(root.querySelector('#predictions-details app-classee-strips')).not.toBeNull();
+		const strips = root.querySelector('#predictions-details app-classee-strips')!;
+		expect(strips.shadowRoot!.querySelector('table.table.table-compact')).toBeVisible();
+		expect(strips.shadowRoot!.querySelector('details')).toBeNull();
 		const disclosure =
 			element.shadowRoot!.querySelector<HTMLDetailsElement>('.terms-disclosure')!;
 		await userEvent.click(disclosure.querySelector('summary')!);
 		expect(disclosure.open).toBe(true);
 		expect(disclosure.querySelector('dl')?.textContent).toContain('Mean across folds');
+	}
+};
+/** SMR-04: An actual class without held-out rows keeps its count and names the undefined share. */
+export const ZeroSupport: Story = {
+	beforeEach: () =>
+		seed('ready', withPooledConfusion(irisCrossValidation(), [50, 0, 0, 50, 46, 4, 0, 0, 0])),
+	play: async ({ canvasElement }) => {
+		const element = await settled(canvasElement);
+		const matrix = element.shadowRoot!.querySelector('app-confusion-matrix')!.shadowRoot!;
+		const unsupported = matrix.querySelector('#actual-2')!.closest('tr')!;
+		expect(unsupported.querySelector('.confusion-support')).toHaveTextContent('0');
+		expect(unsupported.querySelectorAll('td.is-undefined')).toHaveLength(3);
+		const undefinedCell = unsupported.querySelector('td.is-undefined')!;
+		expect(undefinedCell.querySelector('.confusion-value')).toHaveTextContent('Unavailable');
+		expect(undefinedCell).toHaveTextContent('No held-out rows for this class.');
+		expect(undefinedCell.querySelector('.confusion-count')).toHaveAccessibleDescription(
+			/0.*rows/i
+		);
+		expect(undefinedCell).not.toHaveAttribute('data-intensity');
+		const zero = matrix.querySelector(
+			'td[headers="actual-group actual-0 predicted-group predicted-2"]'
+		)!;
+		expect(zero.querySelector('.confusion-value')).toHaveTextContent('0%');
+		expect(zero.querySelector('.confusion-value')).toHaveAccessibleDescription(/0 percent/i);
 	}
 };
 /** SMR-02: A saved zero is numeric evidence with an exact-value description. */
@@ -234,11 +260,65 @@ export const ManyClasses: Story = { beforeEach: () => seed('ready', manyClasses(
 export const NoProbabilities: Story = {
 	beforeEach: () => seed('ready', svcBinaryNoProbabilities())
 };
-/** Long class names wrap or are shortened on the axes and complete in the tables. */
-export const LongLabel: Story = {
-	beforeEach: () => seed('ready', withLongLabels(irisCrossValidation())),
+/** SMR-05: Saved calibration bins still render when the threshold sweep is missing. */
+export const MissingThresholdSweep: Story = {
+	beforeEach: () => {
+		const evaluation = breastCancerOneShot();
+		return seed('ready', {
+			...evaluation,
+			curves: { ...evaluation.curves, thresholdSweep: null }
+		});
+	},
 	play: async ({ canvasElement }) => {
 		const element = await settled(canvasElement);
+		const root = element.shadowRoot!;
+		const threshold = root.querySelector('#threshold app-threshold-explorer')!.shadowRoot!;
+		expect(threshold.querySelector('p')).toHaveTextContent(
+			/did not save outcomes at each cutoff/i
+		);
+		await userEvent.click(root.querySelector<HTMLButtonElement>('#calibration button')!);
+		await element.whenSettled();
+		const reliability = root.querySelector('app-reliability-diagram')!.shadowRoot!;
+		expect(reliability.querySelectorAll('svg[role="img"]')).toHaveLength(2);
+		expect(reliability.querySelector('table.table.table-compact')).toBeVisible();
+	}
+};
+/** SMR-05: Saved cutoff controls still render when calibration bins are missing. */
+export const MissingCalibrationBins: Story = {
+	beforeEach: () => {
+		const evaluation = breastCancerOneShot();
+		return seed('ready', {
+			...evaluation,
+			curves: { ...evaluation.curves, calibration: null }
+		});
+	},
+	play: async ({ canvasElement }) => {
+		const element = await settled(canvasElement);
+		const root = element.shadowRoot!;
+		expect(root.querySelector('#calibration .results-section-summary')).toHaveTextContent(
+			/did not save calibration bins/i
+		);
+		await userEvent.click(root.querySelector<HTMLButtonElement>('#threshold button')!);
+		await element.whenSettled();
+		const threshold = root.querySelector(
+			'#threshold-details app-threshold-explorer'
+		)!.shadowRoot!;
+		expect(threshold.querySelector('input[type="range"]')).toBeVisible();
+		expect(threshold.querySelector('table.table.table-compact')).toBeVisible();
+	}
+};
+/** Long class names wrap or are shortened on the axes and complete in the tables. */
+export const LongLabel: Story = {
+	beforeEach: () => seed('ready', withLongLabels(breastCancerOneShot())),
+	play: async ({ canvasElement }) => {
+		const element = await settled(canvasElement);
+		const matrix = element.shadowRoot!.querySelector('app-confusion-matrix')!.shadowRoot!;
+		const rowLabel = matrix.querySelector('#actual-1 span')!;
+		expect(rowLabel).toHaveTextContent(
+			'Positive (Malignant with an exceptionally long class name 1)'
+		);
+		expect(getComputedStyle(rowLabel).textOverflow).toBe('ellipsis');
+		expect(getComputedStyle(rowLabel).fontSize).toBe('14px');
 		const disclosure =
 			element.shadowRoot!.querySelector<HTMLDetailsElement>('.terms-disclosure')!;
 		await userEvent.click(disclosure.querySelector('summary')!);

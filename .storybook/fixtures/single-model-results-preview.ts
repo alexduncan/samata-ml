@@ -164,8 +164,7 @@ export class AppSingleModelResultsPreview extends LitElement {
 		modelSwatchStyles,
 		pageHeaderStyles,
 		css`
-			.model-results,
-			.confusion-figure > .caption-title {
+			.model-results {
 				display: flex;
 				flex-wrap: wrap;
 				align-items: center;
@@ -233,128 +232,6 @@ export class AppSingleModelResultsPreview extends LitElement {
 			.classification-performance,
 			.classification-performance .table {
 				max-inline-size: 30rem;
-			}
-
-			.confusion-matrix {
-				flex: none;
-				border-collapse: collapse;
-				inline-size: 18rem;
-				table-layout: fixed;
-			}
-
-			.confusion-matrix .actual-columns {
-				inline-size: 2rem;
-			}
-
-			.confusion-matrix .predicted-columns {
-				inline-size: 7rem;
-			}
-
-			.confusion-layout {
-				display: flex;
-				gap: 1.5rem;
-				margin-block: 0.75rem;
-				inline-size: max-content;
-			}
-
-			.confusion-matrix th {
-				color: var(--stone-800);
-				font-weight: 500;
-				font-size: 0.875rem;
-			}
-
-			.confusion-matrix th > span {
-				overflow: hidden;
-				text-overflow: ellipsis;
-				white-space: nowrap;
-			}
-
-			.confusion-matrix thead th {
-				padding-block-end: 0.5rem;
-				text-align: center;
-			}
-
-			.confusion-matrix thead th > span {
-				display: block;
-			}
-
-			.confusion-matrix tbody th {
-				vertical-align: middle;
-				padding-inline: 0.25rem;
-				text-align: center;
-			}
-
-			.confusion-matrix tbody th > span {
-				display: inline-block;
-				vertical-align: middle;
-				transform: rotate(180deg);
-				max-inline-size: 6.875rem;
-				writing-mode: vertical-rl;
-				text-align: start;
-			}
-
-			.confusion-matrix th[scope='rowgroup'] > span {
-				max-inline-size: 13.5rem;
-			}
-
-			.confusion-matrix td[data-intensity] {
-				border: 1px solid var(--stone-900);
-				padding: 0;
-			}
-
-			.confusion-cell {
-				display: grid;
-				place-content: center;
-				place-items: center;
-				box-sizing: border-box;
-				padding: 1rem;
-				aspect-ratio: 1;
-				inline-size: 100%;
-				text-align: center;
-			}
-
-			.confusion-cell.not-confused {
-				box-shadow: inset 0 0 0 0.5rem color-mix(in srgb, var(--surface) 20%, transparent);
-			}
-
-			.confusion-label {
-				display: block;
-				font-weight: 500;
-				font-size: 0.875rem;
-			}
-
-			.confusion-value {
-				font-variant-numeric: tabular-nums;
-			}
-
-			.confusion-matrix-legend {
-				display: grid;
-				grid-template-columns: 0.75rem max-content;
-				gap: 0.5rem;
-			}
-
-			.legend {
-				display: flex;
-				flex-direction: column;
-				justify-content: space-between;
-			}
-
-			.gradient {
-				border: 1px solid var(--neutral-800);
-				border-radius: 0.125rem;
-				background: linear-gradient(
-					to bottom,
-					var(--surface),
-					var(--teal-500),
-					var(--blue-600)
-				);
-			}
-
-			@media (forced-colors: active), print {
-				.confusion-cell.not-confused {
-					outline: 2px solid currentColor;
-					outline-offset: -4px;
-				}
 			}
 		`
 	];

@@ -273,7 +273,59 @@ test.describe('Section 6 shared results', () => {
 		}
 	});
 
-	test('WML-P4-UI-10: a seeded multiclass model uses Classee strips in Details', async ({
+	test('SMR-04: binary matrix orients the saved actual and predicted classes and exposes exact counts', async ({
+		page
+	}) => {
+		await seedTrainedModel(page, 'breast-cancer');
+		await waitForResults(page);
+		const predictions = section(page, 'predictions');
+		const matrix = predictions.locator('.results-section-summary app-confusion-matrix');
+		const table = matrix.getByRole('table', { name: /Confusion Matrix.*Test Split/i });
+		await expect(table).toBeVisible();
+		await expect(matrix.locator('figcaption .swatch')).toHaveText('1');
+		await expect(matrix.locator('figcaption .step-model-name')).toHaveText(
+			'Logistic Regression'
+		);
+		await expect(table.getByRole('columnheader', { name: /^(Positive|Negative) / })).toHaveText(
+			['Positive (Malignant)', 'Negative (Benign)']
+		);
+		await expect(table.getByRole('rowheader', { name: /^(Positive|Negative) / })).toHaveText([
+			'Positive (Malignant)',
+			'Negative (Benign)'
+		]);
+		const cells = table.locator('tbody td');
+		await expect(cells.locator('.confusion-label')).toHaveText([
+			'True Positive',
+			'False Negative',
+			'False Positive',
+			'True Negative'
+		]);
+		await expect(cells.locator('.confusion-value')).toHaveText(['39', '4', '3', '68']);
+		for (const [actual, predicted, name, count] of [
+			[1, 1, 'True Positive', 39],
+			[1, 0, 'False Negative', 4],
+			[0, 1, 'False Positive', 3],
+			[0, 0, 'True Negative', 68]
+		] as const) {
+			const headers = `actual-group actual-${actual} predicted-group predicted-${predicted}`;
+			const cell = table.locator(`td[headers="${headers}"]`);
+			await expect(cell.locator('ui-tooltip .confusion-value')).toHaveAccessibleDescription(
+				new RegExp(`${name}.*${count}.*rows`, 'i')
+			);
+			expect(
+				await cell.evaluate((element) => {
+					const ids = element.getAttribute('headers')!.split(/\s+/);
+					const table = element.closest('table')!;
+					return ids.every((id) => table.querySelector(`th[id="${id}"]`));
+				})
+			).toBe(true);
+			await expect(cell.locator('.confusion-cell.not-confused')).toHaveCount(
+				actual === predicted ? 1 : 0
+			);
+		}
+	});
+
+	test('SMR-04: a seeded multiclass model uses Classee strips and full class metrics in Details', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'iris');
@@ -285,19 +337,51 @@ test.describe('Section 6 shared results', () => {
 		const predictions = section(page, 'predictions');
 		await expect(predictions.locator('app-classee-strips')).toHaveCount(0);
 		await sectionToggle(predictions).press('Enter');
-		await expect(predictions.locator('app-classee-strips')).toBeVisible();
+		const strips = predictions.locator('app-classee-strips');
+		await expect(strips).toBeVisible();
+		await expect(strips.locator('table.table.table-compact')).toBeVisible();
+		const metrics = predictions.locator('app-class-metrics-table');
+		await expect(metrics.locator('tbody th[scope="row"]')).toHaveText([
+			'setosa',
+			'versicolor',
+			'virginica'
+		]);
+		await expect(
+			metrics.locator('tbody tr').first().locator('.exact-value').first()
+		).toHaveAccessibleDescription(/50.*rows/i);
+		await sectionToggle(section(page, 'calibration')).press('Enter');
+		await expect(
+			section(page, 'calibration').locator('app-reliability-diagram svg[role="img"]')
+		).toHaveCount(2);
+		await expect(host.locator('.results-section details')).toHaveCount(0);
 		await expect(host.locator('app-threshold-explorer')).toHaveCount(0);
 		await expect(
 			host.locator('.terms-disclosure').getByText('Probability threshold', { exact: true })
 		).toHaveCount(0);
 	});
 
-	test('WML-P4-UI-10: a model without probabilities explains each unavailable section', async ({
+	test('SMR-05: decision scores and confusion evidence stay available without probabilities', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'svc-no-probabilities');
 		await waitForResults(page);
-		await expect(section(page, 'threshold')).toContainText(/without probability estimates/i);
+		const threshold = section(page, 'threshold');
+		await expect(threshold).toContainText(/without probability estimates/i);
+		await expect(threshold.locator('svg[role="img"]')).toHaveCount(0);
+		const overview = section(page, 'overview');
+		await sectionToggle(overview).press('Enter');
+		await expect(
+			overview.getByRole('row', { name: /^ROC-AUC/ }).locator('.exact-value')
+		).toHaveText('97%');
+		await expect(
+			overview.getByRole('row', { name: /^Average precision/ }).locator('.exact-value')
+		).toHaveText('95%');
+		await expect(overview.getByRole('row', { name: /^Log loss/ })).toContainText(
+			/without probability estimates/i
+		);
+		await expect(
+			section(page, 'predictions').locator('app-confusion-matrix table')
+		).toBeVisible();
 		const calibration = section(page, 'calibration');
 		await sectionToggle(calibration).press('Enter');
 		await expect(calibration).toContainText(/unavailable/i);
@@ -542,14 +626,28 @@ test.describe('Section 6 shared results', () => {
 		await expect(results(page).getByRole('alert')).toHaveCount(0);
 	});
 
-	test('WML-P4-UI-11: the threshold survives reload and Details start closed', async ({
+	test('SMR-05: the cutoff changes the grouped chart, persists, and leaves saved evidence intact', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'breast-cancer');
 		await waitForResults(page);
 		const threshold = section(page, 'threshold');
+		const summary = threshold.locator('.results-section-summary');
+		const cutoff = summary.locator('svg[role="img"] text').filter({ hasText: /^Cutoff \d+%$/ });
+		const matrixCounts = section(page, 'predictions').locator('.confusion-value');
+		await expect(summary.locator('svg[role="img"]')).toHaveCount(1);
+		await expect(summary.locator('.chart-legend li')).toHaveText(['Benign', 'Malignant']);
+		await expect(cutoff).toHaveText('Cutoff 50%');
 		await sectionToggle(threshold).press('Enter');
 		await threshold.getByRole('slider', { name: 'Probability threshold' }).fill('70');
+		await expect(cutoff).toHaveText('Cutoff 70%');
+		await expect(matrixCounts).toHaveText(['39', '4', '3', '68']);
+		await expect(
+			threshold.locator('.results-section-details table.table.table-compact')
+		).toBeVisible();
+		await expect(
+			threshold.locator('.readout dd .exact-value').first()
+		).toHaveAccessibleDescription(/threshold.*70 percent/i);
 		await expect
 			.poll(async () => (await storedModel(page)).ui.results)
 			.toEqual({ thresholdIndex: 70 });
@@ -575,6 +673,7 @@ test.describe('Section 6 shared results', () => {
 		await waitForResults(page);
 		await expect(results(page).locator('.results-section-details')).toHaveCount(0);
 		await expect(threshold.getByRole('slider')).toHaveCount(0);
+		await expect(cutoff).toHaveText('Cutoff 70%');
 		await sectionToggle(threshold).press('Enter');
 		await expect(threshold.getByRole('slider', { name: 'Probability threshold' })).toHaveValue(
 			'70'
@@ -582,20 +681,35 @@ test.describe('Section 6 shared results', () => {
 		await expect(threshold.locator('.readout dd .exact-value').first()).toHaveText('70%');
 	});
 
-	test('WML-P4-UI-11: the class filter survives reload and whenSettled resolves after the charts draw', async ({
+	test('SMR-04 / SMR-05: the matrix row filter keeps canonical columns, metric scope and saved choice', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'many-classes');
 		await waitForResults(page);
 		const matrix = results(page).locator('app-confusion-matrix');
-		await matrix.getByLabel('Show true class').selectOption({ label: 'Class 7' });
+		const filter = matrix.getByLabel('Show true class');
+		const predictions = section(page, 'predictions');
+		const columns = matrix.locator('th[scope="col"][id^="predicted-"]');
+		const actualClasses = matrix.locator('tbody th[scope="row"] > span');
+		const classes = Array.from({ length: 25 }, (_, index) => `Class ${index + 1}`);
+		await expect(actualClasses).toHaveText(classes.slice(0, 20));
+		await expect(columns).toHaveText(classes);
+		await sectionToggle(predictions).press('Enter');
+		const metrics = predictions.locator('app-class-metrics-table tbody th[scope="row"]');
+		await expect(metrics).toHaveText(classes);
+		await filter.selectOption({ label: 'Class 25' });
 		await expect(matrix.locator('tbody tr')).toHaveCount(1);
+		await expect(actualClasses).toHaveText('Class 25');
+		await expect(columns).toHaveText(classes);
+		await expect(metrics).toHaveText(classes);
+		const hit = matrix.locator('tbody td').last();
+		await expect(hit.locator('.confusion-value')).toHaveText('100%');
+		await expect(hit.locator('.confusion-count')).toHaveAccessibleDescription(/10.*rows/i);
 		await expect
 			.poll(async () => (await storedModel(page)).ui.results)
-			.toEqual({ classFilter: 6 });
+			.toEqual({ classFilter: 24 });
 		await page.reload();
 		await waitForResults(page);
-		const predictions = section(page, 'predictions');
 		await expect(predictions.locator('app-classee-strips')).toHaveCount(0);
 		await sectionToggle(predictions).press('Enter');
 		await settled(page);
@@ -603,8 +717,9 @@ test.describe('Section 6 shared results', () => {
 			.locator('app-classee-strips')
 			.evaluate((strips) => strips.shadowRoot!.querySelectorAll('svg rect').length);
 		expect(drawn).toBeGreaterThan(0);
-		await expect(matrix.getByLabel('Show true class')).toHaveValue('6');
+		await expect(filter).toHaveValue('24');
 		await expect(matrix.locator('tbody tr')).toHaveCount(1);
+		await expect(metrics).toHaveText(classes);
 	});
 
 	test('WML-P4-UI-11: scroll restoration lands on the same Section 6 block after reload', async ({
@@ -718,7 +833,7 @@ test.describe('Section 6 shared results', () => {
 		await expect(results(page).getByRole('slider')).toHaveValue(String(before + 1));
 	});
 
-	test('WML-P4-UI-12: tables carry the chart values in forced colours', async ({
+	test('SMR-06: result tables and matrix keyboard navigation work at narrow RTL zoom in forced colours', async ({
 		page,
 		browserName
 	}) => {
@@ -726,7 +841,28 @@ test.describe('Section 6 shared results', () => {
 		await page.emulateMedia({ forcedColors: 'active' });
 		await seedTrainedModel(page, 'breast-cancer');
 		await waitForResults(page);
-		for (const id of ['folds', 'threshold', 'calibration']) {
+		await page.setViewportSize({ width: 640, height: 900 });
+		await page.evaluate(() => {
+			document.documentElement.dir = 'rtl';
+			document.documentElement.style.zoom = '2';
+		});
+		const matrix = section(page, 'predictions').locator('app-confusion-matrix');
+		const region = matrix.getByRole('region', { name: /Confusion Matrix/i });
+		await expect(region).toBeVisible();
+		expect(
+			await region.evaluate((element) => element.scrollWidth - element.clientWidth)
+		).toBeGreaterThan(0);
+		await region.focus();
+		await expect(region).toBeFocused();
+		const matrixValues = matrix.locator('tbody td .confusion-value');
+		await matrixValues.first().focus();
+		await expect(matrixValues.first()).toHaveAccessibleDescription(/True Positive.*39.*rows/i);
+		await page.keyboard.press('ArrowLeft');
+		await expect(matrixValues.nth(1)).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect(matrixValues.nth(3)).toBeFocused();
+		await expect(matrix.locator('.not-confused').last()).toHaveCSS('outline-style', 'solid');
+		for (const id of ['overview', 'folds', 'threshold', 'calibration']) {
 			const evidence = section(page, id);
 			await sectionToggle(evidence).press('Enter');
 			const table = evidence.locator('.results-section-details table').first();
@@ -736,5 +872,11 @@ test.describe('Section 6 shared results', () => {
 		await sectionToggle(section(page, 'predictions')).press('Enter');
 		await expect(results(page).locator('app-confusion-flowchart .outcomes li')).toHaveCount(4);
 		await expect(results(page).locator('app-confusion-flowchart .icon').first()).toBeVisible();
+		await expect(results(page).locator('.results-section details')).toHaveCount(0);
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			)
+		).toBeLessThanOrEqual(1);
 	});
 });

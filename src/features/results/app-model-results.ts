@@ -30,6 +30,7 @@ import {
 	DEFAULT_MODEL_RESULTS_UI,
 	MODEL_COLORS,
 	type HyperparameterValue,
+	type ModelColor,
 	type ModelRecord
 } from '../../types/state';
 import { isClassifierId, savedModelName } from '../models/model-catalogue';
@@ -227,7 +228,6 @@ const messages = i18n('app-model-results', {
 	foldAxisDescription: params<{ values: string }>('Fold scores and baselines: {values}.'),
 	foldLegend: 'Models',
 	flowchartTitle: 'Held-out outcomes',
-	flowchartSubtitle: 'Correct and incorrect predictions',
 	flowchartDescription: 'The bars show outcomes for each true class.',
 	classeeXAxis: 'Held-out rows',
 	classeeYAxis: params<{ target: string }>('True {target}'),
@@ -238,6 +238,30 @@ const messages = i18n('app-model-results', {
 	baselineStratified: 'Random guesses by class share',
 	showTable: 'Show data table',
 	classTableCaption: 'Precision, recall and F1 for each class on held-out rows',
+	classObservation: params<{ label: string; metric: string }>('{label}: {metric}'),
+	matrixTitleTest: 'Confusion Matrix from the Held-out Test Split',
+	matrixTitlePooled: 'Confusion Matrix from Pooled Held-out Rows',
+	matrixActualClass: 'Actual Class',
+	matrixPredictedClass: 'Predicted Class',
+	matrixPositive: params<{ label: string }>('Positive ({label})'),
+	matrixNegative: params<{ label: string }>('Negative ({label})'),
+	matrixTruePositive: 'True Positive',
+	matrixFalseNegative: 'False Negative',
+	matrixFalsePositive: 'False Positive',
+	matrixTrueNegative: 'True Negative',
+	matrixCorrectPrediction: params<{ actual: string; predicted: string }>(
+		'{actual} predicted as {predicted} (correct)'
+	),
+	matrixIncorrectPrediction: params<{ actual: string; predicted: string }>(
+		'{actual} predicted as {predicted} (incorrect)'
+	),
+	matrixSupport: params<{ count: string }>('Held-out rows: {count}'),
+	matrixCount: params<{ count: string }>(count({ one: '({count} row)', many: '({count} rows)' })),
+	matrixUndefinedShare: 'Unavailable',
+	matrixNoSupport: 'No held-out rows for this class.',
+	matrixUnavailable: 'Confusion matrix unavailable.',
+	matrixShareLegend: 'Share of actual-class rows',
+	matrixVerySmallShare: params<{ limit: string }>('<{limit}'),
 	classHeading: 'Class',
 	supportHeading: 'Held-out rows',
 	precisionHeading: 'Precision',
@@ -254,37 +278,20 @@ const messages = i18n('app-model-results', {
 	matrixRows: 'Rows',
 	matrixFilter: params<{ target: string }>('Show true {target}'),
 	matrixFilterDefault: 'The twenty largest classes',
-	flowRowHeading: params<{ target: string; actual: string; total: string }>(
-		'Rows with {target} {actual}: {total}'
+	flowRowHeading: params<{ target: string; actual: string }>('Rows with {target} {actual}'),
+	flowOutcomeCorrect: params<{ predicted: string }>(
+		'The model correctly predicted {predicted} for'
 	),
-	flowOutcomeCorrect: params<{
-		text: string;
-		target: string;
-		actual: string;
-		predicted: string;
-		share: string;
-		total: string;
-	}>(
-		count({
-			one: '{text} of {total} rows with {target} {actual} were predicted {predicted} (correct; {share})',
-			many: '{text} of {total} rows with {target} {actual} were predicted {predicted} (correct; {share})'
-		})
+	flowOutcomeIncorrect: params<{ predicted: string }>(
+		'The model incorrectly predicted {predicted} for'
 	),
-	flowOutcomeIncorrect: params<{
-		text: string;
-		target: string;
-		actual: string;
-		predicted: string;
-		share: string;
-		total: string;
-	}>(
-		count({
-			one: '{text} of {total} rows with {target} {actual} were predicted {predicted} (incorrect; {share})',
-			many: '{text} of {total} rows with {target} {actual} were predicted {predicted} (incorrect; {share})'
-		})
+	outcomeRows: params<{ actual: string; predicted: string }>(
+		'{actual} rows predicted as {predicted}'
+	),
+	outcomeShare: params<{ actual: string; predicted: string }>(
+		'Share of {actual} rows predicted as {predicted}'
 	),
 	classeeTitle: params<{ target: string }>('Held-out errors by true {target}'),
-	classeeTakeaway: 'Held-out outcomes grouped by actual and predicted class.',
 	classeeTableCaption: params<{ target: string }>('Held-out rows by true and predicted {target}'),
 	classeeCount: 'Rows',
 	classeeOutcome: 'Outcome',
@@ -339,6 +346,8 @@ const messages = i18n('app-model-results', {
 	),
 	thresholdUnavailableSingleClass:
 		'The threshold explorer is unavailable because the held-out rows contain only one class.',
+	thresholdUnavailableEvidence:
+		'The threshold explorer is unavailable because this run did not save outcomes at each cutoff.',
 	reliabilityTitleBinary: 'Reliability of predicted probabilities',
 	reliabilityTitleTopLabel: 'Reliability of the top predicted class',
 	reliabilityTakeaway: params<{ ece: string }>(
@@ -367,7 +376,9 @@ const messages = i18n('app-model-results', {
 		'The reliability diagram is unavailable because this {model} was trained without probability estimates.'
 	),
 	reliabilityUnavailableSingleClass:
-		'The reliability diagram is unavailable because the held-out rows contain only one class.'
+		'The reliability diagram is unavailable because the held-out rows contain only one class.',
+	reliabilityUnavailableEvidence:
+		'The reliability diagram is unavailable because this run did not save calibration bins.'
 });
 
 type Messages = ReturnType<typeof messages.get>;
@@ -399,15 +410,15 @@ function availabilityMessages(t: Messages): Record<MetricUnavailableReason, stri
 function buildLabels(
 	t: Messages,
 	evaluation: StoredEvaluation,
-	model: string,
+	model: { num: string; label: string; color: ModelColor },
 	target: string,
 	format: ResultsFormatters,
-	unavailableReason: 'probabilities' | 'single-class',
-	exactValue: ThresholdExplorerLabels['exactValue']
+	formatNumber: NumberFormatter['number'],
+	thresholdView: ThresholdView | null,
+	exactValue: NonNullable<ThresholdExplorerLabels['exactValue']>
 ): ElementLabels {
 	const oneShot = evaluation.protocol.kind === 'one_shot';
 	const topLabel = evaluation.classLabels.length > 2;
-	const thresholdView = buildThresholdView(evaluation, target);
 	const thresholdDescription = (view: ThresholdView, readout: ThresholdReadout) =>
 		t.thresholdDescription({
 			threshold: format.percent(readout.threshold),
@@ -416,7 +427,23 @@ function buildLabels(
 			fp: format.count(readout.fp),
 			negatives: format.count(readout.fp + readout.tn)
 		});
-	const probabilities = unavailableReason === 'probabilities';
+	const report = evaluation.pooled.test;
+	const noProbabilities = evaluation.outputs.probabilities === null;
+	const oneHeldOutClass = report.support.filter((support) => support > 0).length === 1;
+	const classMetricNames = {
+		support: t.supportHeading,
+		precision: t.precisionHeading,
+		recall: t.recallHeading,
+		f1: t.f1Heading
+	};
+	const classMetricValues = {
+		support: report.support,
+		precision: report.precisionPerClass,
+		recall: report.recallPerClass,
+		f1: report.f1PerClass
+	};
+	const flowMetric = (id: string, label: string, value: number, unit: 'percent' | 'count') =>
+		renderResultMetric(id, format[unit](value), exactValue(label, value, unit));
 	return {
 		foldStrip: {
 			showTable: t.showTable,
@@ -444,10 +471,13 @@ function buildLabels(
 		classTable: {
 			caption: t.classTableCaption,
 			class: t.classHeading,
-			support: t.supportHeading,
-			precision: t.precisionHeading,
-			recall: t.recallHeading,
-			f1: t.f1Heading
+			...classMetricNames,
+			exactValue: (row, metric) =>
+				exactValue(
+					t.classObservation({ label: row.label, metric: classMetricNames[metric] }),
+					classMetricValues[metric][row.index]!,
+					metric === 'support' ? 'count' : 'percent'
+				)
 		},
 		matrix: {
 			caption: (view) =>
@@ -468,23 +498,58 @@ function buildLabels(
 			filter: t.matrixFilter({ target }),
 			defaultFilter: t.matrixFilterDefault,
 			filterStatus: (label) =>
-				t.matrixFilterStatus({ selection: label ?? t.matrixFilterDefault })
+				t.matrixFilterStatus({ selection: label ?? t.matrixFilterDefault }),
+			numbered: {
+				model,
+				caption: (view) =>
+					view.scope === 'test' ? t.matrixTitleTest : t.matrixTitlePooled,
+				actualClass: t.matrixActualClass,
+				predictedClass: t.matrixPredictedClass,
+				positive: (label) => t.matrixPositive({ label }),
+				negative: (label) => t.matrixNegative({ label }),
+				outcomes: [
+					t.matrixTruePositive,
+					t.matrixFalseNegative,
+					t.matrixFalsePositive,
+					t.matrixTrueNegative
+				],
+				prediction: (actual, predicted, correct) =>
+					correct
+						? t.matrixCorrectPrediction({ actual, predicted })
+						: t.matrixIncorrectPrediction({ actual, predicted }),
+				support: (count) => t.matrixSupport({ count }),
+				count: (count, value) => t.matrixCount({ count })(value),
+				undefinedShare: t.matrixUndefinedShare,
+				noSupport: t.matrixNoSupport,
+				unavailable: t.matrixUnavailable,
+				countLegend: t.matrixRows,
+				shareLegend: t.matrixShareLegend,
+				formatNumber,
+				formatShare: (value) =>
+					value > 0 && value < 0.001
+						? t.matrixVerySmallShare({ limit: format.percent(0.001) })
+						: format.percent(value),
+				exactValue
+			}
 		},
 		flowchart: {
-			rowHeading: (row, flow) =>
-				t.flowRowHeading({ target: flow.target, actual: row.actual, total: row.totalText }),
-			outcome: (outcome, row, flow) => {
-				const values = {
-					text: outcome.text,
-					target: flow.target,
-					actual: row.actual,
-					predicted: outcome.predicted,
-					share: format.percent(outcome.share),
-					total: row.totalText
-				};
-				return outcome.correct
-					? t.flowOutcomeCorrect(values)(outcome.count)
-					: t.flowOutcomeIncorrect(values)(outcome.count);
+			rowHeading: (row, flow) => {
+				const heading = t.flowRowHeading({ target: flow.target, actual: row.actual });
+				return html`${heading}:
+				${flowMetric(`flow-total-${row.actualIndex}`, heading, row.total, 'count')}`;
+			},
+			outcome: (outcome, row) => {
+				const heading = outcome.correct
+					? t.flowOutcomeCorrect({ predicted: outcome.predicted })
+					: t.flowOutcomeIncorrect({ predicted: outcome.predicted });
+				const classes = { actual: row.actual, predicted: outcome.predicted };
+				const id = `flow-outcome-${row.actualIndex}-${outcome.predictedIndex}`;
+				return html`${heading}
+				${flowMetric(id, t.outcomeRows(classes), outcome.count, 'count')}
+				${t.rowUnit(outcome.count)}
+				(${row.total > 0
+					? flowMetric(`${id}-share`, t.outcomeShare(classes), outcome.share, 'percent')
+					: t.reasonNotApplicable}).`;
 			}
 		},
 		classee: {
@@ -493,6 +558,8 @@ function buildLabels(
 			trueClass: t.trueClass({ target }),
 			predictedClass: t.predictedClass({ target }),
 			count: t.classeeCount,
+			exactCount: (actual, predicted, count) =>
+				exactValue(t.outcomeRows({ actual, predicted }), count, 'count'),
 			outcome: t.classeeOutcome,
 			correct: t.classeeCorrect,
 			error: t.classeeError,
@@ -505,9 +572,11 @@ function buildLabels(
 			description: (view) => t.classeeDescription({ errors: format.count(view.totalErrors) })
 		},
 		threshold: {
-			unavailable: probabilities
-				? t.thresholdUnavailableProbabilities({ model })
-				: t.thresholdUnavailableSingleClass,
+			unavailable: noProbabilities
+				? t.thresholdUnavailableProbabilities({ model: model.label })
+				: oneHeldOutClass
+					? t.thresholdUnavailableSingleClass
+					: t.thresholdUnavailableEvidence,
 			slider: t.thresholdSlider,
 			valueText: (threshold, view) =>
 				t.thresholdValueText({ positive: view.positive, threshold }),
@@ -544,9 +613,11 @@ function buildLabels(
 				}),
 			observedHeading: topLabel ? t.reliabilityObservedTopLabel : t.reliabilityObserved,
 			countHeading: t.matrixRows,
-			unavailable: probabilities
-				? t.reliabilityUnavailableProbabilities({ model })
-				: t.reliabilityUnavailableSingleClass,
+			unavailable: noProbabilities
+				? t.reliabilityUnavailableProbabilities({ model: model.label })
+				: oneHeldOutClass
+					? t.reliabilityUnavailableSingleClass
+					: t.reliabilityUnavailableEvidence,
 			xAxis: topLabel ? t.reliabilityXAxisTopLabel : t.reliabilityXAxis,
 			yAxis: topLabel ? t.reliabilityYAxisTopLabel : t.reliabilityYAxis,
 			countsTitle: t.reliabilityCountsTitle,
@@ -816,6 +887,7 @@ export class AppModelResults extends LitElement {
 		const name = this.modelName(model);
 		const target = state.target ?? '';
 		const { classFilter } = this.preferences();
+		const color = modelSwatchAssignments(state).colours.get(model.num) ?? MODEL_COLORS[0];
 		const key = [
 			evaluation,
 			this.format.value,
@@ -823,7 +895,7 @@ export class AppModelResults extends LitElement {
 			name,
 			target,
 			classFilter,
-			model.modelColor,
+			color,
 			model.num
 		];
 		if (this.views && key.every((value, index) => value === this.viewKey[index]))
@@ -832,13 +904,15 @@ export class AppModelResults extends LitElement {
 		const format: ResultsFormatters = createResultsFormatters(this.format.value);
 		const binary = evaluation.classLabels.length === 2;
 		const oneShot = evaluation.protocol.kind === 'one_shot';
+		const threshold = buildThresholdView(evaluation, target);
 		const labels = buildLabels(
 			t,
 			evaluation,
-			name,
+			{ num: this.format.value.number(model.num), label: name, color },
 			target,
 			format,
-			evaluation.outputs.probabilities === null ? 'probabilities' : 'single-class',
+			this.format.value.number,
+			threshold,
 			this.exactChartMetric
 		);
 		const foldStrip = buildFoldStripView(
@@ -852,7 +926,6 @@ export class AppModelResults extends LitElement {
 		);
 		const scores = foldStrip.series[0]!.values.map((value) => value.score);
 		const classee = buildClasseeView(evaluation, classFilter, format);
-		const threshold = buildThresholdView(evaluation, target);
 		const calibration = buildCalibrationView(evaluation, format);
 		this.viewKey = key;
 		this.views = {
@@ -861,10 +934,7 @@ export class AppModelResults extends LitElement {
 				series: foldStrip.series.map((series) => ({
 					...series,
 					num: model.num,
-					color:
-						model.modelColor ??
-						modelSwatchAssignments(state).colours.get(model.num) ??
-						MODEL_COLORS[0]
+					color
 				}))
 			},
 			foldCaption: {
@@ -884,10 +954,10 @@ export class AppModelResults extends LitElement {
 			classeeCaption: classee
 				? {
 						title: t.classeeTitle({ target }),
-						takeaway: t.classeeTakeaway
+						takeaway: ''
 					}
 				: null,
-			matrix: buildConfusionMatrixView(evaluation, classFilter, format),
+			matrix: buildConfusionMatrixView(evaluation, classFilter, format, 'numbered'),
 			threshold,
 			thresholdCaption: threshold
 				? {
@@ -1790,6 +1860,7 @@ export class AppModelResults extends LitElement {
 									}}
 									.labels=${labels.flowchart}></app-confusion-flowchart>`
 							: html`<app-classee-strips
+									.tablePresentation=${'inline'}
 									.strips=${views.classee}
 									.caption=${views.classeeCaption}
 									.formatCount=${formatter.count}

@@ -342,8 +342,15 @@ export interface ConfusionRowView {
 	readonly index: number;
 	readonly label: string;
 	readonly support: string;
+	readonly supportCount?: number;
 	readonly cells: readonly ConfusionCellView[];
 }
+
+/** Saved mapping and colouring range for the numbered confusion matrix. */
+export type NumberedConfusionEvidence =
+	| { readonly kind: 'binary'; readonly positiveClassIndex: 0 | 1; readonly maxCount: number }
+	| { readonly kind: 'multiclass' }
+	| { readonly kind: 'unavailable' };
 
 /** The confusion matrix with the D11 many-class row selection applied. */
 export interface ConfusionMatrixView {
@@ -357,6 +364,7 @@ export interface ConfusionMatrixView {
 	readonly options: readonly { readonly index: number; readonly label: string }[];
 	readonly columns: readonly { readonly index: number; readonly label: string }[];
 	readonly rows: readonly ConfusionRowView[];
+	readonly numbered?: NumberedConfusionEvidence;
 }
 
 /**
@@ -370,7 +378,13 @@ export function shownClassIndices(
 ): readonly number[] {
 	const count = evaluation.classLabels.length;
 	if (count <= MANY_CLASSES) return Array.from({ length: count }, (_, index) => index);
-	if (classFilter !== null && classFilter >= 0 && classFilter < count) return [classFilter];
+	if (
+		classFilter !== null &&
+		Number.isInteger(classFilter) &&
+		classFilter >= 0 &&
+		classFilter < count
+	)
+		return [classFilter];
 	const support = evaluation.pooled.test.support;
 	return Array.from({ length: count }, (_, index) => index)
 		.sort((a, b) => support[b]! - support[a]! || a - b)
@@ -378,16 +392,56 @@ export function shownClassIndices(
 		.sort((a, b) => a - b);
 }
 
+function numberedConfusionEvidence(evaluation: StoredEvaluation): NumberedConfusionEvidence {
+	const { classLabels, positiveClassIndex } = evaluation;
+	const { sampleCount, confusionMatrix, support } = evaluation.pooled.test;
+	const size = classLabels.length;
+	if (
+		size < 2 ||
+		new Set(classLabels).size !== size ||
+		confusionMatrix.length !== size * size ||
+		support.length !== size ||
+		!Number.isSafeInteger(sampleCount) ||
+		sampleCount <= 0 ||
+		(size === 2
+			? positiveClassIndex !== 0 && positiveClassIndex !== 1
+			: positiveClassIndex !== null)
+	)
+		return { kind: 'unavailable' };
+
+	let total = 0;
+	let maxCount = 0;
+	for (let row = 0; row < size; row += 1) {
+		let rowTotal = 0;
+		for (let column = 0; column < size; column += 1) {
+			const count = confusionMatrix[row * size + column]!;
+			if (!Number.isSafeInteger(count) || count < 0) return { kind: 'unavailable' };
+			rowTotal += count;
+			maxCount = Math.max(maxCount, count);
+		}
+		if (rowTotal !== support[row]) return { kind: 'unavailable' };
+		total += rowTotal;
+	}
+	if (total !== sampleCount) return { kind: 'unavailable' };
+	if (positiveClassIndex === 0 || positiveClassIndex === 1)
+		return { kind: 'binary', positiveClassIndex, maxCount };
+	return { kind: 'multiclass' };
+}
+
 /** Builds the confusion-matrix view from the pooled held-out report. */
 export function buildConfusionMatrixView(
 	evaluation: StoredEvaluation,
 	classFilter: number | null,
-	format: ResultsFormatters
+	format: ResultsFormatters,
+	presentation: 'default' | 'numbered' = 'default'
 ): ConfusionMatrixView {
 	const count = evaluation.classLabels.length;
 	const report = evaluation.pooled.test;
-	const filterable = count > MANY_CLASSES;
-	const shown = shownClassIndices(evaluation, classFilter);
+	const numbered =
+		presentation === 'numbered' ? numberedConfusionEvidence(evaluation) : undefined;
+	const valid = numbered?.kind !== 'unavailable';
+	const filterable = valid && count > MANY_CLASSES;
+	const shown = valid ? shownClassIndices(evaluation, classFilter) : [];
 	const labels = evaluation.classLabels.map(classText);
 	return {
 		scope: evaluation.protocol.kind === 'one_shot' ? 'test' : 'held-out',
@@ -396,10 +450,12 @@ export function buildConfusionMatrixView(
 		selected: filterable && shown.length === 1 ? shown[0]! : null,
 		options: labels.map((label, index) => ({ index, label })),
 		columns: labels.map((label, index) => ({ index, label })),
+		...(numbered && { numbered }),
 		rows: shown.map((row) => ({
 			index: row,
 			label: labels[row]!,
 			support: format.count(report.support[row]!),
+			...(numbered && { supportCount: report.support[row]! }),
 			cells: labels.map((_, column) => {
 				const cell = report.confusionMatrix[row * count + column]!;
 				return { count: cell, text: format.count(cell), correct: row === column };
