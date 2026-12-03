@@ -32,7 +32,7 @@ async function assertPanelAccessibility(page: Page, testInfo: TestInfo): Promise
 			const panel =
 				(await training(page).count()) > 0
 					? '[data-testid="training-step"]'
-					: 'section[aria-labelledby="step-4-title"]';
+					: 'section:has(> header > #step-4-title)';
 			const { violations } = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 				.include({ fromShadowDom: ['app-model-builder-view', panel] })
@@ -293,7 +293,7 @@ for (const outcome of ['cancelled', 'invalid-request', 'worker-crashed'] as cons
 		await revisitTraining(page);
 		await expect(panel).toHaveCount(0);
 		await expect(
-			page.locator('section[aria-labelledby="step-4-title"]').getByRole('alert')
+			page.locator('section:has(> header > #step-4-title)').getByRole('alert')
 		).toBeVisible();
 		await assertPanelAccessibility(page, testInfo);
 		expect(autofocusWarnings).toEqual([]);
@@ -422,7 +422,7 @@ test('a committed start awaiting publication returns to a draft without launchin
 	expect(await requestCount(page)).toBe(0);
 	await page.evaluate(() => (window.__trainingFixture!.blockPublication = null));
 	await page
-		.locator('section[aria-labelledby="step-4-title"]')
+		.locator('section:has(> header > #step-4-title)')
 		.getByRole('button', { name: 'Retry saving' })
 		.press('Enter');
 	await expect(
@@ -519,9 +519,7 @@ test('WML-P3-UI-2: each stopped model retries its own repair and preserves the r
 	await expect(retry).toBeEnabled();
 	await page.evaluate(() => (window.__trainingFixture!.blockPublication = null));
 	await retry.press('Enter');
-	const stoppedNotice = page
-		.locator('section[aria-labelledby="step-4-title"]')
-		.getByRole('alert');
+	const stoppedNotice = page.locator('section:has(> header > #step-4-title)').getByRole('alert');
 	await expect(stoppedNotice).toHaveText(/Training was cancelled/);
 	expect(await page.evaluate(() => window.__appState!.get().trainingDomainGeneration)).toBe(
 		generation + 1
@@ -769,7 +767,7 @@ for (const [outcome, recovery] of [
 			await expect(panel).toHaveCount(0);
 			await expect(setup.getByRole('button', { name: 'Train Model' })).toBeEnabled();
 			await expect(
-				page.locator('section[aria-labelledby="step-4-title"]').getByRole('alert')
+				page.locator('section:has(> header > #step-4-title)').getByRole('alert')
 			).toHaveText(reason);
 			expect(await storedStop(page)).toMatchObject({
 				logOpen: openLog,

@@ -1,5 +1,8 @@
 import type { ParsedRoute, ReservedPath, WorkflowPath } from '../types/routes';
+import { HELP_ROUTES, isHelpPath } from './help-routes';
 import { RESERVED_CONTENT } from './reserved-content';
+
+const HELP_SEGMENT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Normalises and parses a URL pathname into a canonical ParsedRoute.
@@ -40,6 +43,15 @@ export function parseRoute(pathname: string): ParsedRoute {
 	// Reserved modal routes
 	if (Object.hasOwn(RESERVED_CONTENT, normalised)) {
 		return { kind: 'reserved', path: normalised as ReservedPath };
+	}
+	if (isHelpPath(normalised)) {
+		const segments =
+			normalised === HELP_ROUTES.hub
+				? []
+				: normalised.slice(HELP_ROUTES.hub.length + 1).split('/');
+		return segments.length <= 4 && segments.every((segment) => HELP_SEGMENT.test(segment))
+			? { kind: 'reserved', path: normalised }
+			: { kind: 'unknown', path: pathname };
 	}
 
 	// Model detail routes: /models/{num} where num is a strictly positive integer

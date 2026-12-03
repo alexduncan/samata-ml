@@ -4,11 +4,18 @@ import { observeDialogHeader } from '../../common/dom/dialog-header';
 import { installBackdropDismiss } from '../../common/dom/dialog-backdrop';
 import { buttonStyles } from '../../styles/button.styles';
 import { dialogStyles } from '../../styles/dialog.styles';
+import { helpProseStyles } from '../../styles/help-prose.styles';
 
-/** Consumer-supplied translations for the close control and load failure. */
+/** Consumer-supplied labels for content navigation and loading outcomes. */
 export interface ContentDialogLabels {
+	/** Accessible name of the close button. */
 	close: string;
+	/** Message for a failed content request. */
 	loadError: string;
+	/** Message for an unlisted Help topic. */
+	notFound: string;
+	/** Link text for the Help hub recovery action. */
+	notFoundAction: string;
 }
 
 /** Empty user-dismissal detail; route decisions belong to the connected parent. */
@@ -32,13 +39,20 @@ export class AppContentDialog extends LitElement {
 		'';
 	/** Safe loader output; cloned before rendering so the supplied fragment stays intact. */
 	@property({ attribute: false }) accessor content: DocumentFragment | null = null;
-	/** Loading, ready or error presentation, independent of native open state. */
-	@property({ type: String }) accessor status: 'loading' | 'ready' | 'error' = 'loading';
+	/** Content presentation state, independent of native open state. */
+	@property({ type: String }) accessor status: 'loading' | 'ready' | 'not-found' | 'error' =
+		'loading';
+	/** Optional recovery link shown when the Help topic is unlisted. */
+	@property({ type: String, attribute: 'not-found-href' }) accessor notFoundHref = '';
+	/** Identifier of the topic displayed by an open overlay. */
+	@property({ type: String }) accessor topic = '';
 	/** Translations with explicit English defaults for standalone consumers. */
 	@property({ attribute: false }) accessor labels: ContentDialogLabels = {
 		close: 'Close',
 		loadError:
-			'This content could not be loaded. Check your connection, then close this dialog and try again.'
+			'This content could not be loaded. Check your connection, then close this dialog and try again.',
+		notFound: 'We could not find this Help topic. The link may be out of date.',
+		notFoundAction: 'Browse all Help topics'
 	};
 
 	/** @internal */
@@ -58,6 +72,7 @@ export class AppContentDialog extends LitElement {
 
 	static override readonly styles = [
 		dialogStyles,
+		helpProseStyles,
 		buttonStyles,
 		css`
 			:host {
@@ -65,6 +80,10 @@ export class AppContentDialog extends LitElement {
 			}
 			:host([hidden]) {
 				display: none;
+			}
+			#content-dialog-title:focus-visible {
+				outline: 2px solid var(--focus-ring);
+				outline-offset: 2px;
 			}
 		`
 	];
@@ -94,9 +113,19 @@ export class AppContentDialog extends LitElement {
 	}
 
 	override updated(changed: PropertyValues<this>): void {
+		const dialog = this.dialogElement;
+		const wasOpen = dialog?.open;
 		if (!this.hasSynchronisedOpen || changed.has('open')) {
 			this.hasSynchronisedOpen = true;
 			this.synchroniseOpen();
+		}
+		if (wasOpen && dialog.open && changed.has('topic')) {
+			dialog.scrollTop = 0;
+			const body = this.renderRoot.querySelector<HTMLElement>('.modal-content');
+			if (body) body.scrollTop = 0;
+			this.renderRoot
+				.querySelector<HTMLElement>('#content-dialog-title')
+				?.focus({ preventScroll: true });
 		}
 	}
 
@@ -147,9 +176,12 @@ export class AppContentDialog extends LitElement {
 				aria-labelledby="content-dialog-title"
 				@close=${this.handleNativeClose}>
 				<header class="modal-header">
-					<h2 id="content-dialog-title" lang=${lang} dir=${dir}>${this.heading}</h2>
+					<h2 id="content-dialog-title" tabindex="-1" lang=${lang} dir=${dir}>
+						${this.heading}
+					</h2>
 					<button
 						type="button"
+						autofocus
 						class="btn-icon"
 						aria-label=${this.labels.close}
 						@click=${this.handleCloseButton}>
@@ -171,12 +203,25 @@ export class AppContentDialog extends LitElement {
 					class="modal-content"
 					lang=${lang}
 					dir=${dir}
-					aria-busy=${this.status === 'loading' ? 'true' : 'false'}>
+					aria-busy=${this.status === 'not-found'
+						? nothing
+						: this.status === 'loading'
+							? 'true'
+							: 'false'}>
 					${this.status === 'error'
 						? html`<p role="alert">${this.labels.loadError}</p>`
-						: this.status === 'ready'
-							? this.contentNodes
-							: nothing}
+						: this.status === 'not-found'
+							? html`<p>${this.labels.notFound}</p>
+									${this.notFoundHref
+										? html`<p>
+												<a href=${this.notFoundHref}
+													>${this.labels.notFoundAction}</a
+												>
+											</p>`
+										: nothing}`
+							: this.status === 'ready'
+								? this.contentNodes
+								: nothing}
 				</div>
 			</dialog>
 		`;

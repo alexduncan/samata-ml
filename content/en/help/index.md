@@ -1,5 +1,8 @@
 ---
 title: Help & Guide
+docType: hub
+description: Find guidance for each step of the modelling workflow.
+order: 0
 ---
 
 # Help & Guide
@@ -35,3 +38,7 @@ Follow the standard 4-step workflow:
 - **Target leakage.** An input gives away the answer or uses information that would be unavailable when making a real prediction.
 - **Classification and Regression.** Classification predicts a category. Regression predicts a number. This workflow currently trains classifiers.
 - **Model and Algorithm.** A model uses patterns learned from data to make predictions. An algorithm is the method used to learn those patterns.
+
+## Browse Help
+
+::children

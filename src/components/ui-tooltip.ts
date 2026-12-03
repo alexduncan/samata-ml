@@ -57,6 +57,11 @@ export class UiTooltip extends LitElement {
 			overflow-wrap: anywhere;
 		}
 
+		::slotted([slot='tooltip'].help-tooltip) {
+			background-color: var(--surface);
+			color: var(--neutral-900);
+		}
+
 		@media (forced-colors: active) {
 			.surface {
 				border: 1px solid CanvasText;

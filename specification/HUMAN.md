@@ -101,7 +101,7 @@ The obsolete preview spec (TODO-48/Gap 16) is owned by Step 1 T7. The remaining 
 
 - [x] **Record spoken verification of numbered results.** The maintainer confirmed the screen-reader check of the confusion matrix and Details controls on 3 December 2026. [Verification criteria](plans/archive/single-model-results-display.md#t4--sync-specification-and-verify-normal-entry-points)
 
-- [ ] **Review the shared tooltip:** Check the dark surface and stacked metric fields in the Help Link and Read Only Value examples under **Components → Tooltip** in Storybook. Promote the [structure draft](mockups/00-6_tooltip.html) when approved and commission a visual parity check. → [Storybook stories](../src/components/ui-tooltip.stories.ts) · [component spec](components/tooltip.md)
+- [ ] **Review the shared tooltip:** Check the light Help Link surface and the dark Read Only Value surface with stacked metric fields under **Components → Tooltip** in Storybook. Promote the [structure draft](mockups/00-6_tooltip.html) when approved and commission a visual parity check. → [Storybook stories](../src/components/ui-tooltip.stories.ts) · [component spec](components/tooltip.md)
 
 - [ ] **Promote the numbered Model Results visual references.** The maintainer approved the eight German Credit Storybook previews. Review the [binary One-Shot](mockups/03-7a_results-binary-one-shot.html), [multiclass Cross-Validation](mockups/03-7b_results-multiclass-cross-validation.html) and [binary ranking-only](mockups/03-7c_results-binary-ranking-only.html) drafts against the production route, then commission parity checks for each promoted reference. [Visual design](visual-design.md)
 

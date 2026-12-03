@@ -43,10 +43,10 @@ describe('Content build pipeline', () => {
 
 		const report = await buildContent(outDir1, { contentDir: fixture, locales: ['en'] });
 		expect(report.locales.en).toEqual({
-			pages: { total: 6, fallbacks: 0 },
+			pages: { total: 2, fallbacks: 0 },
 			models: { total: 2, fallbacks: 0 },
 			glossary: { total: 0, fallbacks: 0 },
-			help: { total: 0, fallbacks: 0 }
+			help: { total: 4, fallbacks: 0 }
 		});
 
 		const pagesIndexRaw1 = readFileSync(
@@ -69,13 +69,13 @@ describe('Content build pipeline', () => {
 		expect(pagesIndex.version).toBe(1);
 		expect(pagesIndex.locale).toBe('en');
 		expect(pagesIndex.domain).toBe('pages');
-		expect(pagesIndex.entries.map((e) => e.id)).toEqual([
-			'about',
-			'help',
-			'privacy-policy',
-			'training-setup',
-			'select-features',
-			'configure-model'
+		expect(pagesIndex.entries.map((e) => e.id)).toEqual(['about', 'privacy-policy']);
+		const helpIndex = readHelpIndex(outDir1, 'en');
+		expect(helpIndex.entries.map(({ path }) => path)).toEqual([
+			'/help',
+			'/help/configure-model',
+			'/help/select-features',
+			'/help/training-setup'
 		]);
 
 		expect(modelsIndex.locale).toBe('en');
@@ -88,7 +88,7 @@ describe('Content build pipeline', () => {
 			entries: []
 		});
 
-		for (const entry of [...pagesIndex.entries, ...modelsIndex.entries]) {
+		for (const entry of [...pagesIndex.entries, ...modelsIndex.entries, ...helpIndex.entries]) {
 			expect(entry.lang).toBe('en');
 			const [urlPath, query] = entry.url.split('?');
 			expect(urlPath).toStartWith('/content/en/');
@@ -109,6 +109,7 @@ describe('Content build pipeline', () => {
 		expect(
 			readFileSync(path.join(outDir2, 'content', 'en', 'glossary', 'index.json'), 'utf8')
 		).toBe(glossaryIndexRaw1);
+		expect(readHelpIndex(outDir2, 'en')).toEqual(helpIndex);
 	});
 
 	it('CNT-B-2: collects and prints all validation errors and writes no index.json', async () => {
@@ -137,9 +138,16 @@ describe('Content build pipeline', () => {
 		expect(combined).toContain('invalid content filename "UpperCase.md"');
 		expect(combined).toContain('subdirectories are not allowed');
 		expect(combined).toContain("missing base-locale (en) page 'privacy-policy'");
-		expect(combined).toContain("missing base-locale (en) page 'select-features'");
-		expect(combined).toContain("missing base-locale (en) page 'configure-model'");
-		expect(combined).toContain("missing base-locale (en) page 'training-setup'");
+		for (const routePath of [
+			'/help',
+			'/help/select-features',
+			'/help/configure-model',
+			'/help/training-setup'
+		]) {
+			expect(combined).toContain(
+				`HELP-ROUTE-1: missing base-locale (en) Help article for '${routePath}'`
+			);
+		}
 		expect(combined).toContain('unexpected entry under content root');
 
 		expect(existsSync(path.join(outDir, 'content', 'en', 'pages', 'index.json'))).toBe(false);
@@ -154,8 +162,9 @@ describe('Content build pipeline', () => {
 		const fixture = path.join(FIXTURES_DIR, 'valid-multi');
 
 		const report = await buildContent(outDir, { contentDir: fixture, locales: ['en', 'fr'] });
-		expect(report.locales.en?.pages).toEqual({ total: 6, fallbacks: 0 });
-		expect(report.locales.fr?.pages).toEqual({ total: 6, fallbacks: 5 });
+		expect(report.locales.en?.pages).toEqual({ total: 2, fallbacks: 0 });
+		expect(report.locales.fr?.pages).toEqual({ total: 2, fallbacks: 1 });
+		expect(report.locales.fr?.help).toEqual({ total: 4, fallbacks: 4 });
 
 		const enPages = JSON.parse(
 			readFileSync(path.join(outDir, 'content', 'en', 'pages', 'index.json'), 'utf8')
@@ -173,8 +182,8 @@ describe('Content build pipeline', () => {
 		expect(frAbout.lang as string).toBe('fr');
 		expect(frAbout.url).toStartWith('/content/fr/pages/about.html?v=');
 
-		const enHelp = enPages.entries.find((e) => e.id === 'help')!;
-		const frHelp = frPages.entries.find((e) => e.id === 'help')!;
+		const enHelp = readHelpIndex(outDir, 'en').entries.find((e) => e.path === '/help')!;
+		const frHelp = readHelpIndex(outDir, 'fr').entries.find((e) => e.path === '/help')!;
 		expect(frHelp.lang).toBe('en');
 		expect(frHelp.url).toBe(enHelp.url);
 
@@ -186,7 +195,8 @@ describe('Content build pipeline', () => {
 			contentDir: noFrContentDir,
 			locales: ['en', 'fr']
 		});
-		expect(noFrReport.locales.fr?.pages).toEqual({ total: 6, fallbacks: 6 });
+		expect(noFrReport.locales.fr?.pages).toEqual({ total: 2, fallbacks: 2 });
+		expect(noFrReport.locales.fr?.help).toEqual({ total: 4, fallbacks: 4 });
 
 		// fr/pages/extra.md with no en file, and order in fr/models/*.md both fail
 		const invalidFrDir = makeTempDir('samata-bad-fr-');
@@ -214,15 +224,16 @@ describe('Content build pipeline', () => {
 		expect(frMsg).toContain("front matter 'order' is locale-neutral");
 	});
 
-	for (const [id, page] of [
-		['WML-P1-ROUTE-1', 'configure-model'],
-		['WML-P2-ROUTE-1', 'training-setup'],
-		['MW-HELP-1', 'select-features']
+	for (const [id, file, routePath] of [
+		['WML-P1-ROUTE-1', 'configure-model.md', '/help/configure-model'],
+		['WML-P2-ROUTE-1', 'training-setup.md', '/help/training-setup'],
+		['MW-HELP-1', 'select-features.md', '/help/select-features'],
+		['DOC-NAV-4', 'index.md', '/help']
 	]) {
-		it(`${id}: fails when the ${page} reserved page is missing`, async () => {
-			const contentDir = makeTempDir(`samata-no-${page}-`);
+		it(`${id}: fails when the ${routePath} Help article is missing`, async () => {
+			const contentDir = makeTempDir();
 			cpSync(path.join(FIXTURES_DIR, 'valid-en'), contentDir, { recursive: true });
-			rmSync(path.join(contentDir, 'en', 'pages', `${page}.md`));
+			rmSync(path.join(contentDir, 'en', 'help', file!));
 			const errors: string[] = [];
 			const errSpy = spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
 				errors.push(args.map(String).join(' '));
@@ -234,7 +245,9 @@ describe('Content build pipeline', () => {
 			} finally {
 				errSpy.mockRestore();
 			}
-			expect(errors.join('\n')).toContain(`missing base-locale (en) page '${page}'`);
+			expect(errors.join('\n')).toContain(
+				`HELP-ROUTE-1: missing base-locale (en) Help article for '${routePath}'`
+			);
 		});
 	}
 
@@ -377,30 +390,37 @@ describe('Hierarchical Help compiler', () => {
 			'/help/choose-data',
 			'/help/concepts',
 			'/help/concepts/sigmoid',
+			'/help/configure-model',
 			'/help/metrics',
 			'/help/metrics/accuracy',
 			'/help/models',
 			'/help/models/neural-networks',
 			'/help/models/neural-networks/activation',
 			'/help/models/neural-networks/mlp-classifier',
-			'/help/models/neural-networks/mlp-classifier/max-iter'
+			'/help/models/neural-networks/mlp-classifier/max-iter',
+			'/help/select-features',
+			'/help/training-setup'
 		]);
 		expect(new Set(en.entries.map((entry) => entry.docType)).size).toBe(8);
 		expect(en.entries.every((entry) => entry.id === entry.path)).toBe(true);
 		expect(en.entries[0]).toMatchObject({ title: 'Help', parentPath: null, order: 1000 });
 		expect(en.entries[1]).toMatchObject({ parentPath: '/help', order: 2 });
-		expect(en.entries[8]).toMatchObject({
+		const byPath = new Map(en.entries.map((entry) => [entry.path, entry]));
+		expect(byPath.get('/help/models/neural-networks/activation')).toMatchObject({
 			parentPath: '/help/models/neural-networks',
 			models: ['mlp-classifier'],
 			option: 'activation'
 		});
-		expect(en.entries[9]).toMatchObject({ docType: 'model', models: ['mlp-classifier'] });
-		expect(en.entries[10]).toMatchObject({
+		expect(byPath.get('/help/models/neural-networks/mlp-classifier')).toMatchObject({
+			docType: 'model',
+			models: ['mlp-classifier']
+		});
+		expect(byPath.get('/help/models/neural-networks/mlp-classifier/max-iter')).toMatchObject({
 			parentPath: '/help/models/neural-networks/mlp-classifier',
 			models: ['mlp-classifier'],
 			option: 'maxIter'
 		});
-		expect(report.locales.fr?.help).toEqual({ total: 11, fallbacks: 10 });
+		expect(report.locales.fr?.help).toEqual({ total: 14, fallbacks: 13 });
 		expect(fr.entries[0]).toMatchObject({ lang: 'fr', title: 'Aide' });
 		expect(fr.entries.slice(1)).toEqual(en.entries.slice(1));
 		expect(readHelpIndex(another, 'en')).toEqual(en);

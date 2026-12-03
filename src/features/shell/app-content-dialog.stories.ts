@@ -1,12 +1,21 @@
 import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { sanitiseFragment } from '../../common/content/sanitise-fragment';
+import { HELP_ROUTES } from '../../router/help-routes';
 import type { AppContentDialog } from './app-content-dialog';
 import './app-content-dialog';
 
 type ContentDialogArgs = Pick<
 	AppContentDialog,
-	'open' | 'heading' | 'status' | 'contentLang' | 'contentDir' | 'labels'
-> & { longContent?: boolean };
+	| 'open'
+	| 'heading'
+	| 'status'
+	| 'contentLang'
+	| 'contentDir'
+	| 'labels'
+	| 'notFoundHref'
+	| 'topic'
+> & { longContent?: boolean; helpContent?: boolean };
 
 function prose(rtl: boolean, long: boolean): DocumentFragment {
 	const fragment = document.createDocumentFragment();
@@ -54,6 +63,47 @@ function prose(rtl: boolean, long: boolean): DocumentFragment {
 	return fragment;
 }
 
+function helpProse(rtl: boolean): DocumentFragment {
+	const text = rtl
+		? {
+				figure: 'رسم يوضّح نموذج التصنيف',
+				concept: 'التصنيف',
+				summary: 'المزيد من التفاصيل',
+				body: 'يتعلّم النموذج من الأمثلة.',
+				link: 'مقالات المساعدة',
+				caption: 'الإعدادات',
+				value: 'القيمة',
+				row: 'الخيار',
+				ui: 'متابعة'
+			}
+		: {
+				figure: 'Diagram showing a classifier',
+				concept: 'Classification',
+				summary: 'More detail',
+				body: 'The model learns from examples.',
+				link: 'Help articles',
+				caption: 'Settings',
+				value: 'Value',
+				row: 'Choice',
+				ui: 'Continue'
+			};
+	return sanitiseFragment(`
+		<figure class="help-figure">
+			<img class="help-figure-image" src="/assets/logistic-regression.svg" alt="${text.figure}">
+			<figcaption>${text.figure}</figcaption>
+		</figure>
+		<aside class="concept-callout" aria-label="${text.concept}"><p>${text.body}</p></aside>
+		<details class="help-details"><summary>${text.summary}</summary><p>${text.body}</p></details>
+		<ul class="help-children"><li><a href="${HELP_ROUTES.hub}">${text.link}</a></li></ul>
+		<table class="option-facts">
+			<caption>${text.caption}</caption>
+			<thead><tr><th scope="col">${text.row}</th><th scope="col">${text.value}</th></tr></thead>
+			<tbody><tr><th scope="row">${text.row}</th><td>${text.value}</td></tr></tbody>
+		</table>
+		<p><strong class="ui-label">${text.ui}</strong></p>
+	`);
+}
+
 const meta = {
 	title: 'Shell/Content Dialog',
 	component: 'app-content-dialog',
@@ -61,20 +111,24 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do: pass a safe DocumentFragment from the content loader and translated labels. The dialog clones the fragment and emits user dismissal without deciding a route. Don’t: pass HTML strings, consume the source fragment or reopen it on a loading-only update. Prose styling remains a human-owned draft.'
+					'Do: pass a sanitised DocumentFragment from the content loader and translated labels. Use the not-found state for a topic the loaded Help index does not list. The dialog clones the fragment and emits user dismissal without deciding a route. Don’t: pass HTML strings or use the error alert for an unlisted topic. Prose styling follows the draft reference.'
 			}
 		}
 	},
 	args: {
 		open: true,
 		heading: 'Privacy Policy',
-		status: 'loading' as 'loading' | 'ready' | 'error',
+		status: 'loading' as AppContentDialog['status'],
 		contentLang: '',
 		contentDir: '' as '' | 'ltr' | 'rtl',
+		notFoundHref: '',
+		topic: '',
 		labels: {
 			close: 'Close',
 			loadError:
-				'This content could not be loaded. Check your connection, then close this dialog and try again.'
+				'This content could not be loaded. Check your connection, then close this dialog and try again.',
+			notFound: 'We could not find this Help topic. The link may be out of date.',
+			notFoundAction: 'Browse all Help topics'
 		}
 	},
 	render: (args) =>
@@ -82,8 +136,12 @@ const meta = {
 			.open=${args.open}
 			.heading=${args.heading}
 			.status=${args.status}
+			.topic=${args.topic}
+			.notFoundHref=${args.notFoundHref}
 			.content=${args.status === 'ready'
-				? prose(args.contentDir === 'rtl', Boolean(args.longContent))
+				? args.helpContent
+					? helpProse(args.contentDir === 'rtl')
+					: prose(args.contentDir === 'rtl', Boolean(args.longContent))
 				: null}
 			.contentLang=${args.contentLang}
 			.contentDir=${args.contentDir}
@@ -117,7 +175,12 @@ export const RTL: Story = {
 		heading: 'خصوصية البيانات',
 		contentLang: 'ar',
 		contentDir: 'rtl',
-		labels: { close: 'إغلاق', loadError: 'تعذّر تحميل المحتوى.' }
+		labels: {
+			close: 'إغلاق',
+			loadError: 'تعذّر تحميل المحتوى.',
+			notFound: 'تعذّر العثور على موضوع المساعدة.',
+			notFoundAction: 'تصفّح جميع مواضيع المساعدة'
+		}
 	}
 };
 
@@ -129,4 +192,40 @@ export const LongRtlContent: Story = {
 		longContent: true,
 		heading: 'معلومات مهمة جداً عن مجموعة البيانات ونتائج التحليل'
 	}
+};
+
+/** An unlisted article offers the Help hub without showing an alert. */
+export const NotFound: Story = {
+	args: { status: 'not-found', heading: 'Help topic not found', notFoundHref: HELP_ROUTES.hub }
+};
+
+/** Longer recovery copy wraps in the not-found state. */
+export const NotFoundLongText: Story = {
+	args: {
+		...NotFound.args,
+		heading: 'Help topic could not be found',
+		labels: {
+			...meta.args.labels,
+			notFound:
+				'We could not find this Help topic. The link you followed may be out of date or the topic may have moved.',
+			notFoundAction: 'Browse all available Help topics'
+		}
+	}
+};
+
+/** Sanitised Help prose with a figure, callout, disclosure, links and settings table. */
+export const HelpProse: Story = {
+	args: {
+		status: 'ready',
+		heading: 'Guide to classification',
+		contentLang: 'en',
+		contentDir: 'ltr',
+		helpContent: true
+	}
+};
+
+/** Help article prose and its table in a right-to-left locale. */
+export const HelpProseRTL: Story = {
+	...RTL,
+	args: { ...RTL.args, heading: 'دليل التصنيف', helpContent: true }
 };

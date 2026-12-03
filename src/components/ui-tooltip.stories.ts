@@ -2,10 +2,28 @@ import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, userEvent } from 'storybook/test';
 import '../../.storybook/fixtures/storybook-tooltip-table';
+import { helpLinkStyles } from '../styles/help-link.styles';
 import './ui-tooltip';
 
 const description = 'The share of actual positive cases that the model identified.';
 const exactValue = '3.187526 percentage points';
+
+function renderHelpExample(label: string, copy: string, direction: 'ltr' | 'rtl' = 'ltr') {
+	return html`<div dir=${direction}>
+		<p id="recall-context">Classification metric</p>
+		<ui-tooltip>
+			<a
+				class="help-tip"
+				href="/help/metrics/recall"
+				aria-describedby="recall-context recall-definition">
+				${label}
+			</a>
+			<span class="help-tooltip" slot="tooltip" id="recall-definition" role="tooltip"
+				>${copy}</span
+			>
+		</ui-tooltip>
+	</div>`;
+}
 
 const meta = {
 	title: 'Components/Tooltip',
@@ -14,18 +32,19 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Use one trigger and one non-interactive tooltip span. Set aria-describedby on the trigger to the tooltip ID in the same DOM tree. Keep existing links and buttons native. For read-only values, provide focus and opt in to taps with data-tooltip-touch. Keep explanations short and put interactive content in a separate Help article.'
+					'Do: link the trigger to a short tooltip with aria-describedby. Use the light surface for contextual Help and put the full explanation at the native link destination. For a read-only value, provide focus and opt in to taps with data-tooltip-touch. Don’t put links or other controls inside the tooltip.'
 			}
 		}
 	},
-	render: () =>
-		html`<p id="recall-context">Classification metric</p>
-			<ui-tooltip>
-				<a href="/help/metrics/recall" aria-describedby="recall-context recall-definition">
-					Recall
-				</a>
-				<span slot="tooltip" id="recall-definition" role="tooltip">${description}</span>
-			</ui-tooltip>`
+	beforeEach: () => {
+		const previous = document.adoptedStyleSheets;
+		const sheet = helpLinkStyles.styleSheet;
+		if (sheet) document.adoptedStyleSheets = [...previous, sheet];
+		return () => {
+			document.adoptedStyleSheets = previous;
+		};
+	},
+	render: () => renderHelpExample('Recall', description)
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -48,6 +67,21 @@ export const HelpLink: Story = {
 		await expect(tooltip.getClientRects().length).toBe(0);
 		await expect(link).toHaveFocus();
 	}
+};
+
+/** A longer contextual Help link and tooltip wrap together. */
+export const LongHelpLabel: Story = {
+	render: () =>
+		renderHelpExample(
+			'How many of the actual positive examples did the model find?',
+			description
+		)
+};
+
+/** Light contextual Help follows the reading direction. */
+export const RightToLeftHelp: Story = {
+	render: () =>
+		renderHelpExample('الاستدعاء', 'نسبة الحالات الإيجابية التي تعرّف عليها النموذج.', 'rtl')
 };
 
 /** An exact value in a horizontally scrolling table. Scroll the cell out of view to dismiss. */

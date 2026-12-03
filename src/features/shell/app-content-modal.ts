@@ -2,12 +2,18 @@ import { StoreController } from '@nanostores/lit';
 import { css, html, LitElement } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
-import { loadContentEntry } from '../../common/content/content-loader';
+import {
+	ContentLoadError,
+	loadContentEntry,
+	loadContentIndex,
+	loadHelpEntry
+} from '../../common/content/content-loader';
 import { BASE_LOCALE, LOCALES } from '../../config/locales';
 import { i18n } from '../../i18n';
+import { HELP_ROUTES, isHelpPath } from '../../router/help-routes';
 import { RESERVED_CONTENT } from '../../router/reserved-content';
-import { $route, closeReserved } from '../../router/router';
-import type { PageEntry } from '../../types/content';
+import { $route, closeReserved, getReservedOverlaySequence } from '../../router/router';
+import type { ContentIndex, HelpEntry, PageEntry } from '../../types/content';
 import type { ReservedPath } from '../../types/routes';
 import './app-content-dialog';
 
@@ -15,9 +21,13 @@ const messages = i18n('app-content-modal', {
 	about: 'About',
 	privacy: 'Privacy',
 	help: 'Help',
+	helpFallback: 'Help',
 	selectFeaturesHelp: 'What are features?',
 	configureModelHelp: 'What do these settings mean?',
 	trainingSetupHelp: 'Training Setup',
+	notFoundHeading: 'Help topic not found',
+	notFound: 'We could not find this Help topic. The link may be out of date.',
+	notFoundAction: 'Browse all Help topics',
 	close: 'Close',
 	loadError:
 		'This content could not be loaded. Check your connection, then close this dialog and try again.'
@@ -28,13 +38,15 @@ const messages = i18n('app-content-modal', {
 export class AppContentModal extends LitElement {
 	private readonly route = new StoreController(this, $route);
 	private readonly translations = new StoreController(this, messages);
-	@state() private accessor status: 'idle' | 'loading' | 'loaded' | 'error' = 'idle';
-	@state() private accessor entry: PageEntry | undefined = undefined;
+	@state() private accessor status: 'idle' | 'loading' | 'loaded' | 'not-found' | 'error' =
+		'idle';
+	@state() private accessor entry: PageEntry | HelpEntry | undefined = undefined;
 	@state() private accessor body: DocumentFragment | undefined = undefined;
 	private activePath: ReservedPath | undefined = undefined;
 	private abortController: AbortController | undefined = undefined;
 	private requestSeq = 0;
-	private renderedPath: ReservedPath | undefined = undefined;
+	private helpIndex: ContentIndex<'help'> | undefined;
+	private pendingHelpTitle: string | undefined;
 	private dialogKey = 0;
 
 	static override readonly styles = css`
@@ -52,18 +64,16 @@ export class AppContentModal extends LitElement {
 		this.abortController = undefined;
 		this.activePath = undefined;
 		this.requestSeq++;
-		this.renderedPath = undefined;
 	}
 
 	override willUpdate(): void {
 		const route = this.route.value;
-		const path = route.kind === 'reserved' ? route.path : undefined;
-		// Opening or switching a reserved route creates a fresh dialog instance. Leaving
-		// one keeps the current instance connected so it closes in place and the browser
-		// returns focus to its invoker.
-		if (path !== undefined && path !== this.renderedPath) this.dialogKey++;
-		this.renderedPath = path;
+		// Each overlay has one dialog, with topic changes rendered inside it.
+		if (route.kind === 'reserved') this.dialogKey = getReservedOverlaySequence();
 		if (route.kind === 'reserved' && route.path !== this.activePath) {
+			this.pendingHelpTitle = this.helpIndex?.entries.find(
+				(entry) => entry.path === route.path
+			)?.title;
 			this.status = 'loading';
 			this.entry = undefined;
 			this.body = undefined;
@@ -89,31 +99,30 @@ export class AppContentModal extends LitElement {
 		this.abortController = controller;
 		this.activePath = path;
 		const seq = ++this.requestSeq;
-		void loadContentEntry('pages', RESERVED_CONTENT[path], {
-			locale: BASE_LOCALE,
-			signal: controller.signal
-		})
+		const requestIsCurrent = () =>
+			!controller.signal.aborted && seq === this.requestSeq && this.activePath === path;
+		const options = { locale: BASE_LOCALE, signal: controller.signal };
+		const load = isHelpPath(path)
+			? loadContentIndex('help', options).then((index) => {
+					if (requestIsCurrent()) this.helpIndex = index;
+					return loadHelpEntry(path, options);
+				})
+			: loadContentEntry('pages', RESERVED_CONTENT[path], options);
+		void load
 			.then(({ entry, content }) => {
-				if (
-					controller.signal.aborted ||
-					seq !== this.requestSeq ||
-					this.activePath !== path
-				)
-					return;
+				if (!requestIsCurrent()) return;
 				this.entry = entry;
 				this.body = content;
 				this.status = 'loaded';
 			})
-			.catch(() => {
-				if (
-					controller.signal.aborted ||
-					seq !== this.requestSeq ||
-					this.activePath !== path
-				)
-					return;
+			.catch((error: unknown) => {
+				if (!requestIsCurrent()) return;
 				this.entry = undefined;
 				this.body = undefined;
-				this.status = 'error';
+				this.status =
+					error instanceof ContentLoadError && error.code === 'NOT_LISTED'
+						? 'not-found'
+						: 'error';
 			});
 	}
 
@@ -132,34 +141,46 @@ export class AppContentModal extends LitElement {
 			this.status === 'loaded' &&
 			this.entry !== undefined &&
 			this.body !== undefined;
+		const notFound = samePath && this.status === 'not-found';
+		const fallbackHeading = {
+			'/about': t.about,
+			'/privacy': t.privacy,
+			[HELP_ROUTES.hub]: t.help,
+			[HELP_ROUTES.selectFeatures]: t.selectFeaturesHelp,
+			[HELP_ROUTES.configureModel]: t.configureModelHelp,
+			[HELP_ROUTES.trainingSetup]: t.trainingSetupHelp
+		} as Readonly<Partial<Record<ReservedPath, string>>>;
 		const heading = ready
 			? this.entry!.title
-			: path
-				? {
-						'/about': t.about,
-						'/privacy': t.privacy,
-						'/help': t.help,
-						'/help/select-features': t.selectFeaturesHelp,
-						'/help/configure-model': t.configureModelHelp,
-						'/help/training-setup': t.trainingSetupHelp
-					}[path]
-				: '';
-		// Each reserved-route opening owns its native dialog instance. A queued event from
-		// an old route cannot dismiss a newer route after its instance is disconnected.
+			: notFound
+				? t.notFoundHeading
+				: path
+					? (this.pendingHelpTitle ?? fallbackHeading[path] ?? t.helpFallback)
+					: '';
+		// Keep the dialog connected when it closes so native focus can return to its invoker.
 		return keyed(
 			this.dialogKey,
 			html`<app-content-dialog
 				.open=${path !== undefined}
+				.topic=${path ?? ''}
 				.heading=${heading}
 				.status=${ready
 					? 'ready'
-					: samePath && this.status === 'error'
-						? 'error'
-						: 'loading'}
+					: notFound
+						? 'not-found'
+						: samePath && this.status === 'error'
+							? 'error'
+							: 'loading'}
+				.notFoundHref=${notFound ? HELP_ROUTES.hub : ''}
 				.content=${ready ? this.body! : null}
 				.contentLang=${ready ? this.entry!.lang : ''}
 				.contentDir=${ready ? LOCALES[this.entry!.lang].dir : ''}
-				.labels=${{ close: t.close, loadError: t.loadError }}
+				.labels=${{
+					close: t.close,
+					loadError: t.loadError,
+					notFound: t.notFound,
+					notFoundAction: t.notFoundAction
+				}}
 				@app-content-dialog-close=${this.handleDialogClose}></app-content-dialog>`
 		);
 	}

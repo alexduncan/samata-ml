@@ -4,6 +4,7 @@ import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { $format, i18n } from '../../i18n';
+import { HELP_ROUTES } from '../../router/help-routes';
 import { $route, navigate } from '../../router/router';
 import { resetProject } from '../../stores/dataset.store';
 import {
@@ -840,7 +841,7 @@ export class AppSidebar extends LitElement {
 			<footer>
 				<a href="/about">${t.about}</a> <span aria-hidden="true">  |  </span>
 				<a href="/privacy">${t.privacy}</a> <span aria-hidden="true">  |  </span>
-				<a href="/help">${t.help}</a>
+				<a href=${HELP_ROUTES.hub}>${t.help}</a>
 			</footer>
 		`;
 	}

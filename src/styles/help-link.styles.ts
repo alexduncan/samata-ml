@@ -1,6 +1,6 @@
 import { css, type CSSResult } from 'lit';
 
-/** Inline contextual Help links in wizard step headings. */
+/** Contextual Help links in wizard headings and inline text. */
 export const helpLinkStyles: CSSResult = css`
 	.help-link {
 		display: inline-flex;
@@ -22,6 +22,24 @@ export const helpLinkStyles: CSSResult = css`
 	}
 
 	.help-link:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+
+	.help-tip {
+		cursor: help;
+		border-block-end: 1px dotted var(--stone-600);
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.help-tip:hover,
+	.help-tip:focus-visible {
+		border-block-end: 1px solid var(--blue-700);
+		color: var(--blue-700);
+	}
+
+	.help-tip:focus-visible {
 		outline: 2px solid var(--focus-ring);
 		outline-offset: 2px;
 	}

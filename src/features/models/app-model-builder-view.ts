@@ -33,6 +33,9 @@ import {
 } from '../../stores/app.store';
 import { params } from '@nanostores/i18n';
 import { $format, i18n } from '../../i18n';
+import '../../components/ui-tooltip';
+import { HELP_ROUTES } from '../../router/help-routes';
+import type { HelpPath } from '../../types/routes';
 import {
 	$datasetResources,
 	loadDatasetResources,
@@ -140,6 +143,7 @@ const messages = i18n('app-model-builder-view', {
 	chosenHeading: params<{ name: string }>('1. {name}'),
 	featuresHeading: '2. Select Features',
 	featuresHelp: 'What are features?',
+	featuresHelpSummary: 'Learn which columns to use to help your model make predictions.',
 	oneFeatureHeading: '2. 1 Feature Selected',
 	featuresSelectedHeading: params<{ count: string }>('2. {count} Features Selected'),
 	reopenChoose: 'Edit Choose Model',
@@ -149,11 +153,14 @@ const messages = i18n('app-model-builder-view', {
 	configureHeading: '3. Configure Model',
 	configuredHeading: '3. Model Configured',
 	helpLink: 'What do these settings mean?',
+	configureHelpSummary: 'Find out what the model settings control.',
 	edit: 'Edit',
 	completed: 'Completed',
 	reopenConfigure: 'Edit Configure Model',
 	trainingSetupHeading: '4. Training Setup',
 	trainingSetupHelp: 'What is this?',
+	trainingSetupHelpSummary:
+		'Learn how One-Shot and Cross-Validation use your data to check model performance.',
 	reopenTrainingSetup: 'Edit Training Setup',
 	completedTrainingSetup: params<{ summary: string }>('4. {summary}'),
 	oneShotHeading: 'One-Shot Training',
@@ -270,8 +277,6 @@ const messages = i18n('app-model-builder-view', {
 type TrainingSetupResource =
 	| { kind: 'loading' | 'error' | 'target-missing' | 'malformed-stats' }
 	| { kind: 'ready'; targetStats: ColumnStats; bounds: TrainingSetupBounds };
-
-const TRAINING_SETUP_HELP_PATH = '/help/training-setup';
 
 function selectTrainingSetupResource(
 	appState: PersistedAppState,
@@ -459,7 +464,7 @@ export class AppModelBuilderView extends LitElement {
 				color: var(--blue-700);
 			}
 
-			.train-step-panel[aria-labelledby='step-4-title'] a:focus-visible {
+			.train-step-panel:has(> header > #step-4-title) a:focus-visible {
 				outline: 2px solid var(--focus-ring);
 				outline-offset: 2px;
 			}
@@ -1459,6 +1464,25 @@ export class AppModelBuilderView extends LitElement {
 		`;
 	}
 
+	private renderStepHelp(
+		id: string,
+		href: HelpPath,
+		text: string,
+		description: string
+	): TemplateResult {
+		const descriptionId = `${id}-tip`;
+		return html`
+			<ui-tooltip>
+				<a class="help-link" id=${id} href=${href} aria-describedby=${descriptionId}
+					>${text}</a
+				>
+				<span class="help-tooltip" slot="tooltip" id=${descriptionId} role="tooltip">
+					${description}
+				</span>
+			</ui-tooltip>
+		`;
+	}
+
 	private renderSelectFeaturesSection(
 		model: ModelRecord,
 		isActive: boolean,
@@ -1482,6 +1506,9 @@ export class AppModelBuilderView extends LitElement {
 		if (metadata && appState.target) {
 			featureRows = buildFeatureRows(metadata, appState.target, resources.descriptor);
 		}
+		const labelledBy = isActive
+			? 'step-2-heading-text step-2-help-link'
+			: 'step-2-heading-text';
 
 		return html`
 			<li
@@ -1489,20 +1516,25 @@ export class AppModelBuilderView extends LitElement {
 					? 'train-step-pending'
 					: ''}"
 				aria-current=${isActive ? 'step' : nothing}>
-				<section class="train-step-panel" aria-labelledby="step-2-title">
+				<section class="train-step-panel" aria-labelledby=${labelledBy}>
 					<header class="train-step-header">
-						<h2 id="step-2-title" tabindex="-1">
-							${!isCompleted
-								? t.featuresHeading
-								: model.features.length === 1
-									? t.oneFeatureHeading
-									: t.featuresSelectedHeading({
-											count: $format.get().number(model.features.length)
-										})}
+						<h2 id="step-2-title" tabindex="-1" aria-labelledby=${labelledBy}>
+							<span id="step-2-heading-text">
+								${!isCompleted
+									? t.featuresHeading
+									: model.features.length === 1
+										? t.oneFeatureHeading
+										: t.featuresSelectedHeading({
+												count: $format.get().number(model.features.length)
+											})}
+							</span>
 							${isActive
-								? html`<a href="/help/select-features" class="help-link"
-										>${t.featuresHelp}</a
-									>`
+								? this.renderStepHelp(
+										'step-2-help-link',
+										HELP_ROUTES.selectFeatures,
+										t.featuresHelp,
+										t.featuresHelpSummary
+									)
 								: nothing}
 						</h2>
 						${isCompleted
@@ -1723,18 +1755,26 @@ export class AppModelBuilderView extends LitElement {
 		}
 		const document = getModelDocument(modelId);
 		const classCount = this.targetClassCount();
+		const labelledBy = isActive
+			? 'step-3-heading-text step-3-help-link'
+			: 'step-3-heading-text';
 		return html`
 			<li
 				class="train-step ${isActive ? 'step-active' : ''}"
 				aria-current=${isActive ? 'step' : nothing}>
-				<section class="train-step-panel" aria-labelledby="step-3-title">
+				<section class="train-step-panel" aria-labelledby=${labelledBy}>
 					<header class="train-step-header">
-						<h2 id="step-3-title" tabindex="-1">
-							${isCompleted ? t.configuredHeading : t.configureHeading}
+						<h2 id="step-3-title" tabindex="-1" aria-labelledby=${labelledBy}>
+							<span id="step-3-heading-text"
+								>${isCompleted ? t.configuredHeading : t.configureHeading}</span
+							>
 							${isActive
-								? html`<a href="/help/configure-model" class="help-link"
-										>${t.helpLink}</a
-									>`
+								? this.renderStepHelp(
+										'step-3-help-link',
+										HELP_ROUTES.configureModel,
+										t.helpLink,
+										t.configureHelpSummary
+									)
 								: nothing}
 						</h2>
 						${isCompleted
@@ -1794,7 +1834,8 @@ export class AppModelBuilderView extends LitElement {
 			oneShotDefinition: t.oneShotDefinition,
 			crossValidationDefinition: t.crossValidationDefinition,
 			strategyHelpLinkText: t.learnMore,
-			strategyHelpHref: TRAINING_SETUP_HELP_PATH,
+			strategyHelpHref: HELP_ROUTES.trainingSetup,
+			strategyHelpDescription: t.trainingSetupHelpSummary,
 			oneShotNote: t.oneShotNote,
 			foldsLabel: t.foldsLabel,
 			foldsExactValueLabel: t.foldsExactValueLabel,
@@ -2307,6 +2348,9 @@ export class AppModelBuilderView extends LitElement {
 
 		const editable = model.status === 'draft';
 		const showForm = isActive && editable && !isCompleted;
+		const labelledBy = showForm
+			? 'step-4-heading-text step-4-help-link'
+			: 'step-4-heading-text';
 		const summary = model.trainingSetup
 			? formatTrainingSetupSummary(model.trainingSetup, {
 					oneShot: t.oneShotSummary,
@@ -2323,16 +2367,21 @@ export class AppModelBuilderView extends LitElement {
 			<li
 				class="train-step ${isActive ? 'step-active' : ''}"
 				aria-current=${isActive ? 'step' : nothing}>
-				<section class="train-step-panel" aria-labelledby="step-4-title">
+				<section class="train-step-panel" aria-labelledby=${labelledBy}>
 					<header class="train-step-header">
-						<h2 id="step-4-title" tabindex="-1">
+						<h2 id="step-4-title" tabindex="-1" aria-labelledby=${labelledBy}>
+							<span id="step-4-heading-text">
+								${showForm
+									? t.trainingSetupHeading
+									: t.completedTrainingSetup({ summary: strategy })}
+							</span>
 							${showForm
-								? t.trainingSetupHeading
-								: t.completedTrainingSetup({ summary: strategy })}
-							${showForm
-								? html`<a href=${TRAINING_SETUP_HELP_PATH} class="help-link"
-										>${t.trainingSetupHelp}</a
-									>`
+								? this.renderStepHelp(
+										'step-4-help-link',
+										HELP_ROUTES.trainingSetup,
+										t.trainingSetupHelp,
+										t.trainingSetupHelpSummary
+									)
 								: nothing}
 						</h2>
 						${isCompleted

@@ -1,11 +1,14 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { StoreController } from '@nanostores/lit';
+import '../../components/ui-tooltip';
+import { HELP_ROUTES } from '../../router/help-routes';
 import { $appState } from '../../stores/app.store';
 import { $datasetResources, loadDatasetResources } from '../../stores/dataset.store';
 import { buttonStyles } from '../../styles/button.styles';
 import { dialogStyles } from '../../styles/dialog.styles';
 import { headingFocusStyles } from '../../styles/heading-focus.styles';
+import { helpLinkStyles } from '../../styles/help-link.styles';
 import { pageHeaderAppearance } from '../../styles/page-header.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { tableStyles } from '../../styles/table.styles';
@@ -30,7 +33,9 @@ const targetChangeMessages = i18n('app-target-change', {
 	pending: 'The change is saved, but finishing is pending. Retry saving.',
 	retry: 'Retry saving',
 	changed: 'Change Target',
-	changing: 'Changing…'
+	changing: 'Changing…',
+	targetHelpLink: 'learn more...',
+	targetHelpSummary: 'Find guides to choosing what your model predicts and training it.'
 });
 
 /**
@@ -45,6 +50,7 @@ export class AppTargetView extends LitElement {
 		buttonStyles,
 		tableStyles,
 		notificationStyles,
+		helpLinkStyles,
 		css`
 			:host {
 				display: block;
@@ -74,11 +80,23 @@ export class AppTargetView extends LitElement {
 				box-sizing: border-box;
 				inset-block-start: 0;
 				${pageHeaderAppearance}
+				background-color: transparent;
+				backdrop-filter: none;
 				padding: 1.5rem 2rem;
 				inline-size: 100%;
 
 				@media (max-height: 30rem) {
-					position: static;
+					position: relative;
+				}
+
+				&::before {
+					position: absolute;
+					z-index: -1;
+					backdrop-filter: blur(10px);
+					inset: 0;
+					background-color: var(--page-header-background);
+					pointer-events: none;
+					content: '';
 				}
 
 				> h1 {
@@ -357,7 +375,21 @@ export class AppTargetView extends LitElement {
 				<h1 tabindex="-1">Set Target</h1>
 				<p>
 					Choose the column from your dataset that you want to train models to predict.
-					<a href="/help">learn more...</a>
+					<ui-tooltip>
+						<a
+							class="help-tip"
+							href=${HELP_ROUTES.hub}
+							aria-describedby="target-help-tip">
+							${this.targetMessages.value.targetHelpLink}
+						</a>
+						<span
+							class="help-tooltip"
+							slot="tooltip"
+							id="target-help-tip"
+							role="tooltip">
+							${this.targetMessages.value.targetHelpSummary}
+						</span>
+					</ui-tooltip>
 				</p>
 				${showContinue
 					? html`<a href="/models" class="btn btn-primary" data-testid="continue-models">

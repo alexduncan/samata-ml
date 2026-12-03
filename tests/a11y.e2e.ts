@@ -75,7 +75,7 @@ async function openTrainingSetupForAxe(page: Page) {
 }
 
 function trainingPanel(step: 4 | 5): string {
-	return `section[aria-labelledby="step-${step}-title"]`;
+	return `section:has(> header > #step-${step}-title)`;
 }
 
 async function assertTrainingPanelAccessibility(page: Page, steps: (4 | 5)[]) {

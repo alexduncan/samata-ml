@@ -18,6 +18,7 @@ import type {
 	ProvisionalModelContext,
 	ProvisionalModelIdentity
 } from '../types/state';
+import { HELP_ROUTES } from './help-routes';
 import { parseRoute } from './route-parser';
 
 /**
@@ -33,6 +34,7 @@ let routerInitialized = false;
 let cleanupListeners: (() => void) | undefined;
 let pendingFocusRequest = false;
 let activeEntry: HistoryEntryState | undefined;
+let reservedOverlaySequence = 0;
 let documentId: string | undefined;
 let stackId: string | undefined;
 const allocations = new Map<string, object>();
@@ -161,6 +163,11 @@ export function getEffectiveModelNum(route: ParsedRoute): number | undefined {
 /** Identifies the history entry owning the visible workflow or reserved underlay. */
 export function getWorkflowEntryId(): string | undefined {
 	return $route.get().kind === 'reserved' ? activeEntry?.underlayEntryId : activeEntry?.entryId;
+}
+
+/** Identifies the current reserved overlay across in-place topic changes. */
+export function getReservedOverlaySequence(): number {
+	return reservedOverlaySequence;
 }
 
 function newEntry(): HistoryEntryState {
@@ -389,6 +396,9 @@ function publishRoute(route: ParsedRoute, entry: HistoryEntryState): void {
 		resolved = { ...route, underlayPath: entry.underlayPath };
 		if (entry.underlayPath === '/models/new' && provisional)
 			resolved = { ...resolved, provisional };
+		if ($route.get().kind !== 'reserved' || activeEntry?.entryId !== entry.entryId) {
+			reservedOverlaySequence++;
+		}
 	}
 	activeEntry = entry;
 	if (resolved.kind === 'workflow' && resolved.path !== $appState.get().resumePath)
@@ -602,14 +612,14 @@ export function getDocumentTitle(route: ParsedRoute): string {
 					return `${BASE_TITLE} | About`;
 				case '/privacy':
 					return `${BASE_TITLE} | Privacy`;
-				case '/help':
-					return `${BASE_TITLE} | Help`;
-				case '/help/select-features':
+				case HELP_ROUTES.selectFeatures:
 					return `${BASE_TITLE} | What are features?`;
-				case '/help/configure-model':
+				case HELP_ROUTES.configureModel:
 					return `${BASE_TITLE} | What do these settings mean?`;
-				case '/help/training-setup':
+				case HELP_ROUTES.trainingSetup:
 					return `${BASE_TITLE} | Training Setup`;
+				default:
+					return `${BASE_TITLE} | Help`;
 			}
 		case 'unknown':
 			return BASE_TITLE;
@@ -721,7 +731,7 @@ function internalNavigate(
 }
 
 /**
- * Opens a reserved modal route (/about, /privacy, /help).
+ * Opens an About, Privacy or Help route over the current workflow.
  *
  * @param path - The reserved route path.
  */

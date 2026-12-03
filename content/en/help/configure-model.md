@@ -1,5 +1,10 @@
 ---
 title: What do these settings mean?
+docType: workflow
+description: Learn what the available settings control when a model trains.
+order: 2
+surfaces:
+  - src/features/models/app-model-builder-view.ts
 ---
 
 # What do these settings mean?

@@ -65,6 +65,11 @@ export const OneShot: Story = {
 		expect(root.querySelector('#strategy-description .field-dependent')?.textContent).toContain(
 			'80%'
 		);
+		const help = root.querySelector('#strategy-help a.help-tip');
+		expect(help).toHaveAttribute('href', '/help/training-setup');
+		expect(help).toHaveAccessibleDescription(
+			'Learn how One-Shot and Cross-Validation use your data to check model performance.'
+		);
 		expect(root.querySelector('.fold-matrix')).toBeNull();
 
 		const submit = fn();

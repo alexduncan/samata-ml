@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BASE_LOCALE, LOCALES, type Locale } from '../src/config/locales';
+import { HELP_ROUTES } from '../src/router/help-routes';
 import { RESERVED_CONTENT } from '../src/router/reserved-content';
 import type {
 	ContentDomain,
@@ -633,6 +634,13 @@ export async function buildContent(
 		if (!baseMaps.pages.has(pageId)) {
 			errors.push(
 				`${baseLocale}/pages/${pageId}.md: missing base-locale (${baseLocale}) page '${pageId}' required by RESERVED_CONTENT['${routePath}']`
+			);
+		}
+	}
+	for (const routePath of Object.values(HELP_ROUTES)) {
+		if (!baseMaps.help.has(routePath)) {
+			errors.push(
+				`HELP-ROUTE-1: missing base-locale (${baseLocale}) Help article for '${routePath}'`
 			);
 		}
 	}

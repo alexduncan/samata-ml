@@ -1,11 +1,109 @@
 import { expect, test } from '@playwright/test';
 import { dismissWelcomeModal } from './journeys/helpers';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
+import { expectFixturePage, mockReservedPages } from './helpers/content-fixtures';
+import { expectReservedModalClosed } from './helpers/e2e-settlement';
 
 test.describe('Target Selection & Confirmation (TARG-E2E-1 .. TARG-E2E-3)', () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto('/data');
 		await dismissWelcomeModal(page);
+	});
+
+	test('DOC-NAV-6: the Target Help link previews on hover and opens its article on click', async ({
+		page
+	}) => {
+		await mockReservedPages(page);
+		await page
+			.locator('app-dataset-card[dataset-id="iris"]')
+			.getByRole('button', { name: 'Load Dataset' })
+			.click();
+		await waitForPublishedPreview(page);
+		await page.locator('app-sidebar a[href="/target"]').click();
+		const view = page.locator('app-target-view');
+		await expect(view.getByTestId('target-ready')).toBeVisible();
+		const link = view.getByRole('link', { name: 'learn more...' });
+		const requests: string[] = [];
+		page.on('request', (request) => {
+			const pathname = new URL(request.url()).pathname;
+			if (pathname.startsWith('/content/en/help/')) requests.push(pathname);
+		});
+		const modal = page.locator('app-content-modal dialog');
+		await link.hover();
+		await expect(view.getByRole('tooltip')).toBeVisible();
+		await expect(link).toHaveAccessibleDescription(
+			'Find guides to choosing what your model predicts and training it.'
+		);
+		await expect(page).toHaveURL('/target');
+		await expect(modal).toBeHidden();
+		expect(requests).toEqual([]);
+
+		await link.click();
+		await expect(page).toHaveURL('/help');
+		await expectFixturePage(modal, 'help');
+		await expect(view.getByRole('tooltip')).toBeHidden();
+		await modal.getByRole('button', { name: 'Close' }).click();
+		await expectReservedModalClosed(page, modal, '/target');
+	});
+
+	test('TIP-07: Target Help stays adjacent to its link in sticky and short viewports', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 425, height: 800 });
+		await page
+			.locator('app-dataset-card[dataset-id="iris"]')
+			.getByRole('button', { name: 'Load Dataset' })
+			.click();
+		await waitForPublishedPreview(page);
+		await page.locator('app-sidebar a[href="/target"]').click();
+		const view = page.locator('app-target-view');
+		await view.getByRole('button', { name: 'Set as Target: class', exact: true }).click();
+		const header = view.locator('.page-header');
+		const link = header.getByRole('link', { name: 'learn more...' });
+		const tooltip = header.getByRole('tooltip');
+		const next = header.getByRole('link', { name: 'Train Models' });
+		await expect(next).toBeVisible();
+		await page.addStyleTag({ content: 'main { min-block-size: 1800px; }' });
+		await page.evaluate(() => window.scrollTo(0, 700));
+		await page.clock.install();
+
+		for (const { height, position } of [
+			{ height: 800, position: 'sticky' },
+			{ height: 400, position: 'relative' }
+		]) {
+			await page.setViewportSize({ width: 425, height });
+			await expect(header).toHaveCSS('position', position);
+			await expect(header).toHaveCSS('backdrop-filter', 'none');
+			await link.hover();
+			await expect(tooltip).toBeVisible();
+			await expect
+				.poll(async () => {
+					const a = await link.boundingBox();
+					const b = await tooltip.boundingBox();
+					if (!a || !b) return false;
+					const gap = Math.max(a.y - (b.y + b.height), b.y - (a.y + a.height));
+					return (
+						b.x >= 0 &&
+						b.x + b.width <= 426 &&
+						b.y >= 0 &&
+						b.y + b.height <= height + 1 &&
+						gap >= 0 &&
+						gap <= 12
+					);
+				})
+				.toBe(true);
+			const tooltipBox = (await tooltip.boundingBox())!;
+			await page.mouse.move(
+				tooltipBox.x + tooltipBox.width / 2,
+				tooltipBox.y + tooltipBox.height / 2
+			);
+			await page.clock.fastForward(150);
+			await expect(tooltip).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(tooltip).toBeHidden();
+			await page.mouse.move(0, 0);
+			await next.click({ trial: true, timeout: 5000 });
+		}
 	});
 
 	test('TARGET-UI-2: curated display and raw names use native row headers without duplication', async ({

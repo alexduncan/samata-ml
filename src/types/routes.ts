@@ -5,14 +5,8 @@ export type SectionNumber = 1 | 2 | 3 | 4;
 /** Permanent URL of an article in the Help content domain. */
 export type HelpPath = '/help' | `/help/${string}`;
 
-/** Exact paths that open content over the current workflow page. */
-export type ReservedPath =
-	| '/about'
-	| '/privacy'
-	| '/help'
-	| '/help/select-features'
-	| '/help/configure-model'
-	| '/help/training-setup';
+/** Paths that open content over the current workflow page. */
+export type ReservedPath = '/about' | '/privacy' | HelpPath;
 
 export type { WorkflowPath } from './state';
 

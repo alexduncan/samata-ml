@@ -18,8 +18,10 @@ test('CEM-AC-1: generated content-dialog properties and event match the closed A
 		'contentLang',
 		'heading',
 		'labels',
+		'notFoundHref',
 		'open',
-		'status'
+		'status',
+		'topic'
 	]);
 	expect(
 		dialog.members.every(
@@ -38,7 +40,9 @@ test('CEM-AC-1: generated content-dialog properties and event match the closed A
 		heading: 'heading',
 		contentLang: 'content-lang',
 		contentDir: 'content-dir',
-		status: 'status'
+		status: 'status',
+		notFoundHref: 'not-found-href',
+		topic: 'topic'
 	});
 	expect(dialog.events).toEqual([
 		{
@@ -54,6 +58,8 @@ test('CEM-AC-1: generated content-dialog properties and event match the closed A
 	expect(fields.heading.default).toBe("''");
 	expect(fields.content.default).toBe('null');
 	expect(fields.status.default).toBe("'loading'");
+	expect(fields.notFoundHref.default).toBe("''");
+	expect(fields.topic.default).toBe("''");
 	expect(fields.labels.default).toContain("close: 'Close'");
 	expect(fields.labels.default).toContain(
 		'This content could not be loaded. Check your connection, then close this dialog and try again.'

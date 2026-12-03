@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach, afterEach } from 'bun:test';
-import { RESERVED_CONTENT } from '../src/router/reserved-content';
+import { readFileSync } from 'node:fs';
+import { HELP_ROUTES } from '../src/router/help-routes';
 import { parseRoute } from '../src/router/route-parser';
 import {
 	$route,
@@ -131,29 +132,61 @@ describe('Router & Navigation (NAV-AC-1, NAV-AC-2, NAV-AC-4)', () => {
 				kind: 'reserved',
 				path: '/help/configure-model'
 			});
-			expect(RESERVED_CONTENT['/help/configure-model']).toBe('configure-model');
+			expect(HELP_ROUTES.configureModel).toBe('/help/configure-model');
 		});
 
-		it('WML-P2-ROUTE-1: reserves the training setup page and leaves other Help topics unknown', () => {
+		it('WML-P2-ROUTE-1: reserves the training setup page and well-formed Help topics', () => {
 			for (const path of ['/help/training-setup', '/help/training-setup/']) {
 				expect(parseRoute(path)).toEqual({
 					kind: 'reserved',
 					path: '/help/training-setup'
 				});
 			}
-			expect(parseRoute('/help/other-topic').kind).toBe('unknown');
-			expect(RESERVED_CONTENT['/help/training-setup']).toBe('training-setup');
+			expect(parseRoute('/help/other-topic')).toEqual({
+				kind: 'reserved',
+				path: '/help/other-topic'
+			});
+			expect(HELP_ROUTES.trainingSetup).toBe('/help/training-setup');
 		});
 
-		it('MW-HELP-1: reserves Select Features without accepting arbitrary Help paths', () => {
+		it('MW-HELP-1: reserves Select Features and other well-formed paths through four segments', () => {
 			const route = { kind: 'reserved', path: '/help/select-features' } as const;
 			expect(parseRoute('/help/select-features')).toEqual(route);
 			expect(parseRoute('/help/select-features/')).toEqual(route);
-			expect(RESERVED_CONTENT[route.path]).toBe('select-features');
+			expect(HELP_ROUTES.selectFeatures).toBe(route.path);
 			expect(getDocumentTitle(route)).toBe('samatā.ml | What are features?');
-			expect(parseRoute('/help/select-features/extra').kind).toBe('unknown');
-			expect(parseRoute('/help/unlisted-topic').kind).toBe('unknown');
+			expect(parseRoute('/help/unlisted-topic')).toEqual({
+				kind: 'reserved',
+				path: '/help/unlisted-topic'
+			});
+			expect(parseRoute('/help/models/family/model/option').kind).toBe('reserved');
+			for (const path of [
+				'/help/select-features/extra/a/b/c',
+				'/help/Bad',
+				'/help/a_b',
+				'/help//',
+				'/help/a/../b'
+			]) {
+				expect(parseRoute(path)).toEqual({ kind: 'unknown', path });
+			}
 			expect(parseRoute('constructor').kind).toBe('unknown');
+		});
+
+		it('DOC-NAV-3: feature Help destinations come from the route registry', () => {
+			for (const name of [
+				'shell/app-sidebar.ts',
+				'target/app-target-view.ts',
+				'shell/app-content-modal.ts',
+				'models/app-model-builder-view.ts',
+				'models/app-training-setup.ts'
+			]) {
+				const source = readFileSync(
+					new URL(`../src/features/${name}`, import.meta.url),
+					'utf8'
+				);
+				expect(source, name).not.toMatch(/['"]\/help/);
+				expect(source, name).toContain('HELP_ROUTES.');
+			}
 		});
 
 		it('normalises trailing slashes without breaking', () => {

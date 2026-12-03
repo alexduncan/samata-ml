@@ -189,6 +189,9 @@ export const SelectFeaturesHelp: Story = {
 		const link = builder.shadowRoot!.querySelector('h2#step-2-title .help-link');
 		expect(link).toHaveTextContent('What are features?');
 		expect(link).toHaveAttribute('href', '/help/select-features');
+		expect(link).toHaveAccessibleDescription(
+			'Learn which columns to use to help your model make predictions.'
+		);
 	}
 };
 
@@ -243,6 +246,7 @@ export const ConfigureModel: Story = {
 		const link = builder.shadowRoot!.querySelector('h2#step-3-title .help-link');
 		expect(link).toHaveTextContent('What do these settings mean?');
 		expect(link).toHaveAttribute('href', '/help/configure-model');
+		expect(link).toHaveAccessibleDescription('Find out what the model settings control.');
 	}
 };
 /** Sections 1 to 3 complete, so axe checks the Section 3 Edit button name. */
@@ -398,6 +402,9 @@ export const ConfigureTraining: Story = {
 		const link = builder.shadowRoot!.querySelector('h2#step-4-title .help-link');
 		expect(link).toHaveTextContent('What is this?');
 		expect(link).toHaveAttribute('href', '/help/training-setup');
+		expect(link).toHaveAccessibleDescription(
+			'Learn how One-Shot and Cross-Validation use your data to check model performance.'
+		);
 		const setup = builder.shadowRoot!.querySelector('app-training-setup')!;
 		await setup.updateComplete;
 		const root = setup.shadowRoot!;

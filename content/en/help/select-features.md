@@ -1,5 +1,10 @@
 ---
 title: What are features?
+docType: workflow
+description: Choose which columns your model uses to make predictions.
+order: 1
+surfaces:
+  - src/features/models/app-model-builder-view.ts
 ---
 
 A **feature** is a column the model uses to make a prediction. The **target** is the column you want the model to predict. Choose features you could measure or know when you need to make a prediction.

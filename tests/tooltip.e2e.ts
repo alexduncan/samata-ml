@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { DIST_URL } from '../scripts/ports';
+import { helpLinkStyles } from '../src/styles/help-link.styles';
+import { openSetup } from './fixtures/training/browser';
+import { expectFixturePage, mockReservedPages } from './helpers/content-fixtures';
+import { expectReservedModalClosed } from './helpers/e2e-settlement';
 import { bundleResultsFixture, type ResultsFixtureBundle } from './helpers/mount-results-fixture';
 
 const exactValue = '3.187526 percentage points';
@@ -37,11 +42,11 @@ async function mount(
 	});
 }
 
-function helpLink(): string {
+function helpLink(light = false): string {
 	return `<p id="context">Classification metric</p>
 		<ui-tooltip>
-			<a href="#article" aria-describedby="context definition">Recall</a>
-			<span slot="tooltip" id="definition" role="tooltip">${definition}</span>
+			<a class="help-tip" href="#article" aria-describedby="context definition">Recall</a>
+			<span class="${light ? 'help-tooltip' : ''}" slot="tooltip" id="definition" role="tooltip">${definition}</span>
 		</ui-tooltip>
 		<button type="button">Continue</button>
 		<p id="article">Recall article</p>`;
@@ -53,6 +58,118 @@ function metric(id = 'exact', text = exactValue): string {
 		<span slot="tooltip" id="${id}" role="tooltip">${text}</span>
 	</ui-tooltip>`;
 }
+
+test('TIP-06: Help and exact values use their own colours and share surface geometry', async ({
+	page,
+	browserName
+}) => {
+	await mount(page, `${helpLink(true)}${metric()}`, helpLinkStyles.cssText);
+	const link = page.getByRole('link', { name: 'Recall' });
+	const helpTip = page.locator('#definition');
+	const valueTip = page.locator('#exact');
+	await expect(link).toHaveCSS('border-block-end-style', 'dotted');
+	await link.hover();
+	await expect(link).toHaveCSS('border-block-end-style', 'solid');
+	await expect(link).toHaveCSS('color', 'rgb(29, 78, 216)');
+	await expect(helpTip).toBeVisible();
+	await expect(helpTip).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+	await expect(helpTip).toHaveCSS('color', 'rgb(15, 23, 42)');
+	const surface = await helpTip.evaluate((element) => {
+		const style = getComputedStyle(element);
+		return {
+			padding: style.padding,
+			borderRadius: style.borderRadius,
+			boxShadow: style.boxShadow
+		};
+	});
+
+	await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+	await expect(link).toBeFocused();
+	await expect(link).toHaveCSS('outline-style', 'solid');
+	await page.getByText('3.19 pp', { exact: true }).hover();
+	await expect(valueTip).toBeVisible();
+	await expect(valueTip).toHaveCSS('background-color', 'rgb(15, 23, 42)');
+	await expect(valueTip).toHaveCSS('color', 'rgb(255, 255, 255)');
+	await expect(valueTip).toHaveCSS('padding', surface.padding);
+	await expect(valueTip).toHaveCSS('border-radius', surface.borderRadius);
+	await expect(valueTip).toHaveCSS('box-shadow', surface.boxShadow);
+});
+
+test('TIP-06: the light Help surface retains a border and readable text in forced colours', async ({
+	page,
+	browserName
+}) => {
+	test.skip(browserName !== 'chromium', 'Forced colours are emulated in Chromium');
+	await page.emulateMedia({ forcedColors: 'active' });
+	await mount(page, helpLink(true), helpLinkStyles.cssText);
+	await page.keyboard.press('Tab');
+	const tip = page.getByRole('tooltip');
+	await expect(tip).toHaveText(definition);
+	await expect(page.locator('ui-tooltip .surface')).toHaveCSS('border-top-style', 'solid');
+	const foreground = await tip.evaluate((element) => getComputedStyle(element).color);
+	const background = await tip.evaluate((element) => getComputedStyle(element).backgroundColor);
+	expect(foreground).not.toBe(background);
+});
+
+test.describe('Routed contextual Help', () => {
+	test.use({ baseURL: DIST_URL, hasTouch: true });
+
+	test('DOC-NAV-6: keyboard and touch activate the article and preserve a draft', async ({
+		page,
+		browserName
+	}) => {
+		await mockReservedPages(page);
+		const form = await openSetup(page);
+		const headingName = '4. Training Setup What is this?';
+		const helpDescription =
+			'Learn how One-Shot and Cross-Validation use your data to check model performance.';
+		const heading = page.getByRole('heading', { name: headingName, exact: true });
+		const section = page.getByRole('region', { name: headingName, exact: true });
+		const headingLink = heading.getByRole('link', { name: 'What is this?' });
+		const inlineLink = form.getByRole('link', { name: 'Learn more' });
+		const strategy = form.getByRole('combobox');
+		await strategy.selectOption('nested_cv');
+		const folds = form.getByRole('spinbutton');
+		await folds.fill('11');
+		const initialPath = page.url();
+		const modal = page.locator('app-content-modal dialog');
+		const helpRequests: string[] = [];
+		page.on('request', (request) => {
+			const pathname = new URL(request.url()).pathname;
+			if (pathname.startsWith('/content/en/help/')) helpRequests.push(pathname);
+		});
+
+		await heading.focus();
+		await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+		await expect(headingLink).toBeFocused();
+		await expect(heading.getByRole('tooltip')).toHaveText(helpDescription);
+		await expect(headingLink).toHaveAccessibleDescription(helpDescription);
+		await expect(section).toHaveAccessibleName(headingName);
+		await expect(heading).toHaveAccessibleName(headingName);
+		await expect(strategy).not.toHaveAccessibleDescription(new RegExp(helpDescription));
+		await expect(page).toHaveURL(initialPath);
+		await expect(modal).toBeHidden();
+		expect(helpRequests).toEqual([]);
+
+		await page.keyboard.press('Escape');
+		await expect(heading.getByRole('tooltip')).toBeHidden();
+		await expect(headingLink).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL('/help/training-setup');
+		await expectFixturePage(modal, 'training-setup');
+		await modal.getByRole('button', { name: 'Close' }).click();
+		await expectReservedModalClosed(page, modal, '/models/new');
+		await expect(headingLink).toBeFocused();
+		await expect(folds).toHaveValue('11');
+
+		await inlineLink.tap();
+		await expect(page).toHaveURL('/help/training-setup');
+		await expectFixturePage(modal, 'training-setup');
+		await modal.getByRole('button', { name: 'Close' }).click();
+		await expectReservedModalClosed(page, modal, '/models/new');
+		await expect(folds).toHaveValue('11');
+	});
+});
 
 test('TIP-01 waits for hover intent, preserves hover on the tooltip and dismisses on Escape', async ({
 	page,

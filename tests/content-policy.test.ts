@@ -7,8 +7,8 @@ import {
 	isExternalHref
 } from '../src/common/content/fragment-policy';
 import { BASE_LOCALE, LOCALES, isLocale } from '../src/config/locales';
+import { HELP_ROUTES } from '../src/router/help-routes';
 import { RESERVED_CONTENT } from '../src/router/reserved-content';
-import type { ReservedPath } from '../src/types/routes';
 
 describe('Content policy, locales and reserved-route map', () => {
 	it('CNT-P-1: validates allowed and rejected href schemes and anchors', () => {
@@ -79,22 +79,14 @@ describe('Content policy, locales and reserved-route map', () => {
 		expect(isAllowedImageSrc('/')).toBe(false);
 	});
 
-	it('CNT-P-3: RESERVED_CONTENT maps every ReservedPath to its page id', () => {
-		const expectedPaths: ReservedPath[] = [
-			'/about',
-			'/privacy',
-			'/help',
-			'/help/configure-model',
-			'/help/select-features',
-			'/help/training-setup'
-		];
-		expect(Object.keys(RESERVED_CONTENT).sort()).toEqual(expectedPaths.sort());
-		expect(RESERVED_CONTENT['/about']).toBe('about');
-		expect(RESERVED_CONTENT['/privacy']).toBe('privacy-policy');
-		expect(RESERVED_CONTENT['/help']).toBe('help');
-		expect(RESERVED_CONTENT['/help/configure-model']).toBe('configure-model');
-		expect(RESERVED_CONTENT['/help/select-features']).toBe('select-features');
-		expect(RESERVED_CONTENT['/help/training-setup']).toBe('training-setup');
+	it('CNT-P-3: About and Privacy use page IDs and fixed Help links use article paths', () => {
+		expect(RESERVED_CONTENT).toEqual({ '/about': 'about', '/privacy': 'privacy-policy' });
+		expect(HELP_ROUTES).toEqual({
+			hub: '/help',
+			selectFeatures: '/help/select-features',
+			configureModel: '/help/configure-model',
+			trainingSetup: '/help/training-setup'
+		});
 	});
 
 	it('CNT-P-4: BASE_LOCALE is en and isLocale checks supported locales strictly', () => {

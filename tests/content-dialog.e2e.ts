@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { runAdvisoryAxe } from './helpers/advisory-a11y';
 import { expectFixturePage, mockReservedPages } from './helpers/content-fixtures';
-import { expectReservedModalClosed } from './helpers/e2e-settlement';
-import { dismissWelcomeModal } from './journeys/helpers';
+import { expectReservedModalClosed, waitForPersistedAppState } from './helpers/e2e-settlement';
+import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -13,6 +13,7 @@ import type {
 	ContentDialogCloseDetail
 } from '../src/features/shell/app-content-dialog';
 import { MOCKUPS_URL } from '../scripts/ports';
+import type { PersistedAppState } from '../src/types/state';
 
 interface ContentTestWindow extends Window {
 	__contentSource: DocumentFragment;
@@ -354,6 +355,7 @@ test.describe('Presentational content dialog', () => {
 	}) => {
 		await page.locator('app-content-dialog').evaluate(async (element: AppContentDialog) => {
 			element.labels = {
+				...element.labels,
 				close: 'Dismiss content',
 				loadError: 'The requested page is unavailable.'
 			};
@@ -402,6 +404,7 @@ test('CDLG-AC-8: a new reserved route survives the queued close from a Back tran
 	const modal = page.locator('app-content-modal dialog');
 	await page.locator('app-sidebar a[href="/about"]').click();
 	await expectFixturePage(modal, 'about');
+	const original = await modal.elementHandle();
 	await page.evaluate(
 		() =>
 			new Promise<void>((resolve) => {
@@ -423,9 +426,114 @@ test('CDLG-AC-8: a new reserved route survives the queued close from a Back tran
 	);
 	await expect(page).toHaveURL(/\/privacy$/);
 	await expectFixturePage(modal, 'privacy-policy');
+	expect(await modal.evaluate((dialog, previous) => dialog === previous, original)).toBe(false);
 	await expect(modal.locator('#fixture-about')).toHaveCount(0);
 	await modal.getByRole('button', { name: 'Close' }).click();
 	await expectReservedModalClosed(page, modal, /\/data$/);
+});
+
+test('CDLG-AC-9: direct unlisted Help recovers to the fixture hub in the same dialog', async ({
+	page
+}) => {
+	await mockReservedPages(page);
+	const consoleErrors: string[] = [];
+	page.on('console', (message) => {
+		if (message.type() === 'error') consoleErrors.push(message.text());
+	});
+	await page.goto('/help/unlisted-topic');
+	const modal = page.locator('app-content-modal dialog');
+	await expect(modal).toHaveAccessibleName('Help topic not found');
+	await expect(modal.getByRole('heading', { name: 'Help topic not found' })).toBeVisible();
+	await expect(modal.getByRole('alert')).toHaveCount(0);
+	await expect(modal.locator('.modal-content')).not.toHaveAttribute('aria-busy');
+	const recovery = modal.getByRole('link', { name: 'Browse all Help topics' });
+	await expect(recovery).toHaveAttribute('href', '/help');
+	const firstDialog = await modal.elementHandle();
+	const overlayLength = await page.evaluate(() => history.length);
+	await recovery.click();
+	await expect(page).toHaveURL('/help');
+	await expectFixturePage(modal, 'help');
+	expect(await modal.evaluate((dialog, original) => dialog === original, firstDialog)).toBe(true);
+	expect(await page.evaluate(() => history.length)).toBe(overlayLength);
+	expect(consoleErrors).toEqual([]);
+	await modal.getByRole('button', { name: 'Close' }).click();
+	await expectReservedModalClosed(page, modal, '/data');
+});
+
+test('CDLG-AC-10: Help links retain the overlay and exact wizard underlay across topics', async ({
+	page
+}) => {
+	await mockReservedPages(page);
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	await waitForPersistedAppState(
+		page,
+		(state) => (state as Partial<PersistedAppState>).dataset?.sampleId === 'iris'
+	);
+	await page.goto('/target');
+	const targetView = page.locator('app-target-view');
+	await expect(targetView.getByTestId('target-ready')).toBeVisible();
+	const target = targetView.locator('tbody tr:has(th:has-text("class")) button');
+	await target.click();
+	await expect(target).toHaveText('Current Target');
+	await waitForPersistedAppState(page, (state) => state.target === 'class');
+	await page.goto('/models');
+	await page.locator('app-models-view').getByRole('link', { name: 'Train New Model' }).click();
+	await expect(page).toHaveURL('/models/new');
+	const builder = page.locator('app-model-builder-view');
+	await builder
+		.locator('app-model-card[model-id="logistic-regression"]')
+		.getByRole('button', { name: 'Select Model' })
+		.click();
+	const feature = builder.getByRole('checkbox', { name: 'Include sepal length' });
+	await feature.uncheck();
+	const source = await page.evaluate(() => history.state.entryId);
+	const help = page.locator('app-sidebar a[href="/help"]');
+	const modal = page.locator('app-content-modal dialog');
+	const readEntry = () =>
+		page.evaluate(() => ({
+			length: history.length,
+			entryId: history.state.entryId,
+			underlayEntryId: history.state.underlayEntryId,
+			underlayPath: history.state.underlayPath,
+			modalDocumentId: history.state.modalDocumentId
+		}));
+
+	for (const dismissal of ['Close', 'Back'] as const) {
+		await help.focus();
+		await help.press('Enter');
+		await expectFixturePage(modal, 'help');
+		const original = await modal.elementHandle();
+		const overlayEntry = await readEntry();
+		expect(overlayEntry.underlayEntryId).toBe(source);
+		expect(overlayEntry.underlayPath).toBe('/models/new');
+		const scrollTop = await modal.evaluate((dialog) => {
+			const body = dialog.querySelector<HTMLElement>('.modal-content')!;
+			dialog.scrollTop = dialog.scrollHeight;
+			body.scrollTop = body.scrollHeight;
+			return Math.max(dialog.scrollTop, body.scrollTop);
+		});
+		expect(scrollTop).toBeGreaterThan(0);
+		await modal.getByRole('link', { name: 'Open fixture configuration' }).click();
+		await expect(page).toHaveURL('/help/configure-model');
+		await expectFixturePage(modal, 'configure-model');
+		await expect(modal.locator('#fixture-help')).toHaveCount(0);
+		await expect(modal.locator('#content-dialog-title')).toBeFocused();
+		expect(await modal.evaluate((dialog, first) => dialog === first, original)).toBe(true);
+		expect(await readEntry()).toEqual(overlayEntry);
+		expect(
+			await modal.evaluate((dialog) => [
+				dialog.scrollTop,
+				dialog.querySelector('.modal-content')!.scrollTop
+			])
+		).toEqual([0, 0]);
+		if (dismissal === 'Close') await modal.getByRole('button', { name: 'Close' }).click();
+		else await page.goBack();
+		await expectReservedModalClosed(page, modal, '/models/new');
+		await expect(feature).not.toBeChecked();
+		await expect(help).toBeFocused();
+		expect(await page.evaluate(() => history.state.entryId)).toBe(source);
+	}
 });
 
 test('CDLG-AC-3: loaded content uses the existing draft structure', async ({

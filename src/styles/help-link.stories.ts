@@ -12,7 +12,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do: place the contextual Help anchor inside the corresponding step heading. Give the link visible text and a reserved article URL. Don’t replace the anchor with a scripted control.'
+					'Do: use .help-link in wizard headings and .help-tip in inline prose. Give each native anchor visible text and a reserved article URL. Don’t replace the anchor with a scripted control.'
 			}
 		}
 	},
@@ -53,4 +53,39 @@ export const LongLabel: Story = {
 /** The gap between the title and link follows right-to-left text. */
 export const RTL: Story = {
 	args: { dir: 'rtl', heading: '٢. اختيار السمات', label: 'ما السمات التي تساعد في التنبؤ؟' }
+};
+
+function renderInlineHelp({ heading, label, dir }: Args) {
+	return html`<p dir=${dir}>
+		${heading} <a class="help-tip" href="/help/select-features">${label}</a>
+	</p>`;
+}
+
+/** A dotted inline link becomes solid while focused and keeps a visible outline. */
+export const Inline: Story = {
+	args: { heading: 'Choose which columns your model will use.', label: 'Learn more' },
+	render: renderInlineHelp,
+	play: async ({ canvas, args }) => {
+		const link = canvas.getByRole('link', { name: args.label });
+		expect(getComputedStyle(link).borderBlockEndStyle).toBe('dotted');
+		await userEvent.tab();
+		await expect(link).toHaveFocus();
+		expect(getComputedStyle(link).borderBlockEndStyle).toBe('solid');
+		expect(getComputedStyle(link).outlineStyle).toBe('solid');
+	}
+};
+
+/** Inline Help permits a longer translated label. */
+export const InlineLongLabel: Story = {
+	args: {
+		heading: 'Choose the information your model can use.',
+		label: 'Read about which columns help a model make predictions'
+	},
+	render: renderInlineHelp
+};
+
+/** Inline Help uses logical spacing in right-to-left text. */
+export const InlineRTL: Story = {
+	args: { dir: 'rtl', heading: 'اختر البيانات التي سيستخدمها النموذج.', label: 'اقرأ المزيد' },
+	render: renderInlineHelp
 };

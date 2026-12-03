@@ -15,8 +15,8 @@ Set `aria-describedby` on the trigger to the tooltip's ID. Keep both elements in
 
 ```html
 <ui-tooltip>
-	<a href="/help/metrics/recall" aria-describedby="recall-tip">Recall</a>
-	<span slot="tooltip" id="recall-tip" role="tooltip">
+	<a class="help-tip" href="/help/metrics/recall" aria-describedby="recall-tip">Recall</a>
+	<span class="help-tooltip" slot="tooltip" id="recall-tip" role="tooltip">
 		The share of actual positive cases that the model identified.
 	</span>
 </ui-tooltip>
@@ -39,7 +39,7 @@ Mouse and hover-capable pen reveal the tooltip after 500ms. Keyboard focus opens
 
 The fixed surface prefers the block-start side. It flips below if there is more room there, clamps to the available inline space and repositions on scroll and resize. It can extend outside an ordinary scrolling table. Keep its ancestors free of properties that establish a fixed containing block or clip its paint, such as a transform or paint containment. Keep tooltip copy short enough to fit in the viewport at narrow widths and enlarged text sizes.
 
-The surface uses a rounded dark neutral background, white body text and a two-layer shadow. In forced colours it has a system-colour border. It centres the contents and uses tabular figures for the precise value. Placement keeps a gap for the trigger's focus ring. Tooltip text wraps, inherits the reading direction and does not animate. Review the [structure draft](../mockups/00-6_tooltip.html) and the [Storybook examples](../../src/components/ui-tooltip.stories.ts) under **Components → Tooltip**.
+The default surface uses a dark neutral background and white body text. Set `class="help-tooltip"` on the slotted span for contextual Help, using `--surface` for the light background and `--neutral-900` for the text. Both surfaces share a rounded shape, centred contents, a two-layer shadow and a system-colour border in forced colours. Placement keeps a gap for the trigger's focus ring. Tooltip text wraps, inherits the reading direction and does not animate. The Help anchor opens the full article in the routed content modal. Review the [structure draft](../mockups/00-6_tooltip.html) and the [Storybook examples](../../src/components/ui-tooltip.stories.ts) under **Components → Tooltip**.
 
 ## Verification
 
@@ -50,5 +50,7 @@ The surface uses a rounded dark neutral background, white body text and a two-la
 | TIP-03 | Native table scroll and clipping, viewport edges, 320 CSS px, enlarged text, RTL, forced colours, reduced motion and removal. |
 | TIP-04 | Generated Manifest slots and malformed or empty slot examples.                                                                |
 | TIP-05 | Structure draft, shared dark surface, stacked exact metric fields and review queue.                                           |
+| TIP-06 | Light Help surface, dark value surface, inline link styling and keyboard focus, with long-label and RTL stories.              |
+| TIP-07 | The Target Help tooltip stays adjacent to the link through scrolling and in narrow and short viewports.                       |
 
 Use the Help Link and Read Only Value stories to check keyboard, touch and one screen reader. Tab to each trigger and confirm that the screen reader announces its name and description. Press Escape and verify that focus stays on the trigger. Tab onward and use Enter on the Help link to verify native navigation. Tap twice on the read-only value and once on the Help link.

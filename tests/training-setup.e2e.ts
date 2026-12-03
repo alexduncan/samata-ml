@@ -31,7 +31,7 @@ function builder(page: Page): Locator {
 }
 
 function setupStep(page: Page): Locator {
-	return builder(page).locator('section[aria-labelledby="step-4-title"]');
+	return builder(page).locator('section:has(> header > #step-4-title)');
 }
 
 function setupForm(page: Page): Locator {

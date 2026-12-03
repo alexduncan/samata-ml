@@ -1,4 +1,5 @@
 import { expect, test, type Request } from '@playwright/test';
+import { HELP_ROUTES } from '../src/router/help-routes';
 import type { ContentIndex } from '../src/types/content';
 import type { PersistedAppState } from '../src/types/state';
 import {
@@ -95,6 +96,49 @@ test.describe('Static Content Modal E2E (CNT-E2E-1 .. CNT-E2E-4)', () => {
 		await expect(externalLink).toHaveAttribute('rel', 'noopener noreferrer');
 	});
 
+	test('DOC-NAV-1: the four published Help paths serve and render their compiled articles', async ({
+		page
+	}) => {
+		const response = await page.request.get('/content/en/help/index.json');
+		await expect(response).toBeOK();
+		const index = (await response.json()) as ContentIndex<'help'>;
+		expect(index).toMatchObject({ version: 1, locale: 'en', domain: 'help' });
+		const byPath = new Map(index.entries.map((entry) => [entry.path, entry]));
+		for (const path of Object.values(HELP_ROUTES)) {
+			const entry = byPath.get(path);
+			if (!entry) throw new Error(`Missing compiled Help article ${path}`);
+			expect(entry.id).toBe(path);
+			const [fragmentResponse] = await Promise.all([
+				page.waitForResponse(new URL(entry.url, response.url()).href),
+				page.goto(path)
+			]);
+			expect(fragmentResponse.ok()).toBe(true);
+			const modal = page.locator('app-content-modal dialog');
+			await expect(modal).toHaveAccessibleName(entry.title);
+			await expect(modal.locator('.modal-content')).toHaveAttribute('lang', entry.lang);
+			for (const { id } of entry.headings)
+				await expect(modal.locator(`[id="${id}"]`)).toBeAttached();
+			if (path === HELP_ROUTES.hub) {
+				const children = modal.locator('ul.help-children');
+				for (const topic of [
+					HELP_ROUTES.selectFeatures,
+					HELP_ROUTES.configureModel,
+					HELP_ROUTES.trainingSetup
+				]) {
+					await expect(children.locator(`a[href="${topic}"]`)).toBeVisible();
+				}
+			}
+		}
+	});
+
+	test('DOC-NAV-2: malformed Help paths use the ordinary unknown-route redirect', async ({
+		page
+	}) => {
+		await page.goto('/help/Bad_Path');
+		await expect(page).toHaveURL('/data');
+		await expect(page.locator('app-content-modal dialog')).toBeHidden();
+	});
+
 	test('CNT-E2E-3: index 404 shows alert and close button returns to underlay URL', async ({
 		page
 	}) => {
@@ -180,10 +224,13 @@ test.describe('Static Content Modal E2E (CNT-E2E-1 .. CNT-E2E-4)', () => {
 	}) => {
 		await mockReservedPages(page);
 		const { promise, resolve } = Promise.withResolvers<void>();
-		await page.route('**/content/en/pages/training-setup.html*', async (route) => {
-			await promise;
-			await route.fulfill({ status: 404 });
-		});
+		await page.route(
+			(url) => url.pathname === fixtureFragmentPath('training-setup'),
+			async (route) => {
+				await promise;
+				await route.fulfill({ status: 404 });
+			}
+		);
 		const modal = page.locator('app-content-modal dialog');
 		const heading = modal.locator('#content-dialog-title');
 		try {
@@ -200,6 +247,33 @@ test.describe('Static Content Modal E2E (CNT-E2E-1 .. CNT-E2E-4)', () => {
 			'This content could not be loaded. Check your connection, then close this dialog and try again.'
 		);
 	});
+
+	for (const failure of [
+		'503 fragment',
+		'404 index, listed path',
+		'404 index, unlisted path'
+	] as const) {
+		test(`DOC-NAV-5: ${failure} shows the normal content load error`, async ({ page }) => {
+			await mockReservedPages(page);
+			const fragmentFailure = failure === '503 fragment';
+			await page.route(
+				(url) =>
+					url.pathname ===
+					(fragmentFailure
+						? fixtureFragmentPath('training-setup')
+						: '/content/en/help/index.json'),
+				(route) => route.fulfill({ status: fragmentFailure ? 503 : 404 })
+			);
+			const unlisted = failure === '404 index, unlisted path';
+			await page.goto(unlisted ? '/help/unlisted-topic' : HELP_ROUTES.trainingSetup);
+			const modal = page.locator('app-content-modal dialog');
+			await expect(modal).toHaveAccessibleName(unlisted ? 'Help' : 'Training Setup');
+			await expect(modal.getByRole('alert')).toHaveText(/This content could not be loaded/);
+			await expect(modal.getByRole('link', { name: 'Browse all Help topics' })).toHaveCount(
+				0
+			);
+		});
+	}
 
 	test('WML-P2-HELP-1: the Training Setup route renders article headings and a semantic table', async ({
 		page

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import type { ContentDomain, ContentIndex, PageEntry } from '../../src/types/content';
+import { HELP_ROUTES } from '../../src/router/help-routes';
+import type { ContentDomain, ContentIndex, HelpEntry, PageEntry } from '../../src/types/content';
 
 /** Serves an index and compiled fragments for page-local, same-origin content requests. */
 export async function mockContent<D extends ContentDomain>(
@@ -29,7 +30,7 @@ export async function mockContent<D extends ContentDomain>(
 	);
 }
 
-const articles = {
+const pages = {
 	about: {
 		title: 'Project notes for readers',
 		heading: 'How this fixture works',
@@ -39,38 +40,51 @@ const articles = {
 		title: 'Example privacy notice',
 		heading: 'Fixture data handling',
 		body: '<p>This is the privacy fixture.</p>'
-	},
+	}
+};
+
+const help = {
 	help: {
+		path: HELP_ROUTES.hub,
 		title: 'A short guide for fixtures',
 		heading: 'Fixture workflow',
-		body: '<ol><li>Choose input</li><li>Choose an outcome</li><li>Fit a classifier</li><li>Read the scores</li></ol>'
+		body:
+			'<ol><li>Choose input</li><li>Choose an outcome</li><li>Fit a classifier</li><li>Read the scores</li></ol>' +
+			'<p>Fixture workflow paragraph for exercising native dialog scrolling.</p>'.repeat(24) +
+			`<p><a href="${HELP_ROUTES.configureModel}">Open fixture configuration</a></p>`
 	},
 	'select-features': {
+		path: HELP_ROUTES.selectFeatures,
 		title: 'Example feature selection',
 		heading: 'Select the inputs',
 		body: '<p>Choose columns for this example.</p>'
 	},
 	'configure-model': {
+		path: HELP_ROUTES.configureModel,
 		title: 'Example classifier settings',
 		heading: 'Adjust the estimator',
 		body: '<p>Choose settings for this example.</p>'
 	},
 	'training-setup': {
+		path: HELP_ROUTES.trainingSetup,
 		title: 'Example training choices',
 		heading: 'Choose a strategy',
 		body: '<h3 id="fixture-training-strategies">Example strategies</h3><table><thead><tr><th scope="col">Strategy</th><th scope="col">Benefits</th><th scope="col">Drawbacks</th></tr></thead><tbody><tr><th scope="row">One split</th><td>Runs once</td><td>One test group</td></tr><tr><th scope="row">Several folds</th><td>Uses multiple groups</td><td>Fits several times</td></tr></tbody></table>'
 	}
 };
 
-/** Reserved page IDs backed by the shared fixtures. */
+const articles = { ...pages, ...help };
+
+/** Local identifiers for articles backed by the shared fixtures. */
 export type ReservedPageFixture = keyof typeof articles;
 
 /** Path of a reserved page fixture fragment, excluding the version query. */
 export function fixtureFragmentPath(id: ReservedPageFixture): string {
-	return `/content/en/pages/${id}.html`;
+	if (id === 'about' || id === 'privacy-policy') return `/content/en/pages/${id}.html`;
+	return `/content/en/help/${id === 'help' ? 'index' : id}.html`;
 }
 
-const fixtures = (Object.keys(articles) as ReservedPageFixture[]).map((id) => {
+function makeFixture(id: ReservedPageFixture) {
 	const source = articles[id];
 	const pathname = fixtureFragmentPath(id);
 	const headingId = `fixture-${id}`;
@@ -87,19 +101,45 @@ const fixtures = (Object.keys(articles) as ReservedPageFixture[]).map((id) => {
 		url: `${pathname}?v=0123456789ab`,
 		headings
 	};
-	return {
-		entry,
-		pathname,
-		html: `<h2 id="${headingId}">${source.heading}</h2>${source.body}`
+	return { entry, pathname, html: `<h2 id="${headingId}">${source.heading}</h2>${source.body}` };
+}
+
+const pageFixtures = (Object.keys(pages) as (keyof typeof pages)[]).map(makeFixture);
+const helpFixtures = (Object.keys(help) as (keyof typeof help)[]).map((id, order) => {
+	const fixture = makeFixture(id);
+	const path = help[id].path;
+	const entry: HelpEntry = {
+		...fixture.entry,
+		id: path,
+		path,
+		docType: id === 'help' ? 'hub' : 'workflow',
+		order,
+		parentPath: id === 'help' ? null : HELP_ROUTES.hub
 	};
+	return { ...fixture, entry };
 });
 
 /** Installs all reserved page fixtures before navigating to or opening a reserved route. */
 export async function mockReservedPages(page: Page): Promise<void> {
 	await mockContent(
 		page,
-		{ version: 1, locale: 'en', domain: 'pages', entries: fixtures.map(({ entry }) => entry) },
-		Object.fromEntries(fixtures.map(({ pathname, html }) => [pathname, html]))
+		{
+			version: 1,
+			locale: 'en',
+			domain: 'pages',
+			entries: pageFixtures.map(({ entry }) => entry)
+		},
+		Object.fromEntries(pageFixtures.map(({ pathname, html }) => [pathname, html]))
+	);
+	await mockContent(
+		page,
+		{
+			version: 1,
+			locale: 'en',
+			domain: 'help',
+			entries: helpFixtures.map(({ entry }) => entry)
+		},
+		Object.fromEntries(helpFixtures.map(({ pathname, html }) => [pathname, html]))
 	);
 }
 

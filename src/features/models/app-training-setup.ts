@@ -2,8 +2,11 @@ import { css, html, LitElement, noChange, nothing, type PropertyValues } from 'l
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
+import '../../components/ui-tooltip';
 import { parseNumberText } from '../../common/parameter-scale';
+import { HELP_ROUTES } from '../../router/help-routes';
 import { buttonStyles } from '../../styles/button.styles';
+import { helpLinkStyles } from '../../styles/help-link.styles';
 import { hyperparametersStyles } from '../../styles/hyperparameters.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { trainModelStyles } from '../../styles/train-model.styles';
@@ -26,6 +29,7 @@ export interface TrainingSetupLabels {
 	readonly crossValidationDefinition: string;
 	readonly strategyHelpLinkText: string;
 	readonly strategyHelpHref: string;
+	readonly strategyHelpDescription: string;
 	readonly oneShotNote: string;
 	readonly foldsLabel: string;
 	readonly foldsExactValueLabel: string;
@@ -59,7 +63,9 @@ const DEFAULT_TRAINING_SETUP_LABELS: TrainingSetupLabels = {
 	crossValidationDefinition:
 		'Divide the data into groups, then train and check a model several times, using a different group for the check each time.',
 	strategyHelpLinkText: 'Learn more',
-	strategyHelpHref: '/help/training-setup',
+	strategyHelpHref: HELP_ROUTES.trainingSetup,
+	strategyHelpDescription:
+		'Learn how One-Shot and Cross-Validation use your data to check model performance.',
 	oneShotNote: 'Requests an 80% training and 20% held-out test split.',
 	foldsLabel: 'Cross-validation Folds',
 	foldsExactValueLabel: 'Number of folds (exact value)',
@@ -98,6 +104,7 @@ export class AppTrainingSetup extends LitElement {
 		notificationStyles,
 		trainModelStyles,
 		hyperparametersStyles,
+		helpLinkStyles,
 		css`
 			:host {
 				display: block;
@@ -492,7 +499,23 @@ export class AppTrainingSetup extends LitElement {
 								? html`<p class="field-dependent">${t.oneShotNote}</p>`
 								: nothing}
 						</div>
-						<p><a href=${t.strategyHelpHref}>${t.strategyHelpLinkText}</a></p>
+						<p>
+							<ui-tooltip>
+								<a
+									class="help-tip"
+									href=${t.strategyHelpHref}
+									aria-describedby="strategy-help-tip"
+									>${t.strategyHelpLinkText}</a
+								>
+								<span
+									class="help-tooltip"
+									slot="tooltip"
+									id="strategy-help-tip"
+									role="tooltip">
+									${t.strategyHelpDescription}
+								</span>
+							</ui-tooltip>
+						</p>
 					</div>
 				</div>
 				${this.strategy === 'nested_cv' ? this.renderFolds() : nothing}

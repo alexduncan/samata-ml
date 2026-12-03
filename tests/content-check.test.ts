@@ -104,6 +104,7 @@ beforeEach(() => {
 		'scripts/config.ts',
 		'scripts/dataset-datasheets.ts',
 		'scripts/markdown.ts',
+		'src/router/help-routes.ts',
 		'src/common/content/fragment-policy.ts',
 		LOCALES_SOURCE,
 		'src/features/models/classifier-ids.ts',

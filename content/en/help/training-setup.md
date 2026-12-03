@@ -1,5 +1,10 @@
 ---
 title: Training Setup
+docType: workflow
+description: Compare One-Shot Training and Cross-Validation before training your model.
+order: 3
+surfaces:
+  - src/features/models/app-training-setup.ts
 ---
 
 ## One-Shot Training

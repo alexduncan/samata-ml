@@ -46,7 +46,7 @@ The model builder binds the saved value and current fold limit with Lit property
 </app-training-setup>
 ```
 
-The Strategy select points to `#strategy-description`, which contains the selected strategy sentence and, for One-Shot, the 80/20 test-split note. The Learn more link follows the description and opens the same Training Setup article as the section heading link. Native option labels and the saved training summaries remain plain text.
+The Strategy select points to `#strategy-description`, which contains the selected strategy sentence and, for One-Shot, the 80/20 test-split note. The Learn more link follows the description and gives its own short Help tooltip on hover and keyboard focus. Activating it opens the same Training Setup article as the section heading link. Native option labels and the saved training summaries remain plain text.
 
 The first switch to Cross-Validation uses five folds or the supplied maximum, whichever is lower. The two CV counts in a committed setup are equal. With a saved value above the current maximum, the number and matrix keep the saved count and the slider clamps to the maximum. Submission requires a correction. Empty, unfinished or out-of-range input keeps the last valid matrix and leaves the store untouched. Switching to One-Shot clears the fold error.
 
@@ -69,7 +69,7 @@ Changes from mockup CSS follow [the deviation registers](../visual-design.md#5-d
 
 ## 7. Internationalisation
 
-The builder supplies labels and formatters through `TrainingSetupLabels`. This includes the strategy and fold inputs, form, summary percentages, legend, cell roles, error and submit text. `oneShotDefinition` and `crossValidationDefinition` are complete sentences supplied by the builder. The One-Shot ratio note is a separate message. The form uses logical layout and accommodates RTL, long labels and narrow widths. The content router localises the Help dialog independently.
+The builder supplies labels and formatters through `TrainingSetupLabels`. This includes the strategy and fold inputs, form, summary percentages, legend, cell roles, error and submit text. `oneShotDefinition` and `crossValidationDefinition` are complete sentences supplied by the builder. The One-Shot ratio note and the `strategyHelpDescription` tooltip text are separate messages. The form uses logical layout and accommodates RTL, long labels and narrow widths. The content router localises the Help dialog independently.
 
 ## 8. Acceptance criteria
 

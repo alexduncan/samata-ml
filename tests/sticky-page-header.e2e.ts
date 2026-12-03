@@ -42,14 +42,19 @@ function headerState(page: Page) {
 		if (!header) throw new Error('No page header');
 		const rect = header.getBoundingClientRect();
 		const style = getComputedStyle(header);
+		const root = header.getRootNode();
+		const surface =
+			root instanceof ShadowRoot && root.host.localName === 'app-target-view'
+				? getComputedStyle(header, '::before')
+				: style;
 		return {
 			top: rect.top,
 			bottom: rect.bottom,
 			height: rect.height,
 			position: style.position,
 			zIndex: style.zIndex,
-			background: style.backgroundColor,
-			backdropFilter: style.backdropFilter,
+			background: surface.backgroundColor,
+			backdropFilter: surface.backdropFilter,
 			property: getComputedStyle(document.documentElement)
 				.getPropertyValue('--page-header-block-size')
 				.trim(),
@@ -126,7 +131,9 @@ test.describe('Sticky page headers (document scrolling)', () => {
 		});
 	});
 
-	test('STICKY-AC-2: below a 30rem viewport height headers are static', async ({ page }) => {
+	test('STICKY-AC-2: below a 30rem viewport height headers scroll out of view', async ({
+		page
+	}) => {
 		await page.setViewportSize({ width: 1280, height: 400 });
 		for (const route of ROUTES) {
 			await openRoute(page, route);
@@ -135,9 +142,10 @@ test.describe('Sticky page headers (document scrolling)', () => {
 				.poll(() => page.evaluate(() => document.scrollingElement!.scrollTop), route)
 				.toBe(600);
 			const state = await headerState(page);
-			expect(state.position, route).toBe('static');
+			expect(state.position, route).toBe(route === '/target' ? 'relative' : 'static');
 			expect(state.bottom, route).toBeLessThan(0);
 			expect(state.property, route).toBe('0px');
+			expect(state, route).toMatchObject(HEADER_SURFACE);
 		}
 	});
 
