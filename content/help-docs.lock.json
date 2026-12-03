@@ -90,6 +90,51 @@
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
 		},
+		"/help/metrics": {
+			"contentHash": "sha256:dd4064c2daf1889a204f87909b6d216e5bcc29ad8f554f908e0c465728f55d03",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (gpt-6.1-terra)",
+			"locked": "2026-12-03",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-03"
+		},
+		"/help/metrics/balanced-accuracy": {
+			"contentHash": "sha256:6b805b799938ac2b432cf47a4464b21f42ce4c80991fcc747922bf1f78819c79",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (gpt-6.1-terra)",
+			"locked": "2026-12-03",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-03"
+		},
+		"/help/metrics/expected-calibration-error": {
+			"contentHash": "sha256:a76459da2d9e1acc914bcc04640864a303081902eb7a55842ed2953715c9391c",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (gpt-6.1-terra)",
+			"locked": "2026-12-03",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-03"
+		},
+		"/help/metrics/instance-agreement": {
+			"contentHash": "sha256:3a5be3766f610623c92139531e12376477ce12f027793a2538aea35ed1032f9e",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (gpt-6.1-terra)",
+			"locked": "2026-12-03",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-03"
+		},
+		"/help/metrics/macro-f1": {
+			"contentHash": "sha256:8abdfc5ff5d5f72de4209cf4eeb610b1adc039a3603120711e12086f4bf2c76d",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (gpt-6.1-terra)",
+			"locked": "2026-12-03",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-03"
+		},
 		"/help/models": {
 			"contentHash": "sha256:fdb8ac65cefc1e4709ed675bf6c1750417526905285e47381d01390de6251f42",
 			"factsHash": "none",

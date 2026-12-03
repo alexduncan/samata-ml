@@ -85,7 +85,11 @@ describe('Content policy, locales and reserved-route map', () => {
 			hub: '/help',
 			selectFeatures: '/help/select-features',
 			configureModel: '/help/configure-model',
-			trainingSetup: '/help/training-setup'
+			trainingSetup: '/help/training-setup',
+			balancedAccuracy: '/help/metrics/balanced-accuracy',
+			macroF1: '/help/metrics/macro-f1',
+			expectedCalibrationError: '/help/metrics/expected-calibration-error',
+			instanceAgreement: '/help/metrics/instance-agreement'
 		});
 	});
 

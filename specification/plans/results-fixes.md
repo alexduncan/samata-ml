@@ -1,6 +1,6 @@
 # Restore and refine Results displays
 
-**Status:** ready | **Updated:** 2026-12-03T19:47:05Z
+**Status:** ready | **Updated:** 2026-12-03T19:58:20Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-03T18:48:39Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-03T19:47:05Z | **Verification:** approved
 **Verified hash:** sha256:8fa656123b353a398805aae7f6a7800ef211ce98947273472ab7dcc6f76193b6
@@ -119,10 +119,10 @@ This delivery includes the Feature Importance addition and records the other dis
 - **Must not touch:** `specification/mockups/`, `scripts/help/`, `vendor/`, `bun.lock`
 - **Implementation:** Author the Metrics section with `::children` and definitions for all 38 currently visible entries across `RESULT_TERM_COPY`, including **Mean across folds** and **Probability threshold**. Give shared and numbered terms one home and group comparison-only terms separately. Preserve abbreviation expansions and the method/target applicability guidance. Cover held-out permutation importance, signed drops, variability and the baseline availability state in plain language. Refer to the four new articles for their definitions. Reserve the core corpus plan's broader guides and generated directive. Author the metric articles from the metric archetype, including teaching examples, caveats and evaluation scope. Explain what Instance Agreement counts and the need for aligned rows. Register the four hrefs in `HELP_ROUTES`. Add minimal archetype-compliant versions to both valid base locales in the compiler fixtures and update registry, missing-route, hierarchy and fallback tests. Lock articles as the author and have an independent reviewer apply the Help rubric and accept the current hashes. Use `DIST_URL` in the built content suite for RF-HELP-1.
 - **Acceptance criteria:**
-  - [ ] RF-HELP-1. From Help & Guide in the built app, Metrics lists all four articles, contains both sets of terms including the two numbered-only terms and abbreviation expansions, and each metric article opens under its own heading. Independent Help review verifies all definitions, scope and limitations.
-  - [ ] Each authored article and the section have current, independently reviewed lock entries.
+  - [x] RF-HELP-1. From Help & Guide in the built app, Metrics lists all four articles, contains both sets of terms including the two numbered-only terms and abbreviation expansions, and each metric article opens under its own heading. Independent Help review verifies all definitions, scope and limitations.
+  - [x] Each authored article and the section have current, independently reviewed lock entries.
 - **Verification:** `bun run check`, `bun run content:check`, `bun run audit:docs`, `bun run docs:lock --agent '<Agent (model)>' <help-path…>`, `bun run docs:accept --reviewer '<Agent (model)>' <help-path…>` (independent reviewer), `bun run audit:docs --require-reviewed`, `bun run test:e2e tests/content.e2e.ts`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T19:58:20Z)
 
 ### T2 — Restore numbered Model Results tiles
 

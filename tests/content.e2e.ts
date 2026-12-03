@@ -1,6 +1,7 @@
 import { expect, test, type Request } from '@playwright/test';
 import { DIST_URL } from '../scripts/ports';
 import { HELP_ROUTES } from '../src/router/help-routes';
+import { RESULT_TERM_COPY } from '../src/features/results/result-term-copy';
 import type { ContentIndex } from '../src/types/content';
 import type { PersistedAppState } from '../src/types/state';
 import {
@@ -13,6 +14,29 @@ import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
 
 test.describe('Production Help articles', () => {
 	test.use({ baseURL: DIST_URL });
+
+	test('RF-HELP-1: Metrics terms and articles are available from Help', async ({ page }) => {
+		await page.goto('/help');
+		const dialog = page.locator('app-content-modal dialog');
+		await dialog.locator('ul.help-children a[href="/help/metrics"]').click();
+		await expect(page).toHaveURL('/help/metrics');
+		for (const term of Object.values(RESULT_TERM_COPY)) {
+			await expect(dialog.locator('.modal-content')).toContainText(term.term);
+			if ('expansion' in term)
+				await expect(dialog.locator('.modal-content')).toContainText(term.expansion);
+		}
+		for (const [path, title] of [
+			[HELP_ROUTES.balancedAccuracy, 'Balanced accuracy'],
+			[HELP_ROUTES.macroF1, 'Macro-F1'],
+			[HELP_ROUTES.expectedCalibrationError, 'Expected calibration error'],
+			[HELP_ROUTES.instanceAgreement, 'Instance agreement']
+		]) {
+			await dialog.locator(`ul.help-children a[href="${path}"]`).click();
+			await expect(dialog).toHaveAccessibleName(title!);
+			await page.goto('/help/metrics');
+			await expect(page).toHaveURL('/help/metrics');
+		}
+	});
 
 	test('DOC-EX-2 / DOC-EX-4: generated navigation reaches the illustrated activation and Sigmoid articles', async ({
 		page
