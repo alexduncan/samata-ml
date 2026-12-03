@@ -56,6 +56,163 @@ function settled(page: Page): Promise<void> {
 }
 
 test.describe('Section 6 shared results', () => {
+	test.describe('Production Feature Importance', () => {
+		test.use({ baseURL: DIST_URL });
+		for (const protocol of ['one-shot', 'cross-validation'] as const) {
+			test(`RF-IMPORTANCE-1: ${protocol} uses saved drops and all Details rows`, async ({
+				page
+			}) => {
+				if (protocol === 'one-shot') await seedBooleanUpload(page, true);
+				else await seedTrainedModel(page, 'iris');
+				await waitForResults(page);
+				const importance = section(page, 'feature-importance');
+				const chart = importance.locator('app-importance-comparison');
+				await expect(chart.getByRole('figure')).toBeVisible();
+				await expect(chart.locator('svg[role="img"]')).toBeVisible();
+				await expect(chart.locator('svg[role="img"]')).toContainText(
+					'Drop in balanced accuracy'
+				);
+				expect(
+					await chart
+						.locator('svg[role="img"]')
+						.evaluate((svg) =>
+							[...svg.children].slice(-2).every((axis) => axis.localName === 'line')
+						)
+				).toBe(true);
+				await expect(chart).toContainText('Logistic Regression');
+				await expect(importance).toContainText(
+					protocol === 'one-shot'
+						? 'Shuffle standard error'
+						: 'Standard deviation across folds'
+				);
+				await sectionToggle(importance).click();
+				const table = importance.getByRole('table', {
+					name: 'Held-out feature importance'
+				});
+				await expect(table).toBeVisible();
+				await expect(table.locator('tbody tr')).toHaveCount(
+					protocol === 'one-shot' ? 12 : 4
+				);
+				await expect(table.locator('.exact-value').first()).toHaveAccessibleDescription(
+					/percentage points/i
+				);
+				if (protocol === 'one-shot') {
+					const plotted = await chart.evaluate((element) => {
+						const view = (element as HTMLElementTagNameMap['app-importance-comparison'])
+							.view!;
+						return {
+							shown: view.shownRowCount,
+							features: view.rows
+								.slice(0, view.shownRowCount)
+								.map((row) => row.feature),
+							drops: view.rows
+								.slice(0, view.shownRowCount)
+								.map((row) => row.cells[0]!.meanImportance)
+						};
+					});
+					expect(plotted).toEqual({
+						shown: 5,
+						features: [
+							'sepal length',
+							'sepal width',
+							'petal length',
+							'petal width',
+							'feature five'
+						],
+						drops: [0.2, 0.2, 0.1, 0.08, 0.04]
+					});
+					await expect(table.getByRole('rowheader')).toHaveText([
+						'sepal length',
+						'sepal width',
+						'petal length',
+						'petal width',
+						'feature five',
+						'feature six',
+						'feature seven with an exceptionally long descriptive name',
+						'feature eight',
+						'feature nine',
+						'feature ten',
+						'feature eleven',
+						'feature twelve'
+					]);
+					await expect(table).toContainText('0 pp');
+					await expect(table).toContainText('-2 pp');
+				}
+				await page.reload();
+				await waitForResults(page);
+				expect(
+					await page.evaluate(
+						() =>
+							window.__trainingFixture!.requests.filter(
+								({ kind }) => kind === 'start'
+							).length
+					)
+				).toBe(0);
+			});
+		}
+		for (const mode of ['legacy', 'missing', 'invalid', 'baseline'] as const) {
+			test(`RF-IMPORTANCE-2: ${mode} evidence names its state without marks`, async ({
+				page
+			}) => {
+				await seedTrainedModel(page, 'iris');
+				await waitForResults(page);
+				await page.evaluate(async (mode) => {
+					const state = window.__appState!.get();
+					const db = await new Promise<IDBDatabase>((resolve, reject) => {
+						const request = indexedDB.open('samata-db');
+						request.onsuccess = () => resolve(request.result);
+						request.onerror = () => reject(request.error);
+					});
+					await new Promise<void>((resolve, reject) => {
+						const tx = db.transaction('model_results', 'readwrite');
+						const store = tx.objectStore('model_results');
+						const get = store.get([state.dataset!.id, 1]);
+						get.onsuccess = () => {
+							const envelope = get.result;
+							if (mode === 'legacy') {
+								envelope.evaluation.schemaVersion = 1;
+								envelope.evaluation.featureImportance = null;
+							}
+							if (mode === 'missing') envelope.evaluation.featureImportance = null;
+							if (mode === 'invalid')
+								envelope.evaluation.featureImportance.partitions = [];
+							if (mode === 'baseline')
+								envelope.evaluation.partitions = envelope.evaluation.partitions.map(
+									(part: {
+										test: { balancedAccuracy: number };
+										baselines: { mostFrequent: { balancedAccuracy: number } };
+									}) => ({
+										...part,
+										baselines: {
+											...part.baselines,
+											mostFrequent: {
+												...part.baselines.mostFrequent,
+												balancedAccuracy: part.test.balancedAccuracy
+											}
+										}
+									})
+								);
+							store.put(envelope);
+						};
+						tx.oncomplete = () => resolve();
+						tx.onerror = () => reject(tx.error);
+					});
+					db.close();
+				}, mode);
+				await page.reload();
+				await waitForResults(page);
+				const importance = section(page, 'feature-importance');
+				await expect(importance).toContainText(
+					mode === 'legacy'
+						? 'older result did not save'
+						: mode === 'baseline'
+							? 'did not beat the most-frequent baseline'
+							: 'unavailable for this saved result'
+				);
+				await expect(importance.locator('svg[role="img"]')).toHaveCount(0);
+			});
+		}
+	});
 	test.describe('Production Training Details actions', () => {
 		test.use({ baseURL: DIST_URL, hasTouch: true });
 		test('RF-TRAIN-2 and RF-TRAIN-3: sample information and preview preserve the run', async ({
@@ -454,7 +611,7 @@ test.describe('Section 6 shared results', () => {
 		await expect(sectionToggle(folds)).toHaveAttribute('aria-expanded', 'false');
 	});
 
-	test('SMR-01: View Results opens the numbered route with the five binary sections', async ({
+	test('SMR-01: View Results opens the numbered route with the six binary sections', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'breast-cancer');
@@ -467,9 +624,10 @@ test.describe('Section 6 shared results', () => {
 			'Fold Scores',
 			'Class Predictions',
 			'Probabilities & Threshold',
-			'Calibration'
+			'Calibration',
+			'Feature Importance'
 		]);
-		await expect(sections.locator('.results-section-description')).toHaveCount(5);
+		await expect(sections.locator('.results-section-description')).toHaveCount(6);
 		expect(
 			(await sections.locator('.results-section-description').allTextContents()).every(
 				(description) => description.trim().length > 0
@@ -638,7 +796,13 @@ test.describe('Section 6 shared results', () => {
 		const host = results(page);
 		await expect(
 			host.locator('section.results-section').getByRole('heading', { level: 2 })
-		).toHaveText(['Overview', 'Fold Scores', 'Class Predictions', 'Calibration']);
+		).toHaveText([
+			'Overview',
+			'Fold Scores',
+			'Class Predictions',
+			'Calibration',
+			'Feature Importance'
+		]);
 		const predictions = section(page, 'predictions');
 		await expect(predictions.locator('app-classee-strips')).toHaveCount(0);
 		await sectionToggle(predictions).press('Enter');

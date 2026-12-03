@@ -25,6 +25,13 @@ import { metricTileHelpIcon } from '../../styles/metric-tile-help-icon';
 import { HELP_ROUTES } from '../../router/help-routes';
 import { loadSampleDatasheet, loadSampleDescriptor } from '../data/sample-datasets';
 import '../data/app-datasheet-dialog';
+import { DEFAULT_IMPORTANCE_COMPARISON_LABELS } from './app-importance-comparison';
+import {
+	buildImportanceComparison,
+	importanceModelStatus
+} from './importance-comparison-view-model';
+import { numberedImportanceTable } from './comparison-tables';
+import './app-comparison-metric-table';
 import type {
 	MetricUnavailableReason,
 	StoredEvaluation,
@@ -100,6 +107,22 @@ const messages = i18n('app-model-results', {
 	closeModal: 'Close modal',
 	matrixCorrect: 'Correct prediction',
 	matrixIncorrect: 'Incorrect prediction',
+	importanceHeading: 'Feature Importance',
+	importanceDescription: 'See how shuffling each feature changes held-out performance.',
+	importanceCaption: 'How much shuffling each feature changed held-out balanced accuracy',
+	importanceAxis: 'Drop in balanced accuracy (percentage points)',
+	importanceLegend: 'Model',
+	importanceNoEffect: 'No improvement',
+	importanceLegacy: 'This older result did not save feature importance.',
+	importanceUnavailable: 'Feature importance is unavailable for this saved result.',
+	importanceBelowBaseline:
+		'Feature importance is unavailable because the model did not beat the most-frequent baseline.',
+	importanceFewerShuffles: 'Fewer shuffles were used to save time.',
+	importanceTable: 'Held-out feature importance',
+	importanceFeature: 'Feature',
+	importanceDrop: 'Mean drop',
+	importanceFoldVariation: 'Standard deviation across folds',
+	importanceShuffleNoise: 'Shuffle standard error',
 	trainingDetails: 'Training Details',
 	detailDataset: 'Dataset',
 	detailModel: 'Model',
@@ -663,7 +686,13 @@ interface ChartElement extends HTMLElement {
 	whenSettled(): Promise<void>;
 }
 
-type ResultSection = 'overview' | 'folds' | 'predictions' | 'threshold' | 'calibration';
+type ResultSection =
+	| 'overview'
+	| 'folds'
+	| 'predictions'
+	| 'threshold'
+	| 'calibration'
+	| 'feature-importance';
 
 interface ResultObservation {
 	readonly id: string;
@@ -847,7 +876,7 @@ export class AppModelResults extends LitElement {
 		await this.updateComplete;
 		if (!current()) return;
 		const charts = this.renderRoot.querySelectorAll<ChartElement>(
-			'app-fold-strip, app-classee-strips, app-threshold-explorer, app-reliability-diagram'
+			'app-fold-strip, app-classee-strips, app-threshold-explorer, app-reliability-diagram, app-importance-comparison'
 		);
 		await Promise.all(Array.from(charts, (chart) => chart.whenSettled()));
 	}
@@ -1857,6 +1886,95 @@ export class AppModelResults extends LitElement {
 		</section>`;
 	}
 
+	private renderImportance(model: ModelRecord, evaluation: StoredEvaluation) {
+		const t = this.text.value;
+		const format = createResultsFormatters(this.format.value);
+		const colour =
+			modelSwatchAssignments(this.appState.value).colours.get(model.num) ?? MODEL_COLORS[0];
+		const run = {
+			num: model.num,
+			label: this.modelName(model),
+			modelColor: colour,
+			evaluation
+		};
+		const status = importanceModelStatus(run);
+		const message =
+			status === 'legacy'
+				? t.importanceLegacy
+				: status === 'below-baseline'
+					? t.importanceBelowBaseline
+					: t.importanceUnavailable;
+		if (status !== 'eligible')
+			return this.renderSection(
+				'feature-importance',
+				t.importanceHeading,
+				t.importanceDescription,
+				html`<p>${message}</p>`,
+				() => nothing
+			);
+		const view = buildImportanceComparison([run], {
+			sort: 'average',
+			share: false,
+			showAll: false,
+			ropeWidth: 0,
+			featureLimit: 5,
+			orderByRawMean: true
+		});
+		const variation =
+			view.evaluatedOn === 'single-holdout'
+				? t.importanceShuffleNoise
+				: t.importanceFoldVariation;
+		const table = numberedImportanceTable(
+			view,
+			this.format.value,
+			{
+				notApplicable: t.detailUnavailable,
+				noUnits: t.noUnits,
+				percentUnit: t.percentUnit,
+				shortPercentagePoints: t.percentagePointAbbr,
+				percentagePoints: t.percentagePoints,
+				rowUnit: t.rowUnit,
+				secondUnit: t.secondUnit,
+				caption: t.importanceTable,
+				feature: t.importanceFeature,
+				drop: t.importanceDrop,
+				variation,
+				unavailable: t.detailUnavailable
+			},
+			$locale.get()
+		);
+		const labels = {
+			...DEFAULT_IMPORTANCE_COMPARISON_LABELS,
+			caption: t.importanceCaption,
+			chartLabel: t.importanceCaption,
+			legend: t.importanceLegend,
+			axisDrop: t.importanceAxis,
+			noEffect: t.importanceNoEffect,
+			fewerShuffles: t.importanceFewerShuffles,
+			description: () => `${t.importanceCaption}. ${variation}.`
+		};
+		return this.renderSection(
+			'feature-importance',
+			t.importanceHeading,
+			t.importanceDescription,
+			html`<app-importance-comparison
+					.presentation=${'comparison-summary'}
+					.view=${view}
+					.share=${false}
+					.formatDrop=${format.signedPoints}
+					.formatSpread=${format.points}
+					.formatShare=${format.percent}
+					.labels=${labels}></app-importance-comparison>
+				<p>${variation}</p>`,
+			() =>
+				html`<app-comparison-metric-table
+					.columns=${table.columns}
+					.groups=${table.groups}
+					.caption=${table.caption}
+					.rowHeading=${table.rowHeading}></app-comparison-metric-table>`
+		);
+	}
+
 	private toggleSection(id: ResultSection, button: HTMLButtonElement): void {
 		const expanded = new Set(this.expanded);
 		if (expanded.delete(id)) {
@@ -2002,6 +2120,7 @@ export class AppModelResults extends LitElement {
 							.formatCount=${formatter.count}
 							.labels=${labels.reliability}></app-reliability-diagram>`
 				)}
+				${this.renderImportance(model, evaluation)}
 			`
 		);
 	}

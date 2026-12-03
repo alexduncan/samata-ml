@@ -194,8 +194,7 @@ export async function seedTrainedModel(
 }
 
 /** Publishes a Boolean-target result for a real custom upload. */
-export async function seedBooleanUpload(page: Page): Promise<void> {
-	const evaluation = { ...breastCancerOneShot(), classLabels: [false, true] };
+export async function seedBooleanUpload(page: Page, withImportance = false): Promise<void> {
 	const features = [
 		'sepal length',
 		'sepal width',
@@ -210,6 +209,27 @@ export async function seedBooleanUpload(page: Page): Promise<void> {
 		'feature eleven',
 		'feature twelve'
 	];
+	const base = breastCancerOneShot();
+	const drops = [0.2, 0.2, 0.1, 0.08, 0.04, 0, -0.02, -0.03, -0.04, -0.05, -0.06, -0.07];
+	const evaluation = {
+		...base,
+		classLabels: [false, true],
+		featureImportance: withImportance
+			? {
+					scoring: 'balanced-accuracy',
+					seed: 42,
+					nRepeatsRequested: 2,
+					features,
+					partitions: [
+						{
+							nRepeats: 2,
+							baselineScore: base.partitions[0]!.test.balancedAccuracy,
+							importances: Float64Array.from(drops.flatMap((drop) => [drop, drop]))
+						}
+					]
+				}
+			: null
+	};
 	const truth = new Map(
 		Array.from(evaluation.outputs.sourceRowIndex, (index, row) => [
 			index,

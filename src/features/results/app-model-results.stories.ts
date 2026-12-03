@@ -4,11 +4,16 @@ import { expect, userEvent, waitFor } from 'storybook/test';
 import {
 	breastCancerOneShot,
 	divergentBinaryCrossValidation,
+	importanceBlock,
 	irisCrossValidation,
 	manyClasses,
 	svcBinaryNoProbabilities
 } from '../../../tests/fixtures/results/evaluations';
-import { withLongLabels, withPooledConfusion } from '../../../tests/fixtures/results/variants';
+import {
+	withLongLabels,
+	withPooledConfusion,
+	withSchemaV1
+} from '../../../tests/fixtures/results/variants';
 import { $appState } from '../../stores/app.store';
 import {
 	$modelResults,
@@ -129,7 +134,7 @@ export const Binary: Story = {
 	play: async ({ canvasElement }) => {
 		const element = await settled(canvasElement);
 		await waitFor(() =>
-			expect(element.shadowRoot!.querySelectorAll('section.results-section')).toHaveLength(5)
+			expect(element.shadowRoot!.querySelectorAll('section.results-section')).toHaveLength(6)
 		);
 		expect(element.shadowRoot!.querySelector('app-threshold-explorer')).not.toBeNull();
 		expect(element.shadowRoot!.querySelector('.results-section-details')).toBeNull();
@@ -158,6 +163,60 @@ export const UnknownTargetType: Story = {
 		const matrix = element.shadowRoot!.querySelector('app-confusion-matrix')!;
 		await waitFor(() => expect(matrix.shadowRoot!.textContent).toContain('Correct prediction'));
 		expect(matrix.shadowRoot!.textContent).not.toContain('Positive (');
+	}
+};
+
+const oneShotImportance = (): StoredEvaluation => ({
+	...breastCancerOneShot(),
+	featureImportance: importanceBlock(['petal length', 'petal width'], [5])
+});
+/** One held-out split displays shuffle standard error. */
+export const ImportanceOneShot: Story = { beforeEach: () => seed('ready', oneShotImportance()) };
+/** Cross-Validation displays variation across held-out folds. */
+export const ImportanceCrossValidation: Story = {
+	beforeEach: () => seed('ready', irisCrossValidation())
+};
+/** Long raw feature labels remain available in the evidence table. */
+export const ImportanceLongLabels: Story = {
+	beforeEach: () => {
+		const evaluation = oneShotImportance();
+		return seed('ready', {
+			...evaluation,
+			featureImportance: importanceBlock(
+				[
+					'A very long feature name that must remain readable',
+					'Another long raw feature name'
+				],
+				[5]
+			)
+		});
+	}
+};
+/** Importance presentation supports right-to-left pages. */
+export const ImportanceRTL: Story = {
+	beforeEach: () => seed('ready', irisCrossValidation()),
+	render: () => html`<div dir="rtl"><app-model-results model-num="1"></app-model-results></div>`
+};
+/** Older saved evaluations name the missing importance evidence. */
+export const ImportanceLegacy: Story = {
+	beforeEach: () => seed('ready', withSchemaV1(irisCrossValidation()))
+};
+/** Missing importance is not fabricated. */
+export const ImportanceMissing: Story = { beforeEach: () => seed('ready', breastCancerOneShot()) };
+/** Runs at or below baseline are not plotted. */
+export const ImportanceBelowBaseline: Story = {
+	beforeEach: () => {
+		const evaluation = irisCrossValidation();
+		return seed('ready', {
+			...evaluation,
+			partitions: evaluation.partitions.map((part) => ({
+				...part,
+				test: {
+					...part.test,
+					balancedAccuracy: part.baselines.mostFrequent.balancedAccuracy
+				}
+			}))
+		});
 	}
 };
 /** Multiclass target, five-fold Cross-Validation: Classee strips, no threshold explorer. */

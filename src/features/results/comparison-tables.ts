@@ -119,6 +119,49 @@ function group(
 	return { id, heading, rows };
 }
 
+/** Projects every saved feature from one run into the shared native evidence table. */
+export function numberedImportanceTable(
+	view: ImportanceComparisonView,
+	format: NumberFormatter,
+	labels: ResultNumberLabels & {
+		caption: string;
+		feature: string;
+		drop: string;
+		variation: string;
+		unavailable: string;
+	},
+	locale: string
+): ComparisonMetricTableData {
+	const numeric = createResultNumberFormatter(format, labels, locale);
+	const columns = [
+		{ id: 'drop', label: labels.drop },
+		{ id: 'variation', label: labels.variation }
+	];
+	const rows: ComparisonMetricRow[] = view.rows.map(({ feature, cells }) => {
+		const cell = cells[0]!;
+		const drop = numeric(cell.meanImportance, 'signedPoints');
+		const variation = numeric(
+			view.evaluatedOn === 'single-holdout' ? cell.monteCarloSe : cell.sdAcrossFolds,
+			'points',
+			labels.unavailable
+		);
+		return {
+			id: feature,
+			label: feature,
+			cells: {
+				drop: { ...drop, metricName: `${feature}: ${labels.drop}` },
+				variation: { ...variation, metricName: `${feature}: ${labels.variation}` }
+			}
+		};
+	});
+	return {
+		columns,
+		groups: [group('features', null, rows)],
+		caption: labels.caption,
+		rowHeading: labels.feature
+	};
+}
+
 /** Projects individual class scores on a shared display axis, retaining saved label order. */
 export function projectComparisonClassErrors(
 	models: readonly ComparisonModel[]

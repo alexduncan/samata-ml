@@ -1,6 +1,6 @@
 # Restore and refine Results displays
 
-**Status:** ready | **Updated:** 2026-12-03T21:18:38Z
+**Status:** ready | **Updated:** 2026-12-03T21:40:29Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-03T18:48:39Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-03T19:47:05Z | **Verification:** approved
 **Verified hash:** sha256:8fa656123b353a398805aae7f6a7800ef211ce98947273472ab7dcc6f76193b6
@@ -174,11 +174,11 @@ This delivery includes the Feature Importance addition and records the other dis
 - **Must not touch:** `src/features/training/`, `src/types/model-evaluation.ts`, `src/types/state.ts`, `src/features/results/app-results-view.ts`, `specification/plans/web-ml-phase-6-model-specific-results.md`, `vendor/`, `bun.lock`
 - **Implementation:** Use the one-run projection and existing chart API above. Use the existing comparison evidence/table building blocks to show feature, mean drop and applicable variation in Details, with exact metrics. Keep comparison-only signal and prose out of numbered evidence. Populate a named state from the existing importance status for absent, legacy and at-or-below-baseline runs. Include the Summary plot in the numbered owner's settlement checks and keep the normal Details lifecycle. Create a draft mockup using the existing Aligned comparison evidence as the relevant style-primitive reference. Extend the reproducible German Credit capture to include `schemaVersion` and nullable `featureImportance`. Revive only the saved `partitions[].importances` arrays as `Float64Array` in the partial story projection. Recapture all eight runs with their existing real German Credit configuration, keeping their authentic availability. Add deterministic connected stories for One-Shot, Cross-Validation, long labels, RTL, legacy, missing and at-or-below-baseline.
 - **Acceptance criteria:**
-  - [ ] RF-IMPORTANCE-1. Built eligible One-Shot and Cross-Validation numbered results show a named Feature Importance figure with the saved model's signed drops, model identity, useful axis title, bottom and left axes, and protocol-appropriate variability. A seeded case includes more than five features, a tied drop, zero and negative drops to validate raw-mean ordering and the chart cap. The native Details table lists every saved feature and reconciles plotted drops with exact tooltip values and percentage-point units. Controls and focus follow the standard Results section behaviour.
-  - [ ] RF-IMPORTANCE-2. An older evaluation, a missing/invalid saved block and an at-or-below-baseline run show the applicable named state without data marks or a fabricated measure. Opening or reloading a numbered result does not retrain or schedule importance. Existing Compare Results importance acceptance still passes.
-  - [ ] RF-IMPORTANCE-3. The eight review stories use their own captured importance data and availability. Keep fixture provenance and the reproducible capture's read-only verification.
+  - [x] RF-IMPORTANCE-1. Built eligible One-Shot and Cross-Validation numbered results show a named Feature Importance figure with the saved model's signed drops, model identity, useful axis title, bottom and left axes, and protocol-appropriate variability. A seeded case includes more than five features, a tied drop, zero and negative drops to validate raw-mean ordering and the chart cap. The native Details table lists every saved feature and reconciles plotted drops with exact tooltip values and percentage-point units. Controls and focus follow the standard Results section behaviour.
+  - [x] RF-IMPORTANCE-2. An older evaluation, a missing/invalid saved block and an at-or-below-baseline run show the applicable named state without data marks or a fabricated measure. Opening or reloading a numbered result does not retrain or schedule importance. Existing Compare Results importance acceptance still passes.
+  - [x] RF-IMPORTANCE-3. The eight review stories use their own captured importance data and availability. Keep fixture provenance and the reproducible capture's read-only verification.
 - **Verification:** `bun test tests/importance-comparison-view-model.test.ts`, `bun run test:e2e tests/model-results.e2e.ts`, `bun run test:e2e tests/comparison.e2e.ts`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`. For capture, run `SAMATA_CAPTURE_SINGLE_MODEL_RESULTS=1 bun run test:e2e tests/journeys/single-model-results-preview.e2e.ts --project=chromium`, then repeat without the capture environment variable.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T21:40:29Z)
 
 ### T6 — Sync specification and verify the delivery gate
 

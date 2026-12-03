@@ -19,6 +19,13 @@ import { flatOptionMessages } from '../../src/features/models/model-option-copy'
 import { normaliseModelOptions } from '../../src/features/models/model-options';
 import { getOptionPolicy } from '../../src/features/models/model-presentation-policy';
 import {
+	buildImportanceComparison,
+	importanceModelStatus
+} from '../../src/features/results/importance-comparison-view-model';
+import { numberedImportanceTable } from '../../src/features/results/comparison-tables';
+import '../../src/features/results/app-importance-comparison';
+import '../../src/features/results/app-comparison-metric-table';
+import {
 	buildBinaryFlowView,
 	buildCalibrationView,
 	buildFoldStripView,
@@ -35,6 +42,7 @@ import {
 } from '../../src/features/results/result-metric-value';
 import {
 	englishClassMetricsLabels,
+	englishImportanceLabels,
 	englishFoldStripLabels,
 	englishReliabilityLabels,
 	englishThresholdLabels
@@ -244,7 +252,105 @@ export class AppSingleModelResultsPreview extends LitElement {
 	constructor(item: Case) {
 		super();
 		this.item = item;
-		this.evaluation = item.evaluation as unknown as StoredEvaluation;
+		const source = item.evaluation as unknown as StoredEvaluation & {
+			featureImportance: null | { partitions: { importances: number[] }[] };
+		};
+		this.evaluation = {
+			...source,
+			featureImportance: source.featureImportance
+				? {
+						...source.featureImportance,
+						partitions: source.featureImportance.partitions.map((part) => ({
+							...part,
+							importances: Float64Array.from(part.importances)
+						}))
+					}
+				: null
+		} as StoredEvaluation;
+	}
+
+	private importance(modelName: string) {
+		const run = {
+			num: this.item.modelNum,
+			label: modelName,
+			modelColor: this.item.modelColour,
+			evaluation: this.evaluation
+		};
+		const status = importanceModelStatus(run);
+		const message =
+			status === 'legacy'
+				? 'This older result did not save feature importance.'
+				: status === 'below-baseline'
+					? 'Feature importance is unavailable because the model did not beat the most-frequent baseline.'
+					: 'Feature importance is unavailable for this saved result.';
+		if (status !== 'eligible')
+			return this.section(
+				'importance',
+				'Feature Importance',
+				'See how shuffling each feature changes held-out performance.',
+				html`<p>${message}</p>`,
+				html``
+			);
+		const view = buildImportanceComparison([run], {
+			sort: 'average',
+			share: false,
+			showAll: false,
+			ropeWidth: 0,
+			featureLimit: 5,
+			orderByRawMean: true
+		});
+		const variation =
+			view.evaluatedOn === 'single-holdout'
+				? 'Shuffle standard error'
+				: 'Standard deviation across folds';
+		const table = numberedImportanceTable(
+			view,
+			number,
+			{
+				notApplicable: 'Unavailable',
+				noUnits: 'no units',
+				percentUnit: 'percent',
+				shortPercentagePoints: 'pp',
+				percentagePoints: (count) =>
+					count === 1 ? 'percentage point' : 'percentage points',
+				rowUnit: (count) => (count === 1 ? 'row' : 'rows'),
+				secondUnit: (count) => (count === 1 ? 'second' : 'seconds'),
+				caption: 'Held-out feature importance',
+				feature: 'Feature',
+				drop: 'Mean drop',
+				variation,
+				unavailable: 'Unavailable'
+			},
+			'en-GB'
+		);
+		const labels = {
+			...englishImportanceLabels,
+			caption: 'How much shuffling each feature changed held-out balanced accuracy',
+			axisDrop: 'Drop in balanced accuracy (percentage points)',
+			legend: 'Model',
+			noEffect: 'No improvement',
+			description: () =>
+				`How much shuffling each feature changed held-out balanced accuracy. ${variation}.`
+		};
+		return this.section(
+			'importance',
+			'Feature Importance',
+			'See how shuffling each feature changes held-out performance.',
+			html`<app-importance-comparison
+					.presentation=${'comparison-summary'}
+					.view=${view}
+					.share=${false}
+					.formatDrop=${format.signedPoints}
+					.formatSpread=${format.points}
+					.formatShare=${format.percent}
+					.labels=${labels}></app-importance-comparison>
+				<p>${variation}</p>`,
+			html`<app-comparison-metric-table
+				.columns=${table.columns}
+				.groups=${table.groups}
+				.caption=${table.caption}
+				.rowHeading=${table.rowHeading}></app-comparison-metric-table>`
+		);
 	}
 
 	private section(
@@ -1028,6 +1134,7 @@ export class AppSingleModelResultsPreview extends LitElement {
 				</h1>
 			</header>
 			${this.training(modelName)} ${this.overview()} ${this.folds(modelName)}
-			${this.classPredictions(modelName)} ${this.probabilities()} ${this.calibration()}`;
+			${this.classPredictions(modelName)} ${this.probabilities()} ${this.calibration()}
+			${this.importance(modelName)}`;
 	}
 }

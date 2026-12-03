@@ -79,6 +79,35 @@ function holdout(
 }
 
 describe('buildImportanceComparison', () => {
+	test('RF-IMPORTANCE-1: one-run raw mean order preserves ties, zero and negative drops before the cap', () => {
+		const run = holdout(
+			1,
+			['z', 'tie-b', 'zero', 'negative', 'tie-a', 'small'],
+			[
+				[0.4, 0.4],
+				[0.2, 0.2],
+				[0, 0],
+				[-0.1, -0.1],
+				[0.2, 0.2],
+				[0.1, 0.1]
+			]
+		);
+		const view = buildImportanceComparison([run], {
+			...choices,
+			featureLimit: 5,
+			orderByRawMean: true
+		});
+		expect(view.rows.map((row) => row.feature)).toEqual([
+			'z',
+			'tie-a',
+			'tie-b',
+			'small',
+			'zero',
+			'negative'
+		]);
+		expect(view.shownRowCount).toBe(5);
+		expect(view.rows.at(-1)!.cells[0]!.meanImportance).toBeCloseTo(-0.1);
+	});
 	test('CFI-VM-1: hand-computed summaries, never pooled', () => {
 		const features = ['A', 'B', 'C', 'D'];
 		const view = buildImportanceComparison(

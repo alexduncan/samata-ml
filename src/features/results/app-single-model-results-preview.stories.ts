@@ -5,6 +5,8 @@ import {
 	previewCase
 } from '../../../.storybook/fixtures/single-model-results-preview';
 import { expectQuantitativeChart } from '../../../tests/fixtures/results/chart-presentation';
+import { importanceModelStatus } from './importance-comparison-view-model';
+import type { StoredEvaluation } from '../../types/model-evaluation';
 import {
 	englishReliabilityLabels,
 	englishThresholdLabels
@@ -119,6 +121,54 @@ function story(index: number): Story {
 			const heading = root.querySelector('header.page-header > h1.model-results')!;
 			const matrix = root.querySelector<HTMLElement>('figure.confusion-figure')!;
 			const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+			await step(
+				'RF-IMPORTANCE-3: show this run’s captured importance and availability',
+				async () => {
+					const run = {
+						num: modelNum,
+						label: heading.textContent ?? '',
+						modelColor: modelColour,
+						evaluation: evaluation as unknown as StoredEvaluation
+					};
+					const status = importanceModelStatus(run);
+					const section = root.getElementById('importance-title')!.closest('section')!;
+					const chart = section.querySelector('app-importance-comparison');
+					if (status === 'eligible') {
+						expect(chart).not.toBeNull();
+						await chart!.whenSettled();
+						expect(chart!.view?.models[0]?.num).toBe(modelNum);
+						expect(chart!.view?.rows.map((row) => row.feature).sort()).toEqual(
+							[...run.evaluation.featureImportance!.features].sort()
+						);
+						const captured = run.evaluation.featureImportance!;
+						for (const [index, feature] of captured.features.entries()) {
+							const means = captured.partitions.map((part) => {
+								const values = Array.from(part.importances).slice(
+									index * part.nRepeats,
+									(index + 1) * part.nRepeats
+								);
+								return (
+									values.reduce((sum, value) => sum + value, 0) / values.length
+								);
+							});
+							const expected =
+								means.reduce((sum, value) => sum + value, 0) / means.length;
+							expect(
+								chart!.view!.rows.find((row) => row.feature === feature)!.cells[0]!
+									.meanImportance
+							).toBeCloseTo(expected, 12);
+						}
+						expect(chart!.shadowRoot!.querySelector('svg[role="img"]')).not.toBeNull();
+					} else {
+						expect(chart).toBeNull();
+						expect(section.textContent).toContain(
+							status === 'below-baseline'
+								? 'did not beat the most-frequent baseline'
+								: 'unavailable'
+						);
+					}
+				}
+			);
 			await step('SMR-G01: Sticky numbered header and consistent model identity', () => {
 				expect(heading).toHaveAttribute('tabindex', '-1');
 				expect(getComputedStyle(heading.parentElement!).position).toBe('sticky');
@@ -196,7 +246,7 @@ function story(index: number): Story {
 			await step(
 				'SMR-F02: Fixed labels and independently mounted compact evidence',
 				async () => {
-					expect(buttons).toHaveLength(5);
+					expect(buttons).toHaveLength(6);
 					expect(
 						buttons.every((button) => button.textContent?.trim() === 'Show details')
 					).toBe(true);

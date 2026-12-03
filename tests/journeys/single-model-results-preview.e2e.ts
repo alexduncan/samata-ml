@@ -81,6 +81,8 @@ test('SMR-P01: capture eight real German Credit cross-validation runs', async ({
 					durationMs: result.durationMs
 				},
 				evaluation: {
+					schemaVersion: evaluation.schemaVersion,
+					featureImportance: evaluation.featureImportance,
 					protocol: evaluation.protocol,
 					classLabels: evaluation.classLabels,
 					positiveClassIndex: evaluation.positiveClassIndex,
@@ -184,6 +186,18 @@ test('SMR-P01: capture eight real German Credit cross-validation runs', async ({
 			expect(item.model.features).toEqual(old.model.features);
 			expect(item.model.trainingSetup).toEqual(old.model.trainingSetup);
 			expect(item.evaluation.classLabels).toEqual(old.evaluation.classLabels);
+			expect(item.evaluation.schemaVersion).toBe(old.evaluation.schemaVersion);
+			if (old.evaluation.featureImportance) {
+				expect(old.evaluation.featureImportance.features).toEqual(old.model.features);
+				expect(old.evaluation.featureImportance.partitions).toHaveLength(
+					old.evaluation.partitions.length
+				);
+				for (const part of old.evaluation.featureImportance.partitions) {
+					expect(part.importances).toHaveLength(
+						old.evaluation.featureImportance.features.length * part.nRepeats
+					);
+				}
+			}
 			expect(item.evaluation.positiveClassIndex).toBe(old.evaluation.positiveClassIndex);
 			expect(item.evaluation.probabilitySource).toBe(old.evaluation.probabilitySource);
 			expect(item.evaluation.rankingScoreSource).toBe(old.evaluation.rankingScoreSource);

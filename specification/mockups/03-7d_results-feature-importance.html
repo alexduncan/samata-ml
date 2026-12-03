@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="name" content="Results draft · Feature Importance" />
+		<meta name="description" content="Saved held-out feature importance for one model." />
+		<meta name="status" content="draft" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Feature Importance</title>
+	</head>
+	<body>
+		<main>
+			<h1>Model Results</h1>
+			<!-- Available -->
+			<!-- This will display when saved importance is available and the model beats the baseline. -->
+			<section aria-labelledby="importance-heading">
+				<h2 id="importance-heading">Feature Importance</h2>
+				<p>See how shuffling each feature changes held-out performance.</p>
+				<button type="button" aria-expanded="true">Hide details</button>
+				<figure>
+					<figcaption>
+						How much shuffling each feature changed held-out balanced accuracy
+					</figcaption>
+					<p>Model 1 · Logistic Regression</p>
+					<p>Plot of signed drops and variation for the five highest features.</p>
+				</figure>
+				<table>
+					<caption>
+						Held-out feature importance
+					</caption>
+					<thead>
+						<tr>
+							<th>Feature</th>
+							<th>Mean drop</th>
+							<th>Variation</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row">Example feature</th>
+							<td>12 pp</td>
+							<td>2 pp</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+			<!-- / Available -->
+			<!-- Unavailable -->
+			<!-- This will display when the saved evidence is missing, older, or at or below baseline. -->
+			<section>
+				<h2>Feature Importance</h2>
+				<p>Feature importance is unavailable for this saved result.</p>
+			</section>
+			<!-- / Unavailable -->
+		</main>
+	</body>
+</html>

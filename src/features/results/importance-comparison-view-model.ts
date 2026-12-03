@@ -60,6 +60,8 @@ export interface ImportanceChoices {
 	readonly ropeWidth: number;
 	/** Comparison plot row cap, overriding Show all for a collapsed Summary. */
 	readonly featureLimit?: number;
+	/** Order one run by signed mean drop before applying the plot cap. */
+	readonly orderByRawMean?: boolean;
 }
 
 function mean(values: readonly number[]): number {
@@ -263,6 +265,13 @@ export function buildImportanceComparison(
 	const byShare = (a: ImportanceRow, b: ImportanceRow): number =>
 		descending(a.meanShare, b.meanShare) || compare(a.feature, b.feature);
 	rows.sort((a, b) => {
+		if (choices.orderByRawMean)
+			return (
+				descending(
+					a.cells[0]?.meanImportance ?? null,
+					b.cells[0]?.meanImportance ?? null
+				) || compare(a.feature, b.feature)
+			);
 		switch (choices.sort) {
 			case 'alphabetical':
 				return compare(a.feature, b.feature);
