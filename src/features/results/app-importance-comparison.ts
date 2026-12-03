@@ -214,6 +214,9 @@ export class AppImportanceComparison extends LitElement {
 
 	/** The summarised models and rows, or null before anything is available. */
 	@property({ attribute: false }) accessor view: ImportanceComparisonView | null = null;
+	/** Use the chart-only presentation when the comparison host owns the controls and table. */
+	@property({ attribute: false }) accessor presentation: 'default' | 'comparison-summary' =
+		'default';
 	/** Current row order. */
 	@property({ attribute: false }) accessor sort: ImportanceSort = 'average';
 	/** Whether values are shown as shares of each model's total instead of drops. */
@@ -293,6 +296,8 @@ export class AppImportanceComparison extends LitElement {
 		const { view, labels, share } = this;
 		const rows = this.shownRows;
 		if (!view || !view.xDomain || rows.length === 0) return null;
+		const summary = this.presentation === 'comparison-summary';
+		const axisColour = summary ? 'var(--stone-800)' : tokens['--chart-axis'];
 		const domain = [view.xDomain[0], view.xDomain[1]];
 		const eligible = view.models
 			.map((model, index) => ({ model, index }))
@@ -341,6 +346,9 @@ export class AppImportanceComparison extends LitElement {
 				? [{ feature: row.feature, min: Math.min(...values), max: Math.max(...values) }]
 				: [];
 		});
+		const height = 60 + rows.length * 34;
+		const marginTop = showBand ? 26 : 10;
+		const marginBottom = summary ? Math.ceil(fontSize * 3.25) : 52;
 		const marks = [
 			...(showBand
 				? [
@@ -357,11 +365,22 @@ export class AppImportanceComparison extends LitElement {
 							lineAnchor: 'bottom',
 							dx: 4,
 							dy: -4,
-							fill: tokens['--chart-axis']
+							fill: axisColour
 						})
 					]
 				: []),
-			chart.ruleX([0], { stroke: tokens['--chart-axis'], strokeWidth: 1.5 }),
+			...(summary
+				? [
+						chart.ruleY(rows.slice(1), {
+							y: 'feature',
+							dy: -(height - marginTop - marginBottom) / (2 * rows.length),
+							stroke: 'currentColor',
+							strokeOpacity: 0.1,
+							insetLeft: -margin
+						})
+					]
+				: []),
+			chart.ruleX([0], { stroke: axisColour, strokeWidth: 1.5 }),
 			chart.ruleY(spans, {
 				y: 'feature',
 				x1: 'min',
@@ -373,9 +392,10 @@ export class AppImportanceComparison extends LitElement {
 				? []
 				: eligible.flatMap(({ model, index }) => {
 						const style = resolveModelMarkStyle(model.modelColor, tokens);
-						const stroke = MODEL_COLOR_ENCODING[model.modelColor].outlineRequired
-							? tokens['--stone-900']
-							: style.fill;
+						const stroke =
+							!summary && MODEL_COLOR_ENCODING[model.modelColor].outlineRequired
+								? tokens['--stone-900']
+								: style.fill;
 						const data = points(index).flatMap(({ feature, value, cell }) => {
 							const reach = this.whisker(cell);
 							return reach > 0
@@ -400,16 +420,22 @@ export class AppImportanceComparison extends LitElement {
 					r: 5,
 					symbol: style.symbol,
 					fill: style.dotFill,
-					stroke: style.dotStroke,
+					stroke: summary && !style.stroked ? 'none' : style.dotStroke,
 					strokeWidth: style.dotStrokeWidth
 				});
-			})
+			}),
+			...(summary
+				? [
+						chart.frame({ anchor: 'bottom', stroke: axisColour }),
+						chart.frame({ anchor: 'left', stroke: axisColour })
+					]
+				: [])
 		];
 		return chart.plot({
 			width,
-			height: 60 + rows.length * 34,
-			marginTop: showBand ? 26 : 10,
-			marginBottom: 52,
+			height,
+			marginTop,
+			marginBottom,
 			marginLeft: margin,
 			marginRight,
 			x: {
@@ -420,19 +446,23 @@ export class AppImportanceComparison extends LitElement {
 				label: axisLabel,
 				labelAnchor: 'center',
 				labelArrow: 'none',
-				tickFormat: share ? this.formatShare : this.formatDrop
+				tickFormat: share ? this.formatShare : this.formatDrop,
+				tickSize: summary ? 0 : undefined,
+				labelOffset: summary ? marginBottom - fontSize / 2 : undefined
 			},
 			y: {
 				domain: rows.map((row) => row.feature),
+				...(summary ? { type: 'point', padding: 0.5, round: false } : {}),
 				label: null,
-				tickFormat: tickLabel
+				tickFormat: tickLabel,
+				tickSize: summary ? 0 : undefined
 			},
-			ariaLabel: labels.chartLabel,
+			ariaLabel: summary ? labels.caption : labels.chartLabel,
 			style: {
 				background: 'transparent',
 				// Fixed so text anchors keep their meaning when the page direction changes.
 				direction: 'ltr',
-				color: tokens['--chart-axis'],
+				color: axisColour,
 				fontSize: '0.8125rem'
 			},
 			marks
@@ -463,6 +493,7 @@ export class AppImportanceComparison extends LitElement {
 	private renderLegendItem(model: ImportanceModel) {
 		const { labels, share } = this;
 		const encoding = MODEL_COLOR_ENCODING[model.modelColor];
+		const outlined = this.presentation === 'default' && encoding.outlineRequired;
 		const fewer =
 			model.nRepeatsUsed !== null &&
 			model.nRepeatsRequested !== null &&
@@ -476,14 +507,10 @@ export class AppImportanceComparison extends LitElement {
 							fill=${encoding.stroked ? 'none' : `var(${encoding.token})`}
 							stroke=${encoding.stroked
 								? `var(${encoding.token})`
-								: encoding.outlineRequired
+								: outlined
 									? 'var(--stone-900)'
 									: 'none'}
-							stroke-width=${encoding.stroked
-								? 2
-								: encoding.outlineRequired
-									? 1.5
-									: 0}></path>
+							stroke-width=${encoding.stroked ? 2 : outlined ? 1.5 : 0}></path>
 					</svg>`
 				: nothing}
 			<span>${model.label}</span>
@@ -596,9 +623,34 @@ export class AppImportanceComparison extends LitElement {
 		</details>`;
 	}
 
+	private renderControls() {
+		const { labels, sort, share } = this;
+		const sortField = html` <label>
+			${labels.sort}
+			<select .value=${sort} @change=${this.handleSort}>
+				${SORTS.map(
+					(option) =>
+						html`<option value=${option} ?selected=${option === sort}>
+							${option === 'average'
+								? labels.sortAverage
+								: option === 'disagreement'
+									? labels.sortDisagreement
+									: labels.sortAlphabetical}
+						</option>`
+				)}
+			</select>
+		</label>`;
+		const shareField = html`<label>
+			<input type="checkbox" .checked=${share} @change=${this.handleShare} />
+			${labels.share}
+		</label>`;
+		return html`<div class="controls">${sortField}${shareField}</div>`;
+	}
+
 	override render() {
 		const { view, labels } = this;
 		if (!view || view.models.length === 0) return nothing;
+		const summary = this.presentation === 'comparison-summary';
 		const eligible = view.models.filter((model) => model.status === 'eligible');
 		const legend = html`<ul class="chart-legend" aria-label=${labels.legend}>
 			${repeat(
@@ -613,61 +665,56 @@ export class AppImportanceComparison extends LitElement {
 				<p>${belowBaseline ? labels.noneBeatBaseline : labels.noneAvailable}</p>`;
 		}
 		const single = view.evaluatedOn === 'single-holdout';
-		return html`${legend}
-			<div class="controls">
-				<label>
-					${labels.sort}
-					<select .value=${this.sort} @change=${this.handleSort}>
-						${SORTS.map(
-							(sort) =>
-								html`<option value=${sort} ?selected=${sort === this.sort}>
-									${sort === 'average'
-										? labels.sortAverage
-										: sort === 'disagreement'
-											? labels.sortDisagreement
-											: labels.sortAlphabetical}
-								</option>`
-						)}
-					</select>
-				</label>
-				<label>
-					<input type="checkbox" .checked=${this.share} @change=${this.handleShare} />
-					${labels.share}
-				</label>
-			</div>
-			<p class="visually-hidden" aria-live="polite">${this.liveAnnouncement}</p>
-			${view.xDomain === null
-				? html`<p>${labels.noPositiveShareEmpty}</p>
-						${this.renderTable(view, eligible)}`
-				: html`<figure>
-						<figcaption>
-							<span class="caption-title">${labels.caption}</span>
-							${!this.share
-								? html`<span class="muted">
-										${single ? labels.shuffleNoise : labels.variation}
-									</span>`
-								: nothing}
-							${single
-								? html`<span class="muted">${labels.singleHoldoutNote}</span>`
-								: nothing}
-							<span class="muted">${labels.orderCaveat}</span>
-						</figcaption>
-						<p class="visually-hidden" id="chart-desc">
-							${labels.description(view, this.share)}
-						</p>
-						<div class="chart"></div>
-						${view.rows.length > TOP_N
-							? html`<button
-									type="button"
-									class="btn toggle"
-									@click=${this.handleShowAll}>
-									${this.showAll
-										? labels.showTop(TOP_N)
-										: labels.showAll(view.rows.length)}
-								</button>`
-							: nothing}
-						${this.renderTable(view, eligible)}
-					</figure>`}`;
+		return html`${summary && view.xDomain !== null ? nothing : legend}
+		${summary
+			? nothing
+			: html`${this.renderControls()}
+					<p class="visually-hidden" aria-live="polite">${this.liveAnnouncement}</p>`}
+		${view.xDomain === null
+			? html`<p>${labels.noPositiveShareEmpty}</p>
+					${summary ? nothing : this.renderTable(view, eligible)}`
+			: html`<figure class=${summary ? 'comparison-summary-chart' : nothing}>
+					<figcaption>
+						<span class="caption-title">${labels.caption}</span>
+						${summary
+							? nothing
+							: html`${!this.share
+										? html`<span class="muted">
+												${single ? labels.shuffleNoise : labels.variation}
+											</span>`
+										: nothing}
+									${single
+										? html`<span class="muted"
+												>${labels.singleHoldoutNote}</span
+											>`
+										: nothing}
+									<span class="muted">${labels.orderCaveat}</span>`}
+					</figcaption>
+					${summary ? legend : nothing}
+					<p class="visually-hidden" id="chart-desc">
+						${labels.description(view, this.share)}
+					</p>
+					${summary
+						? html`<div
+								class="comparison-chart-scroll"
+								role="region"
+								tabindex="0"
+								aria-label=${labels.caption}>
+								<div class="chart"></div>
+							</div>`
+						: html`<div class="chart"></div>`}
+					${!summary && view.rows.length > TOP_N
+						? html`<button
+								type="button"
+								class="btn toggle"
+								@click=${this.handleShowAll}>
+								${this.showAll
+									? labels.showTop(TOP_N)
+									: labels.showAll(view.rows.length)}
+							</button>`
+						: nothing}
+					${summary ? nothing : this.renderTable(view, eligible)}
+				</figure>`}`;
 	}
 }
 

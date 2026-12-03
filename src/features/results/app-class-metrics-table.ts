@@ -3,7 +3,16 @@ import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { resultsStyles } from '../../styles/results.styles';
 import { tableStyles } from '../../styles/table.styles';
+import {
+	focusResultTableMetric,
+	moveResultTableMetric,
+	renderResultMetric,
+	type MetricTooltipContent
+} from './result-metric-value';
 import type { ClassMetricsRow } from './results-view-model';
+
+const metricKeys = ['support', 'precision', 'recall', 'f1'] as const;
+type ClassMetric = (typeof metricKeys)[number];
 
 /** Text supplied by the connected results view. */
 export interface ClassMetricsTableLabels {
@@ -13,6 +22,11 @@ export interface ClassMetricsTableLabels {
 	readonly precision: string;
 	readonly recall: string;
 	readonly f1: string;
+	/** Optional exact description for each preformatted number in numbered results. */
+	readonly exactValue?: (
+		row: ClassMetricsRow,
+		metric: ClassMetric
+	) => MetricTooltipContent | string;
 }
 
 /** Empty labels: the parent supplies every string. */
@@ -38,9 +52,13 @@ export class AppClassMetricsTable extends LitElement {
 
 	override render() {
 		if (this.rows.length === 0) return nothing;
+		const exactValue = this.labels.exactValue;
 		return html`
 			<div class="table-region" role="region" tabindex="0" aria-labelledby="caption">
-				<table class="table table-compact">
+				<table
+					class="table table-compact ${exactValue ? 'results-evidence-table' : ''}"
+					@focusin=${exactValue ? focusResultTableMetric : nothing}
+					@keydown=${exactValue ? moveResultTableMetric : nothing}>
 					<caption id="caption">
 						${this.labels.caption}
 					</caption>
@@ -57,13 +75,27 @@ export class AppClassMetricsTable extends LitElement {
 						${repeat(
 							this.rows,
 							(row) => row.index,
-							(row) => html`
+							(row, index) => html`
 								<tr>
-									<th scope="row">${row.label}</th>
-									<td class="number">${row.support}</td>
-									<td class="number">${row.precision}</td>
-									<td class="number">${row.recall}</td>
-									<td class="number">${row.f1}</td>
+									<th scope="row" class=${exactValue ? 'cell-label' : nothing}>
+										${row.label}
+									</th>
+									${metricKeys.map((metric) => {
+										const description = exactValue?.(row, metric);
+										const cellClass =
+											metric === 'support' ? 'cell-count' : 'cell-percentage';
+										return html`<td
+											class="number ${exactValue ? cellClass : ''}">
+											${description
+												? renderResultMetric(
+														`class-${row.index}-${metric}`,
+														row[metric],
+														description,
+														index === 0 && metric === 'support' ? 0 : -1
+													)
+												: row[metric]}
+										</td>`;
+									})}
 								</tr>
 							`
 						)}

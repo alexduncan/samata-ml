@@ -61,7 +61,7 @@ test('CHT-MODEL-2: resolves labels and legacy colours in model-number order', ()
 			error: ''
 		});
 	}
-	const projected = $comparison.get().groups[0]!.models;
+	const projected = $comparison.get()!.selectedModels;
 	expect(projected.map(({ num }) => num)).toEqual([1, 2, 3]);
 	expect(projected[0]!.label).toBe('Gaussian Naive Bayes');
 	expect(projected[1]!.label).toBe('Gaussian Naive Bayes');

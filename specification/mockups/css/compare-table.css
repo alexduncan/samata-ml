@@ -6,7 +6,7 @@
 
 .compare-table {
 	border-collapse: collapse;
-	width: 100%;
+	inline-size: max-content;
 
 	thead th {
 		border-bottom: none;
@@ -14,11 +14,13 @@
 
 	th,
 	td {
+		box-sizing: border-box;
 		border-right: 1px solid var(--stone-300);
 		border-bottom: 1px solid var(--stone-300);
 		padding: 0.5rem 0;
 		font-size: 0.875rem;
 		text-align: left;
+		overflow-wrap: anywhere;
 
 		&:has(input) {
 			text-align: center;
@@ -27,6 +29,14 @@
 		&:last-child {
 			border-right: none;
 		}
+	}
+
+	tr > :is(th, td):not([colspan]) {
+		max-inline-size: 15rem;
+	}
+
+	tr > :is(th, td):first-child:not([colspan]) {
+		max-inline-size: 20rem;
 	}
 
 	.evaluation-method {
@@ -53,7 +63,7 @@
 
 	th .cell-model-grid {
 		display: grid;
-		grid-template-columns: min-content auto;
+		grid-template-columns: min-content minmax(0, 1fr);
 		grid-template-areas:
 			"num       name"
 			"num features";
@@ -97,6 +107,12 @@
 		text-align: right;
 	}
 
+	.cell-note {
+		color: var(--stone-700);
+		font-size: 0.75rem;
+		text-align: center;
+	}
+
 	td.best {
 		color: var(--green-600);
 		font-weight: 500;
@@ -106,7 +122,7 @@
 		background-color: var(--stone-100);
 	}
 
-	&.table-compact {
+	&:where(.table-compact) {
 		th,
 		td {
 			padding: 0.25rem 0.375rem;

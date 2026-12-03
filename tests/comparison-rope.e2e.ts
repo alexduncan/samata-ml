@@ -95,6 +95,23 @@ test('CHT-COMP-4: model identity and zero-width outcome remain in the legend and
 	await expect(rope.locator('p[aria-live="polite"]')).toBeAttached();
 });
 
+test('MCR-06: comparison Summary leaves width and tabular frequency to section Details', async ({
+	page
+}) => {
+	const rope = page.locator('app-rope-bar');
+	await rope.evaluate((element) => {
+		const bar = element as AppRopeBar;
+		bar.presentation = 'comparison-summary';
+		bar.result = { probabilityHigher: 0.51, probabilityEquivalent: 0, probabilityLower: 0.49 };
+	});
+	await expect(rope.getByRole('img')).toBeVisible();
+	await expect(rope.locator('.chart-legend')).toContainText('0%');
+	await expect(rope.locator('.chart-legend')).not.toContainText('in 100');
+	await expect(rope.getByRole('spinbutton')).toHaveCount(0);
+	await expect(rope.getByRole('table')).toHaveCount(0);
+	await expect(rope.locator('details')).toHaveCount(0);
+});
+
 for (const dir of ['ltr', 'rtl'] as const) {
 	test(`CHT-A11Y-1: ROPE axis label remains visible and fitted through resize (${dir})`, async ({
 		page

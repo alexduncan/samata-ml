@@ -1,4 +1,5 @@
 import { foldSummary } from '../../common/evaluation/fold-statistics';
+import { importanceModelStatus } from './importance-comparison-view-model';
 import { shownClassIndices } from './results-view-model';
 import type {
 	MetricUnavailableReason,
@@ -6,7 +7,8 @@ import type {
 	StoredMetric,
 	StoredReport
 } from '../../types/model-evaluation';
-import type { ComparisonColumn, ModelColor } from '../../types/state';
+import type { TrainingRunIdentity } from '../../types/model-result';
+import type { ComparisonColumn, ComparisonOwner, ModelColor } from '../../types/state';
 
 /** A model and its current saved evaluation. */
 export interface ComparisonModel {
@@ -15,6 +17,26 @@ export interface ComparisonModel {
 	modelColor: ModelColor;
 	evaluation: StoredEvaluation;
 }
+
+/** A usable evaluation tied to one saved training attempt. */
+export interface SavedComparisonModel extends ComparisonModel {
+	identity: TrainingRunIdentity;
+}
+
+/** Machine-readable explanation for an unavailable comparison operation. */
+export type ComparisonBlockedReason =
+	| 'needs-usable-model'
+	| 'needs-two-models'
+	| 'no-eligible-importance'
+	| 'incomplete-selection'
+	| 'different-context'
+	| 'different-class-axis'
+	| 'different-protocol'
+	| 'different-held-out-rows'
+	| 'different-partitions'
+	| 'cross-validation-required'
+	| 'score-source-unknown'
+	| 'different-score-sources';
 
 /** One group of models evaluated on the same partitions. */
 export interface ComparisonGroup {
@@ -42,17 +64,32 @@ export interface ComparisonTableRow {
 }
 
 function equalArray(a: ArrayLike<unknown>, b: ArrayLike<unknown>): boolean {
-	return a.length === b.length && Array.from(a).every((value, index) => value === b[index]);
+	if (a.length !== b.length) return false;
+	for (let index = 0; index < a.length; index++) {
+		if (a[index] !== b[index]) return false;
+	}
+	return true;
 }
 
-function consistent(a: StoredEvaluation, b: StoredEvaluation): boolean {
+function sameClassAxis(a: StoredEvaluation, b: StoredEvaluation): boolean {
+	return (
+		a.positiveClassIndex === b.positiveClassIndex && equalArray(a.classLabels, b.classLabels)
+	);
+}
+
+function sameHeldOutRows(a: StoredEvaluation, b: StoredEvaluation): boolean {
+	return (
+		equalArray(a.outputs.sourceRowIndex, b.outputs.sourceRowIndex) &&
+		equalArray(a.outputs.trueIndex, b.outputs.trueIndex)
+	);
+}
+
+function samePartitions(a: StoredEvaluation, b: StoredEvaluation): boolean {
 	const partitions = (e: StoredEvaluation) => [...e.partitions].sort((x, y) => x.index - y.index);
 	const left = partitions(a);
 	const right = partitions(b);
 	return (
 		a.protocol.kind === b.protocol.kind &&
-		a.positiveClassIndex === b.positiveClassIndex &&
-		equalArray(a.classLabels, b.classLabels) &&
 		left.length === right.length &&
 		left.every(
 			(p, i) =>
@@ -60,10 +97,129 @@ function consistent(a: StoredEvaluation, b: StoredEvaluation): boolean {
 				p.trainSampleCount === right[i]?.trainSampleCount &&
 				p.testSampleCount === right[i]?.testSampleCount
 		) &&
-		equalArray(a.outputs.sourceRowIndex, b.outputs.sourceRowIndex) &&
-		equalArray(a.outputs.trueIndex, b.outputs.trueIndex) &&
 		equalArray(a.outputs.partitionIndex, b.outputs.partitionIndex)
 	);
+}
+
+function consistent(a: StoredEvaluation, b: StoredEvaluation): boolean {
+	return sameClassAxis(a, b) && sameHeldOutRows(a, b) && samePartitions(a, b);
+}
+
+function sameProtocol(a: StoredEvaluation, b: StoredEvaluation): boolean {
+	if (a.protocol.kind === 'one_shot')
+		return b.protocol.kind === 'one_shot' && a.protocol.testRatio === b.protocol.testRatio;
+	return b.protocol.kind === 'cross_validation' && a.protocol.folds === b.protocol.folds;
+}
+
+function knownFoldScores({ evaluation }: SavedComparisonModel): boolean {
+	return (
+		evaluation.protocol.kind === 'cross_validation' &&
+		evaluation.partitions.length >= 2 &&
+		evaluation.partitions.length === evaluation.protocol.folds &&
+		evaluation.partitions.every(
+			(part) => part.kind === 'outer-fold' && Number.isFinite(part.test.balancedAccuracy)
+		)
+	);
+}
+
+function sameOwner(model: SavedComparisonModel, owner: ComparisonOwner): boolean {
+	return model.identity.datasetId === owner.datasetId && model.identity.target === owner.target;
+}
+
+function jointBlock(
+	models: readonly SavedComparisonModel[],
+	owner: ComparisonOwner,
+	requirement: 'matched-evaluations' | 'shared-partitions' | 'shared-rows'
+): ComparisonBlockedReason | null {
+	if (models.length < 2) return 'needs-two-models';
+	if (!models.every((model) => sameOwner(model, owner))) return 'different-context';
+	const first = models[0]!.evaluation;
+	for (const { evaluation } of models.slice(1)) {
+		if (!sameClassAxis(first, evaluation)) return 'different-class-axis';
+		if (requirement === 'matched-evaluations' && !sameProtocol(first, evaluation))
+			return 'different-protocol';
+		if (!sameHeldOutRows(first, evaluation)) return 'different-held-out-rows';
+		if (requirement === 'shared-rows') continue;
+		if (!samePartitions(first, evaluation)) return 'different-partitions';
+		if (
+			requirement === 'matched-evaluations' &&
+			first.partitionFingerprint !== evaluation.partitionFingerprint
+		) {
+			return 'different-partitions';
+		}
+	}
+	return null;
+}
+
+function rocAucScoreSource({ evaluation }: SavedComparisonModel) {
+	// The stored ranking source is for binary positive-class scores. Multiclass ROC
+	// uses class probabilities, whose presence and provenance are persisted separately.
+	const { outputs } = evaluation;
+	return evaluation.classLabels.length === 2
+		? outputs.rankingScoreSource
+		: outputs.probabilitySource === null
+			? null
+			: 'probability';
+}
+
+function rocAucBlock(models: readonly SavedComparisonModel[]): ComparisonBlockedReason | null {
+	const sources = models.map(rocAucScoreSource);
+	if (sources.includes(null)) return 'score-source-unknown';
+	return sources.every((source) => source === sources[0]) ? null : 'different-score-sources';
+}
+
+/** Projects the independent eligibility gates and individual sources for saved-run comparison. */
+export function savedComparisonOperations(
+	owner: ComparisonOwner,
+	models: readonly SavedComparisonModel[],
+	pair: readonly [SavedComparisonModel, SavedComparisonModel] | null,
+	selectedCount: number
+) {
+	const alignedBlock = jointBlock(models, owner, 'matched-evaluations');
+	const bestValue: ComparisonBlockedReason | null =
+		models.length < selectedCount ? 'incomplete-selection' : alignedBlock;
+	const pairModels = pair ?? [];
+	const pairwise = jointBlock(pairModels, owner, 'shared-partitions');
+	const practicalEquivalence: ComparisonBlockedReason | null =
+		pairwise === 'different-context' || !pair
+			? pairwise
+			: pair.every(knownFoldScores)
+				? jointBlock(pair, owner, 'matched-evaluations')
+				: 'cross-validation-required';
+	const ownedModels = models.filter((model) => sameOwner(model, owner));
+	const foldModels = ownedModels.filter(knownFoldScores);
+	const classErrorModels = ownedModels.filter(
+		(model) => model.evaluation.pooled.test.sampleCount > 0
+	);
+	const importance = ownedModels.map((model) => ({
+		model,
+		status: importanceModelStatus(model)
+	}));
+	return {
+		mixedEvaluation: models.length >= 2 ? alignedBlock : null,
+		overview: {
+			reason: ownedModels.length ? null : ('needs-usable-model' as const),
+			bestValue,
+			rocAucBestValue: bestValue ?? rocAucBlock(models)
+		},
+		foldScores: {
+			models: foldModels,
+			reason: foldModels.length ? null : ('cross-validation-required' as const)
+		},
+		classErrors: {
+			models: classErrorModels,
+			reason: classErrorModels.length ? null : ('needs-usable-model' as const)
+		},
+		pairwise,
+		practicalEquivalence,
+		instanceAgreement: jointBlock(models, owner, 'shared-rows'),
+		featureImportance: {
+			runs: importance,
+			reason: importance.some(({ status }) => status === 'eligible')
+				? null
+				: ('no-eligible-importance' as const)
+		}
+	};
 }
 
 /** Groups evaluations and withholds inconsistent or singleton groups. */
@@ -155,22 +311,6 @@ export function comparisonTableRow(model: ComparisonModel): ComparisonTableRow {
 	};
 }
 
-/** Sorts model rows by raw values, keeping unavailable entries last and ties in model order. */
-export function sortComparisonRows(
-	rows: readonly ComparisonTableRow[],
-	sort: { column: ComparisonColumn; direction: 'ascending' | 'descending' } | null
-): ComparisonTableRow[] {
-	return [...rows].sort((a, b) => {
-		const tie = Number(a.id) - Number(b.id);
-		if (!sort) return tie;
-		const left = a.metrics[sort.column]?.value ?? null;
-		const right = b.metrics[sort.column]?.value ?? null;
-		if (left === null) return right === null ? tie : 1;
-		if (right === null) return -1;
-		return (sort.direction === 'ascending' ? left - right : right - left) || tie;
-	});
-}
-
 function reportEqual(a: StoredReport, b: StoredReport): boolean {
 	return Object.keys(a).every((key) => {
 		const x = a[key as keyof StoredReport],
@@ -209,14 +349,26 @@ export function comparisonBaselines(models: readonly ComparisonModel[]): {
 
 /** Counts evaluated rows by the number of selected models predicting correctly. */
 export function agreementCounts(models: readonly ComparisonModel[]): number[] {
-	const counts = Array.from({ length: models.length + 1 }, () => 0);
 	const first = models[0];
 	if (!first || models.some((model) => !consistent(first.evaluation, model.evaluation)))
-		return counts;
-	for (let i = 0; i < first.evaluation.outputs.trueIndex.length; i++) {
+		return Array.from({ length: models.length + 1 }, () => 0);
+	return countAgreement(models, first.evaluation.outputs.trueIndex);
+}
+
+/** Counts agreement on verified shared rows regardless of fold assignment. */
+export function savedAgreementCounts(
+	owner: ComparisonOwner,
+	models: readonly SavedComparisonModel[]
+): number[] | null {
+	if (jointBlock(models, owner, 'shared-rows')) return null;
+	return countAgreement(models, models[0]!.evaluation.outputs.trueIndex);
+}
+
+function countAgreement(models: readonly ComparisonModel[], truth: Uint16Array): number[] {
+	const counts = Array.from({ length: models.length + 1 }, () => 0);
+	for (let i = 0; i < truth.length; i++) {
 		const correct = models.filter(
-			(model) =>
-				model.evaluation.outputs.predictedIndex[i] === first.evaluation.outputs.trueIndex[i]
+			(model) => model.evaluation.outputs.predictedIndex[i] === truth[i]
 		).length;
 		counts[correct]!++;
 	}

@@ -19,6 +19,8 @@ interface ImportanceArgs {
 	share?: boolean;
 	showAll?: boolean;
 	dir?: 'ltr' | 'rtl';
+	summary?: boolean;
+	featureLimit?: number;
 }
 
 const meta = {
@@ -43,20 +45,25 @@ const meta = {
 		sort = 'average',
 		share = false,
 		showAll = false,
-		dir = 'ltr'
+		dir = 'ltr',
+		summary = false,
+		featureLimit
 	}: ImportanceArgs) => {
 		const wrapper = document.createElement('div');
 		wrapper.dir = dir;
 		const element = document.createElement('app-importance-comparison');
+		const models = importanceScenario(scenario);
 		const refresh = (): void => {
-			element.view = buildImportanceComparison(importanceScenario(scenario), {
+			element.view = buildImportanceComparison(models, {
 				sort: element.sort,
 				share: element.share,
 				showAll: element.showAll,
+				featureLimit,
 				ropeWidth: 0.01
 			});
 		};
 		element.labels = englishImportanceLabels;
+		element.presentation = summary ? 'comparison-summary' : 'default';
 		Object.assign(element, importanceFormatters);
 		element.sort = sort;
 		element.share = share;
@@ -96,6 +103,10 @@ export const CrossValidation: Story = {
 		const element = await settled(canvasElement);
 		await waitFor(() =>
 			expect(element.shadowRoot!.querySelector('svg[role="img"]')).toBeTruthy()
+		);
+		expect(element.presentation).toBe('default');
+		expect(element.shadowRoot!.querySelector('details summary')).toHaveTextContent(
+			englishImportanceLabels.showData
 		);
 	}
 };
@@ -144,3 +155,88 @@ export const LongLabel: Story = { args: { scenario: 'long-label' } };
 export const AllColours: Story = { args: { scenario: 'all-colours' } };
 /** Logical layout under right-to-left direction. */
 export const RTL: Story = { args: { scenario: 'cross-validation', dir: 'rtl' } };
+
+/** The host can expand the chart without replacing its mounted figure or dismissing the Summary. */
+export const ComparisonSummary: Story = {
+	name: 'MCR-C19 Feature importance in comparison Summary',
+	args: { scenario: 'many-features', summary: true, showAll: true, featureLimit: 5 },
+	play: async ({ canvasElement }) => {
+		const element = await settled(canvasElement);
+		const shadow = element.shadowRoot!;
+		const figure = shadow.querySelector('figure.comparison-summary-chart');
+		const graphic = figure?.querySelector<SVGSVGElement>('.chart svg[role="img"]');
+		expect(graphic?.style.color).toBe('var(--stone-800)');
+		expect(graphic).toHaveAttribute('aria-describedby', 'chart-desc');
+		expect(graphic).toHaveTextContent(element.labels.axisDrop);
+		for (const point of graphic!.querySelectorAll('circle, g[fill] path')) {
+			expect(getComputedStyle(point).stroke).toBe('none');
+		}
+		const dividers = [...graphic!.querySelectorAll('g[stroke-opacity="0.1"] line')].filter(
+			(line) => line.getAttribute('y1') === line.getAttribute('y2')
+		);
+		expect(dividers).toHaveLength(4);
+		const categoryCentres = [...graphic!.querySelectorAll('[data-plot-axis-text] text')]
+			.filter((label) => label.textContent?.startsWith('feature '))
+			.map((label) => {
+				const box = label.getBoundingClientRect();
+				return box.top + box.height / 2;
+			});
+		expect(categoryCentres).toHaveLength(5);
+		for (const [index, divider] of dividers.entries()) {
+			expect(divider).toHaveAttribute('x1', '0');
+			expect(
+				Math.abs(
+					divider.getBoundingClientRect().top -
+						(categoryCentres[index]! + categoryCentres[index + 1]!) / 2
+				)
+			).toBeLessThan(2);
+		}
+		expect(element.view?.shownRowCount).toBe(5);
+		expect(element.view?.rows).toHaveLength(18);
+		expect(shadow.querySelector('details, table, select, input, button')).toBeNull();
+
+		const collapsed = element.view;
+		element.view = buildImportanceComparison(importanceScenario('many-features'), {
+			sort: element.sort,
+			share: element.share,
+			showAll: true,
+			ropeWidth: 0.01
+		});
+		await element.whenSettled();
+		expect(element.view.shownRowCount).toBe(18);
+		expect(shadow.querySelector('figure')).toBe(figure);
+
+		element.view = buildImportanceComparison(importanceScenario('negative-and-disagreement'), {
+			sort: element.sort,
+			share: element.share,
+			showAll: true,
+			ropeWidth: 0.01
+		});
+		await element.whenSettled();
+		const signed = figure!.querySelector<SVGSVGElement>('svg[role="img"]')!;
+		expect(signed).toHaveTextContent(element.labels.noEffect);
+		const band = signed.querySelector('rect')!;
+		const axes = [...signed.children].slice(-2);
+		for (const axis of axes) {
+			expect(axis.localName).toBe('line');
+			expect(getComputedStyle(axis).stroke).toBe(getComputedStyle(signed).color);
+			expect(getComputedStyle(axis).strokeDasharray).toBe('none');
+			expect(
+				band.compareDocumentPosition(axis) & Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
+		}
+		element.view = collapsed;
+		await element.whenSettled();
+	}
+};
+
+/** The comparison host may show the saved evidence independently of the empty share chart. */
+export const ComparisonSummaryNoShares: Story = {
+	name: 'MCR-C08 Feature importance with no positive shares',
+	args: { scenario: 'no-positive-share', share: true, summary: true },
+	play: async ({ canvasElement }) => {
+		const shadow = (await settled(canvasElement)).shadowRoot!;
+		expect(shadow.querySelector('.chart svg[role="img"], details, table')).toBeNull();
+		expect(shadow.textContent).toContain(englishImportanceLabels.noPositiveShareEmpty);
+	}
+};

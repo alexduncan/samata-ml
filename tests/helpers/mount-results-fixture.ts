@@ -29,7 +29,11 @@ export interface MountOptions {
 }
 
 /** Name of the `window` property the bundle sets when it is ready. */
-export type FixtureKey = 'summaryFixture' | 'errorsFixture' | 'probabilityFixture';
+export type FixtureKey =
+	| 'summaryFixture'
+	| 'errorsFixture'
+	| 'probabilityFixture'
+	| 'comparisonTooltipFixture';
 
 /**
  * Mounts a minimal document with the real tokens and injects the bundle. The bundle must set

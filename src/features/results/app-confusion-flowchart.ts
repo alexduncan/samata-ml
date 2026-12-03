@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing } from 'lit';
+import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -8,9 +8,13 @@ import type { BinaryFlowView, ChartCaption, FlowOutcome, FlowRow } from './resul
 /** Text supplied by the connected results view. */
 export interface ConfusionFlowchartLabels {
 	/** Names an actual class and how many held-out rows it has. */
-	readonly rowHeading: (row: FlowRow, flow: BinaryFlowView) => string;
+	readonly rowHeading: (row: FlowRow, flow: BinaryFlowView) => string | TemplateResult;
 	/** One full sentence per outcome, including whether it is correct. */
-	readonly outcome: (outcome: FlowOutcome, row: FlowRow, flow: BinaryFlowView) => string;
+	readonly outcome: (
+		outcome: FlowOutcome,
+		row: FlowRow,
+		flow: BinaryFlowView
+	) => string | TemplateResult;
 }
 
 /** Empty labels: the parent supplies every string. */
@@ -30,6 +34,10 @@ export class AppConfusionFlowchart extends LitElement {
 	static override styles = [
 		resultsStyles,
 		css`
+			figure {
+				overflow-wrap: anywhere;
+			}
+
 			ul {
 				margin: 0;
 				padding: 0;

@@ -1,6 +1,13 @@
 import { css, type CSSResult } from 'lit';
 import { headingFocusStyles } from './heading-focus.styles';
 
+/** Visual treatment for both the shared grid header and route-specific header layouts. */
+export const pageHeaderAppearance: CSSResult = css`
+	gap: 0rem 1rem;
+	background-color: var(--page-header-background);
+	backdrop-filter: blur(10px);
+`;
+
 /** Shared page title, description and native action layout from the base mockup. */
 export const pageHeaderStyles: CSSResult = css`
 	${headingFocusStyles}
@@ -10,13 +17,11 @@ export const pageHeaderStyles: CSSResult = css`
 		position: sticky;
 		grid-template-columns: minmax(0, 1fr) auto;
 		grid-template-areas: 'title action' 'description action';
-		column-gap: 2rem;
-		row-gap: 0.5rem;
+		${pageHeaderAppearance}
 		align-items: center;
 		z-index: 10;
 		box-sizing: border-box;
 		inset-block-start: 0;
-		background-color: var(--stone-50);
 		padding: 1.5rem 2rem;
 		inline-size: 100%;
 

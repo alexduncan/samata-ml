@@ -3,9 +3,9 @@ import type { AuthoredDatasetDescriptor } from '../../../src/types/sample-datase
 export default {
 	id: 'german-credit',
 	buildSource: {
-		url: 'https://www.openml.org/data/get_csv/31/credit-g.csv',
-		sha256: 'b8b0c9415638f90ace61378df13b70057487b419bba7e1a7311a34a291f26cab',
-		byteLength: 152006,
+		url: 'https://raw.githubusercontent.com/datasets/openml-datasets/1e58ec568e0c1ad07909bc0f967a1fd3f5a9e5b3/data/credit-g/credit-g.csv',
+		sha256: '7e4a89f3f4fd64675a84da5fd4be8b58111455137dfe735e7e1969d9be3eb836',
+		byteLength: 151964,
 		transform: 'german-credit-quotes',
 		outputSha256: '9888fb06e7bf42963f4db2c8fd57666d5426c0a3692d10b51571de49518a105a',
 		outputByteLength: 140017
@@ -238,7 +238,7 @@ export default {
 	],
 	provenance: {
 		homepageUrl: 'https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data',
-		sourceRepositoryUrl: 'https://www.openml.org/data/get_csv/31/credit-g.csv',
+		sourceRepositoryUrl: 'https://www.openml.org/search?type=data&id=31',
 		license: 'CC-BY-4.0',
 		licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
 		yearPublished: 1994,

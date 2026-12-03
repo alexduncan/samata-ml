@@ -1,29 +1,10 @@
+import { isClassifierId } from '../features/models/classifier-ids';
 import {
 	DEFAULT_COMPARISON_UI,
-	type ComparisonColumn,
 	type ComparisonOwner,
 	type ComparisonUi,
 	type PersistedAppState
 } from '../types/state';
-
-const columns: readonly ComparisonColumn[] = [
-	'balancedAccuracy',
-	'macroF1',
-	'mcc',
-	'accuracy',
-	'rocAuc',
-	'averagePrecision',
-	'logLoss',
-	'brier',
-	'ece',
-	'gap',
-	'sd',
-	'iqr',
-	'falsePositives',
-	'falseNegatives',
-	'errors',
-	'fitDuration'
-];
 
 /** Converts a stored fraction to percentage points. */
 export function ropeFractionToPoints(fraction: number): number {
@@ -71,32 +52,28 @@ function object(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Validates and normalises comparison choices, pruning unavailable model numbers. */
+function validModelNumbers(value: unknown, modelNumbers: readonly number[]): number[] {
+	const knownNumbers = new Set(modelNumbers);
+	if (!Array.isArray(value)) return [];
+	return [
+		...new Set(
+			value.filter(
+				(num): num is number =>
+					Number.isSafeInteger(num) && num > 0 && knownNumbers.has(num)
+			)
+		)
+	].sort((a, b) => a - b);
+}
+
+/** Validates and normalises comparison choices, pruning deleted model numbers. */
 export function sanitiseComparisonUi(
 	value: unknown,
 	modelNumbers: readonly number[]
 ): ComparisonUi {
 	const source = object(value) ? value : {};
-	const validNumbers = new Set(modelNumbers);
-	const selected = Array.isArray(source.selected)
-		? [
-				...new Set(
-					source.selected.filter(
-						(n): n is number => Number.isSafeInteger(n) && n > 0 && validNumbers.has(n)
-					)
-				)
-			]
-				.sort((a, b) => a - b)
-				.slice(0, 8)
-		: [];
+	const selected = validModelNumbers(source.selected, modelNumbers).slice(0, 8);
 	const pair = (n: unknown): number | null =>
 		typeof n === 'number' && selected.includes(n) ? n : null;
-	const sort: ComparisonUi['sort'] =
-		object(source.sort) &&
-		columns.includes(source.sort.column as ComparisonColumn) &&
-		(source.sort.direction === 'ascending' || source.sort.direction === 'descending')
-			? { column: source.sort.column as ComparisonColumn, direction: source.sort.direction }
-			: null;
 	const width = source.ropeWidth;
 	const ropeWidth =
 		typeof width === 'number' &&
@@ -110,14 +87,12 @@ export function sanitiseComparisonUi(
 	const pairB = pair(source.pairB);
 	const validPair = pairA !== null && pairB !== null && pairA !== pairB;
 	return {
-		fingerprint:
-			typeof source.fingerprint === 'string' && /^[0-9a-f]{64}$/.test(source.fingerprint)
-				? source.fingerprint
-				: null,
+		seenModelNums: Array.isArray(source.seenModelNums)
+			? validModelNumbers(source.seenModelNums, modelNumbers)
+			: null,
 		selected,
-		sort,
-		pairA: validPair ? pairA : selected.length >= 2 ? selected[0]! : null,
-		pairB: validPair ? pairB : selected.length >= 2 ? selected[1]! : null,
+		pairA: validPair ? pairA : null,
+		pairB: validPair ? pairB : null,
 		ropeWidth,
 		classFilter:
 			typeof source.classFilter === 'number' &&
@@ -134,10 +109,24 @@ export function sanitiseComparisonUi(
 	};
 }
 
-/** Accepts choices only when their recorded owner matches both source and destination. */
-export function ownedComparisonResults(
-	source: PersistedAppState,
-	destination: PersistedAppState
+type ComparisonContext = Pick<
+	PersistedAppState,
+	'dataset' | 'target' | 'comparisonContextEpoch' | 'models'
+>;
+
+/** Current load outcome of a candidate saved run. */
+export type SavedRunCandidateStatus = 'loading' | 'ready' | 'legacy' | 'lost' | 'error';
+
+/** Returns the trained classifier candidates in model-number order. */
+export function trainedComparisonModels(state: Pick<PersistedAppState, 'models'>) {
+	return state.models
+		.filter(({ status, modelId }) => status === 'trained' && modelId && isClassifierId(modelId))
+		.sort((a, b) => a.num - b.num);
+}
+
+function readOwnedComparisonResults(
+	source: ComparisonContext & { results: { owner: ComparisonOwner | null; ui: unknown } },
+	destination: ComparisonContext
 ): PersistedAppState['results'] {
 	const owner = source.results?.owner ?? null;
 	if (
@@ -150,7 +139,58 @@ export function ownedComparisonResults(
 		owner,
 		ui: sanitiseComparisonUi(
 			source.results.ui,
-			destination.models.map((model) => model.num)
+			destination.models.map(({ num }) => num)
 		)
+	};
+}
+
+/** Retains current choices only when the owner matches both snapshots. */
+export function ownedComparisonResults(
+	source: ComparisonContext & Pick<PersistedAppState, 'results'>,
+	destination: ComparisonContext
+): PersistedAppState['results'] {
+	return readOwnedComparisonResults(source, destination);
+}
+
+/** Decodes canonical and legacy comparison choices when reading a version 1 snapshot. */
+export function migrateComparisonResults(
+	source: ComparisonContext & { results: { owner: ComparisonOwner | null; ui: unknown } }
+): PersistedAppState['results'] {
+	const results = readOwnedComparisonResults(source, source);
+	const previous = source.results.ui;
+	if (
+		results.owner &&
+		object(previous) &&
+		!Object.hasOwn(previous, 'seenModelNums') &&
+		((typeof previous.fingerprint === 'string' &&
+			/^[0-9a-f]{64}$/.test(previous.fingerprint)) ||
+			(Array.isArray(previous.selected) && previous.selected.length > 0))
+	) {
+		results.ui.seenModelNums = trainedComparisonModels(source).map(({ num }) => num);
+	}
+	return results;
+}
+
+/** Fills available slots with unseen ready runs after the entire candidate batch settles. */
+export function reconcileSavedRunComparisonUi(
+	ui: ComparisonUi,
+	candidates: readonly { num: number; status: SavedRunCandidateStatus }[]
+): ComparisonUi {
+	if (candidates.some(({ status }) => status === 'loading')) return ui;
+	const seen = new Set(ui.seenModelNums);
+	const newcomers = candidates
+		.filter(({ num, status }) => status === 'ready' && !seen.has(num))
+		.map(({ num }) => num)
+		.sort((a, b) => a - b);
+	if (newcomers.length === 0) return ui;
+	const selected = new Set(ui.selected);
+	for (const num of newcomers) {
+		if (selected.size === 8) break;
+		selected.add(num);
+	}
+	return {
+		...ui,
+		selected: [...selected].sort((a, b) => a - b),
+		seenModelNums: [...new Set([...seen, ...newcomers])].sort((a, b) => a - b)
 	};
 }

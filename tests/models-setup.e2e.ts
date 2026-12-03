@@ -64,7 +64,7 @@ test('ROLE-UI-3: selectable numeric IDs start unchecked and blocked text IDs kee
 	await target.getByRole('button', { name: 'Set as Target: label', exact: true }).click();
 	await expect(target.getByRole('button', { name: 'Current Target' })).toBeVisible();
 	await page.goto('/models');
-	await page.getByRole('link', { name: 'Train New Model' }).click();
+	await page.locator('app-models-view').getByRole('link', { name: 'Train New Model' }).click();
 	const builder = page.locator('app-model-builder-view');
 	await builder
 		.locator('app-model-card[model-id="logistic-regression"]')

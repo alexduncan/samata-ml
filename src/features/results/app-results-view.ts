@@ -1,12 +1,19 @@
 import { count, params } from '@nanostores/i18n';
 import { StoreController } from '@nanostores/lit';
-import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
+import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { $format, i18n } from '../../i18n';
+import { ifDefined } from 'lit/directives/if-defined.js';
+import { keyed } from 'lit/directives/keyed.js';
+import { live } from 'lit/directives/live.js';
+import { $format, $locale, i18n } from '../../i18n';
 import { $appState, setComparisonUi } from '../../stores/app.store';
 import { $canCompare } from '../../stores/predicates';
-import { comparisonOwner, ownedComparisonResults } from '../../stores/comparison-preferences';
+import {
+	comparisonOwner,
+	ropeFractionToPoints,
+	ropePointsToFraction
+} from '../../stores/comparison-preferences';
 import {
 	$comparison,
 	$ropeAnalysis,
@@ -15,36 +22,36 @@ import {
 	requestComparisonAnalysis,
 	retryComparisonAnalysis,
 	retryComparisonResults,
-	selectComparisonGroup,
-	selectComparisonModels
+	selectComparisonModels,
+	type SavedRunComparisonProjection
 } from '../../stores/comparison.store';
 import { pageHeaderStyles } from '../../styles/page-header.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { buttonStyles } from '../../styles/button.styles';
 import { resultsStyles } from '../../styles/results.styles';
-import type { ComparisonColumn } from '../../types/state';
+import type { ComparisonUi, ImportanceSort } from '../../types/state';
+import type { ComparisonMetricTableData } from './app-comparison-metric-table';
 import type {
-	ComparisonRowView,
-	ComparisonColumnView,
-	ComparisonSortChangeDetail
-} from './app-comparison-table';
-import type {
-	ComparisonGroupChangeDetail,
-	ComparisonSelectionChangeDetail,
-	GroupOptionView
-} from './app-comparison-controls';
-import type { ModelOptionView } from './app-comparison-controls';
+	ComparisonControlModelOption,
+	ComparisonSelectionChangeDetail
+} from './app-comparison-model-selector';
 import type { ModelPairChangeDetail } from './app-model-pair-picker';
 import type { ConfusionDeltaFilterChangeDetail } from './app-confusion-delta';
-import type { RopeWidthChangeDetail } from './app-rope-bar';
 import {
 	buildFoldStripView,
 	createResultsFormatters,
 	type FoldSeries,
 	type BaselineMark
 } from './results-view-model';
-import './app-comparison-controls';
-import './app-comparison-table';
+import './app-comparison-model-selector';
+import './app-comparison-metric-table';
+import {
+	comparisonConfusionView,
+	savedAgreementCounts,
+	type ComparisonBlockedReason
+} from './comparison-model';
+import type { ClassErrorRowView } from './app-class-error-bars';
+import { createComparisonEvidence, projectComparisonClassErrors } from './comparison-tables';
 import './app-model-pair-picker';
 import './app-fold-strip';
 import './app-class-error-bars';
@@ -52,11 +59,6 @@ import './app-confusion-delta';
 import './app-rope-bar';
 import './app-instance-agreement';
 import './app-importance-comparison';
-import type {
-	ImportanceShareChangeDetail,
-	ImportanceShowAllChangeDetail,
-	ImportanceSortChangeDetail
-} from './app-importance-comparison';
 import {
 	buildImportanceComparison,
 	type ImportanceComparisonView
@@ -82,54 +84,114 @@ const messages = i18n('app-results-view', {
 	blocked: 'Train at least two models to compare their results.',
 	modelsLink: 'Go to Models',
 	loading: 'Loading model results…',
-	different: 'These models were evaluated on different rows and cannot be compared together.',
 	legacy: 'This model was trained before detailed results were saved. Train it again to compare it.',
 	lost: 'The saved results are no longer available. Train this model again.',
 	error: 'The saved results could not be read.',
 	retry: 'Retry',
-	group: 'Evaluation group',
 	models: 'Models to compare',
 	limit: 'Select up to eight models.',
-	groupCv: params<{ n: string }>(
-		count({ one: 'Cross-validation: {n} model', many: 'Cross-validation: {n} models' })
-	),
-	groupShot: params<{ n: string }>(
-		count({ one: 'One-Shot: {n} model', many: 'One-Shot: {n} models' })
-	),
-	groupSingle: params<{ group: string }>('{group} — another model is needed'),
-	groupInconsistent: params<{ group: string }>(
-		'{group} — stored evaluation data is inconsistent'
-	),
-	model: params<{ n: string }>('Model {n}'),
 	needSelection: 'Select at least two models to compare.',
-	table: 'Comparison of held-out results',
+	overviewTitle: 'Overview',
+	overviewDescription:
+		'Compare headline scores and evaluation methods across the selected models.',
+	mixedRuns: 'Selected runs use different evaluations. Review each run’s evaluation method.',
+	showSection: params<{ title: string }>('Show details for {title}'),
+	hideSection: params<{ title: string }>('Hide details for {title}'),
+	showDetails: 'Show details',
+	hideDetails: 'Hide details',
+	unavailableNote: params<{ reason: string }>('Unavailable · {reason}'),
+	noUsableModel: 'No selected run has usable results.',
+	differentContext: 'Select runs from the same dataset and target.',
+	differentClassAxis: 'The selected runs use different class labels.',
+	differentRows: 'The selected runs did not score the same held-out rows.',
+	differentPartitions: 'This analysis needs matching held-out partitions.',
+	matchingFolds: 'This analysis needs matching Cross-Validation folds.',
+	measure: 'Measure',
+	modelScores: 'Model scores',
+	evaluationMethod: 'Evaluation method',
+	oneShotTestSplit: 'One-Shot · test split',
+	cvPooledHeldOut: 'Cross-Validation · pooled held-out',
+	oneShotBasis: 'Test split',
+	cvBasis: 'Pooled held-out',
+	classificationPerformance: 'Classification Performance',
+	rankingPerformance: 'Ranking Performance',
+	probabilityQuality: 'Probability Quality',
+	classificationCounts: 'Classification Counts',
+	generalisationStability: 'Generalisation & Stability',
+	bestValue: 'Highest comparable value',
+	notApplicable: 'Not applicable',
+	noFolds: 'One-Shot · no folds',
+	noHeldOutRows: 'No held-out rows',
+	foldSection: 'Fold Scores',
+	foldSectionDescription: 'Compare held-out fold scores and recorded training times.',
+	foldHeading: 'Balanced accuracy',
+	foldSummary: 'Fold summary',
+	durations: 'Durations',
+	partitionDuration: 'Fit and scoring time by fold',
+	classSection: 'Class Errors',
+	classSectionDescription: 'Compare errors by actual class.',
+	classTable: 'Held-out classification errors by actual class',
+	heldOutSupport: 'Held-out rows',
+	pairSection: 'Pairwise Comparison',
+	pairDescription: 'Compare the selected models on the same held-out rows.',
+	equivalenceSection: 'Practical Equivalence',
+	equivalenceDescription: 'Compare paired fold scores within a chosen equivalence width.',
+	equivalenceTable: 'Practical equivalence on matched folds',
+	agreementSection: 'Instance Agreement',
+	agreementSectionDescription: 'See how often models were correct on the same held-out rows.',
+	agreementShare: params<{ share: string }>(
+		'{share} of matched rows all selected models classified correctly'
+	),
+	agreementTable: 'Held-out rows by number of correct models',
+	agreementChart: 'How many models classified each held-out row correctly',
+	importanceSection: 'Feature Importance',
+	importanceSectionDescription: 'Compare how shuffling features changes held-out performance.',
+	importanceDisplay: 'Feature importance display',
+	importanceStatistic: 'Feature and statistic',
+	importanceNegative: 'Shuffling helped',
+	importanceConsistent: 'Consistent effect',
+	noUnits: 'no units',
+	percentUnit: 'percent',
+	shortPercentagePoints: 'pp',
+	percentagePoints: count({ one: 'percentage point', many: 'percentage points' }),
+	rowUnit: count({ one: 'row', many: 'rows' }),
+	secondUnit: count({ one: 'second', many: 'seconds' }),
+	featureCount: params<{ value: string }>(
+		count({ one: '{value} feature', many: '{value} features' })
+	),
+	titledValue: params<{ label: string; value: string }>('{label}: {value}'),
+	reasonNotRequested: 'Not calculated for this run',
+	reasonProbabilities: 'No saved probability estimates',
+	reasonUnseenLabels: 'The held-out rows include classes the model never saw',
+	reasonMissingClasses: 'The held-out rows do not include every class',
+	reasonAllZero: 'Every target value is zero',
+	reasonNegative: 'A target value is negative',
+	reasonFewRows: 'Too few held-out rows',
+	reasonSingleClass: 'The held-out rows contain only one class',
 	modelColumn: 'Model',
 	baseline: 'Baseline',
 	unavailable: 'Unavailable',
 	mostFrequent: 'Most frequent class',
 	stratified: 'Random by class share',
-	baselineMismatch:
-		'A baseline is unavailable because its saved reports differ across these models.',
 	balancedAccuracy: 'Balanced accuracy',
 	macroF1: 'Macro-F1',
-	mcc: 'MCC',
+	mcc: 'Matthews correlation coefficient (MCC)',
 	accuracy: 'Accuracy',
 	rocAuc: 'ROC-AUC',
 	averagePrecision: 'Average precision',
-	logLoss: 'Log loss (lower is better)',
-	brier: 'Brier score (lower is better)',
-	ece: 'ECE (lower is better)',
-	gap: 'Train–test gap',
-	sd: 'Standard deviation',
-	iqr: 'Interquartile range',
-	falsePositives: 'False positives (lower is better)',
-	falseNegatives: 'False negatives (lower is better)',
-	errors: 'Errors (lower is better)',
-	fitDuration: 'Fit time (lower is better)',
-	cvDuration: 'Fit + score across folds (lower is better)',
+	logLoss: 'Log loss',
+	brier: 'Brier score',
+	ece: 'Expected calibration error (ECE)',
+	gap: 'Train–test balanced-accuracy gap',
+	sd: 'Held-out fold standard deviation',
+	iqr: 'Held-out fold interquartile range',
+	falsePositives: 'False positives',
+	falseNegatives: 'False negatives',
+	errors: 'Held-out errors',
+	fitDuration: 'One-Shot fit time',
+	cvDuration: 'Fit and scoring time across folds',
 	showData: 'Show data table',
-	foldTitle: 'Balanced accuracy across partitions',
-	foldTakeaway: 'Each unconnected dot is a held-out partition.',
+	foldTitle: 'Held-out balanced accuracy by fold',
 	foldXAxis: 'Balanced accuracy (%, higher is better)',
 	foldInterval: 'Mean ± 1 SD',
 	foldClamped: params<{ mean: string; sd: string }>(
@@ -138,26 +200,19 @@ const messages = i18n('app-results-view', {
 	foldDescription: params<{ values: string }>('Fold scores and baselines: {values}.'),
 	numberedModel: params<{ n: string; label: string }>('{n} {label}'),
 	foldLegend: 'Models',
-	foldTable: 'Held-out balanced accuracy by partition',
+	foldTable: 'Held-out balanced accuracy by fold',
 	series: 'Model',
-	partition: params<{ n: string }>('Partition {n}'),
+	partition: params<{ n: string }>('Fold {n}'),
 	score: 'Balanced accuracy',
 	time: 'Time',
 	mean: 'Mean',
 	standardDeviation: 'Standard deviation',
-	classTitle: 'Errors by class',
-	classTakeaway: 'Compare the share of held-out rows misclassified in each class.',
 	classXAxis: 'Error rate (%, lower is better)',
-	classYAxis: 'Class and model',
+	classYAxis: 'Actual class',
 	errorCountHeading: 'Errors',
 	errorCountCell: params<{ errors: string; total: string }>('{errors} of {total}'),
 	classDescription: params<{ values: string }>('Class error rates and counts: {values}.'),
-	classDataTakeaway: params<{ className: string; model: string; rate: string }>(
-		'{model} has an error rate of {rate} for {className}.'
-	),
 	selectionStatus: params<{ n: string }>('Comparison selection updated: {n} models.'),
-	groupStatus: 'Comparison group updated.',
-	pairHeading: 'Pair comparison and confusion differences',
 	filterStatus: params<{ label: string }>('Showing {label}.'),
 	targetTrue: params<{ target: string }>('True {target}'),
 	targetPredicted: params<{ target: string }>('Predicted {target}'),
@@ -170,19 +225,13 @@ const messages = i18n('app-results-view', {
 	confusion: params<{ a: string; b: string }>('Confusion differences: {a} minus {b}'),
 	filter: 'True class',
 	allClasses: 'Default classes',
-	trueClass: 'True class',
-	predictedClass: 'Predicted class',
 	correct: 'correct',
-	noDifferences: 'No differences',
-	difference: params<{ actual: string; predicted: string; value: string }>(
-		'{actual} predicted as {predicted}: {value}.'
-	),
-	ropeTitle: 'Practical equivalence',
 	ropeWidth: 'Equivalence width (percentage points)',
 	ropeInvalid: 'Enter a value from 0.1 to 10 in steps of 0.1.',
 	ropeXAxis: 'Posterior probability (%)',
 	frequencyHeading: 'Frequency',
 	inHundred: params<{ n: string }>('{n} in 100'),
+	inHundredUnit: 'in 100',
 	modelHigher: params<{ label: string }>('{label} higher'),
 	ropeDescription: params<{ a: string; b: string; values: string }>('{a} and {b}: {values}.'),
 	ropeStatus: params<{ status: string; summary: string }>('{status} {summary}'),
@@ -194,16 +243,6 @@ const messages = i18n('app-results-view', {
 	ropeError: 'The comparison could not be analysed.',
 	outcome: 'Outcome',
 	probability: 'Probability',
-	ropeTakeaway: params<{ a: string; b: string; width: string; folds: string }>(
-		'{a} and {b} are compared over {folds} folds with a practical-equivalence width of {width}.'
-	),
-	agreementTitle: 'Instance agreement',
-	agreementTakeaway: params<{ n: string }>(
-		count({
-			one: '{n} row was missed by every model.',
-			many: '{n} rows were missed by every model.'
-		})
-	),
 	correctModels: 'Correct models',
 	rowCount: 'Rows',
 	agreementXAxis: params<{ n: string }>('Models correct (out of {n})'),
@@ -211,16 +250,6 @@ const messages = i18n('app-results-view', {
 	shareHeading: 'Share (%)',
 	agreementDescription: params<{ values: string }>('Agreement counts: {values}.'),
 	bucket: params<{ n: string }>(count({ one: '{n} model correct', many: '{n} models correct' })),
-	importanceHeading: 'Feature importance',
-	importanceHeldOut: 'Computed on held-out data',
-	importanceIntro:
-		'Each dot shows how much a model’s balanced accuracy dropped when one column’s values were shuffled in rows the model never trained on.',
-	importanceCaveatSummary: 'What this does and does not tell you',
-	importanceCaveatModel:
-		'It describes how each model behaves, not cause and effect in the real world.',
-	importanceCaveatBetter:
-		'A column that matters little to one model could matter more to a better model.',
-	importanceCaveatShared: 'Columns that move together share credit unpredictably.',
 	importanceSort: 'Order features by',
 	importanceSortAverage: 'Average importance',
 	importanceSortDisagreement: 'Disagreement between models',
@@ -263,11 +292,11 @@ const messages = i18n('app-results-view', {
 	importanceModel: 'Model',
 	importanceRank: 'Rank',
 	importanceShareColumn: 'Share',
-	importanceDrop: 'Drop',
-	importanceVariationColumn: 'Variation',
+	importanceDrop: 'Mean drop',
+	importanceVariationColumn: 'Variation across folds',
 	importanceShuffleNoiseColumn: 'Shuffle noise',
-	importanceHurt: 'Hurt in',
-	importanceNote: 'Note',
+	importanceHurt: 'Folds with a positive drop',
+	importanceNote: 'Signal',
 	importanceHurtIn: params<{ positive: string; folds: string }>('{positive} of {folds}'),
 	importanceNoEffectNote: 'No reliable effect',
 	importanceDisagreementNote: 'Models disagree',
@@ -276,20 +305,27 @@ const messages = i18n('app-results-view', {
 	importanceNoShareCell: 'No share',
 	importanceUnavailableCell: 'Unavailable',
 	importanceNoneNote: 'None',
-	importanceRankValue: params<{ n: string }>('#{n}'),
-	noWinner: 'There is no automatic winner. Compare the measures and their trade-offs.'
+	importanceRankValue: params<{ n: string }>('#{n}')
 });
 
-type ComparisonData = ReturnType<typeof $comparison.get>;
-interface Views {
-	groups: GroupOptionView[];
-	models: ModelOptionView[];
-	rows: ComparisonRowView[];
-	baselines: ComparisonRowView[];
-	columns: ComparisonColumnView[];
-	series: FoldSeries[];
-	marks: BaselineMark[];
-	importance: ImportanceComparisonView | null;
+type SectionId =
+	| 'overview'
+	| 'fold-scores'
+	| 'class-errors'
+	| 'pair'
+	| 'practical-equivalence'
+	| 'instance-agreement'
+	| 'feature-importance';
+type Format = ReturnType<typeof createResultsFormatters>;
+type Evidence = ReturnType<typeof createComparisonEvidence>;
+
+function evidenceTable(table: ComparisonMetricTableData, id?: string): TemplateResult {
+	return html`<app-comparison-metric-table
+		id=${ifDefined(id)}
+		.columns=${table.columns}
+		.groups=${table.groups}
+		.caption=${table.caption}
+		.rowHeading=${table.rowHeading}></app-comparison-metric-table>`;
 }
 
 /** Connected comparison route. */
@@ -311,14 +347,17 @@ export class AppResultsView extends LitElement {
 				margin: 0 2rem 2rem;
 			}
 
-			h2 {
-				overflow-wrap: anywhere;
+			.results-section {
+				margin-inline: 0;
 			}
-			section + section {
+			.notification .icon {
+				flex: none;
+				inline-size: 1.5rem;
+				block-size: 1.5rem;
+			}
+			.comparison-recovery,
+			.results-section-details > * + * {
 				margin-block-start: 1rem;
-			}
-			.rope-section {
-				min-block-size: 18rem;
 			}
 		`
 	];
@@ -329,20 +368,13 @@ export class AppResultsView extends LitElement {
 	private readonly analysis = new StoreController(this, $ropeAnalysis);
 	private readonly format = new StoreController(this, $format);
 	private readonly text = new StoreController(this, messages);
-	private views: Views = {
-		groups: [],
-		models: [],
-		rows: [],
-		baselines: [],
-		columns: [],
-		series: [],
-		marks: [],
-		importance: null
-	};
 	private waiters = new Set<() => void>();
-	private analysisKey = '';
+	@state() private accessor analysisKey = '';
 	private pendingEffect: Promise<void> | null = null;
 	@state() private accessor announcement = '';
+	@state() private accessor opened = new Set<SectionId>();
+	@state() private accessor invalidWidth = false;
+	private ownerKey = '';
 
 	/** Focuses the route heading without waiting for results. */
 	async focusHeading(signal: AbortSignal): Promise<void> {
@@ -368,17 +400,7 @@ export class AppResultsView extends LitElement {
 			])
 		);
 		let initialPair: string | null = null;
-		const pairKey = () => {
-			const { pairA, pairB } = this.comparison.value;
-			return pairA && pairB
-				? JSON.stringify([
-						pairA.num,
-						pairB.num,
-						pairA.evaluation.partitionFingerprint,
-						this.app.value.results.ui.ropeWidth
-					])
-				: null;
-		};
+		const pairKey = () => this.pairKey() || null;
 		const superseded = () =>
 			!this.isConnected ||
 			(initialPair !== null && pairKey() !== initialPair) ||
@@ -406,11 +428,10 @@ export class AppResultsView extends LitElement {
 				if (
 					superseded() ||
 					(!this.pendingEffect &&
-						!this.comparison.value.unavailableModels.some(
-							(item) => item.reason === 'loading'
+						!this.comparison.value?.candidates.some(
+							(item) => item.status === 'loading'
 						) &&
-						(!this.comparison.value.pairA ||
-							!this.comparison.value.pairB ||
+						(!this.pairKey() ||
 							!['idle', 'loading'].includes(this.analysis.value.status)))
 				)
 					done();
@@ -448,11 +469,19 @@ export class AppResultsView extends LitElement {
 		this.pendingEffect = null;
 		clearRopeAnalysis();
 		this.analysisKey = '';
+		this.ownerKey = '';
+		this.opened = new Set();
+		this.invalidWidth = false;
 		for (const check of [...this.waiters]) check();
 	}
 
-	override willUpdate(_changed: PropertyValues<this>): void {
-		this.views = this.buildViews(this.comparison.value);
+	override willUpdate(): void {
+		const ownerKey = JSON.stringify(this.comparison.value?.preferences.owner ?? null);
+		if (ownerKey !== this.ownerKey) {
+			this.ownerKey = ownerKey;
+			this.opened = new Set();
+			this.invalidWidth = false;
+		}
 	}
 
 	override updated(): void {
@@ -473,191 +502,33 @@ export class AppResultsView extends LitElement {
 		this.pendingEffect = effect;
 	}
 
-	private updateResultResources(): void {
-		if (this.canCompare.value) {
-			void loadComparisonResults();
-			const owner = comparisonOwner(this.app.value);
-			const group = this.comparison.value.activeGroup;
-			if (owner && group && this.app.value.results.ui.fingerprint === null)
-				selectComparisonGroup(owner, group.fingerprint);
-			const { pairA: a, pairB: b } = this.comparison.value;
-			const key = JSON.stringify([
-				a?.num,
-				a?.evaluation.partitionFingerprint,
-				this.app.value.models.find((model) => model.num === a?.num)?.resultRevision,
-				b?.num,
-				b?.evaluation.partitionFingerprint,
-				this.app.value.models.find((model) => model.num === b?.num)?.resultRevision,
-				this.app.value.results.ui.ropeWidth
-			]);
-			if (key !== this.analysisKey) {
-				this.analysisKey = key;
-				requestComparisonAnalysis();
-			}
-		} else if (this.analysisKey) {
-			this.analysisKey = '';
-			clearRopeAnalysis();
-		}
-	}
-
-	private buildViews(data: ComparisonData): Views {
-		const t = this.text.value,
-			format = createResultsFormatters(this.format.value),
-			ui = ownedComparisonResults(this.app.value, this.app.value).ui;
-		const groups = data.groups.map((group) => {
-			const n = group.models.length;
-			const base =
-				group.protocol === 'one_shot'
-					? t.groupShot({ n: format.count(n) })(n)
-					: t.groupCv({ n: format.count(n) })(n);
-			const text =
-				group.reason === 'single-model'
-					? t.groupSingle({ group: base })
-					: group.reason === 'inconsistent'
-						? t.groupInconsistent({ group: base })
-						: base;
-			return {
-				fingerprint: group.fingerprint,
-				protocol: group.protocol,
-				modelCount: n,
-				disabled: group.disabled,
-				reason: group.reason,
-				text
-			};
-		});
-		const name = (num: number) =>
-			data.activeGroup?.models.find((model) => model.num === num)?.label ??
-			t.model({ n: format.count(num) });
-		const models = (data.activeGroup?.models ?? []).map((model) => ({
-			num: model.num,
-			label: name(model.num),
-			color: model.modelColor
-		}));
-		const selected = (data.activeGroup?.models ?? []).filter((model) =>
-			data.selected.includes(model.num)
-		);
-		const binary = selected[0]?.evaluation.classLabels.length === 2;
-		const cv = selected[0]?.evaluation.protocol.kind === 'cross_validation';
-		const ids: ComparisonColumn[] = [
-			'balancedAccuracy',
-			'macroF1',
-			'mcc',
-			'accuracy',
-			'rocAuc',
-			'averagePrecision',
-			'logLoss',
-			'brier',
-			'ece',
-			'gap',
-			'sd',
-			'iqr',
-			...(binary ? (['falsePositives', 'falseNegatives'] as const) : []),
-			'errors',
-			'fitDuration'
-		];
-		const lower = new Set<ComparisonColumn>([
-			'logLoss',
-			'brier',
-			'ece',
-			'falsePositives',
-			'falseNegatives',
-			'errors',
-			'fitDuration'
+	private pairKey(): string {
+		const data = this.comparison.value;
+		if (!this.canCompare.value || !data?.pair || data.operations.practicalEquivalence)
+			return '';
+		return JSON.stringify([
+			data.preferences.owner,
+			...data.pair.map((model) => model.identity),
+			data.preferences.ui.ropeWidth
 		]);
-		const columns = ids.map((id) => ({
-			id,
-			label: id === 'fitDuration' && cv ? t.cvDuration : t[id],
-			lowerIsBetter: lower.has(id)
-		}));
-		const row = (source: (typeof data.tableRows)[number]): ComparisonRowView => ({
-			...source,
-			label:
-				source.kind === 'baseline'
-					? source.id === 'mostFrequent'
-						? t.mostFrequent
-						: t.stratified
-					: name(Number(source.id)),
-			metrics: Object.fromEntries(
-				Object.entries(source.metrics).map(([key, cell]) => {
-					const value = cell.value;
-					const text =
-						value === null
-							? t.unavailable
-							: key === 'fitDuration'
-								? format.seconds(value)
-								: ['falsePositives', 'falseNegatives', 'errors'].includes(key)
-									? format.count(value)
-									: ['mcc', 'logLoss', 'brier'].includes(key)
-										? format.decimal(value)
-										: format.percent(value);
-					return [key, { ...cell, text }];
-				})
-			)
-		});
-		const series: FoldSeries[] = [];
-		let marks: BaselineMark[] = [];
-		for (const model of selected) {
-			const evaluation = {
-				...model.evaluation,
-				partitions: model.evaluation.partitions.toSorted((a, b) => a.index - b.index)
-			};
-			const fold = buildFoldStripView(
-				evaluation,
-				{ series: name(model.num), mostFrequent: t.mostFrequent, stratified: t.stratified },
-				format
-			);
-			series.push({
-				...fold.series[0]!,
-				id: String(model.num),
-				num: model.num,
-				color: model.modelColor
-			});
-			if (marks.length === 0)
-				marks = fold.baselines.filter(
-					(mark) =>
-						!data.baselines.mismatched.includes(
-							mark.id === 'most-frequent' ? 'mostFrequent' : 'stratified'
-						)
-				);
-		}
-		return {
-			groups,
-			models,
-			rows: data.tableRows.map(row),
-			baselines: data.baselines.rows.map(row),
-			columns,
-			series,
-			marks,
-			importance:
-				data.pairA && data.pairB
-					? buildImportanceComparison(
-							selected.map((model) => ({ ...model, label: name(model.num) })),
-							{
-								sort: ui.importanceSort,
-								share: ui.importanceShare,
-								showAll: ui.importanceShowAll,
-								ropeWidth: ui.ropeWidth
-							}
-						)
-					: null
-		};
 	}
 
-	private groupChanged(event: CustomEvent<ComparisonGroupChangeDetail>): void {
-		this.announcement = this.text.value.groupStatus;
-		const owner = comparisonOwner(this.app.value);
-		if (owner) selectComparisonGroup(owner, event.detail.fingerprint);
+	private updateResultResources(): void {
+		if (this.canCompare.value) void loadComparisonResults();
+		const key = this.pairKey();
+		if (key === this.analysisKey) return;
+		this.analysisKey = key;
+		this.invalidWidth = false;
+		if (key) requestComparisonAnalysis();
+		else clearRopeAnalysis();
 	}
+
 	private selectionChanged(event: CustomEvent<ComparisonSelectionChangeDetail>): void {
 		this.announcement = this.text.value.selectionStatus({
 			n: this.format.value.number(event.detail.selected.length)
 		});
 		const owner = comparisonOwner(this.app.value);
 		if (owner) selectComparisonModels(owner, event.detail.selected);
-	}
-	private sortChanged(event: CustomEvent<ComparisonSortChangeDetail>): void {
-		const owner = comparisonOwner(this.app.value);
-		if (owner) setComparisonUi(owner, { sort: event.detail.sort });
 	}
 	private pairChanged(event: CustomEvent<ModelPairChangeDetail>): void {
 		const owner = comparisonOwner(this.app.value);
@@ -667,22 +538,18 @@ export class AppResultsView extends LitElement {
 		const owner = comparisonOwner(this.app.value);
 		if (owner) setComparisonUi(owner, event.detail);
 	}
-	private widthChanged(event: CustomEvent<RopeWidthChangeDetail>): void {
+	private updateChoice(patch: Partial<ComparisonUi>): void {
 		const owner = comparisonOwner(this.app.value);
-		if (owner) setComparisonUi(owner, event.detail);
+		if (owner) setComparisonUi(owner, patch);
 	}
-	private importanceSortChanged(event: CustomEvent<ImportanceSortChangeDetail>): void {
-		const owner = comparisonOwner(this.app.value);
-		if (owner) setComparisonUi(owner, { importanceSort: event.detail.sort });
+
+	private widthChanged(event: Event): void {
+		const input = event.currentTarget as HTMLInputElement;
+		const width = input.validity.valid ? ropePointsToFraction(input.valueAsNumber) : null;
+		this.invalidWidth = width === null;
+		if (width !== null) this.updateChoice({ ropeWidth: width });
 	}
-	private importanceShareChanged(event: CustomEvent<ImportanceShareChangeDetail>): void {
-		const owner = comparisonOwner(this.app.value);
-		if (owner) setComparisonUi(owner, { importanceShare: event.detail.share });
-	}
-	private importanceShowAllChanged(event: CustomEvent<ImportanceShowAllChangeDetail>): void {
-		const owner = comparisonOwner(this.app.value);
-		if (owner) setComparisonUi(owner, { importanceShowAll: event.detail.showAll });
-	}
+
 	private retryAnalysis(): void {
 		retryComparisonAnalysis();
 	}
@@ -693,7 +560,7 @@ export class AppResultsView extends LitElement {
 	private renderTerms() {
 		const text = this.text.value as typeof this.text.value & typeof resultTermMessages;
 		return html`
-			<details class="terms-disclosure">
+			<details class="terms-disclosure comparison-terms">
 				<summary>${text.resultTermsSummary}</summary>
 				<dl>
 					${repeat(
@@ -798,409 +665,758 @@ export class AppResultsView extends LitElement {
 		};
 	}
 
-	override render() {
-		const t = this.text.value,
-			data = this.comparison.value,
-			views = this.views;
-		const format = createResultsFormatters(this.format.value),
-			ui = ownedComparisonResults(this.app.value, this.app.value).ui;
-		const a = data.pairA,
-			b = data.pairB;
-		const name = (num: number) =>
-			data.activeGroup?.models.find((model) => model.num === num)?.label ??
-			t.model({ n: format.count(num) });
-		const signed = (value: number) =>
-			this.format.value.number(value, {
-				signDisplay: 'exceptZero',
-				maximumFractionDigits: 0,
-				useGrouping: true
-			});
-		const numberedModel = (num: number, label: string) =>
-			t.numberedModel({ n: format.count(num), label });
-		const numberedName = (num: number) => numberedModel(num, name(num));
-		const foldLabel = (row: FoldSeries) =>
-			row.num === undefined ? row.label : numberedModel(row.num, row.label);
-		const diff = data.confusionView;
-		const takeaway = diff?.largest
-			? t.difference({
-					actual: diff.labels[diff.largest.trueIndex]!,
-					predicted: diff.labels[diff.largest.predictedIndex]!,
-					value: signed(diff.largest.count)
-				})
-			: t.noDifferences;
-		const analysis = this.analysis.value;
-		const ropeStatus = analysis.status === 'idle' ? 'loading' : analysis.status;
-		const classValues = data.classErrors.flatMap((row) =>
-			row.models.map((model) => ({
-				className: row.label,
-				model: numberedModel(model.num, model.label),
-				rate: model.errorRate
-			}))
+	private evidence(format: Format): Evidence {
+		const t = this.text.value;
+		return createComparisonEvidence(
+			this.format.value,
+			{
+				...t,
+				reasons: {
+					'not-requested': t.reasonNotRequested,
+					'probabilities-unavailable': t.reasonProbabilities,
+					'unseen-validation-labels': t.reasonUnseenLabels,
+					'undefined-for-validation-classes': t.reasonMissingClasses,
+					'all-targets-zero': t.reasonAllZero,
+					'negative-targets': t.reasonNegative,
+					'not-applicable': t.notApplicable,
+					'insufficient-degrees-of-freedom': t.reasonFewRows,
+					'single-class': t.reasonSingleClass
+				},
+				featureCount: (n) => t.featureCount({ value: format.count(n) })(n),
+				partition: (n) => t.partition({ n: format.count(n) }),
+				modelHigher: (model) =>
+					t.modelHigher({
+						label: t.numberedModel({ n: format.count(model.num), label: model.label })
+					}),
+				inHundred: (n) => t.inHundred({ n: format.count(n) }),
+				inHundredUnit: t.inHundredUnit,
+				importanceHurtIn: (positive, folds) =>
+					t.importanceHurtIn({
+						positive: format.count(positive),
+						folds: format.count(folds)
+					}),
+				percentUnit: t.percentUnit,
+				percentagePoints: (n) => t.percentagePoints(Math.abs(n)),
+				rowUnit: (n) => t.rowUnit(Math.abs(n)),
+				secondUnit: (n) => t.secondUnit(Math.abs(n)),
+				titledValue: (label, value) => t.titledValue({ label, value })
+			},
+			$locale.get()
 		);
-		const greatestClassError = classValues
-			.filter((value): value is typeof value & { rate: number } => value.rate !== null)
-			.toSorted((a, b) => b.rate - a.rate)[0];
-		return html`
-			<header class="page-header">
+	}
+
+	private reason(reason: ComparisonBlockedReason | null): string | undefined {
+		const t = this.text.value;
+		switch (reason) {
+			case null:
+				return undefined;
+			case 'needs-two-models':
+				return t.needSelection;
+			case 'different-context':
+				return t.differentContext;
+			case 'different-class-axis':
+				return t.differentClassAxis;
+			case 'different-held-out-rows':
+				return t.differentRows;
+			case 'different-partitions':
+				return t.differentPartitions;
+			case 'different-protocol':
+			case 'cross-validation-required':
+				return t.matchingFolds;
+			case 'no-eligible-importance':
+				return t.importanceNoneAvailable;
+			default:
+				return t.noUsableModel;
+		}
+	}
+
+	private renderNotice(message: string, type: 'alert' | 'info' = 'alert'): TemplateResult {
+		return html`<div class=${`notification notification-${type}`}>
+			<svg
+				class="icon"
+				aria-hidden="true"
+				focusable="false"
+				viewBox="0 0 24 24"
+				fill="currentColor"
+				fill-rule="evenodd">
+				<path
+					d="M13.3 2c1 .4 1.5 1.5 2.5 3.6l5 10c1 2 1.5 2.9 1.3 3.8a3 3 0 0 1-1.2 2q-1 .8-4 .6H7.1q-3.1.1-4-.5a3 3 0 0 1-1.3-2c-.2-1 .3-2 1.3-4l5-9.9q1.3-3 2.5-3.6a3 3 0 0 1 2.6 0M12 16.8a1.3 1.3 0 1 0 0 2.5 1.3 1.3 0 0 0 0-2.6m0-10.3a1 1 0 0 0-.9.5L11 8.1v4.8l.1 1a1 1 0 0 0 1.8 0l.1-1V8.1l-.1-1a1 1 0 0 0-.9-.6"></path>
+			</svg>
+			<p class="notification-text">${message}</p>
+		</div>`;
+	}
+
+	private toggle(id: SectionId, button: HTMLButtonElement): void {
+		const opened = new Set(this.opened);
+		if (opened.has(id)) {
+			const focused = this.shadowRoot?.activeElement;
+			if (focused && this.shadowRoot?.getElementById(`${id}-details`)?.contains(focused)) {
+				button.focus();
+			}
+			opened.delete(id);
+		} else {
+			opened.add(id);
+		}
+		this.opened = opened;
+	}
+
+	private section(
+		id: SectionId,
+		title: string,
+		description: string,
+		summary: TemplateResult | typeof nothing,
+		details?: () => TemplateResult,
+		unavailable?: string
+	): TemplateResult {
+		const t = this.text.value;
+		const isOverview = id === 'overview';
+		const canOpen = !unavailable && (isOverview || details !== undefined);
+		const open = canOpen && this.opened.has(id);
+		const controls =
+			canOpen && isOverview ? 'overview-table' : open ? `${id}-details` : undefined;
+		return html`<section class="results-section" id=${id} aria-labelledby=${`${id}-heading`}>
+			<header class="results-section-header">
+				<h2 class="results-section-title" id=${`${id}-heading`}>${title}</h2>
+				<p class="results-section-description">${description}</p>
+				<div class="results-section-actions">
+					<button
+						class="btn"
+						type="button"
+						aria-expanded=${String(open)}
+						aria-controls=${ifDefined(controls)}
+						aria-label=${open ? t.hideSection({ title }) : t.showSection({ title })}
+						?disabled=${!canOpen}
+						@click=${(event: Event) =>
+							this.toggle(id, event.currentTarget as HTMLButtonElement)}>
+						${open ? t.hideDetails : t.showDetails}
+					</button>
+				</div>
+			</header>
+			<div class="results-section-summary">
+				${summary}${unavailable
+					? this.renderNotice(t.unavailableNote({ reason: unavailable }))
+					: nothing}
+			</div>
+			${open && details && !isOverview
+				? html`<div class="results-section-details" id=${`${id}-details`}>
+						${details()}
+					</div>`
+				: nothing}
+		</section>`;
+	}
+
+	private modelOptions(data: SavedRunComparisonProjection): ComparisonControlModelOption[] {
+		const t = this.text.value;
+		return data.candidates.map((model) => ({
+			num: model.num,
+			label: model.label,
+			color: model.modelColor,
+			...(model.status === 'ready'
+				? {}
+				: {
+						unavailableReason: t[model.status]
+					})
+		}));
+	}
+
+	private overview(
+		data: SavedRunComparisonProjection,
+		evidence: Evidence,
+		options: readonly ComparisonControlModelOption[]
+	): TemplateResult {
+		const t = this.text.value;
+		const table = evidence.overview(
+			data.selectedModels,
+			this.opened.has('overview'),
+			!data.operations.overview.bestValue,
+			!data.operations.overview.rocAucBestValue,
+			options.filter(
+				(option): option is typeof option & { unavailableReason: string } =>
+					Boolean(option.unavailableReason) &&
+					data.preferences.ui.selected.includes(option.num)
+			)
+		);
+		return this.section(
+			'overview',
+			t.overviewTitle,
+			t.overviewDescription,
+			html` ${data.operations.mixedEvaluation
+				? this.renderNotice(t.mixedRuns, 'info')
+				: nothing}
+			${evidenceTable(table, 'overview-table')}`
+		);
+	}
+
+	private folds(
+		data: SavedRunComparisonProjection,
+		format: Format,
+		evidence: Evidence
+	): TemplateResult {
+		const t = this.text.value;
+		const views = data.operations.foldScores.models.map((model) => {
+			const view = buildFoldStripView(
+				{
+					...model.evaluation,
+					partitions: model.evaluation.partitions.toSorted((a, b) => a.index - b.index)
+				},
+				{ series: model.label, mostFrequent: t.mostFrequent, stratified: t.stratified },
+				format
+			);
+			return {
+				baselines: view.baselines,
+				series: {
+					...view.series[0]!,
+					id: `model:${model.num}`,
+					num: model.num,
+					color: model.modelColor
+				}
+			};
+		});
+		const series = views.map((view) => view.series);
+		const baselines = !data.operations.overview.bestValue
+			? (views[0]?.baselines.filter((mark) =>
+					views.every((view) =>
+						view.baselines.some(
+							(candidate) =>
+								candidate.id === mark.id && candidate.value === mark.value
+						)
+					)
+				) ?? [])
+			: [];
+		const summary = series.length
+			? html`<app-fold-strip
+					.presentation=${'comparison-summary'}
+					.series=${series}
+					.baselines=${baselines}
+					.caption=${{ title: t.foldTitle, takeaway: '' }}
+					.formatPercent=${format.percent}
+					.labels=${{
+						showTable: t.showData,
+						tableCaption: t.foldTable,
+						series: t.series,
+						partition: (n: number) => t.partition({ n: format.count(n) }),
+						score: t.score,
+						time: t.time,
+						mean: t.mean,
+						standardDeviation: t.standardDeviation,
+						xAxis: t.foldXAxis,
+						intervalNote: t.foldInterval,
+						clampedNote: (mean: string, sd: string) => t.foldClamped({ mean, sd }),
+						description: (
+							rows: readonly FoldSeries[],
+							marks: readonly BaselineMark[]
+						) =>
+							t.foldDescription({
+								values: [
+									...rows.map((row) =>
+										t.titledValue({
+											label: t.numberedModel({
+												n: format.count(row.num ?? 0),
+												label: row.label
+											}),
+											value: format.percent(row.mean)
+										})
+									),
+									...marks.map((mark) =>
+										t.titledValue({
+											label: mark.label,
+											value: format.percent(mark.value)
+										})
+									)
+								].join(', ')
+							}),
+						legendLabel: t.foldLegend,
+						baselineColumn: t.baseline
+					}}></app-fold-strip>`
+			: this.renderNotice(t.unavailableNote({ reason: t.matchingFolds }));
+		return this.section('fold-scores', t.foldSection, t.foldSectionDescription, summary, () =>
+			evidenceTable(evidence.folds(data.selectedModels, series))
+		);
+	}
+
+	private classErrors(
+		data: SavedRunComparisonProjection,
+		format: Format,
+		evidence: Evidence
+	): TemplateResult {
+		const t = this.text.value;
+		const models = data.operations.classErrors.models;
+		const rows = projectComparisonClassErrors(models);
+		const mixed = Boolean(data.operations.mixedEvaluation);
+		const bases = new Map(
+			models.map(({ num, evaluation }) => [
+				num,
+				evaluation.protocol.kind === 'one_shot' ? t.oneShotBasis : t.cvBasis
+			])
+		);
+		const chartRows = mixed
+			? rows.map((row) => ({
+					...row,
+					models: row.models.map((model) => ({
+						...model,
+						label: t.titledValue({
+							label: model.label,
+							value: bases.get(model.num) ?? ''
+						})
+					}))
+				}))
+			: rows;
+		const reason = this.reason(data.operations.classErrors.reason);
+		return this.section(
+			'class-errors',
+			t.classSection,
+			t.classSectionDescription,
+			rows.length
+				? html`<app-class-error-bars
+						.presentation=${'comparison-summary'}
+						.rows=${chartRows}
+						.caption=${{ title: t.classTable, takeaway: '' }}
+						.formatPercent=${format.percent}
+						.formatCount=${format.count}
+						.labels=${{
+							class: t.class,
+							model: t.modelColumn,
+							errorRate: t.errorRate,
+							unavailable: t.unavailable,
+							showData: t.showData,
+							xAxis: t.classXAxis,
+							yAxis: t.classYAxis,
+							errorCountHeading: t.errorCountHeading,
+							errorCountCell: (errors: string, total: string) =>
+								t.errorCountCell({ errors, total }),
+							legendLabel: t.foldLegend,
+							description: (values: readonly ClassErrorRowView[]) =>
+								t.classDescription({
+									values: values
+										.flatMap((row) =>
+											row.models.map((model) =>
+												t.titledValue({
+													label: [
+														row.label,
+														t.numberedModel({
+															n: format.count(model.num),
+															label: model.label
+														})
+													].join(', '),
+													value:
+														model.errorRate === null
+															? t.unavailable
+															: format.percent(model.errorRate)
+												})
+											)
+										)
+										.join(', ')
+								})
+						}}></app-class-error-bars>`
+				: nothing,
+			() => evidenceTable(evidence.classErrors(models, rows, mixed)),
+			reason
+		);
+	}
+
+	private pair(data: SavedRunComparisonProjection, format: Format): TemplateResult {
+		const t = this.text.value;
+		const name = (num: number, label: string) =>
+			t.numberedModel({ n: format.count(num), label });
+		const [a, b] = data.pair ?? [];
+		const first = a ? name(a.num, a.label) : '';
+		const second = b ? name(b.num, b.label) : '';
+		const reason = this.reason(data.operations.pairwise);
+		const target = this.app.value.target ?? t.class;
+		return this.section(
+			'pair',
+			t.pairSection,
+			t.pairDescription,
+			a && b
+				? html`<app-model-pair-picker
+						.models=${data.selectedModels.map((model) => ({
+							num: model.num,
+							color: model.modelColor,
+							label: model.label
+						}))}
+						.pairA=${a.num}
+						.pairB=${b.num}
+						.labels=${{
+							legend: t.models,
+							modelA: t.modelA,
+							modelB: t.modelB,
+							swap: t.swap,
+							order: t.order({ a: first, b: second })
+						}}
+						@app-model-pair-change=${this.pairChanged}></app-model-pair-picker>`
+				: nothing,
+			a && b && !reason
+				? () =>
+						html`<app-confusion-delta
+							.delta=${comparisonConfusionView(a, b, data.classFilter)}
+							.classFilter=${data.classFilter}
+							.formatSignedCount=${(value: number) =>
+								this.format.value.number(value, {
+									signDisplay: 'exceptZero',
+									maximumFractionDigits: 0,
+									useGrouping: true
+								})}
+							.labels=${{
+								caption: t.confusion({ a: first, b: second }),
+								filter: t.filter,
+								allClasses: t.allClasses,
+								trueClass: t.targetTrue({ target }),
+								predictedClass: t.targetPredicted({ target }),
+								filterStatus: (label: string | null) =>
+									t.filterStatus({ label: label ?? t.allClasses }),
+								correct: t.correct,
+								takeaway: ''
+							}}
+							@app-confusion-delta-filter-change=${this
+								.filterChanged}></app-confusion-delta>`
+				: undefined,
+			reason
+		);
+	}
+
+	private equivalence(
+		data: SavedRunComparisonProjection,
+		format: Format,
+		evidence: Evidence
+	): TemplateResult {
+		const t = this.text.value;
+		const [a, b] = data.pair ?? [];
+		const blocked = data.operations.practicalEquivalence;
+		if (!a || !b || blocked)
+			return this.section(
+				'practical-equivalence',
+				t.equivalenceSection,
+				t.equivalenceDescription,
+				nothing,
+				undefined,
+				this.reason(blocked) ?? t.needSelection
+			);
+		const { ropeWidth } = data.preferences.ui;
+		const analysis = this.analysis.value;
+		const active = this.analysisKey === this.pairKey();
+		const status = active && analysis.status !== 'idle' ? analysis.status : 'loading';
+		const result = active && analysis.status === 'ready' ? analysis.result : null;
+		return this.section(
+			'practical-equivalence',
+			t.equivalenceSection,
+			t.equivalenceDescription,
+			html`<app-rope-bar
+				.presentation=${'comparison-summary'}
+				.modelA=${a}
+				.modelB=${b}
+				.result=${result}
+				.status=${status}
+				.ropeWidth=${ropeWidth}
+				.caption=${{ title: t.equivalenceTable, takeaway: '' }}
+				.formatPercent=${format.percent}
+				.labels=${{
+					width: t.ropeWidth,
+					invalidWidth: t.ropeInvalid,
+					aHigher: t.aHigher,
+					equivalent: t.equivalent,
+					bHigher: t.bHigher,
+					loading: t.ropeLoading,
+					unavailable: t.ropeUnavailable,
+					error: t.ropeError,
+					retry: t.retry,
+					outcome: t.outcome,
+					probability: t.probability,
+					showData: t.showData,
+					xAxis: t.ropeXAxis,
+					frequencyHeading: t.frequencyHeading,
+					inHundred: (n: number) => t.inHundred({ n: format.count(n) }),
+					modelHigher: (label: string) => t.modelHigher({ label }),
+					description: (a: string, b: string, ap: number, eq: number, bp: number) =>
+						t.ropeDescription({
+							a,
+							b,
+							values: [ap, eq, bp].map(format.percent).join(', ')
+						}),
+					liveStatus: (status: string, summary: string) =>
+						t.ropeStatus({ status, summary })
+				}}></app-rope-bar>`,
+			() =>
+				html`<div class="results-control-group">
+						<div class="results-control-field">
+							<label for="equivalence-width">${t.ropeWidth}</label>
+							<input
+								type="number"
+								id="equivalence-width"
+								required
+								min="0.1"
+								max="10"
+								step="0.1"
+								.value=${String(ropeFractionToPoints(ropeWidth))}
+								aria-invalid=${String(this.invalidWidth)}
+								aria-describedby="equivalence-width-error"
+								@input=${this.widthChanged} />
+							<div id="equivalence-width-error" aria-live="polite">
+								${this.invalidWidth ? t.ropeInvalid : nothing}
+							</div>
+						</div>
+						${status === 'error'
+							? html`<button class="btn" type="button" @click=${this.retryAnalysis}>
+									${t.retry}
+								</button>`
+							: nothing}
+					</div>
+					${result ? evidenceTable(evidence.equivalence(result, a, b)) : nothing}`
+		);
+	}
+
+	private agreement(
+		data: SavedRunComparisonProjection,
+		format: Format,
+		evidence: Evidence
+	): TemplateResult {
+		const t = this.text.value;
+		const counts = !data.operations.instanceAgreement
+			? savedAgreementCounts(data.preferences.owner, data.selectedModels)
+			: null;
+		const projection = counts ? evidence.agreement(counts) : null;
+		if (!counts || !projection || projection.share === null)
+			return this.section(
+				'instance-agreement',
+				t.agreementSection,
+				t.agreementSectionDescription,
+				nothing,
+				undefined,
+				this.reason(data.operations.instanceAgreement) ?? t.noHeldOutRows
+			);
+		return this.section(
+			'instance-agreement',
+			t.agreementSection,
+			t.agreementSectionDescription,
+			html`<p>${t.agreementShare({ share: projection.share })}</p>`,
+			() =>
+				html`<app-instance-agreement
+						.presentation=${'comparison-summary'}
+						.counts=${{ counts }}
+						.caption=${{ title: t.agreementChart, takeaway: '' }}
+						.formatCount=${format.count}
+						.formatPercent=${format.percent}
+						.labels=${{
+							correctModels: t.correctModels,
+							rowCount: t.rowCount,
+							showData: t.showData,
+							bucket: (n: number) => t.bucket({ n: format.count(n) })(n),
+							xAxis: (n: number) => t.agreementXAxis({ n: format.count(n) }),
+							yAxis: t.agreementYAxis,
+							shareHeading: t.shareHeading,
+							description: (counts: readonly number[]) =>
+								t.agreementDescription({
+									values: counts.map(format.count).join(', ')
+								})
+						}}></app-instance-agreement>
+					${evidenceTable(projection.table)}`
+		);
+	}
+
+	private importance(
+		data: SavedRunComparisonProjection,
+		format: Format,
+		evidence: Evidence
+	): TemplateResult {
+		const t = this.text.value;
+		const { importanceSort, importanceShare, importanceShowAll, ropeWidth } =
+			data.preferences.ui;
+		const cohorts = [
+			{ id: 'cross_validation', title: t.cvBasis },
+			{ id: 'one_shot', title: t.oneShotBasis }
+		]
+			.map(({ id, title }) => ({
+				id,
+				title,
+				models: data.selectedModels.filter(
+					({ evaluation }) => evaluation.protocol.kind === id
+				)
+			}))
+			.filter(({ models }) => models.length > 0);
+		const mixed = cohorts.length > 1;
+		const sort = mixed && importanceSort === 'disagreement' ? 'average' : importanceSort;
+		const open = this.opened.has('feature-importance');
+		const views = cohorts.map(({ id, title, models }) => ({
+			id,
+			title,
+			view: buildImportanceComparison(models, {
+				sort,
+				share: importanceShare,
+				showAll: importanceShowAll,
+				ropeWidth,
+				...(open ? {} : { featureLimit: 5 })
+			})
+		}));
+		const labels = this.importanceLabels(format);
+		const total = Math.max(0, ...views.map(({ view }) => view.rows.length));
+		return this.section(
+			'feature-importance',
+			t.importanceSection,
+			t.importanceSectionDescription,
+			html`${repeat(
+				views,
+				({ id }) => id,
+				({ title, view }) =>
+					html` ${mixed ? html`<h3>${title}</h3>` : nothing}
+						<app-importance-comparison
+							.presentation=${'comparison-summary'}
+							.view=${view}
+							.sort=${sort}
+							.share=${importanceShare}
+							.showAll=${importanceShowAll}
+							.formatDrop=${format.signedPoints}
+							.formatSpread=${format.points}
+							.formatShare=${format.percent}
+							.formatRank=${(rank: number) =>
+								t.importanceRankValue({ n: format.count(rank) })}
+							.labels=${labels}></app-importance-comparison>`
+			)}`,
+			() =>
+				html` <fieldset class="results-control-group">
+						<legend>${t.importanceDisplay}</legend>
+						<div class="results-control-fields">
+							<div class="results-control-field">
+								<label for="feature-order">${t.importanceSort}</label>
+								<select
+									id="feature-order"
+									.value=${live(sort)}
+									@change=${(event: Event) =>
+										this.updateChoice({
+											importanceSort: (
+												event.currentTarget as HTMLSelectElement
+											).value as ImportanceSort
+										})}>
+									<option value="average" ?selected=${sort === 'average'}>
+										${t.importanceSortAverage}
+									</option>
+									<option
+										value="disagreement"
+										?selected=${sort === 'disagreement'}
+										?disabled=${mixed}>
+										${t.importanceSortDisagreement}
+									</option>
+									<option
+										value="alphabetical"
+										?selected=${sort === 'alphabetical'}>
+										${t.importanceSortAlphabetical}
+									</option>
+								</select>
+							</div>
+							<label class="results-control-choice"
+								><input
+									type="checkbox"
+									.checked=${live(importanceShare)}
+									@change=${(event: Event) =>
+										this.updateChoice({
+											importanceShare: (
+												event.currentTarget as HTMLInputElement
+											).checked
+										})} />${t.importanceShare}</label
+							>
+						</div>
+					</fieldset>
+					${total > 15
+						? html`<button
+								class="btn btn-small"
+								type="button"
+								@click=${() =>
+									this.updateChoice({ importanceShowAll: !importanceShowAll })}>
+								${importanceShowAll ? labels.showTop(15) : labels.showAll(total)}
+							</button>`
+						: nothing}
+					${repeat(
+						views,
+						({ id }) => id,
+						({ title, view }) =>
+							view.models.some((model) => model.status === 'eligible')
+								? html`${mixed ? html`<h3>${title}</h3>` : nothing}
+									${evidenceTable(
+										evidence.importance(
+											view,
+											importanceShare,
+											mixed
+												? t.titledValue({
+														label: title,
+														value: t.importanceTableCaption
+													})
+												: undefined
+										)
+									)}`
+								: nothing
+					)}`,
+			views.length ? this.reason(data.operations.featureImportance.reason) : t.noUsableModel
+		);
+	}
+
+	private renderComparison(data: SavedRunComparisonProjection): TemplateResult {
+		const t = this.text.value;
+		const format = createResultsFormatters(this.format.value);
+		const options = this.modelOptions(data);
+		const evidence = this.evidence(format);
+		return html`<div class="comparison-selection">
+				${keyed(
+					this.ownerKey,
+					html`<app-comparison-model-selector
+						.models=${options}
+						.selected=${data.preferences.ui.selected}
+						.labels=${{ models: t.models, limit: t.limit }}
+						@app-comparison-selection-change=${this
+							.selectionChanged}></app-comparison-model-selector>`
+				)}
+				${data.candidates.some((model) => model.status === 'loading')
+					? html`<p role="status">${t.loading}</p>`
+					: nothing}
+				${repeat(
+					data.candidates
+						.filter((model) => model.status !== 'ready')
+						.filter((model) => model.recovery),
+					(model) => model.num,
+					(model) =>
+						html` <p class="comparison-recovery">
+							${t.numberedModel({ n: format.count(model.num), label: model.label })}:
+							${t[model.status]}
+							${model.recovery === 'retry'
+								? html`<button
+										class="btn btn-small"
+										type="button"
+										value=${model.num}
+										@click=${this.retryModel}>
+										${t.retry}
+									</button>`
+								: html`<a href=${`/models/${model.num}`}>${t.modelsLink}</a>`}
+						</p>`
+				)}
+				${data.selectedModels.length < 2 &&
+				!data.candidates.some((model) => model.status === 'loading')
+					? html`<p>${t.needSelection}</p>`
+					: nothing}
+			</div>
+			${data.selectedModels.length || data.preferences.ui.selected.length
+				? this.overview(data, evidence, options)
+				: nothing}
+			${data.selectedModels.length
+				? html` ${this.folds(data, format, evidence)}
+					${this.classErrors(data, format, evidence)} ${this.pair(data, format)}
+					${this.equivalence(data, format, evidence)}
+					${this.agreement(data, format, evidence)}
+					${this.importance(data, format, evidence)} ${this.renderTerms()}`
+				: nothing}`;
+	}
+
+	override render(): TemplateResult {
+		const t = this.text.value;
+		const data = this.comparison.value;
+		return html` <header class="page-header">
 				<h1 tabindex="-1">${t.title}</h1>
 				<p>${t.description}</p>
 			</header>
-			<section class="page-body" data-testid="results-view">
+			<div class="page-body" data-testid="results-view">
 				<p class="visually-hidden" aria-live="polite">${this.announcement}</p>
-				${!this.canCompare.value
-					? html`<p class="notification">
+				${this.canCompare.value && data
+					? this.renderComparison(data)
+					: html`<p class="comparison-selection notification">
 							${t.blocked} <a href="/models">${t.modelsLink}</a>
-						</p>`
-					: html`
-							${data.unavailableModels.some((item) => item.reason === 'loading')
-								? html`<p role="status">${t.loading}</p>`
-								: nothing}
-							${repeat(
-								data.unavailableModels.filter((item) => item.reason !== 'loading'),
-								(item) => item.num,
-								(item) =>
-									html` <p>
-										${name(item.num)}:
-										${item.reason === 'legacy'
-											? t.legacy
-											: item.reason === 'lost'
-												? t.lost
-												: t.error}
-										${item.reason === 'error'
-											? html`<button
-													type="button"
-													value=${item.num}
-													@click=${this.retryModel}>
-													${t.retry}
-												</button>`
-											: html`<a href="/models">${t.modelsLink}</a>`}
-									</p>`
-							)}
-							${!data.activeGroup &&
-							!data.unavailableModels.some((item) => item.reason === 'loading')
-								? html`<p>${t.different}</p>`
-								: nothing}
-							${!data.activeGroup && views.groups.length
-								? html`<ul>
-										${repeat(
-											views.groups,
-											(group) => group.fingerprint,
-											(group) => html`<li>${group.text}</li>`
-										)}
-									</ul>`
-								: nothing}
-							${views.groups.length
-								? html`<app-comparison-controls
-										.groups=${views.groups}
-										.fingerprint=${data.activeGroup?.fingerprint ?? null}
-										.models=${views.models}
-										.selected=${data.selected}
-										.labels=${{
-											group: t.group,
-											models: t.models,
-											limit: t.limit
-										}}
-										@app-comparison-group-change=${this.groupChanged}
-										@app-comparison-selection-change=${this
-											.selectionChanged}></app-comparison-controls>`
-								: nothing}
-							${data.activeGroup && data.selected.length < 2
-								? html`<p>${t.needSelection}</p>`
-								: nothing}
-							${a && b
-								? html`
-										<section>
-											<h2>${t.table}</h2>
-											<app-comparison-table
-												.rows=${views.rows}
-												.baselines=${views.baselines}
-												.columns=${views.columns}
-												.sort=${ui.sort}
-												.labels=${{
-													caption: t.table,
-													model: t.modelColumn,
-													baseline: t.baseline,
-													unavailable: t.unavailable
-												}}
-												@app-comparison-sort-change=${this
-													.sortChanged}></app-comparison-table>
-											${this.renderTerms()}
-											${data.baselines.mismatched.length
-												? html`<p>${t.baselineMismatch}</p>`
-												: nothing}
-										</section>
-										<section>
-											<h2>${t.foldTitle}</h2>
-											<app-fold-strip
-												.series=${views.series}
-												.baselines=${views.marks}
-												.caption=${{
-													title: t.foldTitle,
-													takeaway: `${t.foldTakeaway} ${views.series.map((row) => `${foldLabel(row)}: ${format.percent(row.mean)}`).join('; ')}`
-												}}
-												.formatPercent=${format.percent}
-												.labels=${{
-													showTable: t.showData,
-													tableCaption: t.foldTable,
-													series: t.series,
-													partition: (n: number) =>
-														t.partition({ n: format.count(n) }),
-													score: t.score,
-													time: t.time,
-													mean: t.mean,
-													standardDeviation: t.standardDeviation,
-													xAxis: t.foldXAxis,
-													intervalNote: t.foldInterval,
-													clampedNote: (mean: string, sd: string) =>
-														t.foldClamped({ mean, sd }),
-													description: (
-														series: readonly FoldSeries[],
-														baselines: readonly BaselineMark[]
-													) =>
-														t.foldDescription({
-															values: [
-																...series.map(
-																	(row) =>
-																		`${foldLabel(row)}: ${format.percent(row.mean)}`
-																),
-																...baselines.map(
-																	(mark) =>
-																		`${mark.label}: ${format.percent(mark.value)}`
-																)
-															].join('; ')
-														}),
-													legendLabel: t.foldLegend,
-													baselineColumn: t.baseline
-												}}></app-fold-strip>
-										</section>
-										<section>
-											<h2>${t.classTitle}</h2>
-											<app-class-error-bars
-												.rows=${data.classErrors.map((row) => ({
-													...row,
-													models: row.models.map((model) => ({
-														...model,
-														label: name(model.num)
-													}))
-												}))}
-												.caption=${{
-													title: t.classTitle,
-													takeaway: greatestClassError
-														? t.classDataTakeaway({
-																className:
-																	greatestClassError.className,
-																model: greatestClassError.model,
-																rate: format.percent(
-																	greatestClassError.rate
-																)
-															})
-														: t.classTakeaway
-												}}
-												.formatPercent=${format.percent}
-												.formatCount=${format.count}
-												.labels=${{
-													class: t.class,
-													model: t.modelColumn,
-													errorRate: t.errorRate,
-													unavailable: t.unavailable,
-													showData: t.showData,
-													xAxis: t.classXAxis,
-													yAxis: t.classYAxis,
-													errorCountHeading: t.errorCountHeading,
-													errorCountCell: (
-														errors: string,
-														total: string
-													) => t.errorCountCell({ errors, total }),
-													legendLabel: t.foldLegend,
-													description: (rows: typeof data.classErrors) =>
-														t.classDescription({
-															values: rows
-																.flatMap((row) =>
-																	row.models.map(
-																		(model) =>
-																			`${row.label}, ${numberedModel(model.num, model.label)}: ${model.errorRate === null ? t.unavailable : format.percent(model.errorRate)}`
-																	)
-																)
-																.join('; ')
-														})
-												}}></app-class-error-bars>
-										</section>
-										<section>
-											<h2>${t.pairHeading}</h2>
-											<app-model-pair-picker
-												.models=${views.models.filter((model) =>
-													data.selected.includes(model.num)
-												)}
-												.pairA=${a.num}
-												.pairB=${b.num}
-												.labels=${{
-													modelA: t.modelA,
-													modelB: t.modelB,
-													swap: t.swap,
-													order: t.order({
-														a: numberedName(a.num),
-														b: numberedName(b.num)
-													})
-												}}
-												@app-model-pair-change=${this
-													.pairChanged}></app-model-pair-picker>
-											<app-confusion-delta
-												.delta=${diff}
-												.classFilter=${data.classFilter}
-												.formatSignedCount=${signed}
-												.labels=${{
-													caption: t.confusion({
-														a: numberedName(a.num),
-														b: numberedName(b.num)
-													}),
-													filter: t.filter,
-													allClasses: t.allClasses,
-													trueClass: t.targetTrue({
-														target: this.app.value.target ?? t.class
-													}),
-													predictedClass: t.targetPredicted({
-														target: this.app.value.target ?? t.class
-													}),
-													filterStatus: (label: string | null) =>
-														t.filterStatus({
-															label: label ?? t.allClasses
-														}),
-													correct: t.correct,
-													takeaway
-												}}
-												@app-confusion-delta-filter-change=${this
-													.filterChanged}></app-confusion-delta>
-										</section>
-										<section class="rope-section">
-											<h2>${t.ropeTitle}</h2>
-											<app-rope-bar
-												.modelA=${a}
-												.modelB=${b}
-												.result=${analysis.status === 'ready'
-													? analysis.result
-													: null}
-												.status=${ropeStatus}
-												.ropeWidth=${ui.ropeWidth}
-												.caption=${{
-													title: t.ropeTitle,
-													takeaway: t.ropeTakeaway({
-														a: numberedName(a.num),
-														b: numberedName(b.num),
-														width: format.points(ui.ropeWidth),
-														folds: format.count(
-															a.evaluation.partitions.length
-														)
-													})
-												}}
-												.formatPercent=${format.percent}
-												.labels=${{
-													width: t.ropeWidth,
-													invalidWidth: t.ropeInvalid,
-													aHigher: t.aHigher,
-													equivalent: t.equivalent,
-													bHigher: t.bHigher,
-													loading: t.ropeLoading,
-													unavailable: t.ropeUnavailable,
-													error: t.ropeError,
-													retry: t.retry,
-													outcome: t.outcome,
-													probability: t.probability,
-													showData: t.showData,
-													xAxis: t.ropeXAxis,
-													frequencyHeading: t.frequencyHeading,
-													inHundred: (n: number) =>
-														t.inHundred({ n: format.count(n) }),
-													modelHigher: (label: string) =>
-														t.modelHigher({ label }),
-													description: (
-														a: string,
-														b: string,
-														ap: number,
-														eq: number,
-														bp: number
-													) =>
-														t.ropeDescription({
-															a,
-															b,
-															values: [ap, eq, bp]
-																.map(format.percent)
-																.join(', ')
-														}),
-													liveStatus: (status: string, summary: string) =>
-														t.ropeStatus({ status, summary })
-												}}
-												@app-rope-width-change=${this.widthChanged}
-												@app-rope-retry=${this
-													.retryAnalysis}></app-rope-bar>
-										</section>
-										<section>
-											<h2>${t.agreementTitle}</h2>
-											<app-instance-agreement
-												.counts=${{ counts: data.agreement }}
-												.caption=${{
-													title: t.agreementTitle,
-													takeaway: t.agreementTakeaway({
-														n: format.count(data.agreement[0] ?? 0)
-													})(data.agreement[0] ?? 0)
-												}}
-												.formatCount=${format.count}
-												.formatPercent=${format.percent}
-												.labels=${{
-													correctModels: t.correctModels,
-													rowCount: t.rowCount,
-													showData: t.showData,
-													bucket: (n: number) =>
-														t.bucket({ n: format.count(n) })(n),
-													xAxis: (n: number) =>
-														t.agreementXAxis({ n: format.count(n) }),
-													yAxis: t.agreementYAxis,
-													shareHeading: t.shareHeading,
-													description: (counts: readonly number[]) =>
-														t.agreementDescription({
-															values: counts
-																.map(format.count)
-																.join(', ')
-														})
-												}}></app-instance-agreement>
-										</section>
-										<section>
-											<h2>${t.importanceHeading}</h2>
-											<p>${t.importanceHeldOut}</p>
-											<p>${t.importanceIntro}</p>
-											<details class="terms-disclosure">
-												<summary>${t.importanceCaveatSummary}</summary>
-												<ul>
-													<li>${t.importanceCaveatModel}</li>
-													<li>${t.importanceCaveatBetter}</li>
-													<li>${t.importanceCaveatShared}</li>
-												</ul>
-											</details>
-											<app-importance-comparison
-												.view=${views.importance}
-												.sort=${ui.importanceSort}
-												.share=${ui.importanceShare}
-												.showAll=${ui.importanceShowAll}
-												.formatDrop=${format.signedPoints}
-												.formatSpread=${format.points}
-												.formatShare=${format.percent}
-												.formatRank=${(rank: number) =>
-													t.importanceRankValue({
-														n: format.count(rank)
-													})}
-												.labels=${this.importanceLabels(format)}
-												@app-importance-sort-change=${this
-													.importanceSortChanged}
-												@app-importance-share-change=${this
-													.importanceShareChanged}
-												@app-importance-show-all-change=${this
-													.importanceShowAllChanged}></app-importance-comparison>
-										</section>
-										<p>${t.noWinner}</p>
-									`
-								: nothing}
-						`}
-			</section>
-		`;
+						</p>`}
+			</div>`;
 	}
 }
 

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { DIST_URL } from '../scripts/ports';
 import type { AppConfusionFlowchart } from '../src/features/results/app-confusion-flowchart';
+import type { AppModelResults } from '../src/features/results/app-model-results';
 import { configureOpenDraft, openSidebarDraft } from './fixtures/training/browser';
 import { loadSampleDataset, viewNumberedTrainingResult } from './journeys/helpers';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
@@ -137,7 +138,15 @@ test('BETA-ERR-5: production data, training, results and dialogs stay clean unde
 
 	for (const number of modelNumbers) {
 		await overview.locator(`a[href="/models/${number}"]`, { hasText: 'View Results' }).click();
-		const flowchart = page.locator('app-confusion-flowchart');
+		const results = page.locator('app-model-results');
+		await expect(results.locator('table.confusion-matrix')).toBeVisible();
+		for (const section of ['Class Predictions', 'Probabilities & Threshold', 'Calibration']) {
+			await results
+				.getByRole('button', { name: `Show details for ${section}`, exact: true })
+				.click();
+		}
+		await results.evaluate((host: AppModelResults) => host.whenSettled());
+		const flowchart = results.locator('app-confusion-flowchart');
 		await expect(flowchart.locator('.rows > li')).toHaveCount(2);
 		const sizes = await flowchart.evaluate((host: AppConfusionFlowchart) =>
 			Array.from(host.shadowRoot!.querySelectorAll('.rows > li'), (row, index) => {
@@ -161,17 +170,27 @@ test('BETA-ERR-5: production data, training, results and dialogs stay clean unde
 
 	await overview.getByRole('link', { name: 'Compare Results' }).click();
 	await expect(page).toHaveURL('/results');
-	const comparison = page.locator('app-comparison-table');
+	const comparison = page.locator('#overview app-comparison-metric-table');
 	await expect(comparison).toBeVisible();
 	await expect(comparison.locator('.bar')).toHaveCount(0);
-	const modelRows = comparison.locator('tbody').first().locator('tr');
-	await expect(modelRows).toHaveCount(2);
+	const score = comparison.getByRole('row').filter({
+		has: page.getByRole('rowheader', { name: 'Balanced accuracy', exact: true })
+	});
+	await expect(score.locator('.exact-value')).toHaveCount(2);
 	for (const [index, name] of ['Logistic Regression', 'Gaussian Naive Bayes'].entries()) {
-		const modelRow = modelRows.filter({ hasText: name });
-		await expect(modelRow).toHaveCount(1);
-		await expect(modelRow.locator('.swatch')).toHaveText(String(modelNumbers[index]));
-		await expect(modelRow.locator('td.number').first()).toHaveText(/^\s*\d+(?:\.\d+)?%\s*$/);
+		const modelColumn = comparison.getByRole('columnheader', { name: new RegExp(name) });
+		await expect(modelColumn).toHaveCount(1);
+		await expect(modelColumn.locator('.swatch')).toHaveText(String(modelNumbers[index]));
 	}
+	const exact = score.locator('.exact-value').first();
+	await expect(exact).toHaveText(/^\d+(?:\.\d+)?%$/);
+	await exact.hover();
+	const tooltip = comparison.getByRole('tooltip');
+	await expect(tooltip).toBeVisible();
+	await expect(tooltip).toHaveClass('tooltip-surface');
+	await expect(tooltip.locator('.metric-name')).toHaveText('Balanced accuracy');
+	await expect(tooltip.locator('.metric-value')).toHaveText(/^\d+(?:\.\d+)?$/);
+	await expect(tooltip.locator('.metric-units')).toHaveText('percent');
 
 	await page.evaluate(
 		() =>

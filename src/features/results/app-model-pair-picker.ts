@@ -1,12 +1,15 @@
 import { LitElement, css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { buttonStyles } from '../../styles/button.styles';
 import { resultsStyles } from '../../styles/results.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
-import type { ModelOptionView } from './app-comparison-controls';
+import type { ModelOptionView } from './app-comparison-model-selector';
 
 /** Text supplied by the connected comparison view. */
 export interface ModelPairPickerLabels {
+	/** When supplied, groups the two selections and Swap in a named fieldset. */
+	legend?: string;
 	modelA: string;
 	modelB: string;
 	swap: string;
@@ -32,6 +35,7 @@ export interface ModelPairChangeDetail {
 @customElement('app-model-pair-picker')
 export class AppModelPairPicker extends LitElement {
 	static override styles = [
+		buttonStyles,
 		resultsStyles,
 		modelSwatchStyles,
 		css`
@@ -44,9 +48,13 @@ export class AppModelPairPicker extends LitElement {
 			}
 		`
 	];
+	/** Available labelled models. */
 	@property({ attribute: false }) accessor models: readonly ModelOptionView[] = [];
+	/** Model currently assigned to A. */
 	@property({ attribute: false }) accessor pairA: number | null = null;
+	/** Model currently assigned to B. */
 	@property({ attribute: false }) accessor pairB: number | null = null;
+	/** Translated visible labels and committed order announcement. */
 	@property({ attribute: false }) accessor labels: ModelPairPickerLabels =
 		DEFAULT_MODEL_PAIR_PICKER_LABELS;
 	private announced = '';
@@ -92,57 +100,65 @@ export class AppModelPairPicker extends LitElement {
 		if (this.valid) this.emit(this.pairB, this.pairA);
 	}
 
-	override render() {
-		const modelA = this.models.find((model) => model.num === this.pairA);
-		const modelB = this.models.find((model) => model.num === this.pairB);
+	private renderSelect(side: 'a' | 'b', withSwatch: boolean) {
+		const isA = side === 'a';
+		const selected = isA ? this.pairA : this.pairB;
+		const disabled = isA ? this.pairB : this.pairA;
+		const model = withSwatch ? this.models.find((option) => option.num === selected) : null;
 		return html`
-			<label for="pair-a">${this.labels.modelA}</label>
-			${modelA
-				? html`<span class=${`swatch swatch-${modelA.color}`} aria-hidden="true"
-						>${modelA.num}</span
+			<label for=${`pair-${side}`}>${isA ? this.labels.modelA : this.labels.modelB}</label>
+			${model
+				? html`<span class=${`swatch swatch-${model.color}`} aria-hidden="true"
+						>${model.num}</span
 					>`
 				: nothing}
 			<select
-				id="pair-a"
-				.value=${this.pairA === null ? '' : String(this.pairA)}
-				@change=${this.changeA}>
+				id=${`pair-${side}`}
+				.value=${selected === null ? '' : String(selected)}
+				@change=${isA ? this.changeA : this.changeB}>
 				${repeat(
 					this.models,
 					(model) => model.num,
 					(model) =>
 						html`<option
 							value=${model.num}
-							?disabled=${model.num === this.pairB}
-							?selected=${model.num === this.pairA}>
+							?disabled=${model.num === disabled}
+							?selected=${model.num === selected}>
 							${model.num} ${model.label}
 						</option>`
 				)}
 			</select>
-			<label for="pair-b">${this.labels.modelB}</label>
-			${modelB
-				? html`<span class=${`swatch swatch-${modelB.color}`} aria-hidden="true"
-						>${modelB.num}</span
-					>`
-				: nothing}
-			<select
-				id="pair-b"
-				.value=${this.pairB === null ? '' : String(this.pairB)}
-				@change=${this.changeB}>
-				${repeat(
-					this.models,
-					(model) => model.num,
-					(model) =>
-						html`<option
-							value=${model.num}
-							?disabled=${model.num === this.pairA}
-							?selected=${model.num === this.pairB}>
-							${model.num} ${model.label}
-						</option>`
-				)}
-			</select>
-			<button type="button" ?disabled=${!this.valid} @click=${this.swap}>
+		`;
+	}
+
+	override render() {
+		const fieldset = Boolean(this.labels.legend);
+		const swap = html`
+			<button
+				class=${fieldset ? 'btn comparison-pair-swap' : nothing}
+				type="button"
+				?disabled=${!this.valid}
+				@click=${this.swap}>
 				${this.labels.swap}
 			</button>
+		`;
+		return html`
+			${fieldset
+				? html`
+						<fieldset class="comparison-pair-controls results-control-group">
+							<legend>${this.labels.legend}</legend>
+							<div class="results-control-fields">
+								<div class="results-control-field">
+									${this.renderSelect('a', false)}
+								</div>
+								<div class="results-control-field">
+									${this.renderSelect('b', false)}
+								</div>
+								${swap}
+							</div>
+						</fieldset>
+					`
+				: html`${this.renderSelect('a', true)} ${this.renderSelect('b', true)} ${swap}`}
 			<span role="status" class="visually-hidden">${this.announced || nothing}</span>
 		`;
 	}

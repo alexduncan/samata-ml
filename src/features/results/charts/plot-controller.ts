@@ -15,6 +15,7 @@ export const CHART_TOKEN_NAMES = [
 	'--surface',
 	'--stone-50',
 	'--stone-100',
+	'--stone-800',
 	'--stone-900',
 	'--model-swatch-ink',
 	'--amber-500',
@@ -38,7 +39,7 @@ export type ChartTokens = Readonly<Record<ChartTokenName, string>>;
 /** The subset of Observable Plot that chart renderers may use. */
 export type ChartLibrary = Pick<
 	typeof Plot,
-	'plot' | 'barX' | 'dot' | 'rectX' | 'rectY' | 'lineY' | 'ruleX' | 'ruleY' | 'text'
+	'plot' | 'barX' | 'dot' | 'frame' | 'rectX' | 'rectY' | 'lineY' | 'ruleX' | 'ruleY' | 'text'
 >;
 
 /** Builds a detached chart for the measured content width, or null when there is nothing to draw. */
@@ -241,8 +242,11 @@ export class PlotController implements ReactiveController {
 		if (!root) return;
 		const description = this.getDescribedBy?.();
 		if (description) root.setAttribute('aria-describedby', description);
-		for (const node of root.querySelectorAll('[aria-label]'))
+		for (const node of root.querySelectorAll('[aria-label]')) {
+			if (/^[xy]-axis (?:tick )?label$/.test(node.getAttribute('aria-label') ?? ''))
+				node.setAttribute('data-plot-axis-text', '');
 			node.removeAttribute('aria-label');
+		}
 		for (const group of root.querySelectorAll('g')) group.setAttribute('aria-hidden', 'true');
 		if (root.hasAttribute('aria-label')) root.setAttribute('role', 'img');
 	}

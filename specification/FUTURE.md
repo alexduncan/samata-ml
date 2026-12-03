@@ -1,6 +1,6 @@
 # Future development
 
-**Updated:** 2026-11-26
+**Updated:** 2026-12-03
 
 Items the specifications mark as _future_, _later_ or _deferred_. They are **not** to be planned or built until a human moves them into a spec. Open questions about current scope are in [TODO.md](TODO.md). Deliberate exclusions are listed under **Non-goals** in each component spec (§11) and are not future work.
 
@@ -23,10 +23,12 @@ Items the specifications mark as _future_, _later_ or _deferred_. They are **not
 - **Richer classification results** (deferred from [Phase 4](plans/archive/web-ml-phase-4-single-model-results.md)):
   - **Normalised expected cost (NEC)** with a cost-ratio slider.
   - **Subgroup fairness gap** for a chosen protected attribute (TODO-43).
-  - **Selectable positive class** for the threshold explorer and binary metrics; Phase 4 fixes the second class as positive.
-  - **Prediction latency** alongside fit time.
+  - **Selectable positive class** for the threshold explorer and binary metrics. The current view follows the saved positive-class mapping.
+  - **Prediction latency** with an upstream-defined measurement scope.
+  - **A binary precision–recall curve.** The current numbered page shows the available scalar ranking observations, including average precision.
   - **Hand-built SVG charts** that replace Observable Plot where a bespoke chart is clearer, such as a Sankey-style confusion flow.
-- **Detailed comparison durations:** Specify new comparable elapsed, fit and inference measurements, including per-sample inference and more granular per-fold timing where supported. Current saved aggregate and fold timings remain in Fold Scores Details. Confirm measurement scope and units through the public `web-ml` contract before planning the display. [Comparison plan](plans/model-comparison-results-display.md)
+- **Detailed comparison durations:** Specify new comparable elapsed, fit and inference measurements, including per-sample inference and more granular per-fold timing where supported. Current saved aggregate and fold timings remain in Fold Scores Details. Confirm measurement scope and units through the public `web-ml` contract before planning the display. [Comparison plan](plans/archive/model-comparison-results-display.md)
+- **Shared evaluation splits and folds:** Define how learners can reuse an eligible held-out split or Cross-Validation fold configuration across training runs. Confirm the upstream partition contract before planning the user interface. Compare Results currently determines compatibility from the saved evidence. [Comparison plan](plans/archive/model-comparison-results-display.md)
 - **Richer model comparison:** Superimposed ROC and precision–recall curves, multi-model reliability plots, a Pareto scatter, a decision-boundary gallery and normalised expected cost with a cost-ratio slider remain future work.
 - **Richer feature importance** (deferred from [compare-feature-importance](plans/archive/compare-feature-importance.md) and Phase 6; source [requirements](notes/feature-importance-requirements.md)):
   - Correlation warnings (I8): Spearman, bias-corrected Cramér's V and η between raw columns; requested from `web-ml` as `2026-11-26-pairwise-feature-association`.

@@ -53,6 +53,7 @@ import { notificationStyles } from '../../styles/notification.styles';
 import { tableStyles } from '../../styles/table.styles';
 import { trainModelStyles } from '../../styles/train-model.styles';
 import { headingFocusStyles } from '../../styles/heading-focus.styles';
+import { pageHeaderAppearance } from '../../styles/page-header.styles';
 import { helpLinkStyles } from '../../styles/help-link.styles';
 import { modelSwatchStyles } from '../../styles/model-swatch.styles';
 import type { ColumnStats } from '../../types/dataset';
@@ -201,7 +202,7 @@ const messages = i18n('app-model-builder-view', {
 	trainingStoppedHeading: '5. Training Stopped',
 	trainingCompleteHeading: '5. Training Complete',
 	resultsHeading: '6. Model Results',
-	savedResultsHeading: params<{ name: string }>('{name} Results'),
+	savedResultsSuffix: 'Results',
 	savedModelFallback: params<{ num: string }>('Model {num}'),
 	trainingProgress: 'Training progress',
 	waitingToTrain: 'Waiting to train',
@@ -424,7 +425,7 @@ export class AppModelBuilderView extends LitElement {
 				z-index: 10;
 				box-sizing: border-box;
 				inset-block-start: 0;
-				background-color: var(--stone-50);
+				${pageHeaderAppearance}
 				padding: 1.5rem 2rem;
 				inline-size: 100%;
 
@@ -441,8 +442,9 @@ export class AppModelBuilderView extends LitElement {
 
 				> .model-results {
 					display: flex;
+					flex-wrap: wrap;
 					align-items: center;
-					gap: 0.875rem;
+					gap: 0.25rem 0.5rem;
 					overflow-wrap: anywhere;
 				}
 
@@ -2669,10 +2671,10 @@ export class AppModelBuilderView extends LitElement {
 				<header class="page-header">
 					<h1 tabindex="-1" class="model-results">
 						<span class="swatch swatch-large swatch-${colour}">${num}</span>
-						<span class="step-model-name">${t.savedResultsHeading({ name })}</span>
+						<span class="step-model-name">${name}</span> ${t.savedResultsSuffix}
 					</h1>
 				</header>
-				<article class="page-body" data-testid="results-step">
+				<article data-testid="results-step">
 					<app-model-results
 						model-num=${model.num}
 						.headingLevel=${2}></app-model-results>

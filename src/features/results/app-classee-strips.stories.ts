@@ -16,6 +16,7 @@ interface ClasseeArgs {
 	evaluation: StoredEvaluation;
 	classFilter?: number | null;
 	dir?: 'ltr' | 'rtl';
+	inline?: boolean;
 }
 
 const meta = {
@@ -32,15 +33,25 @@ const meta = {
 		}
 	},
 	argTypes: { evaluation: { control: false } },
-	render: ({ evaluation, classFilter = null, dir = 'ltr' }: ClasseeArgs) => {
+	render: ({ evaluation, classFilter = null, dir = 'ltr', inline = false }: ClasseeArgs) => {
 		const wrapper = document.createElement('div');
 		wrapper.dir = dir;
 		const element = document.createElement('app-classee-strips');
-		element.labels = englishClasseeLabels;
+		element.labels = inline
+			? {
+					...englishClasseeLabels,
+					exactCount: (actual, predicted, count) => ({
+						name: `${actual} → ${predicted}`,
+						value: format.count(count),
+						units: 'rows'
+					})
+				}
+			: englishClasseeLabels;
+		element.tablePresentation = inline ? 'inline' : 'disclosure';
 		element.strips = buildClasseeView(evaluation, classFilter, format);
 		element.caption = {
 			title: 'Held-out errors by true class',
-			takeaway: 'Most errors confuse versicolor with virginica.'
+			takeaway: inline ? '' : 'Most errors confuse versicolor with virginica.'
 		};
 		element.formatCount = format.count;
 		wrapper.append(element);
@@ -73,3 +84,17 @@ export const ManyClasses: Story = { args: { evaluation: manyClasses() } };
 export const LongLabel: Story = { args: { evaluation: withLongLabels(irisCrossValidation()) } };
 /** Logical layout under right-to-left direction. */
 export const RTL: Story = { args: { evaluation: irisCrossValidation(), dir: 'rtl' } };
+/** Use inside an evidence panel that already has its own disclosure. */
+export const InlineTable: Story = {
+	args: { evaluation: withLongLabels(irisCrossValidation()), dir: 'rtl', inline: true },
+	play: async ({ canvasElement }) => {
+		const element = canvasElement.querySelector<AppClasseeStrips>('app-classee-strips')!;
+		await element.whenSettled();
+		const root = element.shadowRoot!;
+		await expect(root.querySelector('details')).toBeNull();
+		const region = root.querySelector('figure + .table-region')!;
+		await expect(region).toHaveAttribute('aria-labelledby', 'caption');
+		await expect(region.querySelector('.metric-units')).toHaveTextContent('rows');
+		await expect(region.querySelectorAll('.exact-value[tabindex="0"]')).toHaveLength(1);
+	}
+};

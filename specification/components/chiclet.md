@@ -12,13 +12,14 @@ Native text needs styling only. A custom element, formatter or status store woul
 
 ## 3. Public API (closed)
 
-| Item                      | Contract                                                   |
-| ------------------------- | ---------------------------------------------------------- |
-| `.chiclet`                | Default outlined inline treatment.                         |
-| `.chiclet.chiclet-purple` | Solid purple category badge.                               |
-| `.chiclet.chiclet-teal`   | Solid teal category badge.                                 |
-| `.chiclet.chiclet-amber`  | Solid amber badge with dark text.                          |
-| `chicletStyles`           | Sole CSSResult export from `src/styles/chiclet.styles.ts`. |
+| Item                      | Contract                                                                |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `.chiclet`                | Default outlined inline treatment.                                      |
+| `.chiclet.chiclet-purple` | Solid purple category badge.                                            |
+| `.chiclet.chiclet-teal`   | Solid teal category badge.                                              |
+| `.chiclet.chiclet-mono`   | Default outlined treatment with `--font-mono` for a literal identifier. |
+| `.chiclet.chiclet-amber`  | Solid amber badge with dark text.                                       |
+| `chicletStyles`           | Sole CSSResult export from `src/styles/chiclet.styles.ts`.              |
 
 No element, properties, events, parts or custom properties. Variant classes have no effect without `.chiclet`.
 
@@ -61,7 +62,7 @@ Stories exercise long/RTL labels and axe in all three engines; sidebar acceptanc
 
 ## 9. Stories
 
-`src/styles/chiclet.stories.ts`, `Primitives/Chiclet`: Default, Purple, Teal, Amber, LongLabel and RTL. Docs describe consumer text and forbid colour-only meaning.
+`src/styles/chiclet.stories.ts`, `Primitives/Chiclet`: Default, Monospace, Purple, Teal, Amber, LongLabel and RTL. Docs describe consumer text and forbid colour-only meaning.
 
 ## 10. Files
 

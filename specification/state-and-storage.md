@@ -187,7 +187,7 @@ export interface ModelResultsUi {
 	thresholdIndex: number;
 	/** Selected true-class index for more than 20 classes; default null (the twenty largest). */
 	classFilter: number | null;
-	/** Whether the "More metrics" disclosure is open; default false. */
+	/** Legacy More metrics preference. Decoded for compatibility and ignored on the numbered route. */
 	moreMetricsOpen: boolean;
 }
 
@@ -215,9 +215,8 @@ export interface ComparisonOwner {
 	epoch: number;
 }
 export interface ComparisonUi {
-	fingerprint: string | null;
+	seenModelNums: number[] | null;
 	selected: number[];
-	sort: { column: ComparisonColumn; direction: 'ascending' | 'descending' } | null;
 	pairA: number | null;
 	pairB: number | null;
 	ropeWidth: number;
@@ -280,7 +279,7 @@ export interface PersistedScroll {
 }
 ```
 
-Defaults on first load: `welcomeDismissed: false`, `resumePath: '/data'`, `dataset: null`, `data: { mode: 'select', selectedColumn: null }`, `target: null`, `models: []`, `nextModelNum: 1`, `newModelNum: null`, `nextModelColorIndex: 0`, `trainingDomainGeneration: 0`, `comparisonContextEpoch: 0`, unowned comparison defaults and no scroll snapshots. Comparison defaults are null fingerprint, empty selection, null sort and pair, width 0.01 and null class filter.
+Defaults on first load: `welcomeDismissed: false`, `resumePath: '/data'`, `dataset: null`, `data: { mode: 'select', selectedColumn: null }`, `target: null`, `models: []`, `nextModelNum: 1`, `newModelNum: null`, `nextModelColorIndex: 0`, `trainingDomainGeneration: 0`, `comparisonContextEpoch: 0`, unowned comparison defaults and no scroll snapshots. Comparison defaults are null `seenModelNums`, empty selection, null pair, width 0.01 and null class filter.
 
 The v1 wire and protected domain accept older snapshots with no provisional pointer, swatch cursor, run pin or presentation fields. Invalid pointers, blank or invalid pins and labels read as absent. An absent or invalid cursor starts at zero. An invalid colour is treated as missing. The optional `ResultEnvelopeV2.modelLabel` owns the saved label and the model record mirrors it. The catalogue name is the display fallback. These fields do not enter worker requests, training fingerprints or partition hashes.
 
@@ -345,25 +344,35 @@ An unavailable scroll read or transient write failure can be retried. A confirme
 
 This is what makes "exact same UI" enforceable as the app grows. Each new feature spec MUST add its UI state to the registry below or state why it is transient.
 
-| UI state                                                                     | Persisted as                                         | Notes                                                                                                                                                                                        |
-| :--------------------------------------------------------------------------- | :--------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Welcome modal dismissed                                                      | `onboarding.welcomeDismissed`                        |                                                                                                                                                                                              |
-| Beta analytics notice accepted                                               | `onboarding.betaTelemetryAccepted`                   | Monotonic cross-tab acceptance (`false \|\|` stored); `dismissWelcome` leaves it `false`; `acceptBetaTelemetry` sets both flags                                                              |
-| `/data` picker vs preview                                                    | `data.mode`                                          |                                                                                                                                                                                              |
-| Open column-details aside                                                    | `data.selectedColumn`                                |                                                                                                                                                                                              |
-| Preview table scroll offsets (document)                                      | `ScrollSnapshot.top` and `left` under `data:preview` |                                                                                                                                                                                              |
-| Page scroll, per step                                                        | `PersistedScroll.snapshots[key]`                     | Ignored if viewport width differs                                                                                                                                                            |
-| Per-model section completion                                                 | `ModelRecord.completedSteps`                         | Drives section selection and completion checks                                                                                                                                               |
-| Feature initialisation state                                                 | `ModelRecord.ui.featureSelectionInitialised`         | Tracks one-time population on model continue                                                                                                                                                 |
-| Chosen model, features, options, hyperparameters, multiclass, training setup | `ModelRecord.*`                                      | Committed values                                                                                                                                                                             |
-| Training log disclosure                                                      | `ModelRecord.ui.trainingLogOpen`                     | Boolean, defaults to closed when absent                                                                                                                                                      |
-| Numbered-result threshold, class filter and More metrics                     | `ModelRecord.ui.results`                             | `setModelResultsUi`. Invalid fields drop to defaults and Show data table disclosures are transient.                                                                                          |
-| Compare Results view                                                         | `results.ui`                                         | Group fingerprint, up to eight selected models, sort, ordered pair, ROPE width, class filter and the feature importance sort, share and show-all choices; owned by dataset, target and epoch |
-| Location                                                                     | URL, plus `resumePath` for `/`                       |                                                                                                                                                                                              |
+| UI state                                                                     | Persisted as                                         | Notes                                                                                                                                                                                |
+| :--------------------------------------------------------------------------- | :--------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Welcome modal dismissed                                                      | `onboarding.welcomeDismissed`                        |                                                                                                                                                                                      |
+| Beta analytics notice accepted                                               | `onboarding.betaTelemetryAccepted`                   | Monotonic cross-tab acceptance (`false \|\|` stored); `dismissWelcome` leaves it `false`; `acceptBetaTelemetry` sets both flags                                                      |
+| `/data` picker vs preview                                                    | `data.mode`                                          |                                                                                                                                                                                      |
+| Open column-details aside                                                    | `data.selectedColumn`                                |                                                                                                                                                                                      |
+| Preview table scroll offsets (document)                                      | `ScrollSnapshot.top` and `left` under `data:preview` |                                                                                                                                                                                      |
+| Page scroll, per step                                                        | `PersistedScroll.snapshots[key]`                     | Ignored if viewport width differs                                                                                                                                                    |
+| Per-model section completion                                                 | `ModelRecord.completedSteps`                         | Drives section selection and completion checks                                                                                                                                       |
+| Feature initialisation state                                                 | `ModelRecord.ui.featureSelectionInitialised`         | Tracks one-time population on model continue                                                                                                                                         |
+| Chosen model, features, options, hyperparameters, multiclass, training setup | `ModelRecord.*`                                      | Committed values                                                                                                                                                                     |
+| Training log disclosure                                                      | `ModelRecord.ui.trainingLogOpen`                     | Boolean, defaults to closed when absent                                                                                                                                              |
+| Numbered-result threshold and class filter                                   | `ModelRecord.ui.results`                             | `setModelResultsUi`. Invalid fields drop to defaults. Details, Training Details and the terms disclosure start closed on a fresh view. Legacy `moreMetricsOpen` is still decodable.  |
+| Compare Results view                                                         | `results.ui`                                         | Seen model numbers, up to eight selected models, ordered pair, ROPE width, class filter and feature importance sort, share and show-all choices. Owned by dataset, target and epoch. |
+| Location                                                                     | URL, plus `resumePath` for `/`                       |                                                                                                                                                                                      |
 
 **Transient (never persisted):** reserved-route modals (including `/help/training-setup`; these are restored only because the URL says so), Datasheet, Upload, Model Description and Delete Project dialogs, the initiating reset token, focus, hover, uncommitted field text (including empty, out-of-range and native invalid fold drafts), fold errors and their live announcements, in-flight ingestion state, upload validation errors, live training progress between throttled writes. The committed reset candidate is durable independently of its dialog.
 
 Presentational components MUST NOT import stores (COMPONENTS.md §2). They receive the value as a property and emit an event; a connected component calls the action.
+
+### Compare Results preferences
+
+The connected route reconciles choices for the acknowledged `results.owner` through the comparison store and `setComparisonUi`. The owner includes dataset ID, target and the comparison epoch. Only the current owner can commit changes. A context replacement clears the preference. Deletion prunes a model number and a pair that uses it. Retraining in the same model slot retains the saved choice, while full run identity protects each resource and analysis from stale replies.
+
+`seenModelNums: null` means initial selection is pending. Wait until the trained classifier candidates have settled, then select the first eight usable numbers in ascending order. Keep the pending state while none is usable. For later batches, fill open slots with newly eligible numbers in order and mark the whole batch as seen, including numbers arriving at capacity. An intentionally empty selection survives reload. The selected list is unique, ascending and capped at eight. The seen list is unique and ascending with no eight-item cap. A temporarily unavailable run retains its selection preference and is excluded from joint work. Use the first two usable selected numbers when an ordered pair is absent or invalid.
+
+The v1 reader migrates an owned legacy record with a valid 64-character hexadecimal group fingerprint or a non-empty saved selection. After model-number validation it preserves the selection, including zero or one, and marks the owner's existing trained classifier numbers as seen. An untouched legacy record and an unowned record initialise normally. Preserve valid pair, width, filter and importance preferences. The next preference write omits the former `fingerprint` and `sort` fields. The storage version remains v1.
+
+Results expansion, an over-limit checkbox attempt, invalid width text, focus and tooltip visibility are transient. Valid width and other analysis choices are the persisted values.
 
 ## 6. IndexedDB Reconciliation
 
@@ -404,7 +413,7 @@ For a committed worker failure or cancellation, **Retry saving** restores the gu
 - Reads use a hand-written runtime shape check. JSON that fails to parse, fails envelope validation, or has a version below current without a migration falls back to fresh defaults. Training Setup decoding is a model-local exception to envelope rejection (§3, §6). The v1 wire remains compatible with the previous reader.
 - A version **higher** than the running code understands (a stale tab after a deploy) yields fresh defaults in memory and puts the persister into **read-only mode** for that key for the lifetime of the document: the tab runs from memory and never overwrites newer data.
 - Phase 3 keeps localStorage at v1 and IndexedDB at v2. Missing generation, revision and disclosure fields use their historical defaults. A versioned result envelope is validated before reuse. An old key-only result is treated as unavailable for that model. The checkpoint is validated separately. Advanced version migrations remain target.
-- Phase 5 retains the v1 wire version. Missing comparison epochs default to zero; an invalid epoch resets comparison preferences. Fingerprints are null or 64 lowercase hexadecimal characters, selected numbers are unique positive existing models sorted and capped at eight, and invalid sort, pair, width or class-filter values are normalised. Invalid `importanceSort`, `importanceShare` and `importanceShowAll` values repair to `'average'`, `false` and `false`. Invalid explicit pending checkpoint epochs use invalid-checkpoint handling.
+- Compare Results retains the v1 wire version. A missing comparison epoch defaults to zero. An invalid epoch resets comparison preferences, and an invalid explicit pending checkpoint epoch uses invalid-checkpoint handling. Validate the owned selection, seen list, pair, width and filter using the comparison preference rules in §5. Invalid importance sort, share and Show all choices default to `'average'`, `false` and `false`.
 - Historical v1 blobs lacking `onboarding.betaTelemetryAccepted` normalise to `false`; if present and non-boolean, validation rejects the blob.
 - Project reset keeps app and scroll storage at v1 and the database at its current schema. The dedicated checkpoint advances to v2 as described in §4. Older bundles reject the v2 checkpoint's guarded writes even after acknowledgement and require reload before persisting project, resume or scroll changes. Rows staged by an earlier worker cannot become the active dataset and are eligible for guarded orphan cleanup.
 

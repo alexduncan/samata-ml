@@ -3,11 +3,12 @@ import { expect, type Locator } from '@playwright/test';
 /** Check rendered histogram ticks after enlargement and resize. */
 export async function expectHistogramTicksToFit(
 	histogramContainer: Locator,
-	expectedCounts?: readonly string[]
+	expectedCounts?: readonly string[],
+	presentation: 'default' | 'inline' = 'default'
 ): Promise<void> {
 	await expect
 		.poll(() =>
-			histogramContainer.evaluate((container) => {
+			histogramContainer.evaluate((container, presentation) => {
 				// Read the current chart from its persistent container when Plot replaces the SVG.
 				const svg = container.querySelector(':scope > svg[role="img"]');
 				if (!container.isConnected || !svg) return null;
@@ -26,11 +27,14 @@ export async function expectHistogramTicksToFit(
 						return verticalOverlap > 1 ? [`${a.label} / ${b.label}`] : [];
 					})
 				);
+				const expectedWidth =
+					presentation === 'inline'
+						? container.clientWidth
+						: Math.min(container.clientWidth, 420);
 				return {
 					ready:
 						counts.length > 1 &&
-						Number(svg.getAttribute('width')) ===
-							Math.min(container.clientWidth, 420) &&
+						Number(svg.getAttribute('width')) === expectedWidth &&
 						Number.parseFloat(getComputedStyle(svg).fontSize) >= 24,
 					counts: counts.map(({ label }) => label),
 					clipped: labels
@@ -44,7 +48,7 @@ export async function expectHistogramTicksToFit(
 						.map(({ label }) => label),
 					overlaps
 				};
-			})
+			}, presentation)
 		)
 		.toMatchObject({
 			ready: true,

@@ -58,6 +58,8 @@ export interface ImportanceChoices {
 	readonly share: boolean;
 	readonly showAll: boolean;
 	readonly ropeWidth: number;
+	/** Comparison plot row cap, overriding Show all for a collapsed Summary. */
+	readonly featureLimit?: number;
 }
 
 function mean(values: readonly number[]): number {
@@ -92,7 +94,8 @@ type Measured = {
 	readonly balancedAccuracy: number;
 };
 
-function status(model: ComparisonModel): ImportanceModel['status'] {
+/** Returns the saved-data and baseline skill eligibility of one run. */
+export function importanceModelStatus(model: ComparisonModel): ImportanceModel['status'] {
 	const { evaluation } = model;
 	if (evaluation.schemaVersion === 1) return 'legacy';
 	const block = evaluation.featureImportance;
@@ -224,7 +227,7 @@ export function buildImportanceComparison(
 ): ImportanceComparisonView {
 	const evaluatedOn =
 		models[0]?.evaluation.protocol.kind === 'one_shot' ? 'single-holdout' : 'outer-test-folds';
-	const measured = models.map((model) => measure(model, status(model)));
+	const measured = models.map((model) => measure(model, importanceModelStatus(model)));
 	const eligible = measured.filter((entry) => entry.model.status === 'eligible');
 	const features: string[] = [];
 	for (const entry of eligible)
@@ -270,7 +273,8 @@ export function buildImportanceComparison(
 		}
 	});
 
-	const shownRowCount = choices.showAll ? rows.length : Math.min(TOP_N, rows.length);
+	const limit = choices.featureLimit ?? (choices.showAll ? rows.length : TOP_N);
+	const shownRowCount = Math.min(limit, rows.length);
 	const partial = { evaluatedOn, models: measured.map((entry) => entry.model) } as const;
 	return {
 		...partial,

@@ -1,85 +1,75 @@
 # Spec for Model Results
 
-**Status:** implemented · Tier: **Connected component** (`app-model-results`) composing eight **presentational components**
+**Status:** implemented · Tier: **Connected component** (`app-model-results`) composing seven **presentational components** on the numbered route
 
 ## 1. Summary and responsibility
 
-The numbered route shows one trained classifier. The builder owns the route heading and large number swatch. The connected `app-model-results` reads the current run from `$modelResults`, builds preformatted view models and passes them to eight shared elements: `app-results-summary`, `app-fold-strip`, `app-class-metrics-table`, `app-confusion-matrix`, `app-confusion-flowchart`, `app-classee-strips`, `app-threshold-explorer` and `app-reliability-diagram`. The training library supplies the evaluation numbers. See [Machine Learning Orchestrator](../machine-learning-orchestrator.md#stored-evaluation) and [workflow-steps §3.6](../workflow-steps.md#6-single-model-results).
-
-The [shared results presentation draft](../results-presentation.md) defines the proposed section, metric and visual rules for both results views. This component spec describes the current implementation.
+The builder owns the focusable route heading and numbered model swatch. The connected `app-model-results` reads the saved run from `$modelResults`, owns Training Details, Overview, the terms disclosure and the section buttons, and composes the fold, confusion, class, threshold and calibration elements. The training library provides evaluation observations. See [Workflow steps](../workflow-steps.md#6-single-model-results), [Results presentation](../results-presentation.md) and [Machine Learning Orchestrator](../machine-learning-orchestrator.md#stored-evaluation).
 
 ## 2. Decision and rationale
 
-- **One render path for both protocols.** One-Shot is a single partition and Cross-Validation has one per fold. Components read the pooled report and the partitions, so only wording differs by protocol.
-- **Presentational elements own no strings.** Each takes a `labels` object with empty defaults. The connected element declares the `app-model-results` messages and builds every label, including sentence functions, so text, plurals and numbers follow the locale. Numbers shown by the summary, tables and flowchart are preformatted in the view model; chart elements receive `formatPercent` and `formatCount`.
-- **Observable Plot through one controller.** The four chart elements draw through the shared `PlotController` ([COMPONENTS.md §4](../COMPONENTS.md#4-lit-practices-and-component-documentation)). Rejected: hand-built SVG for every chart and a JSON chart grammar. A Sankey-style flowchart is an HTML proportional bar because Plot has no such mark.
-- **No layout loader.** The shared blocks are fixed per task type. Phase 6 adds the per-model registry for model-specific blocks.
+- The host uses the saved held-out test report on One-Shot and the pooled held-out report on Cross-Validation. Fold summaries and paired warnings use the saved partitions. Label those scopes separately.
+- The host builds localised labels and exact-value tooltip content. Components receive preformatted observations and the necessary formatters. Default component modes retain their existing chart-owned disclosures.
+- Four chart elements draw through the shared `PlotController`. The binary flow uses HTML proportional segments with explicit outcome labels and counts.
 
 ## 3. Public API (closed)
 
-| Element                   | Properties (`attribute: false` unless stated)                                                             | Events (all `bubbles` and `composed`)                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `app-model-results`       | `modelNum` (reflected `model-num`), `headingLevel: 2 \| 3` (default `3`), and `whenSettled()`             | none                                                      |
-| `app-results-summary`     | `summary`, `moreOpen`, `labels`                                                                           | `app-results-more-toggle` `{ open }`                      |
-| `app-fold-strip`          | `series`, `baselines`, `caption`, `formatPercent`, `labels`; method `whenSettled()`                       | none                                                      |
-| `app-class-metrics-table` | `rows`, `labels`                                                                                          | none                                                      |
-| `app-confusion-matrix`    | `matrix`, `classFilter`, `labels`                                                                         | `app-confusion-filter-change` `{ classFilter }`           |
-| `app-confusion-flowchart` | `flow`, `caption`, `labels`                                                                               | none                                                      |
-| `app-classee-strips`      | `strips`, `caption`, `formatCount`, `labels`; method `whenSettled()`                                      | none                                                      |
-| `app-threshold-explorer`  | `explorer`, `thresholdIndex`, `caption`, `formatPercent`, `formatCount`, `labels`; method `whenSettled()` | `app-threshold-change` `{ index }`, at most one per frame |
-| `app-reliability-diagram` | `calibration`, `caption`, `formatPercent`, `formatCount`, `labels`; method `whenSettled()`                | none                                                      |
+| Element                   | Properties (property-only unless stated)                                                                                                                                                      | Events (bubble and cross shadow boundaries)                                                        |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `app-model-results`       | `modelNum` (reflected `model-num`), `headingLevel: 2 \| 3` (default `3`), method `whenSettled()`                                                                                              | None                                                                                               |
+| `app-results-summary`     | `summary`, `moreOpen`, `labels`. Default presentation remains available to other callers and stories.                                                                                         | `app-results-more-toggle` with `{ open }`                                                          |
+| `app-fold-strip`          | `series`, `baselines`, `caption`, `formatPercent`, `labels`, `presentation`, method `whenSettled()`. Numbered Summary selects `single-model-summary` and supplies one `FoldSeries`.           | None                                                                                               |
+| `app-class-metrics-table` | `rows`, `labels`. The numbered host supplies exact observations in `labels.exactValue`.                                                                                                       | None                                                                                               |
+| `app-confusion-matrix`    | `matrix`, `classFilter`, `labels`. Numbered renders require both `matrix.numbered` and `labels.numbered`.                                                                                     | `app-confusion-filter-change` with `{ classFilter }`                                               |
+| `app-confusion-flowchart` | `flow`, `caption`, `labels`. The numbered host uses `labels.rowHeading` and `labels.outcome` to include counts with exact-value tooltips.                                                     | None                                                                                               |
+| `app-classee-strips`      | `strips`, `caption`, `formatCount`, `labels`, `tablePresentation: 'disclosure' \| 'inline'` (default `'disclosure'`), method `whenSettled()`. The numbered host supplies `labels.exactCount`. | None                                                                                               |
+| `app-threshold-explorer`  | `explorer`, `thresholdIndex`, `caption`, `formatPercent`, `formatCount`, `labels`, `presentation: 'default' \| 'summary' \| 'details'` (default `'default'`), method `whenSettled()`          | `app-threshold-change` with `{ index }`, at most once per frame. Only Details emits in split mode. |
+| `app-reliability-diagram` | `calibration`, `caption`, `formatPercent`, `formatCount`, `labels`, `tablePresentation: 'disclosure' \| 'inline'` (default `'disclosure'`), method `whenSettled()`                            | None                                                                                               |
 
-The exported label interfaces include axis names, interval and baseline notes, descriptions, legend labels and live-status formatting where applicable; their exact typed fields are declared with each element. There are no slots, CSS parts or CSS properties. View-model types and their pure builders are in `src/features/results/results-view-model.ts`. `ChartCaption` is `{ title, takeaway }`. `whenSettled()` on the chart elements resolves when the chart has been drawn or abandoned (hidden or disconnected). It lets `app-model-results.whenSettled()` wait for the first visible render; see Open questions.
-
-Fold strips show one dot per partition and a labelled mean ± standard-deviation interval; unordered model rows are never connected. The data table retains the full model and partition values.
-
-`app-model-results.whenSettled()` resolves after the saved result reaches a terminal state for the current run and the visible charts have drawn. It resolves immediately without an active trained run and also when the run is superseded or the element is removed while waiting. The builder's own `whenSettled()` awaits it.
+There are no slots, CSS parts or CSS properties. The element sources define the typed label interfaces. View models and builders live in `src/features/results/results-view-model.ts`. The chart elements resolve `whenSettled()` after the current chart has drawn or can be abandoned. The host resolves after the saved result reaches a terminal state and its currently mounted charts draw. It also resolves when there is no active run, the current run is superseded or the host disconnects. The builder awaits the host.
 
 ## 4. Usage
 
-The numbered builder renders a single focusable `h1.model-results` with the number and the saved label or catalogue name, then supplies `.headingLevel=${2}` to the connected results host. Embedded presentations use the default h3. View Results from the provisional wizard replaces that visit with the numbered route. A direct numbered link to a trained model opens its result without a prior visit to the wizard. The connected host handles loading, legacy, lost, read error, empty and ready states.
+The builder renders one `h1.model-results[tabindex="-1"]` with the large numbered swatch, model name and Results suffix, then sets `.headingLevel=${2}` on the host. A trained numbered deep link and the wizard's **View Results** action render the same page. The host handles loading, legacy, lost, read error, untrained and ready states. Legacy results can display Training Details alongside the message when metadata is available.
 
-**Training Details** is a native disclosure before the result blocks. The named table lists the model, saved target, selected feature names and count, strategy, training rows and held-out rows. One-Shot uses the saved partition counts. Cross-Validation gives each fold's training count and the pooled held-out count. Missing historical counts display as unavailable.
+The ready host places native Training Details ahead of the independent result sections. The native terms disclosure follows Overview. Each section owns its Show details / Hide details button and mounts evidence only while expanded. Fold charts use the chart-only presentation. The binary threshold Summary and Details share one cutoff index. Calibration and Classee use inline data tables inside their containing Details panels.
 
-Display preferences persist per model through `setModelResultsUi`: the threshold index, the class filter and whether More metrics is open ([state-and-storage §5](../state-and-storage.md#5-ui-state-persistence-rule)). The ready view adds one native “What do these results terms mean?” disclosure after the summary, before the fold section. It starts closed, keeps its native open state while mounted and opens independently of More metrics and the chart tables. A fresh view starts closed. Cross-Validation includes the fold-mean definition, and binary results include the probability threshold definition. Other resource states have no disclosure. The “Show data table” disclosures are transient. Exploring the threshold never changes a stored score or `ModelRecord.metrics`.
+`setModelResultsUi` persists the threshold index and actual-class filter per model. The same run keeps mounted panels open during ordinary updates. A fresh route or changed run starts with its disclosures closed. Threshold exploration leaves all saved scores and `ModelRecord.metrics` intact. See [State and storage](../state-and-storage.md#5-ui-state-persistence-rule).
 
 ## 5. Visual specification
 
-The numbered heading and Training Details use the scoped port of [03-7](../mockups/03-7_train-models-5-results.html) and the shared swatch styles. The chart surfaces remain draft-only. Shared table, notification, button and results styles own the result blocks, chart figures and scroll regions. Chart marks use the existing chart tokens; class colours have direct labels and surface separators. The reliability plot is square and its aligned histogram uses stored bin totals; binary bins describe observed positive rate and multiclass bins top-label accuracy. ROC-AUC, average precision and ECE use 0–100% formatting. Flowchart outcomes use distinct outlines, fill and icons as well as colour. See [visual-design](../visual-design.md#3-where-mockup-css-lives-in-the-app).
+Use the shared section and figure styles and the [numbered chart rules](../charts.md#numbered-results-presentation). Fold and confusion captions include the model swatch and name. The binary matrix uses fixed-width header tracks, scoped grouped headers, square outcome cells, written outcome labels and a vertical count legend. The multiclass matrix shows actual-row share, raw count and support, including a named unavailable share when support is zero. The full scale remains fixed when filtering. Colour reinforces a numeric value and the diagonal has an inset plus an outline in forced colours and print. The [confusion matrix contract](../results-presentation.md#numbered-confusion-matrix) records validation and the magnitude scale.
+
+The [visual references](../visual-design.md#3-where-mockup-css-lives-in-the-app) identify the draft and styled surfaces. The numbered Classification Performance table uses a caption and scoped row groups for ranking and probability quality. See [Metric Tile](metric-tile.md) for the accessible value fallback before metric-specific Help is published.
 
 ## 6. Accessibility
 
-- Every chart is a `figure` with a `figcaption` (title and one-sentence takeaway), the Plot output named by the title and described by the takeaway, and a "Show data table" `details` holding a native table with a caption and `th scope`. A wide table scrolls inside a focusable `role="region"` named by its caption. No information is tooltip-only.
-- Plot's per-mark labels are removed by the controller; the chart is one `img` and the table carries the detail.
-- The threshold is a labelled native range input from 0 to 100 with a formatted `aria-valuetext`. The readout is a definition list and the sentence that exploring does not change the stored scores stays visible beside it. A polite live region announces a committed change immediately and otherwise announces the latest value after 250 ms of inactivity. Arrow keys move one point; Home and End reach the ends.
-- Tables use `contain: inline-size` on their scroll region so a wide matrix never widens the page at 320 px.
-- The diagnostic gap card is a `.notification` without `role="alert"`; only the read-error message is an alert.
-- The native summary adds one keyboard stop, preserves the marker and has a visible focus outline with a target at least 24 × 24 CSS px. A definition list presents full terms and expansions. The visible expansions accompany the `title` values for MCC, ROC-AUC and ECE.
-- Automated axe scans cover binary and multiclass numbered results with every table and the definitions open. Safari showed term order, visible expansions, disclosure states and summary focus at browser zoom. Spoken chart and table output remains a results follow-up.
+- Each section button includes its visible state label and section name. It updates `aria-expanded` and associates the mounted panel using `aria-controls`. Closing restores focus from removed evidence to the button. The two native disclosures stay independently operable.
+- Figures use a visible caption and accessible SVG name and description. Named local scroll regions retain full table values and full accessible header text. The matrix explicitly associates data cells with actual and predicted class headers.
+- Exact metric tooltips contain the name, complete stored precision and unit. One metric trigger per table is in the Tab order. Arrow keys move among values in logical reading order. Scrolling and reading remain possible through native table navigation.
+- The cutoff is a native 0–100 range input with labelled, formatted current value and a polite summary of outcomes. Home and End reach the scale endpoints. No probabilities, missing sweep, missing calibration bins and one held-out class each have a visible availability reason where applicable.
+- CSS keeps horizontal overflow local through narrow widths, 200% zoom and RTL. Long class names visually ellipsise in matrix and chart labels while full identities remain accessible. The stored flow outcomes remain distinguishable in forced colours.
 
 ## 7. Internationalisation
 
-`app-model-results` owns the strings (messages key `app-model-results`) and builds every presentational `labels` object. It registers the shared `RESULT_TERM_COPY` entries under `term.<id>.name`, `term.<id>.definition` and `term.<id>.expansion`. Counts use plural forms. Numbers use the application formatter: percentages with one decimal place, whole counts, seconds, percentage points and three-decimal scores. Layouts use logical properties, wrap long class names and shorten them on chart axes while the table carries the full name. Tested with `dir="rtl"`.
+The `app-model-results` messages define labels and descriptions. The results formatter owns locale-specific percentages, whole counts, seconds, percentage points and unitless scores, including the exact values. Logical directions and native controls preserve RTL support.
 
 ## 8. Acceptance criteria
 
-`CHT-SINGLE-*`, `CHT-PROB-*` and `CHT-A11Y-*` cover chart encoding, responsive labels, descriptions, controls and live updates. Test names begin with the ID. `WML-P4-UI-1` to `WML-P4-UI-4` cover the summary, fold strip, confusion matrix and per-class table. `WML-P4-UI-5` and `WML-P4-UI-6` cover the flowchart and Classee strips. `WML-P4-UI-7` to `WML-P4-UI-9` cover threshold exploration and reliability. The numbered page, details table, persisted preferences and accessibility are exercised by `tests/model-results.e2e.ts`, `tests/a11y.e2e.ts`, and the Iris and Penguins journeys. The scroll-landing part of `WML-P4-UI-11` remains open (see Open questions).
-
-`TERM-AC-6`, `TERM-AC-8` and `TERM-AC-9` exercise the single disclosure, unchanged metric reasons and other disclosures, and reflow. A six-row fixture distinguishes the 75% cross-validation fold mean and 25-point paired gap from the 83.3% pooled score.
+`tests/model-results.e2e.ts` covers the numbered route, distinct pooled and fold scores, binary outcomes and headers, multiclass filtering, native disclosures and focus, saved preferences, availability, reflow and forced colours. `tests/results-probability.e2e.ts`, `tests/chart-accessibility.e2e.ts` and `tests/a11y.e2e.ts` cover the standalone modes and connected routes. The Iris and Penguins journeys open the live page through training. See the [implementation plan](../plans/archive/single-model-results-display.md#verification-and-definition-of-done) for the manual and automated verification record.
 
 ## 9. Stories
 
-Co-located `*.stories.ts` cover every element: CrossValidation, OneShot, Binary, Multiclass, GapWarning, MetricsUnavailable, ManyClasses, PerfectModel, AllOneClass, ExtremeThresholds, NoProbabilities, EmptyBin, Loading, Empty, Legacy, Lost, ReadError, LongLabel and RTL, each with Do and Don't guidance in the docs description. The ready, RTL and long-label stories open the definitions, and the non-ready stories check their absence.
+Co-located stories cover the chart and table modes, both evaluation protocols, ranking without probabilities, missing saved sweep or bin data, zero support and zero ECE, more than twenty classes, long labels, RTL, and the loading, untrained, legacy, lost and retry states. **Results → Single Model Results Preview** contains the eight German Credit classifier compositions. **Results → Model results** exercises the connected production element.
 
 ## 10. Files
 
-`src/features/results/` (elements, stories, view models, term copy, decoder and plot controller), `src/styles/results.styles.ts`, `src/stores/model-results.store.ts`, `src/types/model-evaluation.ts`, `src/common/evaluation/` and the numbered route in `src/features/models/app-model-builder-view.ts`.
+`src/features/results/`, `src/styles/results.styles.ts`, `src/stores/model-results.store.ts`, `src/types/model-evaluation.ts`, `src/common/evaluation/` and `src/features/models/app-model-builder-view.ts`.
 
 ## 11. Non-goals
 
-Comparison across models (Phase 5), model-specific results (Phase 6), tuning results (Phase 7), cost-based metrics, subgroup fairness, a selectable positive class and hand-built SVG charts ([FUTURE.md](../FUTURE.md)). No metric, curve, baseline or fold is computed in the app.
+[Compare Results](results-comparison.md) owns comparison across models. Model internals, tuning results, cost-based metrics, subgroup fairness, a selectable positive class and bespoke SVG charts remain [future work](../FUTURE.md). The app reads computation from the saved evaluation.
 
 ## 12. Open questions
 
-- **`whenSettled()` on the chart elements.** The plan's element table lists no methods for them, yet `app-model-results.whenSettled()` must wait for the first visible chart render. The method was added to the four Plot elements. Confirm, or specify another mechanism.
-- **Scroll landing after reload.** The shell now awaits the builder's `whenSettled()` for document scroll restoration. Exact restoration inside named regions remains with [the scroll restoration follow-up](../plans/scroll-region-restoration.md).
+Exact restoration inside locally scrollable result regions remains with the [scroll restoration follow-up](../plans/scroll-region-restoration.md).

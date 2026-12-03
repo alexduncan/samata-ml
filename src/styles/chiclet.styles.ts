@@ -1,8 +1,8 @@
 import { css, type CSSResult } from 'lit';
 
 /**
- * Shared chiclet badge styles (.chiclet, .chiclet-purple, .chiclet-teal, .chiclet-amber).
- * Follows specification/components/card.md §5.2 and §6.
+ * Shared chiclet badge styles and modifiers.
+ * Follows specification/components/chiclet.md.
  */
 export const chicletStyles: CSSResult = css`
 	.chiclet {
@@ -16,6 +16,10 @@ export const chicletStyles: CSSResult = css`
 		font-size: 0.75rem;
 		line-height: normal;
 		font-family: inherit;
+	}
+
+	.chiclet.chiclet-mono {
+		font-family: var(--font-mono);
 	}
 
 	.chiclet.chiclet-purple,

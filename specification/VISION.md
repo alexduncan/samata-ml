@@ -6,6 +6,8 @@
 
 `web-ml-app` is a browser based app for training machine learning models primarily for the purpose of education. All model training is provided by the sister repository `web-ml`. This library provides a user interface to upload or select datasets, choose hyperparameters, run training and display results in a clear and user-friendly interface.
 
+Samatā supports university students learning machine learning and Responsible AI. The interface presents evidence and gives students controls to investigate it. Help explains definitions, methods and limitations. Warnings identify specific problems that affect results or their use. Students analyse their results and draw their own conclusions about model performance and responsible use.
+
 ## High Level Requirements
 
 ### 1. Zero-Install
@@ -26,7 +28,7 @@ Larners require different levels of simplification. Oversimplifying some concept
 
 ### 5. Appropriate Visualisations
 
-Rather than requiring learners to configure visualisations, the tool must generate interactive visualisations matched to the specific model and task. For example displaying decision boundaries and confusion matrices when training logistic regression. The charts should still require learners to manipulate and interpret them instead of just being passive viewers.
+Rather than requiring learners to configure visualisations, the tool must generate interactive visualisations matched to the specific model and task. For example displaying decision boundaries and confusion matrices when training logistic regression. Use labelled axes, scope and accessible values so learners can explore the observations and interpret their own results.
 
 ## B. Normative and Responsible AI Requirements
 

@@ -1,7 +1,11 @@
 import { atom } from 'nanostores';
 import { $appState } from './app.store';
 import { $scrollState } from './scroll.store';
-import { emptyComparisonResults, ownedComparisonResults } from './comparison-preferences';
+import {
+	emptyComparisonResults,
+	migrateComparisonResults,
+	ownedComparisonResults
+} from './comparison-preferences';
 import { parseRoute } from '../router/route-parser';
 import { openSamataDb } from '../common/storage/db';
 import {
@@ -183,7 +187,7 @@ function validateAppState(val: unknown):
 				? val.lastProjectResetGeneration
 				: 0
 	} as PersistedAppState;
-	state.results = epochValid ? ownedComparisonResults(state, state) : emptyComparisonResults();
+	state.results = epochValid ? migrateComparisonResults(state) : emptyComparisonResults();
 	return {
 		valid: true,
 		state,
