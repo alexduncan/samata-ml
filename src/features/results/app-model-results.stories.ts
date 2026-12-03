@@ -131,12 +131,9 @@ export const Binary: Story = {
 		);
 		expect(element.shadowRoot!.querySelector('app-threshold-explorer')).not.toBeNull();
 		expect(element.shadowRoot!.querySelector('.results-section-details')).toBeNull();
-		const disclosure =
-			element.shadowRoot!.querySelector<HTMLDetailsElement>('.terms-disclosure')!;
-		expect(disclosure.open).toBe(false);
-		await userEvent.click(disclosure.querySelector('summary')!);
-		expect(disclosure.open).toBe(true);
-		expect(disclosure.querySelector('dl')?.textContent).toContain('Probability threshold');
+		expect(element.shadowRoot!.querySelector('.terms-disclosure')).toBeNull();
+		expect(element.shadowRoot!.querySelectorAll('#overview .metric-tile')).toHaveLength(2);
+		expect(element.shadowRoot!.querySelectorAll('#calibration .metric-tile')).toHaveLength(1);
 	}
 };
 /** Multiclass target, five-fold Cross-Validation: Classee strips, no threshold explorer. */
@@ -152,11 +149,10 @@ export const Multiclass: Story = {
 		const strips = root.querySelector('#predictions-details app-classee-strips')!;
 		expect(strips.shadowRoot!.querySelector('table.table.table-compact')).toBeVisible();
 		expect(strips.shadowRoot!.querySelector('details')).toBeNull();
-		const disclosure =
-			element.shadowRoot!.querySelector<HTMLDetailsElement>('.terms-disclosure')!;
-		await userEvent.click(disclosure.querySelector('summary')!);
-		expect(disclosure.open).toBe(true);
-		expect(disclosure.querySelector('dl')?.textContent).toContain('Mean across folds');
+		expect(root.querySelector('.terms-disclosure')).toBeNull();
+		expect(root.querySelector('#overview .metric-tile-label')).toHaveTextContent(
+			'Pooled balanced accuracy'
+		);
 	}
 };
 /** SMR-04: An actual class without held-out rows keeps its count and names the undefined share. */
@@ -203,6 +199,11 @@ export const ZeroExpectedCalibrationError: Story = {
 	play: async ({ canvasElement }) => {
 		const element = await settled(canvasElement);
 		const root = element.shadowRoot!;
+		const calibrationTile = root.querySelector('#calibration .metric-tile .exact-value')!;
+		expect(calibrationTile).toHaveTextContent(/^0%$/);
+		expect(calibrationTile).toHaveAccessibleDescription(
+			/Expected calibration error.*0 percent/i
+		);
 		await userEvent.click(root.querySelector<HTMLButtonElement>('#overview button')!);
 		const row = [...root.querySelectorAll('#overview-details tbody tr')].find((item) =>
 			item.querySelector('th')?.textContent?.includes('Expected calibration error')
@@ -313,7 +314,7 @@ export const MissingCalibrationBins: Story = {
 	play: async ({ canvasElement }) => {
 		const element = await settled(canvasElement);
 		const root = element.shadowRoot!;
-		const unavailable = root.querySelector('#calibration .results-section-summary p')!;
+		const unavailable = root.querySelector('#calibration .metric-tile-value')!;
 		expect(unavailable).toHaveTextContent(/did not save calibration bins/i);
 		await userEvent.click(root.querySelector<HTMLButtonElement>('#overview button')!);
 		const ece = Array.from(root.querySelectorAll('#overview-details tbody tr')).find((row) =>
@@ -341,10 +342,7 @@ export const LongLabel: Story = {
 		);
 		expect(getComputedStyle(rowLabel).textOverflow).toBe('ellipsis');
 		expect(getComputedStyle(rowLabel).fontSize).toBe('14px');
-		const disclosure =
-			element.shadowRoot!.querySelector<HTMLDetailsElement>('.terms-disclosure')!;
-		await userEvent.click(disclosure.querySelector('summary')!);
-		expect(disclosure.open).toBe(true);
+		expect(element.shadowRoot!.querySelector('.terms-disclosure')).toBeNull();
 	}
 };
 /** Logical layout under right-to-left direction. */
@@ -353,11 +351,8 @@ export const RTL: Story = {
 	render: () => html`<div dir="rtl"><app-model-results model-num="1"></app-model-results></div>`,
 	play: async ({ canvasElement }) => {
 		const element = await settled(canvasElement);
-		const disclosure =
-			element.shadowRoot!.querySelector<HTMLDetailsElement>('.terms-disclosure')!;
-		await userEvent.click(disclosure.querySelector('summary')!);
-		expect(disclosure.open).toBe(true);
-		expect(getComputedStyle(disclosure).direction).toBe('rtl');
+		const tiles = element.shadowRoot!.querySelector('.metric-tiles')!;
+		expect(getComputedStyle(tiles).direction).toBe('rtl');
 	}
 };
 async function expectTermsAbsent({ canvasElement }: { canvasElement: HTMLElement }) {

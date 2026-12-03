@@ -1,6 +1,6 @@
 # Restore and refine Results displays
 
-**Status:** ready | **Updated:** 2026-12-03T20:11:04Z
+**Status:** ready | **Updated:** 2026-12-03T20:36:09Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-03T18:48:39Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-03T19:47:05Z | **Verification:** approved
 **Verified hash:** sha256:8fa656123b353a398805aae7f6a7800ef211ce98947273472ab7dcc6f76193b6
@@ -132,10 +132,10 @@ This delivery includes the Feature Importance addition and records the other dis
 - **Must not touch:** `specification/mockups/`, `src/features/results/charts/`, `src/features/training/`, `vendor/`
 - **Implementation:** Replace the two legacy Summary lists with tiles. Remove obsolete numbered `.result-headline` styles and the numbered terms disclosure, including its route-only calls, strings and styles. Update the connected and German Credit reviews for the Calibration tile and remove the inline glossary from these canvases. Use the registered hrefs and Storybook's own isolated link handling. Preserve existing variants and cover long and RTL labels with the tile primitive or connected story. Seed the production route with existing deterministic fixtures and apply the `DIST_URL` pattern from `tests/content.e2e.ts`. Replace assertions about the old glossary with absence checks and retained method, target and applicable limitation checks. Preserve independent chart and legacy/unavailable assertions.
 - **Acceptance criteria:**
-  - [ ] RF-MODEL-1. On the built numbered route, Overview contains two direct list-item tiles in the specified order. One-Shot and Cross-Validation present the correct scopes. The Cross-Validation fixture distinguishes the pooled score from the fold mean. A finite Calibration ECE, including zero, is a tile with the exact-value tooltip. A missing Calibration observation renders its named state. The old Summary list markup is absent where tiles apply.
-  - [ ] RF-MODEL-2. Each available metric tile exposes its name, exact value and units, the visible **Understand Metric** copy and distinct registered href. Open all three destinations and check the article headings. Verify representative keyboard activation and Escape return to the invoking anchor on the same numbered result. Check the Help icon's 1.5rem square size and shared tile styling. `.terms-disclosure` is absent before and after interaction and after reload, and the route still exposes the run's method, target and applicable probability or ranking limitations.
+  - [x] RF-MODEL-1. On the built numbered route, Overview contains two direct list-item tiles in the specified order. One-Shot and Cross-Validation present the correct scopes. The Cross-Validation fixture distinguishes the pooled score from the fold mean. A finite Calibration ECE, including zero, is a tile with the exact-value tooltip. A missing Calibration observation renders its named state. The old Summary list markup is absent where tiles apply.
+  - [x] RF-MODEL-2. Each available metric tile exposes its name, exact value and units, the visible **Understand Metric** copy and distinct registered href. Open all three destinations and check the article headings. Verify representative keyboard activation and Escape return to the invoking anchor on the same numbered result. Check the Help icon's 1.5rem square size and shared tile styling. `.terms-disclosure` is absent before and after interaction and after reload, and the route still exposes the run's method, target and applicable probability or ranking limitations.
 - **Verification:** `bun run test:e2e tests/model-results.e2e.ts`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`; inspect keyboard focus, touch, 320px reflow, 200% zoom, RTL, long labels and forced colours in the changed tile contexts.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T20:36:09Z)
 
 ### T3 — Restore Instance Agreement and remove the inline glossary
 
@@ -209,7 +209,7 @@ This delivery includes the Feature Importance addition and records the other dis
 
 ## Escalations
 
-- [ ] **E1 (T2):** The second full browser verification attempt failed the new narrow RTL focus assertion in WebKit after the first attempt required correction of obsolete markup and focus-style assertions. The task cannot be completed under the implement retry limit. **Decision needed:** Should a fresh implementation session verify the WebKit-specific focus adjustment and resume T2? **Evidence:** First full E2E attempt was interrupted after legacy term-role and narrow-focus failures; the term assertion was corrected and focused Chromium reflow passed. Second full run: 63 passed, 2 skipped, 1 WebKit failure because Shift+Tab then Tab did not return focus to the Help anchor. A WebKit-specific explicit focus was added after that result but has not been verified. Storybook: 1203 passed; style-token tests: 12 passed. T2 source and test edits remain uncommitted.
+- [x] **E1 (T2):** The second full browser verification attempt failed the new narrow RTL focus assertion in WebKit after the first attempt required correction of obsolete markup and focus-style assertions. The task cannot be completed under the implement retry limit. **Decision needed:** Should a fresh implementation session verify the WebKit-specific focus adjustment and resume T2? **Evidence:** First full E2E attempt was interrupted after legacy term-role and narrow-focus failures; the term assertion was corrected and focused Chromium reflow passed. Second full run: 63 passed, 2 skipped, 1 WebKit failure because Shift+Tab then Tab did not return focus to the Help anchor. A WebKit-specific explicit focus was added after that result but has not been verified. Storybook: 1203 passed; style-token tests: 12 passed. T2 source and test edits remain uncommitted. Resolved 2026-12-03T20:18:22Z: The user authorised a fresh session to verify WebKit without changing Mac settings and continue; T2 remains subject to verification.
 
 ## Review fixes
 

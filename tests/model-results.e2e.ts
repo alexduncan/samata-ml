@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { DIST_URL } from '../scripts/ports';
 import type { PersistedAppState } from '../src/types/state';
 import {
 	breastCancerOneShot,
@@ -75,128 +76,175 @@ test.describe('Section 6 shared results', () => {
 		expect(warnings).toEqual([]);
 	});
 
-	test.describe('Result terms', () => {
-		test.use({ hasTouch: true });
-
-		test('TERM-AC-6: One-Shot and cross-validation have one native terms disclosure', async ({
+	test.describe('Production metric tiles', () => {
+		test.use({ baseURL: DIST_URL, hasTouch: true });
+		test('RF-MODEL-1 and RF-MODEL-2: scoped tiles open their Help articles', async ({
 			page
 		}) => {
 			await seedTrainedModel(page, 'breast-cancer');
 			await waitForResults(page);
 			const host = results(page);
-			const disclosure = host.locator('details.terms-disclosure');
-			const summary = disclosure.locator('summary');
-			await expect(disclosure).toHaveCount(1);
-			await expect(summary).toHaveText('What do these results terms mean?');
-			await expect(disclosure).toHaveJSProperty('open', false);
-			await expect(host.locator('#overview + details.terms-disclosure')).toHaveCount(1);
-			await summary.focus();
-			await summary.click();
-			await expect(disclosure).toHaveJSProperty('open', true);
-			await summary.press('Space');
-			await expect(disclosure).toHaveJSProperty('open', false);
-			await expect(summary).toBeFocused();
-			await summary.tap();
-			await expect(disclosure).toHaveJSProperty('open', true);
-			await summary.tap();
-			await expect(disclosure).toHaveJSProperty('open', false);
-			await summary.press('Enter');
-			await expect(summary).toBeFocused();
-			await expect(
-				disclosure.getByText(
-					'Rows left out of training for the model that made those predictions.',
-					{ exact: true }
-				)
-			).toBeVisible();
-			await expect(
-				disclosure.getByText(
-					'Find the share of rows correctly predicted within each class, then average those shares so each class counts equally.',
-					{ exact: true }
-				)
-			).toBeVisible();
-			await expect(
-				disclosure.locator('dfn').filter({ hasText: 'Probability threshold' })
-			).toBeVisible();
-			await expect(disclosure.getByText('Mean across folds', { exact: true })).toHaveCount(0);
-		});
-	});
-
-	test('SMR-02: pooled balanced accuracy and fold mean have distinct labels', async ({
-		page
-	}) => {
-		const payload = payloadFor(divergentBinaryCrossValidation());
-		expect(payload).toMatchObject({
-			strategy: 'cross_validation',
-			crossValidation: {
-				folds: [{ score: 2 / 3 }, { score: 1 }],
-				diagnostics: { precision: 0.875, recall: expect.closeTo(5 / 6, 7) },
-				meanScore: expect.closeTo(5 / 6, 12),
-				standardDeviation: expect.closeTo(1 / 6, 12)
+			const overview = section(page, 'overview');
+			const tiles = overview.locator(
+				'.results-section-summary ul.metric-tiles > li.metric-tile'
+			);
+			await expect(tiles.locator('.metric-tile-label')).toHaveText([
+				'Test-split balanced accuracy',
+				'Test-split Macro-F1'
+			]);
+			await expect(overview.locator('.result-headline')).toHaveCount(0);
+			await expect(host.locator('.terms-disclosure')).toHaveCount(0);
+			for (const [selector, path, title] of [
+				[
+					'#overview .metric-tile:nth-child(1)',
+					'/help/metrics/balanced-accuracy',
+					'Balanced accuracy'
+				],
+				['#overview .metric-tile:nth-child(2)', '/help/metrics/macro-f1', 'Macro-F1'],
+				[
+					'#calibration .metric-tile',
+					'/help/metrics/expected-calibration-error',
+					'Expected calibration error'
+				]
+			] as const) {
+				const tile = host.locator(selector);
+				const value = tile.locator('.exact-value');
+				await expect(value).toHaveAccessibleDescription(/percent/i);
+				const link = tile.locator('a.metric-tile-help-link');
+				await expect(link).toHaveAttribute('href', path);
+				await expect(link).toHaveText('Understand Metric');
+				await expect(link.locator('svg')).toHaveCSS('width', '24px');
+				await link.focus();
+				await link.press('Enter');
+				await expect(page.locator('app-content-modal dialog')).toHaveAccessibleName(title);
+				await page.keyboard.press('Escape');
+				await expect(page).toHaveURL('/models/1');
+				await expect(link).toBeFocused();
+			}
+			await tiles.first().locator('a').tap();
+			await expect(page.locator('app-content-modal dialog')).toHaveAccessibleName(
+				'Balanced accuracy'
+			);
+			await page.keyboard.press('Escape');
+			await page.reload();
+			await waitForResults(page);
+			await expect(host.locator('.terms-disclosure')).toHaveCount(0);
+			for (const mode of ['zero', 'missing'] as const) {
+				await page.evaluate(async (mode) => {
+					const state = window.__appState!.get();
+					const db = await new Promise<IDBDatabase>((resolve, reject) => {
+						const request = indexedDB.open('samata-db');
+						request.onsuccess = () => resolve(request.result);
+						request.onerror = () => reject(request.error);
+					});
+					await new Promise<void>((resolve, reject) => {
+						const transaction = db.transaction('model_results', 'readwrite');
+						const store = transaction.objectStore('model_results');
+						const get = store.get([state.dataset!.id, 1]);
+						get.onsuccess = () => {
+							const envelope = get.result;
+							const calibration = envelope.evaluation.curves.calibration;
+							envelope.evaluation.curves.calibration =
+								mode === 'zero'
+									? {
+											...calibration,
+											observed: [...calibration.meanPredicted],
+											expectedCalibrationError: 0
+										}
+									: null;
+							store.put(envelope);
+						};
+						transaction.oncomplete = () => resolve();
+						transaction.onerror = () => reject(transaction.error);
+					});
+					db.close();
+				}, mode);
+				await page.reload();
+				await waitForResults(page);
+				const tile = section(page, 'calibration').locator('.metric-tile');
+				if (mode === 'zero') {
+					await expect(tile.locator('.exact-value')).toHaveText('0%');
+					await expect(tile.locator('.exact-value')).toHaveAccessibleDescription(
+						/Expected calibration error.*0 percent/i
+					);
+				} else {
+					await expect(tile.locator('.metric-tile-value')).toContainText(
+						/did not save calibration bins/i
+					);
+				}
+				await expect(tile.locator('a')).toHaveAttribute(
+					'href',
+					'/help/metrics/expected-calibration-error'
+				);
 			}
 		});
-		await seedTrainedModel(page, 'divergent-binary-cv');
-		await waitForResults(page);
-		const host = results(page);
-		const overview = section(page, 'overview');
-		const scores = overview.locator('.results-section-summary');
-		await expect(
-			scores.getByRole('term').filter({ hasText: /^Pooled balanced accuracy$/ })
-		).toBeVisible();
-		const score = scores.locator('.exact-value').first();
-		await expect(score).toHaveText('83.3%');
-		await expect(score).toHaveAccessibleDescription(
-			/Pooled balanced accuracy.*83\.33.*percent/i
-		);
-		const gap = overview.locator('.notification .exact-value').last();
-		await expect(gap).toHaveAccessibleDescription(/25 percentage points/i);
-		await sectionToggle(overview).press('Enter');
-		const folds = section(page, 'folds');
-		const clampNote = folds.locator('app-fold-strip .fold-clamped-note');
-		await expect(clampNote).toContainText('extends beyond the score range');
-		const clampMean = clampNote.locator('#fold-clamped-mean');
-		const clampSpread = clampNote.locator('#fold-clamped-sd');
-		await expect(clampMean).toHaveText('75%');
-		await expect(clampMean).toHaveAccessibleDescription(
-			/Fold mean balanced accuracy.*75 percent/i
-		);
-		await expect(clampSpread).toHaveText('35.4 pp');
-		await expect(clampSpread).toHaveAccessibleDescription(
-			/Held-out fold standard deviation.*35\.355339.*percentage points/i
-		);
-		await sectionToggle(folds).press('Enter');
-		const foldMean = folds.getByRole('row', { name: /Fold mean balanced accuracy/i });
-		await expect(foldMean.locator('.exact-value')).toHaveText('75%');
-		await expect(score).toHaveText('83.3%');
-		const disclosure = host.locator('details.terms-disclosure');
-		await expect(disclosure).toHaveJSProperty('open', false);
-		await disclosure.locator('summary').click();
-		await expect(disclosure.getByText('Mean across folds', { exact: true })).toBeVisible();
-		await expect(disclosure.getByText('Probability threshold', { exact: true })).toBeVisible();
 	});
 
-	test('TERM-AC-8: definitions are available independently of results Details', async ({
+	test.describe('Production pooled scores', () => {
+		test.use({ baseURL: DIST_URL });
+		test('RF-MODEL-1 / SMR-02: pooled balanced accuracy and fold mean have distinct labels', async ({
+			page
+		}) => {
+			const payload = payloadFor(divergentBinaryCrossValidation());
+			expect(payload).toMatchObject({
+				strategy: 'cross_validation',
+				crossValidation: {
+					folds: [{ score: 2 / 3 }, { score: 1 }],
+					diagnostics: { precision: 0.875, recall: expect.closeTo(5 / 6, 7) },
+					meanScore: expect.closeTo(5 / 6, 12),
+					standardDeviation: expect.closeTo(1 / 6, 12)
+				}
+			});
+			await seedTrainedModel(page, 'divergent-binary-cv');
+			await waitForResults(page);
+			const host = results(page);
+			const overview = section(page, 'overview');
+			const scores = overview.locator('.results-section-summary');
+			await expect(
+				scores
+					.locator('.metric-tile-label')
+					.filter({ hasText: /^Pooled balanced accuracy$/ })
+			).toBeVisible();
+			const score = scores.locator('.exact-value').first();
+			await expect(score).toHaveText('83.3%');
+			await expect(score).toHaveAccessibleDescription(
+				/Pooled balanced accuracy.*83\.33.*percent/i
+			);
+			const gap = overview.locator('.notification .exact-value').last();
+			await expect(gap).toHaveAccessibleDescription(/25 percentage points/i);
+			await sectionToggle(overview).press('Enter');
+			const folds = section(page, 'folds');
+			const clampNote = folds.locator('app-fold-strip .fold-clamped-note');
+			await expect(clampNote).toContainText('extends beyond the score range');
+			const clampMean = clampNote.locator('#fold-clamped-mean');
+			const clampSpread = clampNote.locator('#fold-clamped-sd');
+			await expect(clampMean).toHaveText('75%');
+			await expect(clampMean).toHaveAccessibleDescription(
+				/Fold mean balanced accuracy.*75 percent/i
+			);
+			await expect(clampSpread).toHaveText('35.4 pp');
+			await expect(clampSpread).toHaveAccessibleDescription(
+				/Held-out fold standard deviation.*35\.355339.*percentage points/i
+			);
+			await sectionToggle(folds).press('Enter');
+			const foldMean = folds.getByRole('row', { name: /Fold mean balanced accuracy/i });
+			await expect(foldMean.locator('.exact-value')).toHaveText('75%');
+			await expect(score).toHaveText('83.3%');
+			await expect(host.locator('.terms-disclosure')).toHaveCount(0);
+		});
+	});
+
+	test('RF-MODEL-2: limitations remain available without a terms disclosure', async ({
 		page
 	}) => {
 		await seedTrainedModel(page, 'svc-no-probabilities');
 		await waitForResults(page);
 		const host = results(page);
-		const disclosure = host.locator('details.terms-disclosure');
 		const overview = section(page, 'overview');
 		const folds = section(page, 'folds');
-		await disclosure.locator('summary').click();
+		await expect(host.locator('.terms-disclosure')).toHaveCount(0);
 		await expect(sectionToggle(overview)).toHaveAttribute('aria-expanded', 'false');
 		await expect(sectionToggle(folds)).toHaveAttribute('aria-expanded', 'false');
-		for (const [term, expansion] of [
-			['MCC', 'Matthews correlation coefficient'],
-			['ROC-AUC', 'Area under the receiver operating characteristic curve'],
-			['ECE', 'Expected calibration error']
-		] as const) {
-			const acronym = disclosure.locator('abbr').filter({ hasText: new RegExp(`^${term}$`) });
-			await expect(acronym).toHaveAttribute('title', expansion);
-			await acronym.evaluate((element) => element.removeAttribute('title'));
-			await expect(disclosure.locator('dd').filter({ hasText: expansion })).toBeVisible();
-		}
-		await expect(disclosure.locator('abbr')).toHaveCount(3);
 		await sectionToggle(overview).press('Enter');
 		await expect(
 			overview.getByRole('table', { name: 'Classification Performance' })
@@ -204,10 +252,10 @@ test.describe('Section 6 shared results', () => {
 		await expect(overview).toContainText(/without probability estimates/i);
 		await sectionToggle(folds).press('Enter');
 		await expect(folds.locator('.results-section-details table').first()).toBeVisible();
-		await expect(disclosure).toHaveJSProperty('open', true);
+		await expect(host.locator('.terms-disclosure')).toHaveCount(0);
 		await page.reload();
 		await waitForResults(page);
-		await expect(disclosure).toHaveJSProperty('open', false);
+		await expect(host.locator('.terms-disclosure')).toHaveCount(0);
 		await expect(sectionToggle(overview)).toHaveAttribute('aria-expanded', 'false');
 		await expect(sectionToggle(folds)).toHaveAttribute('aria-expanded', 'false');
 	});
@@ -239,7 +287,7 @@ test.describe('Section 6 shared results', () => {
 		await expect(headings).toBeFocused();
 		await expect(
 			section(page, 'overview')
-				.getByRole('term')
+				.locator('.metric-tile-label')
 				.filter({ hasText: /^Test-split balanced accuracy$/ })
 		).toBeVisible();
 		await expect(host.locator('.results-section-details')).toHaveCount(0);
@@ -763,18 +811,16 @@ test.describe('Section 6 shared results', () => {
 		await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(savedTop);
 	});
 
-	test('TERM-AC-9: WML-P4-UI-12 Section 6 reflows with the terms disclosure open', async ({
+	test('RF-MODEL-2: tiles reflow and keep focus at narrow widths and RTL', async ({
 		page,
 		browserName
 	}) => {
 		await seedTrainedModel(page, 'many-classes');
 		await waitForResults(page);
 		await page.setViewportSize({ width: 320, height: 800 });
-		const disclosure = results(page).locator('details.terms-disclosure');
-		const summary = disclosure.locator('summary');
-		await summary.press('Enter');
+		const summary = section(page, 'overview').locator('.metric-tile-help-link').first();
 		await settled(page);
-		await expect(disclosure.locator('dl')).toBeVisible();
+		await expect(summary).toBeVisible();
 		const overflow = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 		);
@@ -785,10 +831,9 @@ test.describe('Section 6 shared results', () => {
 			document.documentElement.style.zoom = '2';
 		});
 		if (browserName !== 'webkit') await page.emulateMedia({ forcedColors: 'active' });
-		if (browserName === 'firefox') {
-			await page.keyboard.press('Shift+Tab');
-			await page.keyboard.press('Tab');
-		}
+		await summary.focus();
+		await page.keyboard.press(browserName === 'webkit' ? 'Shift+Alt+Tab' : 'Shift+Tab');
+		await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
 		await expect(summary).toBeFocused();
 		const target = await summary.evaluate((element) => ({
 			inline: element.clientWidth,
@@ -800,7 +845,7 @@ test.describe('Section 6 shared results', () => {
 		expect(target.block).toBeGreaterThanOrEqual(24);
 		expect(target.overflow).toBeLessThanOrEqual(1);
 		expect(target.outline).toBe('solid');
-		await expect(disclosure.locator('dl')).toBeVisible();
+		await expect(summary).toBeVisible();
 		expect(
 			await page.evaluate(
 				() => document.documentElement.scrollWidth - document.documentElement.clientWidth

@@ -20,6 +20,9 @@ import { chicletStyles } from '../../styles/chiclet.styles';
 import { tableStyles } from '../../styles/table.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { resultsStyles } from '../../styles/results.styles';
+import { metricTileStyles } from '../../styles/metric-tile.styles';
+import { metricTileHelpIcon } from '../../styles/metric-tile-help-icon';
+import { HELP_ROUTES } from '../../router/help-routes';
 import type {
 	MetricUnavailableReason,
 	StoredEvaluation,
@@ -83,22 +86,10 @@ import {
 	type MetricTooltipContent,
 	type MetricUnit
 } from './result-metric-value';
-import { RESULT_TERM_COPY } from './result-term-copy';
-
-const resultTerms = Object.entries(RESULT_TERM_COPY).filter(
-	([, term]) => term.surface !== 'comparison'
-);
-const resultTermMessages: Record<`term.${string}`, string> = {};
-for (const [id, term] of resultTerms) {
-	resultTermMessages[`term.${id}.name`] = term.term;
-	resultTermMessages[`term.${id}.definition`] = term.definition;
-	if ('expansion' in term) resultTermMessages[`term.${id}.expansion`] = term.expansion;
-}
-
 const messages = i18n('app-model-results', {
-	...resultTermMessages,
 	...flatOptionMessages(),
-	resultTermsSummary: 'What do these results terms mean?',
+	understandMetric: 'Understand Metric',
+	understandMetricFor: params<{ metric: string }>('Understand Metric for {metric}'),
 	trainingDetails: 'Training Details',
 	detailDataset: 'Dataset',
 	detailModel: 'Model',
@@ -712,6 +703,7 @@ export class AppModelResults extends LitElement {
 		buttonStyles,
 		notificationStyles,
 		resultsStyles,
+		metricTileStyles,
 		tableStyles,
 		chicletStyles,
 		css`
@@ -728,12 +720,10 @@ export class AppModelResults extends LitElement {
 				inline-size: 100%;
 			}
 
-			.results-status,
-			.terms-disclosure {
+			.results-status {
 				margin-inline: min(2rem, 5%);
 			}
 
-			.result-headline,
 			.result-gap {
 				display: flex;
 				flex-wrap: wrap;
@@ -741,15 +731,9 @@ export class AppModelResults extends LitElement {
 				margin-block: 0;
 			}
 
-			.result-headline dd,
 			.result-gap dd {
 				margin: 0;
 				font-variant-numeric: tabular-nums;
-			}
-
-			.result-headline dd {
-				font-weight: 600;
-				font-size: 1.5rem;
 			}
 
 			.result-gap-warning {
@@ -1019,43 +1003,18 @@ export class AppModelResults extends LitElement {
 		`;
 	}
 
-	private renderTerms(oneShot: boolean, binary: boolean): TemplateResult {
-		const text = this.text.value as Messages & typeof resultTermMessages;
-		const terms = resultTerms.filter(
-			([, term]) =>
-				(term.surface !== 'cross-validation' || !oneShot) &&
-				(term.surface !== 'binary' || binary)
-		);
-		return html`
-			<details class="terms-disclosure">
-				<summary>${text.resultTermsSummary}</summary>
-				<dl>
-					${repeat(
-						terms,
-						([id]) => id,
-						([id, term]) => {
-							const label = text[`term.${id}.name`];
-							const expansion =
-								'expansion' in term ? text[`term.${id}.expansion`] : undefined;
-							return html`
-								<dt>
-									${expansion
-										? html`<abbr title=${expansion}>${label}</abbr>`
-										: id === 'f1'
-											? label
-											: html`<dfn>${label}</dfn>`}
-								</dt>
-								<dd>
-									${expansion ? html`${expansion}. ` : nothing}${text[
-										`term.${id}.definition`
-									]}
-								</dd>
-							`;
-						}
-					)}
-				</dl>
-			</details>
-		`;
+	private metricTile(observation: ResultObservation, href: string): TemplateResult {
+		const t = this.text.value;
+		return html`<li class="metric-tile">
+			<a
+				class="metric-tile-help-link"
+				href=${href}
+				aria-label=${t.understandMetricFor({ metric: observation.label })}>
+				${t.understandMetric}${metricTileHelpIcon}
+			</a>
+			<div class="metric-tile-value">${this.value(observation)}</div>
+			<div class="metric-tile-label">${observation.label}</div>
+		</li>`;
 	}
 
 	private value(observation: ResultObservation, tabIndex = 0): TemplateResult | string {
@@ -1488,28 +1447,24 @@ export class AppModelResults extends LitElement {
 				exactLabel: scope({ metric: t.metricEce })
 			}
 		] satisfies ResultObservation[];
-		const summary = html`<dl class="result-headline">
-				<div>
-					<dt>${balancedAccuracy}</dt>
-					<dd>
-						${this.value({
-							...classification[1]!,
-							id: 'headline-balanced-accuracy',
-							label: balancedAccuracy
-						})}
-					</dd>
-				</div>
-				<div>
-					<dt>${macroF1}</dt>
-					<dd>
-						${this.value({
-							...classification[2]!,
-							id: 'headline-macro-f1',
-							label: macroF1
-						})}
-					</dd>
-				</div>
-			</dl>
+		const summary = html`<ul class="metric-tiles" role="list">
+				${this.metricTile(
+					{
+						...classification[1]!,
+						id: 'headline-balanced-accuracy',
+						label: balancedAccuracy
+					},
+					HELP_ROUTES.balancedAccuracy
+				)}
+				${this.metricTile(
+					{
+						...classification[2]!,
+						id: 'headline-macro-f1',
+						label: macroF1
+					},
+					HELP_ROUTES.macroF1
+				)}
+			</ul>
 			${gap
 				? html`<div class="notification notification-alert result-gap-warning">
 						<p class="notification-text"><strong>${t.gapTitle}</strong></p>
@@ -1841,7 +1796,6 @@ export class AppModelResults extends LitElement {
 			html`
 				${this.renderTrainingDetails(model, resource)}
 				${this.renderOverview(evaluation, calibrationMetric)}
-				${this.renderTerms(oneShot, binary)}
 				${this.renderSection(
 					'folds',
 					t.foldHeading,
@@ -1897,14 +1851,9 @@ export class AppModelResults extends LitElement {
 					'calibration',
 					t.calibrationHeading,
 					t.calibrationPurpose,
-					views.calibration
-						? html`<dl class="result-headline">
-								<div>
-									<dt>${t.metricEce}</dt>
-									<dd>${this.value(calibrationMetric)}</dd>
-								</div>
-							</dl>`
-						: html`<p>${labels.reliability.unavailable}</p>`,
+					html`<ul class="metric-tiles" role="list">
+						${this.metricTile(calibrationMetric, HELP_ROUTES.expectedCalibrationError)}
+					</ul>`,
 					() =>
 						html`<app-reliability-diagram
 							.tablePresentation=${'inline'}

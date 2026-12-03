@@ -7,6 +7,7 @@ import { buttonStyles } from '../../src/styles/button.styles';
 import { chicletStyles } from '../../src/styles/chiclet.styles';
 import { metricTileStyles } from '../../src/styles/metric-tile.styles';
 import { metricTileHelpIcon } from '../../src/styles/metric-tile-help-icon';
+import { HELP_ROUTES } from '../../src/router/help-routes';
 import { modelSwatchStyles } from '../../src/styles/model-swatch.styles';
 import { pageHeaderStyles } from '../../src/styles/page-header.styles';
 import { foldSummary } from '../../src/common/evaluation/fold-statistics';
@@ -280,11 +281,6 @@ export class AppSingleModelResultsPreview extends LitElement {
 		</section>`;
 	}
 
-	private definition(event: Event, id: string): void {
-		event.preventDefault();
-		this.renderRoot.querySelector<HTMLElement>('#' + id)?.focus();
-	}
-
 	override updated(): void {
 		for (const cell of this.renderRoot.querySelectorAll<HTMLElement>('[data-intensity]')) {
 			const t = Number(cell.dataset.intensity);
@@ -489,13 +485,12 @@ export class AppSingleModelResultsPreview extends LitElement {
 		</details>`;
 	}
 
-	private tile(metric: Metric, definition: string) {
+	private tile(metric: Metric, href: string) {
 		return html`<li class="metric-tile">
 			<a
 				class="metric-tile-help-link"
-				href=${`#${definition}`}
-				aria-label=${`Understand Metric: ${metric.label}`}
-				@click=${(event: Event) => this.definition(event, definition)}>
+				href=${href}
+				aria-label=${`Understand Metric: ${metric.label}`}>
 				Understand Metric${metricTileHelpIcon}
 			</a>
 			<div class="metric-tile-value">${valueTemplate(metric)}</div>
@@ -559,8 +554,8 @@ export class AppSingleModelResultsPreview extends LitElement {
 			'Overview',
 			'Pooled scores across all held-out rows.',
 			html`<ul class="metric-tiles" role="list">
-				${this.tile({ ...balanced, id: 'tile-bal' }, 'balanced-definition')}
-				${this.tile({ ...f1, id: 'tile-macro' }, 'f1-definition')}
+				${this.tile({ ...balanced, id: 'tile-bal' }, HELP_ROUTES.balancedAccuracy)}
+				${this.tile({ ...f1, id: 'tile-macro' }, HELP_ROUTES.macroF1)}
 			</ul>`,
 			html`<div
 					class="table-region classification-performance"
@@ -1000,17 +995,18 @@ export class AppSingleModelResultsPreview extends LitElement {
 			'calibration',
 			'Calibration',
 			'Predicted probabilities and observed outcomes.',
-			calibration
-				? html`<p>
-						Expected calibration error:
-						${valueTemplate({
-							id: 'calibration-ece',
-							label: 'Expected calibration error',
-							value: calibration.ece,
-							unit: 'percent'
-						})}
-					</p>`
-				: html`<p>${englishReliabilityLabels.unavailable}</p>`,
+			html`<ul class="metric-tiles" role="list">
+				${this.tile(
+					{
+						id: 'calibration-ece',
+						label: 'Expected calibration error (ECE)',
+						value: calibration?.ece ?? null,
+						unit: 'percent',
+						reason: englishReliabilityLabels.unavailable
+					},
+					HELP_ROUTES.expectedCalibrationError
+				)}
+			</ul>`,
 			html`<app-reliability-diagram
 				.calibration=${calibration}
 				.labels=${{ ...englishReliabilityLabels, exactValue }}
@@ -1032,15 +1028,6 @@ export class AppSingleModelResultsPreview extends LitElement {
 				</h1>
 			</header>
 			${this.training(modelName)} ${this.overview()} ${this.folds(modelName)}
-			${this.classPredictions(modelName)} ${this.probabilities()} ${this.calibration()}
-			<section>
-				<h2>Preview definitions</h2>
-				<p id="balanced-definition" tabindex="-1">
-					Balanced accuracy is the average recall across classes.
-				</p>
-				<p id="f1-definition" tabindex="-1">
-					Macro-F1 is the average F1 score across classes.
-				</p>
-			</section>`;
+			${this.classPredictions(modelName)} ${this.probabilities()} ${this.calibration()}`;
 	}
 }

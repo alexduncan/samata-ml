@@ -263,7 +263,7 @@ function story(index: number): Story {
 					await userEvent.keyboard('{ArrowDown}');
 					expect(root.activeElement).toBe(root.getElementById('confusion-0-1'));
 					const link = root.querySelector<HTMLAnchorElement>(
-						'a[href="#balanced-definition"]'
+						'a[href="/help/metrics/balanced-accuracy"]'
 					)!;
 					expect(link).toHaveTextContent(/^Understand Metric$/);
 					expect(link).toHaveAccessibleName(
@@ -275,8 +275,11 @@ function story(index: number): Story {
 					);
 					expect(getComputedStyle(link.querySelector('svg')!).width).toBe('24px');
 					expect(getComputedStyle(link.querySelector('svg')!).height).toBe('24px');
-					await userEvent.click(link);
-					expect(root.activeElement).toBe(root.getElementById('balanced-definition'));
+					expect(
+						root.querySelector(
+							'[aria-labelledby="calibration-title"] .metric-tile-help-link'
+						)
+					).toHaveAttribute('href', '/help/metrics/expected-calibration-error');
 					if (index === 7) {
 						expect(root.textContent).toContain('Unavailable');
 						expect(root.getElementById('brier')).toBeNull();
