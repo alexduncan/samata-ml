@@ -7,21 +7,36 @@ export function expectQuantitativeChart(
 	verticalGrid: boolean,
 	countAxis = true
 ) {
+	const axisInk = getComputedStyle(svg).color;
 	const frames = [...svg.querySelectorAll<SVGRectElement>('rect[fill="none"][stroke]')];
 	expect(frames.length).toBeGreaterThan(0);
 	for (const frame of frames) {
+		const style = getComputedStyle(frame);
 		expect(frame.width.baseVal.value).toBeGreaterThan(200);
 		expect(frame.height.baseVal.value).toBeGreaterThan(50);
-		expect(getComputedStyle(frame).stroke).toBe(getComputedStyle(svg).color);
-		expect(getComputedStyle(frame).strokeDasharray).toBe('none');
+		expect(style.stroke).toBe(axisInk);
+		expect(style.strokeDasharray).toBe('none');
+		expect(Number(style.strokeOpacity)).toBeGreaterThan(0);
+		expect(Number.parseFloat(style.strokeWidth)).toBeGreaterThan(0);
 	}
+	const ticks = [...svg.querySelectorAll('path')].flatMap((path) => {
+		const style = getComputedStyle(path);
+		const visible = style.stroke === axisInk && Number(style.strokeOpacity) > 0;
+		return visible && Number.parseFloat(style.strokeWidth) > 0 ? [path.getBBox()] : [];
+	});
+	expect(
+		ticks.filter(({ width, height }) => width >= 2 && width <= 12 && height < 1).length
+	).toBeGreaterThan(2);
+	expect(
+		ticks.filter(({ width, height }) => height >= 2 && height <= 12 && width < 1).length
+	).toBeGreaterThan(2);
 	const frameWidth = frames[0]!.width.baseVal.value;
 	const frameHeight = frames[0]!.height.baseVal.value;
 	const lines = [...svg.querySelectorAll<SVGLineElement>('line')].filter((line) => {
 		const style = getComputedStyle(line);
 		return (
 			style.stroke !== 'none' &&
-			style.stroke !== getComputedStyle(svg).color &&
+			style.stroke !== axisInk &&
 			Number(style.strokeOpacity) > 0 &&
 			parseFloat(style.strokeWidth) > 0
 		);

@@ -4,6 +4,11 @@ import {
 	AppSingleModelResultsPreview,
 	previewCase
 } from '../../../.storybook/fixtures/single-model-results-preview';
+import { expectQuantitativeChart } from '../../../tests/fixtures/results/chart-presentation';
+import {
+	englishReliabilityLabels,
+	englishThresholdLabels
+} from '../../../tests/fixtures/results/labels';
 
 const meta = {
 	title: 'Results/Single Model Results Preview',
@@ -269,9 +274,23 @@ function story(index: number): Story {
 					expectVerticalMatrixLegend(matrix);
 					const folds = root.querySelector('app-fold-strip')!;
 					await folds.whenSettled();
-					expect(
-						folds.shadowRoot?.querySelector('figure.comparison-summary-chart')
-					).not.toBeNull();
+					const foldFigure = folds.shadowRoot!.querySelector('figure.results-chart')!;
+					const foldCaption = foldFigure.querySelector('figcaption > .caption-title')!;
+					expect(foldCaption.querySelector('.swatch')).toHaveClass(
+						`swatch-${modelColour}`
+					);
+					expect(foldCaption.querySelector('.swatch')).toHaveTextContent(
+						String(modelNum)
+					);
+					const modelName = heading
+						.querySelector('.step-model-name')!
+						.textContent!.trim();
+					expect(foldCaption.querySelector('.step-model-name')).toHaveTextContent(
+						modelName
+					);
+					const foldPlot = foldFigure.querySelector('svg[role="img"]')!;
+					expect(foldPlot.querySelector('foreignObject')).toBeNull();
+					expect(foldPlot).not.toHaveTextContent(modelName);
 					expect(folds.shadowRoot?.querySelector('details')).toBeNull();
 					const explorer = [...root.querySelectorAll('app-threshold-explorer')];
 					const reliability = root.querySelector('app-reliability-diagram')!;
@@ -297,6 +316,28 @@ function story(index: number): Story {
 							'table',
 							'table-compact'
 						);
+						if (index === 0) {
+							const histogram =
+								explorer[0]!.shadowRoot!.querySelector<SVGSVGElement>(
+									'svg[role="img"]'
+								)!;
+							const [probability, frequency] =
+								reliability.shadowRoot!.querySelectorAll<SVGSVGElement>(
+									'svg[role="img"]'
+								);
+							expectQuantitativeChart(histogram, englishThresholdLabels.yAxis, false);
+							expectQuantitativeChart(
+								probability!,
+								englishReliabilityLabels.yAxis,
+								true,
+								false
+							);
+							expectQuantitativeChart(
+								frequency!,
+								englishReliabilityLabels.countsAxis,
+								true
+							);
+						}
 					}
 				}
 			);

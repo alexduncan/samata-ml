@@ -1,6 +1,6 @@
 # Single-model results display
 
-**Status:** ready | **Updated:** 2026-12-03T09:55:12Z
+**Status:** ready | **Updated:** 2026-12-03T10:16:51Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (gpt-6.2-astra) | **Verified:** 2026-12-03T09:55:12Z | **Verification:** approved
 **Verified hash:** sha256:fe5d25b83a85f287e3884b22ac189d3ad57cdebaa265afa270debee0d2caf355
@@ -148,11 +148,11 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 - **Must not touch:** `src/features/results/app-model-results.ts`, `src/features/results/app-results-view.ts`, `src/features/models/training/`, `src/workers/`, `src/stores/`, `vendor/`, `bun.lock`, `specification/mockups/`
 - **Implementation:** Apply the updated header, Training Details, group heading, confusion figure and chart requirements above to the eight previews. Use the frozen case’s sequential capture position to recover model numbers 1–8 and the corresponding `MODEL_COLORS` entries assigned by the app in completion order. Preserve models, scored values, bins, guides, threshold behaviour and exact-value tooltips. Use existing comparison Plot framing and title options as the starting point. Use the same configured class-colour tokens for bars and HTML swatches. Document the shared chart visual contract and tests in the existing chart specification. Pause after T6.
 - **Acceptance criteria:**
-  - [ ] SMR-G01. All eight previews have the correct numbered, sticky header and the same model identity in the fold and matrix captions. Training Details and group headings match the supplied styles. The fold plot contains no categorical model label or empty label gutter.
-  - [ ] SMR-G02. The confusion figure has an independently styled semantic table, square outcome wrappers, correct saved counts and exact-value tooltip associations. The vertical legend remains beside the matrix at both regular and narrow widths. Keyboard table navigation, contrast and read order remain usable.
-  - [ ] SMR-G03. After real plot settlement, browser story tests check rendered marks and computed paint, including solid axes, visible quantitative ticks and required grid directions, the rotated y-axis title at the left of the plot, proportional chart geometry, and matching visible histogram legend and bar colours for each actual class. Verify the fold x-axis and omission of its model label, the two calibration chart shapes and a named narrow overflow region. Exercise a non-empty probability fixture plus SVC absence, keep a comparison example as a reference, and ensure the assertions fail if a required axis, grid, title, size or series colour is removed or collapsed. Reuse the tests across representative split chart stories where helpful.
+  - [x] SMR-G01. All eight previews have the correct numbered, sticky header and the same model identity in the fold and matrix captions. Training Details and group headings match the supplied styles. The fold plot contains no categorical model label or empty label gutter.
+  - [x] SMR-G02. The confusion figure has an independently styled semantic table, square outcome wrappers, correct saved counts and exact-value tooltip associations. The vertical legend remains beside the matrix at both regular and narrow widths. Keyboard table navigation, contrast and read order remain usable.
+  - [x] SMR-G03. After real plot settlement, browser story tests check rendered marks and computed paint, including solid axes, visible quantitative ticks and required grid directions, the rotated y-axis title at the left of the plot, proportional chart geometry, and matching visible histogram legend and bar colours for each actual class. Verify the fold x-axis and omission of its model label, the two calibration chart shapes and a named narrow overflow region. Exercise a non-empty probability fixture plus SVC absence, keep a comparison example as a reference, and ensure the assertions fail if a required axis, grid, title, size or series colour is removed or collapsed. Reuse the tests across representative split chart stories where helpful.
 - **Verification:** `bun run test:stories`, `bun run storybook:build`, `bun test tests/style-tokens.test.ts`, `bun run check`. Review the normal and narrow preview canvases.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T10:16:51Z)
 
 ### T2 — Recompose the saved numbered overview
 

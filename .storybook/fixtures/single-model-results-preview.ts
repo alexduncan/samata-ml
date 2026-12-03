@@ -745,10 +745,14 @@ export class AppSingleModelResultsPreview extends LitElement {
 			'Fold scores',
 			'Held-out balanced accuracy and reference scores.',
 			html`<app-fold-strip
-				.series=${folds.series}
+				.series=${folds.series.map((series) => ({
+					...series,
+					num: this.item.modelNum,
+					color: this.item.modelColour
+				}))}
 				.baselines=${folds.baselines}
 				.labels=${englishFoldStripLabels}
-				.presentation=${'comparison-summary'}
+				.presentation=${'single-model-summary'}
 				.caption=${{
 					title: 'Held-out balanced accuracy by fold',
 					takeaway: 'Each point represents one held-out fold.'
