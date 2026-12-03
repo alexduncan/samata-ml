@@ -1,6 +1,6 @@
 # Single-model results display
 
-**Status:** ready | **Updated:** 2026-12-03T08:29:08Z
+**Status:** ready | **Updated:** 2026-12-03T08:49:30Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-11-30T21:48:47Z
 **Verified by:** Codex (gpt-6.2-astra) | **Verified:** 2026-12-03T08:29:08Z | **Verification:** approved
 **Verified hash:** sha256:0c8d17349cc88e79d34a49e8cf6b2cf0aa6ddb9ad28d3201c990956fec60f2b4
@@ -133,12 +133,12 @@ Use the maintainer's compact four-column binary layout. The corner cell spans tw
 - **Must not touch:** `src/features/results/app-model-results.ts`, `src/features/results/app-results-view.ts`, `src/features/models/training/`, `src/workers/`, `src/stores/`, `vendor/`, `bun.lock`, `specification/mockups/mockups.css`
 - **Implementation:** Apply the revised markup and presentation contract above to all eight real fixtures and the preview stories. Reuse the existing Comparison exact-value formatter through a narrow results helper and the existing Tooltip slot API. The helper accepts a stable local ID, label, compact formatted display string and full precision value with unit, and can render standalone or roving triggers. Give table navigation to its owning template or existing comparison owner. Use real snapshot fields throughout. Derive displayed defaults with existing catalogue and option normalisation, formatting structured values as readable text. Keep the old comparison figure class as an alias, and avoid changing the live route. Apply the shared tile link markup, icon and sizing in every render site, including mutable draft specimens that use the tile. Use the requested button labels and visual styling as the authorised reference for this checkpoint. Record the educational principle in VISION, results presentation and chart guidance; document the tile contract. Link the previews from HUMAN and pause after landing T5.
 - **Acceptance criteria:**
-  - [ ] SMR-F01. The training disclosure follows the supplied structure and labels, has all 20 feature names and real default settings, and shows 1,000 source/held-out records, 700 good and 300 bad and four 750-row training folds. The target distribution and hyperparameters use compact tables.
-  - [ ] SMR-F02. Each results control has the fixed visible label and contextual accessible name. Opening each section mounts its directly visible compact evidence. Overview uses a real classification caption and row groups. No section contains a nested disclosure, and no stand-alone result analysis is shown.
-  - [ ] SMR-F03. Headline tiles, compact metric tables and counts expose labelled full precision with their units through `ui-tooltip`. Verify dimensionless, percentage, percentage-point, timing and row-count cases, including zero and unavailable states. The three code-owned tile consumers show the same link label, icon and dimensions, with metric context in the accessible name.
-  - [ ] SMR-F04. The asymmetric binary confusion matrix matches the four saved counts, correct outcome labels, class order, user-supplied geometry and text contrast. Each section chart uses the shared figure and axis convention and retains usable aspect at narrow widths. Test default SVC separately, and check keyboard interaction, RTL and the narrow long-label preview.
+  - [x] SMR-F01. The training disclosure follows the supplied structure and labels, has all 20 feature names and real default settings, and shows 1,000 source/held-out records, 700 good and 300 bad and four 750-row training folds. The target distribution and hyperparameters use compact tables.
+  - [x] SMR-F02. Each results control has the fixed visible label and contextual accessible name. Opening each section mounts its directly visible compact evidence. Overview uses a real classification caption and row groups. No section contains a nested disclosure, and no stand-alone result analysis is shown.
+  - [x] SMR-F03. Headline tiles, compact metric tables and counts expose labelled full precision with their units through `ui-tooltip`. Verify dimensionless, percentage, percentage-point, timing and row-count cases, including zero and unavailable states. The three code-owned tile consumers show the same link label, icon and dimensions, with metric context in the accessible name.
+  - [x] SMR-F04. The asymmetric binary confusion matrix matches the four saved counts, correct outcome labels, class order, user-supplied geometry and text contrast. Each section chart uses the shared figure and axis convention and retains usable aspect at narrow widths. Test default SVC separately, and check keyboard interaction, RTL and the narrow long-label preview.
 - **Verification:** `bun run test:stories`, `bun run storybook:build`, `bun test tests/style-tokens.test.ts`, `bun run content:check`, `bun run check`. Visually review the eight live canvases and a representative comparison chart.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T08:49:30Z)
 
 ### T2 — Recompose the saved numbered overview
 

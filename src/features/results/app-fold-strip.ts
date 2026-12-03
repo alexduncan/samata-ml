@@ -322,7 +322,7 @@ export class AppFoldStrip extends LitElement {
 		const { labels, formatPercent } = this;
 		const summary = this.presentation === 'comparison-summary';
 		return html`
-			<figure class=${summary ? 'comparison-summary-chart' : nothing}>
+			<figure class=${summary ? 'comparison-summary-chart results-chart' : nothing}>
 				<figcaption>
 					<span class="caption-title">${this.caption.title}</span>
 					${summary ? nothing : html`<span class="muted">${this.caption.takeaway}</span>`}

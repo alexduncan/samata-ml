@@ -30,7 +30,7 @@ export const resultsStyles: CSSResult = css`
 		inline-size: 100%;
 	}
 
-	.comparison-summary-chart {
+	:is(.comparison-summary-chart, .results-chart) {
 		box-sizing: border-box;
 		border: 1px solid var(--stone-200);
 		border-radius: 0.5rem;
@@ -39,36 +39,72 @@ export const resultsStyles: CSSResult = css`
 		max-inline-size: calc(60rem + 2rem + 2px);
 	}
 
-	.comparison-summary-chart .caption-title {
+	:is(.comparison-summary-chart, .results-chart) .caption-title {
 		color: var(--stone-900);
 		font-weight: 500;
 		font-size: 1rem;
 	}
 
-	.comparison-summary-chart .chart svg text {
+	:is(.comparison-summary-chart, .results-chart) .chart svg text {
 		font-size: 0.75rem;
 	}
 
-	.comparison-summary-chart .chart :is([data-plot-axis-text], [data-plot-probe]) text {
+	:is(.comparison-summary-chart, .results-chart)
+		.chart
+		:is([data-plot-axis-text], [data-plot-probe])
+		text {
 		font-size: 0.875rem;
 	}
 
-	.comparison-summary-chart .chart-legend {
+	:is(.comparison-summary-chart, .results-chart) .chart-legend {
 		font-size: 0.875rem;
 	}
 
-	.comparison-chart-scroll {
+	:is(.comparison-chart-scroll, .results-chart-scroll) {
 		min-inline-size: 0;
 		overflow-x: auto;
 	}
 
-	.comparison-chart-scroll > .chart {
+	:is(.comparison-chart-scroll, .results-chart-scroll) > .chart {
 		min-inline-size: 34rem;
 	}
 
-	.comparison-chart-scroll:focus-visible {
+	:is(.comparison-chart-scroll, .results-chart-scroll):focus-visible {
 		outline: 2px solid var(--focus-ring);
 		outline-offset: -2px;
+	}
+
+	.results-chart--square {
+		max-inline-size: calc(45rem + 2rem + 2px);
+	}
+
+	.results-chart--square .results-chart-scroll > .chart {
+		min-inline-size: 28rem;
+	}
+
+	.exact-value {
+		display: inline-block;
+	}
+
+	.exact-value:focus-visible {
+		outline: 2px solid var(--focus-ring);
+		outline-offset: 2px;
+	}
+
+	.results-evidence-table :is(.cell-float, .cell-percentage) {
+		padding-inline-end: 0.5rem;
+		font-variant-numeric: tabular-nums;
+		text-align: end;
+	}
+
+	.results-evidence-table .cell-note {
+		color: var(--stone-700);
+		font-size: 0.75rem;
+		text-align: center;
+	}
+
+	.results-evidence-table .cell-subheading {
+		border-block-start: 1px solid var(--stone-300);
 	}
 
 	.chart-sides {

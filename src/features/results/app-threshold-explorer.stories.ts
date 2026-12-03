@@ -21,6 +21,7 @@ interface ExplorerArgs {
 	smallCounts?: boolean;
 	dir?: 'ltr' | 'rtl';
 	onChange?: (event: Event) => void;
+	presentation?: AppThresholdExplorer['presentation'];
 }
 
 const meta = {
@@ -41,6 +42,7 @@ const meta = {
 		evaluation,
 		thresholdIndex = 50,
 		smallCounts = false,
+		presentation = 'default',
 		dir = 'ltr',
 		onChange
 	}: ExplorerArgs) => {
@@ -65,6 +67,7 @@ const meta = {
 			xAxis: `Predicted probability of ${view?.positive ?? ''} (%)`
 		};
 		element.thresholdIndex = thresholdIndex;
+		element.presentation = presentation;
 		element.caption = {
 			title: 'Predicted probabilities by true class',
 			takeaway: 'Most Benign rows score below 50%, most Malignant rows above.'
@@ -122,4 +125,21 @@ export const RTL: Story = { args: { evaluation: breastCancerOneShot(), dir: 'rtl
 /** Long labels in right-to-left layout. */
 export const LongLabelRTL: Story = {
 	args: { evaluation: withLongLabels(breastCancerOneShot()), dir: 'rtl' }
+};
+
+/** Chart-only presentation for a results summary. */
+export const Summary: Story = {
+	args: { evaluation: breastCancerOneShot(), presentation: 'summary' }
+};
+
+/** Inline cutoff control and evidence for section Details. */
+export const Details: Story = {
+	args: { evaluation: breastCancerOneShot(), presentation: 'details' },
+	play: async ({ canvasElement }) => {
+		const element = canvasElement.querySelector('app-threshold-explorer')!;
+		await element.updateComplete;
+		expect(element.shadowRoot?.querySelector('input[type="range"]')).not.toBeNull();
+		expect(element.shadowRoot?.querySelector('table.table-compact')).not.toBeNull();
+		expect(element.shadowRoot?.querySelector('details')).toBeNull();
+	}
 };

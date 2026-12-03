@@ -1,37 +1,65 @@
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { repeat } from 'lit/directives/repeat.js';
 import { resultsStyles } from '../../src/styles/results.styles';
 import { tableStyles } from '../../src/styles/table.styles';
 import { buttonStyles } from '../../src/styles/button.styles';
 import { chicletStyles } from '../../src/styles/chiclet.styles';
 import { metricTileStyles } from '../../src/styles/metric-tile.styles';
+import { metricTileHelpIcon } from '../../src/styles/metric-tile-help-icon';
 import { foldSummary } from '../../src/common/evaluation/fold-statistics';
 import type { StoredEvaluation, StoredMetric } from '../../src/types/model-evaluation';
+import type { HyperparameterValue } from '../../src/types/state';
+import { isClassifierId } from '../../src/features/models/model-catalogue';
+import { getModelDocument } from '../../src/features/models/model-documents';
+import { flatOptionMessages } from '../../src/features/models/model-option-copy';
+import { normaliseModelOptions } from '../../src/features/models/model-options';
+import { getOptionPolicy } from '../../src/features/models/model-presentation-policy';
 import {
 	buildBinaryFlowView,
 	buildCalibrationView,
-	buildClassMetricsRows,
 	buildFoldStripView,
 	buildThresholdView,
-	createResultsFormatters
+	createResultsFormatters,
+	type ThresholdView
 } from '../../src/features/results/results-view-model';
 import {
+	createResultNumberFormatter,
+	focusResultTableMetric,
+	moveResultTableMetric,
+	renderResultMetric,
+	type MetricUnit
+} from '../../src/features/results/result-metric-value';
+import {
 	englishClassMetricsLabels,
-	englishFlowchartLabels,
 	englishFoldStripLabels,
 	englishReliabilityLabels,
 	englishThresholdLabels
 } from '../../tests/fixtures/results/labels';
 import '../../src/features/results/app-fold-strip';
 import '../../src/features/results/app-confusion-flowchart';
-import '../../src/features/results/app-class-metrics-table';
 import '../../src/features/results/app-threshold-explorer';
 import '../../src/features/results/app-reliability-diagram';
 import evidence from './single-model-results-evidence.json';
 
-const format = createResultsFormatters({
-	number: (value, options) => new Intl.NumberFormat('en-GB', options).format(value)
+const number = {
+	number: (value: number, options?: Intl.NumberFormatOptions) =>
+		new Intl.NumberFormat('en-GB', options).format(value)
+};
+const format = createResultsFormatters(number);
+const numeric = createResultNumberFormatter(number, {
+	notApplicable: 'Unavailable',
+	noUnits: 'no units',
+	shortPercentagePoints: 'pp',
+	percentagePoints: (display, count) => `${display} percentage point${count === 1 ? '' : 's'}`,
+	rowUnit: (display, count) => `${display} ${count === 1 ? 'row' : 'rows'}`
 });
+
+function exactValue(label: string, value: number, unit: 'percent' | 'count'): string {
+	const formatted = numeric(value, unit);
+	return formatted.kind === 'number' ? `${label}: ${formatted.exactText}` : formatted.text;
+}
+
 type Case = (typeof evidence)[number];
 const names: Record<string, string> = {
 	'logistic-regression': 'Logistic Regression',
@@ -43,6 +71,73 @@ const names: Record<string, string> = {
 	'mlp-classifier': 'Multilayer Perceptron',
 	'support-vector-classifier': 'Support Vector Classifier'
 };
+const optionMessages = flatOptionMessages();
+
+type Metric = {
+	id: string;
+	label: string;
+	value: number | null;
+	unit: MetricUnit;
+	reason?: string;
+};
+
+function storedMetric(id: string, label: string, value: StoredMetric, unit: MetricUnit): Metric {
+	return value.available
+		? { id, label, value: value.value, unit }
+		: {
+				id,
+				label,
+				value: null,
+				unit,
+				reason: `Unavailable: ${value.reason.replaceAll('-', ' ')}`
+			};
+}
+
+function valueTemplate(metric: Metric, tabIndex = 0, className = '', labelId = '') {
+	const n = numeric(metric.value, metric.unit, metric.reason);
+	return n.kind === 'number'
+		? renderResultMetric(
+				metric.id,
+				n.text,
+				`${metric.label}: ${n.exactText}`,
+				tabIndex,
+				className,
+				labelId
+			)
+		: n.text;
+}
+
+function renderMetricRow(metric: Metric, tabIndex: number) {
+	return html`<tr>
+		<th scope="row" class="cell-label">${metric.label}</th>
+		${metricCell(metric, tabIndex)}
+	</tr>`;
+}
+
+function metricCell(metric: Metric, tabIndex: number) {
+	const className =
+		metric.value === null
+			? 'cell-note'
+			: metric.unit === 'percent'
+				? 'cell-percentage'
+				: 'cell-float';
+	return html`<td class=${className}>${valueTemplate(metric, tabIndex)}</td>`;
+}
+
+function optionValue(name: string, value: HyperparameterValue): string {
+	if (value === null) return optionMessages[`opt.${name}.choice.null`] ?? 'None';
+	if (Array.isArray(value)) return value.map((part) => number.number(part)).join(', ');
+	return (
+		optionMessages[`opt.${name}.choice.${String(value)}`] ??
+		(typeof value === 'number'
+			? number.number(value, { maximumSignificantDigits: 21 })
+			: typeof value === 'boolean'
+				? value
+					? 'Yes'
+					: 'No'
+				: value)
+	);
+}
 
 /** Returns one frozen, captured case for the Storybook-only host. */
 export function previewCase(index: number): Case {
@@ -59,25 +154,113 @@ export class AppSingleModelResultsPreview extends LitElement {
 		chicletStyles,
 		metricTileStyles,
 		css`
-			.confusion-cell {
-				padding: 0.75rem;
+			.training-summary {
+				margin-inline: min(2rem, 5%);
+			}
+
+			.description-list {
+				display: grid;
+				grid-template-columns: minmax(0, 10rem) minmax(0, 40rem);
+				align-items: stretch;
+				margin: 0;
+			}
+
+			.description-list > :is(dt, dd) {
+				border-block-end: 1px solid var(--stone-300);
+				padding-block: 0.5rem;
+				font-size: 0.875rem;
+			}
+
+			.description-list > dt {
+				display: flex;
+				align-items: center;
+				padding-inline-end: 1rem;
+				font-weight: 600;
+				overflow-wrap: anywhere;
+			}
+
+			.description-list > dd {
+				margin: 0;
+				min-inline-size: 0;
+				overflow-wrap: anywhere;
+			}
+
+			.description-list > :is(dt:last-of-type, dd:last-child) {
+				border-block-end: none;
+			}
+
+			.description-list dd > :first-child {
+				margin-block-start: 0;
+			}
+
+			.description-list .chiclet {
+				margin-inline-start: 0.5rem;
+			}
+
+			.confusion-matrix {
+				border-collapse: collapse;
+			}
+
+			.table-region .confusion-matrix {
+				min-inline-size: 0;
+			}
+
+			.confusion-matrix th {
+				color: var(--stone-800);
+				font-weight: 500;
+			}
+
+			.confusion-matrix thead th {
+				padding-block-end: 0.5rem;
 				text-align: center;
 			}
-			.confusion-cell strong {
+
+			.confusion-matrix tbody th {
+				vertical-align: middle;
+				padding-inline-start: 0.5rem;
+				text-align: center;
+			}
+
+			.confusion-matrix tbody th span {
+				display: inline-block;
+				transform: rotate(180deg);
+				max-inline-size: 10rem;
+				writing-mode: vertical-rl;
+				white-space: normal;
+			}
+
+			.confusion-matrix .confusion-cell {
+				border: 1px solid var(--stone-900);
+				padding: 1rem;
+				inline-size: 5rem;
+				block-size: 5rem;
+				text-align: center;
+			}
+
+			.confusion-cell.not-confused {
+				box-shadow: inset 0 0 0 0.5rem color-mix(in srgb, var(--surface) 20%, transparent);
+			}
+
+			.confusion-label {
 				display: block;
+				font-weight: 500;
+				font-size: 0.875rem;
 			}
-			.not-confused {
-				outline: 2px solid currentColor;
-				outline-offset: -4px;
+
+			.confusion-value {
+				font-variant-numeric: tabular-nums;
 			}
+
 			.key {
 				margin-block: 0.5rem;
 			}
+
 			.legend {
 				display: flex;
 				justify-content: space-between;
 				max-inline-size: 24rem;
 			}
+
 			.gradient {
 				background: linear-gradient(
 					to right,
@@ -85,15 +268,23 @@ export class AppSingleModelResultsPreview extends LitElement {
 					var(--teal-500),
 					var(--blue-600)
 				);
-				height: 1rem;
 				max-inline-size: 24rem;
+				block-size: 1rem;
 			}
+
+			:host(:dir(rtl)) .gradient {
+				background: linear-gradient(
+					to left,
+					var(--surface),
+					var(--teal-500),
+					var(--blue-600)
+				);
+			}
+
 			@media (forced-colors: active), print {
-				.confusion-cell {
-					forced-color-adjust: auto;
-				}
-				.not-confused {
+				.confusion-cell.not-confused {
 					outline: 2px solid currentColor;
+					outline-offset: -4px;
 				}
 			}
 		`
@@ -102,14 +293,13 @@ export class AppSingleModelResultsPreview extends LitElement {
 	@state() private accessor threshold = 50;
 	private readonly item: Case;
 	private readonly evaluation: StoredEvaluation;
+
 	constructor(item: Case) {
 		super();
 		this.item = item;
 		this.evaluation = item.evaluation as unknown as StoredEvaluation;
 	}
-	private toggle(id: string): void {
-		this.open = { ...this.open, [id]: !this.open[id] };
-	}
+
 	private section(
 		id: string,
 		title: string,
@@ -118,17 +308,22 @@ export class AppSingleModelResultsPreview extends LitElement {
 		details: TemplateResult
 	) {
 		const open = Boolean(this.open[id]);
+		const button = open ? 'Hide details' : 'Show details';
 		return html`<section class="results-section" aria-labelledby=${id + '-title'}>
 			<header class="results-section-header">
 				<h2 id=${id + '-title'} class="results-section-title">${title}</h2>
 				<p class="results-section-description">${description}</p>
 				<div class="results-section-actions">
 					<button
-						class="btn btn-secondary"
+						class="btn"
+						type="button"
+						aria-label=${`${button} for ${title}`}
 						aria-expanded=${String(open)}
 						aria-controls=${open ? id + '-details' : nothing}
-						@click=${() => this.toggle(id)}>
-						${open ? 'Hide' : 'Show'} ${title} details
+						@click=${() => {
+							this.open = { ...this.open, [id]: !open };
+						}}>
+						${button}
 					</button>
 				</div>
 			</header>
@@ -138,17 +333,12 @@ export class AppSingleModelResultsPreview extends LitElement {
 				: nothing}
 		</section>`;
 	}
+
 	private definition(event: Event, id: string): void {
 		event.preventDefault();
 		this.renderRoot.querySelector<HTMLElement>('#' + id)?.focus();
 	}
-	private metric(value: StoredMetric, percent = false): string {
-		return value.available
-			? percent
-				? format.percent(value.value)
-				: value.value.toFixed(3)
-			: `Unavailable: ${value.reason.replaceAll('-', ' ')}`;
-	}
+
 	override updated(): void {
 		for (const cell of this.renderRoot.querySelectorAll<HTMLElement>('[data-intensity]')) {
 			const t = Number(cell.dataset.intensity);
@@ -173,284 +363,379 @@ export class AppSingleModelResultsPreview extends LitElement {
 					: 'var(--surface)';
 		}
 	}
-	override render() {
-		const e = this.evaluation,
-			report = e.pooled.test,
-			model = this.item.model,
-			modelName = names[model.modelId!]!;
-		const folds = buildFoldStripView(
-			e,
-			{
-				series: modelName,
-				mostFrequent: 'Most frequent class',
-				stratified: 'Random by class share'
-			},
-			format
-		);
-		const threshold = buildThresholdView(e, 'class'),
-			calibration = buildCalibrationView(e, format);
-		const spread = foldSummary(e.partitions.map((part) => part.test.balancedAccuracy));
-		const trainMean =
-			e.partitions.reduce((sum, part) => sum + part.train.balancedAccuracy, 0) /
-			e.partitions.length;
-		const p = e.positiveClassIndex!,
-			order = [p, 1 - p],
-			max = Math.max(...report.confusionMatrix);
-		const matrix = html`<div
-				class="table-region"
-				role="region"
-				tabindex="0"
-				aria-label="Pooled confusion matrix">
-				<table class="table confusion-matrix">
-					<caption>
-						Confusion matrix: pooled held-out rows
-					</caption>
-					<thead>
-						<tr>
-							<th id="actual-group" rowspan="2" scope="col">Actual class</th>
-							<th id="predicted-group" colspan="2" scope="colgroup">
-								Predicted class
-							</th>
-						</tr>
-						<tr>
-							${order.map(
-								(i) =>
-									html`<th id=${'predicted-' + i} scope="col">
-										${String(e.classLabels[i])}
-									</th>`
-							)}
-						</tr>
-					</thead>
-					<tbody>
-						${order.map(
-							(row) =>
-								html`<tr>
-									<th id=${'actual-' + row} scope="row">
-										${String(e.classLabels[row])} (${report.support[row]} rows)
-									</th>
-									${order.map((col) => {
-										const count = report.confusionMatrix[row * 2 + col]!,
-											support = report.support[row]!,
-											share = count / support;
-										const pct = !support
-											? 'Undefined'
-											: count > 0 && share < 0.001
-												? '<0.1%'
-												: format.percent(share);
-										const tag =
-											row === p
-												? col === p
-													? 'TP'
-													: 'FN'
-												: col === p
-													? 'FP'
-													: 'TN';
-										return html`<td
-											class=${'confusion-cell ' +
-											(row === col ? 'not-confused' : '')}
-											headers=${`actual-group actual-${row} predicted-group predicted-${col}`}
-											data-intensity=${support ? count / max : nothing}>
-											<strong>${pct}</strong
-											><span>${count} rows · ${tag}</span>
-										</td>`;
-									})}
-								</tr>`
-						)}
-					</tbody>
-				</table>
-			</div>
-			<p class="key">
-				Outlined cells are correct predictions. Intensity shows the number of rows.
-			</p>
-			<div class="gradient" aria-hidden="true"></div>
-			<div class="legend"><span>0</span><span>${max / 2}</span><span>${max}</span></div>`;
-		const caption = {
-			title: 'Held-out balanced accuracy by fold',
-			takeaway: 'Each point represents one held-out fold.'
-		};
-		const thresholdCaption = {
-			title: 'Predicted probabilities by actual class',
-			takeaway: 'The cutoff can be explored without changing saved scores.'
-		};
-		return html`<h1>${modelName} results</h1>
-			${this.section(
-				'training',
-				'Training summary',
-				'The saved dataset, model and evaluation method.',
-				html`<p>
-					${this.item.dataset?.name} · Target
-					<span class="chiclet chiclet-mono">class</span>
-					<span class="chiclet">categorical</span> · ${modelName} · Four-fold
-					Cross-Validation
-				</p>`,
-				html`<p>
-						${report.sampleCount} held-out rows; classes
-						${e.classLabels
-							.map((label, i) => `${label}: ${report.support[i]}`)
-							.join(', ')}.
-					</p>
-					<p>${model.features.length} features: ${model.features.join(', ')}</p>
-					<p>
-						${Object.keys(model.hyperparameters.values).length ||
-						Object.keys(model.modelOptions).length
-							? JSON.stringify({
-									...model.modelOptions,
-									...model.hyperparameters.values
-								})
-							: 'Catalogue defaults used.'}
-					</p>
-					<p>
-						Elapsed time: ${format.seconds(model.durationMs)}. Fit and scoring time
-						across folds:
-						${format.seconds(
-							e.partitions.reduce((sum, part) => sum + part.durationMs, 0)
-						)}.
-					</p>
+
+	private training(modelName: string) {
+		const { dataset, model, target } = this.item;
+		const evaluation = this.evaluation;
+		const {
+			classLabels,
+			pooled: { test }
+		} = evaluation;
+		const sourceCount = dataset?.rowCount ?? 0;
+		const classCountsKnown = test.sampleCount === sourceCount && sourceCount > 0;
+		const column = dataset?.columns.find((column) => column.name === target);
+		const id = model.modelId ?? '';
+		const document = isClassifierId(id) ? getModelDocument(id) : null;
+		const effective =
+			document &&
+			normaliseModelOptions(
+				document,
+				{ ...model.modelOptions, ...model.hyperparameters.values },
+				{ rowCount: sourceCount, classCount: classLabels.length }
+			).effective;
+		const options =
+			document?.options.filter(({ name }) => {
+				const policy = getOptionPolicy(document.id, name);
+				return (
+					policy &&
+					policy.kind !== 'alias' &&
+					policy.kind !== 'hidden' &&
+					effective?.[name] !== undefined &&
+					(!policy.activeWhen || policy.activeWhen(effective))
+				);
+			}) ?? [];
+
+		return html`<details class="training-summary">
+			<summary>Training Details</summary>
+			<dl class="description-list">
+				<dt>Dataset</dt>
+				<dd>${dataset?.name}</dd>
+				<dt>Model</dt>
+				<dd>${modelName}</dd>
+				<dt>Source Records</dt>
+				<dd>
+					${valueTemplate({
+						id: 'source-count',
+						label: 'Source Records',
+						value: sourceCount,
+						unit: 'count'
+					})}
+				</dd>
+				<dt>Target</dt>
+				<dd>
+					<p><strong>${target}</strong><span class="chiclet">${column?.type}</span></p>
+					${classCountsKnown
+						? html`<div
+								class="table-region"
+								role="region"
+								tabindex="0"
+								aria-labelledby="source-class-caption">
+								<table
+									class="table table-compact results-evidence-table"
+									@focusin=${focusResultTableMetric}
+									@keydown=${moveResultTableMetric}>
+									<caption id="source-class-caption">
+										Target Class Distribution
+									</caption>
+									<thead>
+										<tr>
+											<th scope="col">Class</th>
+											<th scope="col">Rows</th>
+											<th scope="col">Proportion</th>
+										</tr>
+									</thead>
+									<tbody>
+										${classLabels.map((classLabel, index) => {
+											const count = test.support[index]!;
+											return html`<tr>
+												<th scope="row">${classLabel}</th>
+												${metricCell(
+													{
+														id: `source-class-${index}`,
+														label: `${classLabel} source rows`,
+														value: count,
+														unit: 'count'
+													},
+													index === 0 ? 0 : -1
+												)}
+												${metricCell(
+													{
+														id: `source-share-${index}`,
+														label: `${classLabel} proportion`,
+														value: count / sourceCount,
+														unit: 'percent'
+													},
+													-1
+												)}
+											</tr>`;
+										})}
+									</tbody>
+								</table>
+							</div>`
+						: html`<p>Source class distribution unavailable.</p>`}
+				</dd>
+				<dt>Selected Features</dt>
+				<dd>
 					<ul>
-						${e.partitions.map(
-							(part) =>
-								html`<li>
-									Fold ${part.index + 1}: ${part.trainSampleCount} training rows
-									per fold; ${part.testSampleCount} held-out rows.
-								</li>`
+						${repeat(
+							model.features,
+							(feature) => feature,
+							(feature) => html`<li>${feature}</li>`
 						)}
-					</ul>`
-			)}
-			${this.section(
-				'overview',
-				'Overview',
-				'Pooled scores across all held-out rows.',
-				html`<ul class="metric-tiles">
-					<li class="metric-tile">
-						<a
-							class="metric-tile-help-link"
-							href="#balanced-definition"
-							@click=${(event: Event) =>
-								this.definition(event, 'balanced-definition')}
-							>Understand balanced accuracy<svg
-								class="icon"
-								aria-hidden="true"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor">
-								<circle cx="12" cy="12" r="9"></circle>
-								<path d="M9 10a3 3 0 1 1 3 3v1m0 2v1"></path></svg
-						></a>
-						<div class="metric-tile-value">
-							${format.percent(report.balancedAccuracy)}
-						</div>
-						<div class="metric-tile-label">Pooled balanced accuracy</div>
-					</li>
-					<li class="metric-tile">
-						<a
-							class="metric-tile-help-link"
-							href="#f1-definition"
-							@click=${(event: Event) => this.definition(event, 'f1-definition')}
-							>Understand Macro-F1<svg
-								class="icon"
-								aria-hidden="true"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor">
-								<circle cx="12" cy="12" r="9"></circle>
-								<path d="M9 10a3 3 0 1 1 3 3v1m0 2v1"></path></svg
-						></a>
-						<div class="metric-tile-value">${format.percent(report.macroF1)}</div>
-						<div class="metric-tile-label">Pooled Macro-F1</div>
-					</li>
-				</ul>`,
-				html`<div class="table-region">
-						<table class="table">
-							<caption class="visually-hidden">
-								Other pooled held-out metrics
-							</caption>
+					</ul>
+				</dd>
+				<dt>Training Strategy</dt>
+				<dd>
+					${evaluation.protocol.kind === 'cross_validation'
+						? `${evaluation.protocol.folds}-fold Cross-Validation`
+						: `One-Shot (${format.percent(evaluation.protocol.testRatio)} held out)`}
+				</dd>
+				<dt>Hyperparameters</dt>
+				<dd>
+					<div
+						class="table-region"
+						role="region"
+						tabindex="0"
+						aria-label="Hyperparameters">
+						<table class="table table-compact">
+							<thead>
+								<tr>
+									<th scope="col">Parameter</th>
+									<th scope="col">Selected Value</th>
+								</tr>
+							</thead>
 							<tbody>
-								<tr>
-									<th colspan="2" scope="rowgroup">Classification Performance</th>
-								</tr>
-								<tr>
-									<th scope="row">Accuracy</th>
-									<td>${format.percent(report.accuracy)}</td>
-								</tr>
-								<tr>
-									<th scope="row">Balanced accuracy</th>
-									<td>${format.percent(report.balancedAccuracy)}</td>
-								</tr>
-								<tr>
-									<th scope="row">Macro-F1</th>
-									<td>${format.percent(report.macroF1)}</td>
-								</tr>
-								<tr>
-									<th scope="row">MCC</th>
-									<td>${this.metric(report.mcc)}</td>
-								</tr>
-							</tbody>
-							<tbody>
-								<tr>
-									<th colspan="2" scope="rowgroup">Ranking Performance</th>
-								</tr>
-								<tr>
-									<th scope="row">ROC-AUC</th>
-									<td>${this.metric(report.rocAuc, true)}</td>
-								</tr>
-								<tr>
-									<th scope="row">Average precision</th>
-									<td>${this.metric(report.averagePrecision, true)}</td>
-								</tr>
-							</tbody>
-							<tbody>
-								<tr>
-									<th colspan="2" scope="rowgroup">Probability Quality</th>
-								</tr>
-								<tr>
-									<th scope="row">Log loss</th>
-									<td>${this.metric(report.logLoss)}</td>
-								</tr>
-								<tr>
-									<th scope="row">Brier score</th>
-									<td>${this.metric(report.brier)}</td>
-								</tr>
-								<tr>
-									<th scope="row">ECE</th>
-									<td>
-										${calibration
-											? calibration.eceText
-											: 'Unavailable: probabilities unavailable'}
-									</td>
-								</tr>
+								${repeat(
+									options,
+									({ name }) => name,
+									({ name }) =>
+										html`<tr>
+											<th scope="row">
+												${optionMessages[`opt.${name}.name`] ?? name}
+											</th>
+											<td>${optionValue(name, effective![name]!)}</td>
+										</tr>`
+								)}
 							</tbody>
 						</table>
 					</div>
-					<p>
-						Ranking source:
-						${this.item.evaluation.rankingScoreSource === 'decision-function'
-							? 'decision function scores'
-							: 'probabilities'}.
-					</p>
-					<p>
-						Majority-class accuracy:
-						${format.percent(e.pooled.baselines.mostFrequent.accuracy)}.
-					</p>
-					${trainMean - spread.mean >= 0.1 - 1e-12
-						? html`<p class="notification">
-								Training fold-mean balanced accuracy ${format.percent(trainMean)}
-								exceeds held-out fold mean ${format.percent(spread.mean)} by
-								${format.points(trainMean - spread.mean)} percentage points.
-							</p>`
-						: nothing}`
-			)}
-			${this.section(
-				'folds',
-				'Fold scores',
-				'Held-out balanced accuracy and reference scores.',
-				html`<app-fold-strip
-					.series=${folds.series}
-					.baselines=${folds.baselines}
-					.labels=${englishFoldStripLabels}
-					.caption=${caption}
-					.formatPercent=${format.percent}></app-fold-strip>`,
-				html`<table class="table">
-						<caption>
+				</dd>
+				<dt>Training Rows</dt>
+				<dd>
+					<ul>
+						${repeat(
+							evaluation.partitions,
+							(fold) => fold.index,
+							(fold) =>
+								html`<li>
+									Fold ${fold.index + 1}:
+									${valueTemplate({
+										id: `train-${fold.index}`,
+										label: `Fold ${fold.index + 1} training rows`,
+										value: fold.trainSampleCount,
+										unit: 'count'
+									})}
+									rows
+								</li>`
+						)}
+					</ul>
+				</dd>
+				<dt>Held-out Rows</dt>
+				<dd>
+					${valueTemplate({
+						id: 'held-out-count',
+						label: 'Held-out Rows',
+						value: test.sampleCount,
+						unit: 'count'
+					})}
+				</dd>
+			</dl>
+		</details>`;
+	}
+
+	private tile(metric: Metric, definition: string) {
+		return html`<li class="metric-tile">
+			<a
+				class="metric-tile-help-link"
+				href=${`#${definition}`}
+				aria-label=${`Understand Metric: ${metric.label}`}
+				@click=${(event: Event) => this.definition(event, definition)}>
+				Understand Metric${metricTileHelpIcon}
+			</a>
+			<div class="metric-tile-value">${valueTemplate(metric)}</div>
+			<div class="metric-tile-label">${metric.label}</div>
+		</li>`;
+	}
+
+	private overview() {
+		const evaluation = this.evaluation;
+		const report = evaluation.pooled.test;
+		const ranked = [
+			storedMetric('roc', 'ROC-AUC', report.rocAuc, 'percent'),
+			storedMetric('ap', 'Average precision', report.averagePrecision, 'percent')
+		];
+		const ece: Metric = {
+			id: 'ece',
+			label: 'Expected calibration error',
+			value: evaluation.curves.calibration?.expectedCalibrationError ?? null,
+			unit: 'percent',
+			reason: 'Unavailable: probabilities unavailable'
+		};
+		const quality = [
+			storedMetric('loss', 'Log loss', report.logLoss, 'decimal'),
+			storedMetric('brier', 'Brier score', report.brier, 'decimal'),
+			ece
+		];
+		const micro: Metric = {
+			id: 'accuracy',
+			label: 'Accuracy',
+			value: report.accuracy,
+			unit: 'percent'
+		};
+		const balanced: Metric = {
+			id: 'bal',
+			label: 'Pooled balanced accuracy',
+			value: report.balancedAccuracy,
+			unit: 'percent'
+		};
+		const f1: Metric = {
+			id: 'macro',
+			label: 'Pooled Macro-F1',
+			value: report.macroF1,
+			unit: 'percent'
+		};
+		const classification = [
+			micro,
+			balanced,
+			f1,
+			storedMetric('mcc', 'Matthews correlation coefficient (MCC)', report.mcc, 'decimal')
+		];
+		const heldOutMean = foldSummary(
+			evaluation.partitions.map((fold) => fold.test.balancedAccuracy)
+		).mean;
+		const trainMean = foldSummary(
+			evaluation.partitions.map((fold) => fold.train.balancedAccuracy)
+		).mean;
+		const gap = trainMean - heldOutMean;
+
+		return this.section(
+			'overview',
+			'Overview',
+			'Pooled scores across all held-out rows.',
+			html`<ul class="metric-tiles" role="list">
+				${this.tile({ ...balanced, id: 'tile-bal' }, 'balanced-definition')}
+				${this.tile({ ...f1, id: 'tile-macro' }, 'f1-definition')}
+			</ul>`,
+			html`<div
+					class="table-region"
+					role="region"
+					tabindex="0"
+					aria-labelledby="classification-caption">
+					<table
+						class="table table-compact results-evidence-table"
+						@focusin=${focusResultTableMetric}
+						@keydown=${moveResultTableMetric}>
+						<caption id="classification-caption">
+							Classification Performance
+						</caption>
+						<tbody>
+							${classification.map((metric, i) =>
+								renderMetricRow(metric, i === 0 ? 0 : -1)
+							)}
+						</tbody>
+						<tbody data-comparison-detail>
+							<tr>
+								<th scope="rowgroup" colspan="2" class="cell-subheading">
+									Ranking Performance
+								</th>
+							</tr>
+							${ranked.map((metric) => renderMetricRow(metric, -1))}
+						</tbody>
+						<tbody data-comparison-detail>
+							<tr>
+								<th scope="rowgroup" colspan="2" class="cell-subheading">
+									Probability Quality
+								</th>
+							</tr>
+							${quality.map((metric) => renderMetricRow(metric, -1))}
+						</tbody>
+					</table>
+				</div>
+				${gap >= 0.1 - 1e-12
+					? html`<p class="notification">
+							Training fold-mean balanced accuracy exceeds the held-out fold mean by
+							${valueTemplate({
+								id: 'train-gap',
+								label: 'Training and held-out balanced accuracy gap',
+								value: gap,
+								unit: 'points'
+							})}.
+						</p>`
+					: nothing}`
+		);
+	}
+
+	private folds(modelName: string) {
+		const e = this.evaluation;
+		const foldNames = {
+			series: modelName,
+			mostFrequent: 'Most frequent class',
+			stratified: 'Random by class share'
+		};
+		const folds = buildFoldStripView(e, foldNames, format);
+		const spread = foldSummary(e.partitions.map((part) => part.test.balancedAccuracy));
+		const summaries: Metric[] = [
+			{
+				id: 'fold-mean',
+				label: 'Fold mean balanced accuracy',
+				value: spread.mean,
+				unit: 'percent'
+			},
+			{
+				id: 'fold-sd',
+				label: 'Held-out fold standard deviation',
+				value: spread.sd,
+				unit: 'points'
+			},
+			{
+				id: 'fold-iqr',
+				label: 'Held-out fold interquartile range',
+				value: spread.iqr,
+				unit: 'points'
+			},
+			{
+				id: 'elapsed',
+				label: 'Elapsed time',
+				value: this.item.model.durationMs,
+				unit: 'seconds'
+			},
+			{
+				id: 'fit-score',
+				label: 'Fit and scoring time across folds',
+				value: e.partitions.reduce((sum, fold) => sum + fold.durationMs, 0),
+				unit: 'seconds'
+			}
+		];
+		const baselines = folds.baselines.map((baseline) => ({
+			id: 'baseline-' + baseline.id,
+			label: `${baseline.label} balanced accuracy reference`,
+			value: baseline.value,
+			unit: 'percent' as const
+		}));
+		return this.section(
+			'folds',
+			'Fold scores',
+			'Held-out balanced accuracy and reference scores.',
+			html`<app-fold-strip
+				.series=${folds.series}
+				.baselines=${folds.baselines}
+				.labels=${englishFoldStripLabels}
+				.presentation=${'comparison-summary'}
+				.caption=${{
+					title: 'Held-out balanced accuracy by fold',
+					takeaway: 'Each point represents one held-out fold.'
+				}}
+				.formatPercent=${format.percent}></app-fold-strip>`,
+			html`<div
+					class="table-region"
+					role="region"
+					tabindex="0"
+					aria-labelledby="fold-table-caption">
+					<table
+						class="table table-compact results-evidence-table"
+						@focusin=${focusResultTableMetric}
+						@keydown=${moveResultTableMetric}>
+						<caption id="fold-table-caption">
 							Scores and timing per fold
 						</caption>
 						<thead>
@@ -461,97 +746,293 @@ export class AppSingleModelResultsPreview extends LitElement {
 							</tr>
 						</thead>
 						<tbody>
-							${e.partitions.map(
-								(part) =>
+							${repeat(
+								e.partitions,
+								(fold) => fold.index,
+								(fold, i) =>
 									html`<tr>
-										<th scope="row">${part.index + 1}</th>
-										<td>${format.percent(part.test.balancedAccuracy)}</td>
-										<td>${format.seconds(part.durationMs)}</td>
+										<th scope="row">${fold.index + 1}</th>
+										${metricCell(
+											{
+												id: `fold-score-${i}`,
+												label: `Fold ${fold.index + 1} balanced accuracy`,
+												value: fold.test.balancedAccuracy,
+												unit: 'percent'
+											},
+											i === 0 ? 0 : -1
+										)}
+										${metricCell(
+											{
+												id: `fold-time-${i}`,
+												label: `Fold ${fold.index + 1} fit and scoring time`,
+												value: fold.durationMs,
+												unit: 'seconds'
+											},
+											-1
+										)}
 									</tr>`
 							)}
 						</tbody>
 					</table>
-					<p>
-						Fold mean: ${format.percent(folds.series[0]!.mean)}; held-out fold standard
-						deviation:
-						${spread.sd === null ? 'Unavailable' : format.percent(spread.sd)}; held-out
-						fold interquartile range:
-						${spread.iqr === null ? 'Unavailable' : format.percent(spread.iqr)}.
-					</p>`
-			)}
-			${this.section(
-				'predictions',
-				'Class predictions',
-				'Actual and predicted classes on held-out rows.',
-				matrix,
-				html`<app-confusion-flowchart
-						.flow=${buildBinaryFlowView(e, 'class', format)}
-						.labels=${englishFlowchartLabels}
-						.caption=${{
-							title: 'Held-out outcomes',
-							takeaway: 'Correct and incorrect predictions.'
-						}}></app-confusion-flowchart
-					><app-class-metrics-table
-						.rows=${buildClassMetricsRows(e, format)}
-						.labels=${englishClassMetricsLabels}></app-class-metrics-table>`
-			)}
-			${this.section(
-				'probabilities',
-				'Probabilities & threshold',
-				'Explore a temporary cutoff for the positive class.',
-				threshold
-					? html`<app-threshold-explorer
-							.explorer=${threshold}
-							.labels=${englishThresholdLabels}
-							.thresholdIndex=${this.threshold}
-							.caption=${thresholdCaption}
-							.formatPercent=${format.percent}
-							.formatCount=${format.count}
-							@app-threshold-change=${(event: CustomEvent<{ index: number }>) => {
-								this.threshold = event.detail.index;
-							}}></app-threshold-explorer>`
-					: html`<p>
-							Probability evidence is unavailable for this model; ranking uses
-							decision-function scores.
-						</p>`,
-				threshold
-					? html`<p>
-								Positive class: ${threshold.positive}. The temporary cutoff does not
-								change saved model scores.
-							</p>
-							<p>
-								At ${format.percent(threshold.readouts[this.threshold]!.threshold)}:
-								TP ${threshold.readouts[this.threshold]!.tp}, FP
-								${threshold.readouts[this.threshold]!.fp}, TN
-								${threshold.readouts[this.threshold]!.tn}, FN
-								${threshold.readouts[this.threshold]!.fn}; sensitivity
-								${format.percent(threshold.readouts[this.threshold]!.tpr)},
-								false-positive rate
-								${format.percent(threshold.readouts[this.threshold]!.fpr)}.
-							</p>`
-					: html`<p>No probability cutoff is available.</p>`
-			)}
-			${this.section(
-				'calibration',
-				'Calibration',
-				'How predicted probabilities relate to observed outcomes.',
-				html`<p>
-					${calibration
-						? `Expected calibration error: ${calibration.eceText}.`
-						: 'Unavailable because probability estimates are unavailable.'}
-				</p>`,
-				html`<app-reliability-diagram
-					.calibration=${calibration}
-					.labels=${englishReliabilityLabels}
-					.caption=${{
-						title: 'Reliability of predicted probabilities',
-						takeaway: calibration
-							? `Expected calibration error is ${calibration.eceText}.`
-							: 'Probability estimates are unavailable.'
+				</div>
+				<div
+					class="table-region"
+					role="region"
+					tabindex="0"
+					aria-labelledby="fold-summary-caption">
+					<table
+						class="table table-compact results-evidence-table"
+						@focusin=${focusResultTableMetric}
+						@keydown=${moveResultTableMetric}>
+						<caption id="fold-summary-caption">
+							Fold summary and references
+						</caption>
+						<tbody>
+							${[...summaries, ...baselines].map((metric, i) =>
+								renderMetricRow(metric, i === 0 ? 0 : -1)
+							)}
+						</tbody>
+					</table>
+				</div>`
+		);
+	}
+
+	private confusionMatrix() {
+		const {
+			classLabels,
+			positiveClassIndex,
+			pooled: { test }
+		} = this.evaluation;
+		const counts = test.confusionMatrix;
+		if (
+			classLabels.length !== 2 ||
+			(positiveClassIndex !== 0 && positiveClassIndex !== 1) ||
+			counts.length !== 4 ||
+			counts.some((n) => !Number.isSafeInteger(n) || n < 0) ||
+			counts.reduce((sum, n) => sum + n, 0) !== test.sampleCount ||
+			test.sampleCount === 0
+		) {
+			return html`<p>Confusion matrix unavailable.</p>`;
+		}
+		const order = [positiveClassIndex, 1 - positiveClassIndex];
+		const outcomes = [
+			['True Positive', 'False Negative'],
+			['False Positive', 'True Negative']
+		];
+		const max = Math.max(...counts);
+		const label = (index: number) =>
+			html`${index === positiveClassIndex ? 'Positive' : 'Negative'} (${classLabels[index]})`;
+
+		return html`<div
+				class="table-region"
+				role="region"
+				tabindex="0"
+				aria-labelledby="confusion-caption">
+				<table
+					class="table table-compact confusion-matrix"
+					@focusin=${focusResultTableMetric}
+					@keydown=${moveResultTableMetric}>
+					<caption id="confusion-caption">
+						Confusion matrix: pooled held-out rows
+					</caption>
+					<colgroup span="2"></colgroup>
+					<colgroup span="2"></colgroup>
+					<thead>
+						<tr>
+							<td rowspan="2" colspan="2"></td>
+							<th id="predicted-group" scope="colgroup" colspan="2">
+								Predicted Class
+							</th>
+						</tr>
+						<tr>
+							${order.map(
+								(col) =>
+									html`<th id=${`predicted-${col}`} scope="col">
+										${label(col)}
+									</th>`
+							)}
+						</tr>
+					</thead>
+					<tbody>
+						${order.map(
+							(row, i) =>
+								html`<tr>
+									${i === 0
+										? html`<th id="actual-group" scope="rowgroup" rowspan="2">
+												<span>Actual Class</span>
+											</th>`
+										: nothing}
+									<th id=${`actual-${row}`} scope="row">
+										<span>${label(row)}</span>
+									</th>
+									${order.map((col, j) => {
+										const count = counts[row * 2 + col]!;
+										const id = `confusion-${row}-${col}`;
+										const name = outcomes[i]![j]!;
+										return html`<td
+											class=${row === col
+												? 'confusion-cell not-confused'
+												: 'confusion-cell'}
+											headers=${`actual-group actual-${row} predicted-group predicted-${col}`}
+											data-intensity=${count / max}>
+											<span class="confusion-label" id=${`${id}-label`}
+												>${name}</span
+											>
+											${valueTemplate(
+												{ id, label: name, value: count, unit: 'count' },
+												i === 0 && j === 0 ? 0 : -1,
+												'confusion-value',
+												`${id}-label`
+											)}
+										</td>`;
+									})}
+								</tr>`
+						)}
+					</tbody>
+				</table>
+			</div>
+			<p class="key">
+				Inset borders mark correctly predicted classes. Colour intensity shows the number of
+				rows.
+			</p>
+			<div class="gradient" aria-hidden="true"></div>
+			<div class="legend" aria-label="Rows">
+				<span>0</span><span>${number.number(max / 2)}</span
+				><span>${format.count(max)}</span>
+			</div>`;
+	}
+
+	private classPredictions() {
+		const e = this.evaluation;
+		const report = e.pooled.test;
+		const labels = englishClassMetricsLabels;
+		const headings = [labels.support, labels.precision, labels.recall, labels.f1];
+		return this.section(
+			'predictions',
+			'Class predictions',
+			'Actual and predicted classes on held-out rows.',
+			this.confusionMatrix(),
+			html`<app-confusion-flowchart
+					.flow=${buildBinaryFlowView(e, this.item.target, format)}
+					.labels=${{
+						rowHeading: (row: { actual: string }) => row.actual,
+						outcome: (outcome: { predicted: string }) =>
+							`Predicted class: ${outcome.predicted}`
 					}}
-					.formatPercent=${format.percent}
-					.formatCount=${format.count}></app-reliability-diagram>`
-			)}
+					.caption=${{
+						title: 'Held-out outcomes',
+						takeaway: 'Actual classes grouped by predicted class.'
+					}}></app-confusion-flowchart>
+				<div
+					class="table-region"
+					role="region"
+					tabindex="0"
+					aria-labelledby="class-metric-caption">
+					<table
+						class="table table-compact results-evidence-table"
+						@focusin=${focusResultTableMetric}
+						@keydown=${moveResultTableMetric}>
+						<caption id="class-metric-caption">
+							${labels.caption}
+						</caption>
+						<thead>
+							<tr>
+								<th scope="col">${labels.class}</th>
+								${headings.map((heading) => html`<th scope="col">${heading}</th>`)}
+							</tr>
+						</thead>
+						<tbody>
+							${e.classLabels.map((classLabel, index) => {
+								const cells = [
+									report.support[index]!,
+									report.precisionPerClass[index]!,
+									report.recallPerClass[index]!,
+									report.f1PerClass[index]!
+								];
+								return html`<tr>
+									<th scope="row">${classLabel}</th>
+									${cells.map((value, i) =>
+										metricCell(
+											{
+												id: `class-${index}-${i}`,
+												label: `${classLabel} ${headings[i]}`,
+												value,
+												unit: i === 0 ? 'count' : 'percent'
+											},
+											index === 0 && i === 0 ? 0 : -1
+										)
+									)}
+								</tr>`;
+							})}
+						</tbody>
+					</table>
+				</div>`
+		);
+	}
+
+	private thresholdExplorer(explorer: ThresholdView | null, presentation: 'summary' | 'details') {
+		return html`<app-threshold-explorer
+			.explorer=${explorer}
+			.labels=${{ ...englishThresholdLabels, exactValue }}
+			.presentation=${presentation}
+			.thresholdIndex=${this.threshold}
+			.caption=${{
+				title: 'Predicted probabilities by actual class',
+				takeaway: 'Distribution of held-out probabilities for the positive class.'
+			}}
+			.formatPercent=${format.percent}
+			.formatCount=${format.count}
+			@app-threshold-change=${(event: CustomEvent<{ index: number }>) => {
+				this.threshold = event.detail.index;
+			}}></app-threshold-explorer>`;
+	}
+
+	private probabilities() {
+		const threshold = buildThresholdView(this.evaluation, this.item.target);
+		return this.section(
+			'probabilities',
+			'Probabilities & threshold',
+			'Explore a temporary cutoff for the positive class.',
+			this.thresholdExplorer(threshold, 'summary'),
+			this.thresholdExplorer(threshold, 'details')
+		);
+	}
+
+	private calibration() {
+		const calibration = buildCalibrationView(this.evaluation, format);
+		return this.section(
+			'calibration',
+			'Calibration',
+			'Predicted probabilities and observed outcomes.',
+			calibration
+				? html`<p>
+						Expected calibration error:
+						${valueTemplate({
+							id: 'calibration-ece',
+							label: 'Expected calibration error',
+							value: calibration.ece,
+							unit: 'percent'
+						})}
+					</p>`
+				: html`<p>${englishReliabilityLabels.unavailable}</p>`,
+			html`<app-reliability-diagram
+				.calibration=${calibration}
+				.labels=${{ ...englishReliabilityLabels, exactValue }}
+				.tablePresentation=${'inline'}
+				.caption=${{
+					title: 'Reliability of predicted probabilities',
+					takeaway: 'Observed outcomes by mean predicted probability.'
+				}}
+				.formatPercent=${format.percent}
+				.formatCount=${format.count}></app-reliability-diagram>`
+		);
+	}
+
+	override render() {
+		const modelName = names[this.item.model.modelId ?? ''] ?? 'Classifier';
+		return html`<h1>${modelName} results</h1>
+			${this.training(modelName)} ${this.overview()} ${this.folds(modelName)}
+			${this.classPredictions()} ${this.probabilities()} ${this.calibration()}
 			<section>
 				<h2>Preview definitions</h2>
 				<p id="balanced-definition" tabindex="-1">

@@ -17,6 +17,7 @@ import {
 	type FoldSeries,
 	type NumberFormatter
 } from './results-view-model';
+import { createResultNumberFormatter } from './result-metric-value';
 
 /** Localised labels and units for the saved-run comparison evidence tables. */
 export interface ComparisonEvidenceLabels {
@@ -103,8 +104,6 @@ export interface ComparisonEvidenceLabels {
 	titledValue: (label: string, value: string) => string;
 }
 
-type MetricUnit = 'percent' | 'decimal' | 'count' | 'rank' | 'seconds' | 'points' | 'signedPoints';
-
 type UnavailableModel = {
 	num: number;
 	label: string;
@@ -162,62 +161,8 @@ export function createComparisonEvidence(
 	format: NumberFormatter,
 	labels: ComparisonEvidenceLabels
 ) {
+	const numeric = createResultNumberFormatter(format, labels);
 	const rounded = createResultsFormatters(format);
-	const fullPrecision = { maximumSignificantDigits: 21 };
-
-	function numeric(
-		value: number | null | undefined,
-		unit: MetricUnit,
-		reason = labels.notApplicable
-	): ComparisonMetricCell {
-		if (value == null || !Number.isFinite(value)) return { text: reason, kind: 'unavailable' };
-		const text = rounded[unit === 'rank' ? 'count' : unit](value);
-		switch (unit) {
-			case 'points':
-			case 'signedPoints': {
-				const points = value * 100;
-				const exact = format.number(points, {
-					...fullPrecision,
-					signDisplay: unit === 'signedPoints' ? 'exceptZero' : 'auto'
-				});
-				return {
-					text: `${text} ${labels.shortPercentagePoints}`,
-					kind: 'number',
-					exactText: labels.percentagePoints(exact, Math.abs(points))
-				};
-			}
-			case 'percent':
-				return {
-					text,
-					kind: 'number',
-					exactText: format.number(value, { ...fullPrecision, style: 'percent' })
-				};
-			case 'seconds':
-				return {
-					text,
-					kind: 'number',
-					exactText: format.number(value / 1_000, {
-						...fullPrecision,
-						style: 'unit',
-						unit: 'second',
-						unitDisplay: 'long'
-					})
-				};
-			case 'count':
-				return {
-					text,
-					kind: 'number',
-					exactText: labels.rowUnit(format.number(value, fullPrecision), value)
-				};
-			case 'rank':
-			case 'decimal':
-				return {
-					text,
-					kind: 'number',
-					exactText: `${format.number(value, fullPrecision)} ${labels.noUnits}`
-				};
-		}
-	}
 
 	function row(
 		id: string,

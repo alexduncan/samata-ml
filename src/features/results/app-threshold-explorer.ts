@@ -5,6 +5,11 @@ import { resultsStyles } from '../../styles/results.styles';
 import { tableStyles } from '../../styles/table.styles';
 import { PlotController, type ChartLibrary, type ChartTokens } from './charts/plot-controller';
 import { integerTicks, truncateLabel } from './charts/chart-encoding';
+import {
+	focusResultTableMetric,
+	moveResultTableMetric,
+	renderResultMetric
+} from './result-metric-value';
 import type { ChartCaption, ThresholdView, ThresholdReadout } from './results-view-model';
 
 /** Text supplied by the connected results view. */
@@ -38,6 +43,8 @@ export interface ThresholdExplorerLabels {
 	readonly tableCaption: string;
 	readonly rangeHeading: string;
 	readonly range: (lower: string, upper: string) => string;
+	/** Localised exact-value description for the split evidence. */
+	readonly exactValue?: (label: string, value: number, unit: 'percent' | 'count') => string;
 }
 
 /** Empty labels: the parent supplies every string. */
@@ -124,6 +131,9 @@ export class AppThresholdExplorer extends LitElement {
 
 	/** Preformatted sweep, or null when the model reports no probabilities. */
 	@property({ attribute: false }) accessor explorer: ThresholdView | null = null;
+	/** Show the complete explorer, its chart alone, or the interactive evidence alone. */
+	@property({ attribute: false }) accessor presentation: 'default' | 'summary' | 'details' =
+		'default';
 	/** Index into the stored cutoffs, 0 to 100; 50 is a cutoff of 0.50. */
 	@property({ attribute: false }) accessor thresholdIndex = 50;
 	/** Chart title and takeaway. */
@@ -223,6 +233,8 @@ export class AppThresholdExplorer extends LitElement {
 		const view = this.explorer;
 		if (!view || !this.caption) return null;
 		const { labels } = this;
+		const summary = this.presentation === 'summary';
+		const axis = summary ? 'var(--stone-800)' : tokens['--chart-axis'];
 		const names = [view.negative, view.positive];
 		const data = view.bins.flatMap((bin) => [
 			{
@@ -241,7 +253,7 @@ export class AppThresholdExplorer extends LitElement {
 			}
 		]);
 		const threshold = view.readouts[this.index]!.threshold;
-		const marginLeft = Math.ceil(fontSize * 3);
+		const marginLeft = Math.ceil(fontSize * (summary ? 4.5 : 3));
 		const marginRight = Math.ceil(
 			Math.max(fontSize, measureText(this.formatPercent(1)) / 2 + 8)
 		);
@@ -258,19 +270,23 @@ export class AppThresholdExplorer extends LitElement {
 		);
 		return chart.plot({
 			width,
-			height: 120 + 2 * 110,
+			height: summary ? Math.max(340, Math.round((width * 9) / 16)) : 340,
 			marginLeft,
 			marginRight,
 			marginTop: 32,
-			marginBottom: 48,
+			marginBottom: summary ? Math.ceil(fontSize * 3.5) : 48,
 			x: {
 				domain: [0, 1],
-				label: null,
+				label: summary ? labels.xAxis : null,
+				labelAnchor: 'center',
+				labelArrow: 'none',
 				ticks: [0, 0.25, 0.5, 0.75, 1],
 				tickFormat: this.formatPercent
 			},
 			y: {
-				label: null,
+				label: summary ? labels.yAxis : null,
+				labelAnchor: 'center',
+				labelArrow: 'none',
 				zero: true,
 				nice: true,
 				ticks: integerTicks(0, view.maxBinCount),
@@ -282,7 +298,7 @@ export class AppThresholdExplorer extends LitElement {
 			ariaDescription: this.caption.takeaway,
 			style: {
 				background: 'transparent',
-				color: tokens['--chart-axis'],
+				color: axis,
 				fontSize: '0.8125rem'
 			},
 			marks: [
@@ -295,7 +311,8 @@ export class AppThresholdExplorer extends LitElement {
 					insetLeft: 0.5,
 					insetRight: 0.5
 				}),
-				chart.ruleX([threshold], { stroke: tokens['--chart-axis'], strokeWidth: 2 }),
+				chart.ruleX([threshold], { stroke: axis, strokeWidth: 2 }),
+				...(summary ? [chart.frame({ stroke: axis, strokeWidth: 1 })] : []),
 				chart.text([cutoff], {
 					x: cutoffX,
 					frameAnchor: 'top',
@@ -318,140 +335,209 @@ export class AppThresholdExplorer extends LitElement {
 		});
 	}
 
+	private metric(
+		id: string,
+		label: string,
+		value: number,
+		unit: 'percent' | 'count',
+		tabIndex = 0
+	) {
+		const compact = unit === 'percent' ? this.formatPercent(value) : this.formatCount(value);
+		const exact = this.labels.exactValue?.(label, value, unit);
+		return this.presentation !== 'default' && exact
+			? renderResultMetric(id, compact, exact, tabIndex)
+			: compact;
+	}
+
+	private chart(view: ThresholdView, readout: ThresholdReadout) {
+		const { labels } = this;
+		const summary = this.presentation === 'summary';
+		return html`<figure class=${summary ? 'results-chart' : nothing}>
+			<figcaption id="histogram-caption">
+				<span class="caption-title">${this.caption!.title}</span>
+				${summary
+					? nothing
+					: html`<span class="muted">${labels.description(view, readout)}</span>`}
+			</figcaption>
+			<p class="visually-hidden" id="description">${labels.description(view, readout)}</p>
+			<ul class="chart-legend" aria-label=${labels.legendLabel}>
+				<li>
+					<svg aria-hidden="true" width="16" height="16">
+						<rect width="16" height="16" fill="var(--chart-neutral)"></rect></svg
+					>${labels.trueClass(view.negative)}
+				</li>
+				<li>
+					<svg aria-hidden="true" width="16" height="16">
+						<rect width="16" height="16" fill="var(--chart-1)"></rect></svg
+					>${labels.trueClass(view.positive)}
+				</li>
+			</ul>
+
+			${summary
+				? html`<div
+						class="results-chart-scroll"
+						role="region"
+						tabindex="0"
+						aria-labelledby="histogram-caption">
+						<div class="chart"></div>
+					</div>`
+				: html`<p>${labels.yAxis}</p>
+						<div class="chart"></div>
+						<p>${labels.xAxis}</p>`}
+			${this.presentation === 'default' ? this.controls(view, readout) : nothing}
+			${this.presentation === 'default'
+				? html`<details>
+						<summary>${labels.showTable}</summary>
+						${this.bins(view)}
+					</details>`
+				: nothing}
+		</figure>`;
+	}
+
+	private controls(view: ThresholdView, readout: ThresholdReadout) {
+		const { labels } = this;
+		const index = this.index;
+		const thresholdText = this.formatPercent(readout.threshold);
+		return html`<p class="visually-hidden" aria-live="polite">${this.announcement}</p>
+			<div class="control">
+				<label for="threshold">${labels.slider}</label>
+				<input
+					id="threshold"
+					type="range"
+					min="0"
+					max=${view.lastIndex}
+					step="1"
+					.value=${String(index)}
+					aria-valuetext=${labels.valueText(thresholdText, view)}
+					@input=${this.handleInput}
+					@change=${this.handleChange} />
+			</div>
+			<p class="muted">${labels.notice}</p>
+			<dl class="readout">
+				<div>
+					<dt>${labels.threshold}</dt>
+					<dd>
+						${this.metric('threshold', labels.threshold, readout.threshold, 'percent')}
+					</dd>
+				</div>
+				<div>
+					<dt>${labels.truePositives(view)}</dt>
+					<dd>${this.metric('tp', labels.truePositives(view), readout.tp, 'count')}</dd>
+				</div>
+				<div>
+					<dt>${labels.falsePositives(view)}</dt>
+					<dd>${this.metric('fp', labels.falsePositives(view), readout.fp, 'count')}</dd>
+				</div>
+				<div>
+					<dt>${labels.trueNegatives(view)}</dt>
+					<dd>${this.metric('tn', labels.trueNegatives(view), readout.tn, 'count')}</dd>
+				</div>
+				<div>
+					<dt>${labels.falseNegatives(view)}</dt>
+					<dd>${this.metric('fn', labels.falseNegatives(view), readout.fn, 'count')}</dd>
+				</div>
+				<div>
+					<dt>${labels.truePositiveRate(view)}</dt>
+					<dd>
+						${this.presentation === 'default'
+							? labels.rateWithCounts(
+									this.formatPercent(readout.tpr),
+									this.formatCount(readout.tp),
+									this.formatCount(readout.tp + readout.fn)
+								)
+							: this.metric(
+									'tpr',
+									labels.truePositiveRate(view),
+									readout.tpr,
+									'percent'
+								)}
+					</dd>
+				</div>
+				<div>
+					<dt>${labels.falsePositiveRate(view)}</dt>
+					<dd>
+						${this.presentation === 'default'
+							? labels.rateWithCounts(
+									this.formatPercent(readout.fpr),
+									this.formatCount(readout.fp),
+									this.formatCount(readout.fp + readout.tn)
+								)
+							: this.metric(
+									'fpr',
+									labels.falsePositiveRate(view),
+									readout.fpr,
+									'percent'
+								)}
+					</dd>
+				</div>
+			</dl> `;
+	}
+
+	private bins(view: ThresholdView) {
+		const { labels } = this;
+		return html` <div class="table-region" role="region" tabindex="0" aria-labelledby="caption">
+			<table
+				class="table table-compact"
+				@focusin=${focusResultTableMetric}
+				@keydown=${moveResultTableMetric}>
+				<caption id="caption">
+					${labels.tableCaption}
+				</caption>
+				<thead>
+					<tr>
+						<th scope="col">${labels.rangeHeading}</th>
+						<th scope="col" class="number">${labels.trueClass(view.negative)}</th>
+						<th scope="col" class="number">${labels.trueClass(view.positive)}</th>
+					</tr>
+				</thead>
+				<tbody>
+					${repeat(
+						view.bins,
+						(bin) => bin.lower,
+						(bin) => html`
+							<tr>
+								<th scope="row">
+									${labels.range(
+										this.formatPercent(bin.lower),
+										this.formatPercent(bin.upper)
+									)}
+								</th>
+								<td class="number">
+									${this.metric(
+										`bin-negative-${bin.lower}`,
+										labels.trueClass(view.negative),
+										bin.negative,
+										'count',
+										bin === view.bins[0] ? 0 : -1
+									)}
+								</td>
+								<td class="number">
+									${this.metric(
+										`bin-positive-${bin.lower}`,
+										labels.trueClass(view.positive),
+										bin.positive,
+										'count',
+										-1
+									)}
+								</td>
+							</tr>
+						`
+					)}
+				</tbody>
+			</table>
+		</div>`;
+	}
+
 	override render() {
 		const view = this.explorer;
-		const { labels } = this;
-		if (!view) {
-			return labels.unavailable ? html`<p>${labels.unavailable}</p>` : nothing;
-		}
+		if (!view)
+			return this.labels.unavailable ? html`<p>${this.labels.unavailable}</p>` : nothing;
 		if (!this.caption) return nothing;
-		const index = this.index;
-		const readout = view.readouts[index]!;
-		const thresholdText = this.formatPercent(readout.threshold);
-		return html`
-			<figure>
-				<figcaption>
-					<span class="caption-title">${this.caption.title}</span>
-					<span class="muted">${labels.description(view, readout)}</span>
-				</figcaption>
-				<p class="visually-hidden" id="description">${labels.description(view, readout)}</p>
-				<p class="visually-hidden" aria-live="polite">${this.announcement}</p>
-				<ul class="chart-legend" aria-label=${labels.legendLabel}>
-					<li>
-						<svg aria-hidden="true" width="16" height="16">
-							<rect width="16" height="16" fill="var(--chart-neutral)"></rect></svg
-						>${labels.trueClass(view.negative)}
-					</li>
-					<li>
-						<svg aria-hidden="true" width="16" height="16">
-							<rect width="16" height="16" fill="var(--chart-1)"></rect></svg
-						>${labels.trueClass(view.positive)}
-					</li>
-				</ul>
-				<p>${labels.yAxis}</p>
-				<div class="chart"></div>
-				<p>${labels.xAxis}</p>
-				<div class="control">
-					<label for="threshold">${labels.slider}</label>
-					<input
-						id="threshold"
-						type="range"
-						min="0"
-						max=${view.lastIndex}
-						step="1"
-						.value=${String(index)}
-						aria-valuetext=${labels.valueText(thresholdText, view)}
-						@input=${this.handleInput}
-						@change=${this.handleChange} />
-				</div>
-				<p class="muted">${labels.notice}</p>
-				<dl class="readout">
-					<div>
-						<dt>${labels.threshold}</dt>
-						<dd>${thresholdText}</dd>
-					</div>
-					<div>
-						<dt>${labels.truePositives(view)}</dt>
-						<dd>${this.formatCount(readout.tp)}</dd>
-					</div>
-					<div>
-						<dt>${labels.falsePositives(view)}</dt>
-						<dd>${this.formatCount(readout.fp)}</dd>
-					</div>
-					<div>
-						<dt>${labels.trueNegatives(view)}</dt>
-						<dd>${this.formatCount(readout.tn)}</dd>
-					</div>
-					<div>
-						<dt>${labels.falseNegatives(view)}</dt>
-						<dd>${this.formatCount(readout.fn)}</dd>
-					</div>
-					<div>
-						<dt>${labels.truePositiveRate(view)}</dt>
-						<dd>
-							${labels.rateWithCounts(
-								this.formatPercent(readout.tpr),
-								this.formatCount(readout.tp),
-								this.formatCount(readout.tp + readout.fn)
-							)}
-						</dd>
-					</div>
-					<div>
-						<dt>${labels.falsePositiveRate(view)}</dt>
-						<dd>
-							${labels.rateWithCounts(
-								this.formatPercent(readout.fpr),
-								this.formatCount(readout.fp),
-								this.formatCount(readout.fp + readout.tn)
-							)}
-						</dd>
-					</div>
-				</dl>
-				<details>
-					<summary>${labels.showTable}</summary>
-					<div class="table-region" role="region" tabindex="0" aria-labelledby="caption">
-						<table class="table table-compact">
-							<caption id="caption">
-								${labels.tableCaption}
-							</caption>
-							<thead>
-								<tr>
-									<th scope="col">${labels.rangeHeading}</th>
-									<th scope="col" class="number">
-										${labels.trueClass(view.negative)}
-									</th>
-									<th scope="col" class="number">
-										${labels.trueClass(view.positive)}
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								${repeat(
-									view.bins,
-									(bin) => bin.lower,
-									(bin) => html`
-										<tr>
-											<th scope="row">
-												${labels.range(
-													this.formatPercent(bin.lower),
-													this.formatPercent(bin.upper)
-												)}
-											</th>
-											<td class="number">
-												${this.formatCount(bin.negative)}
-											</td>
-											<td class="number">
-												${this.formatCount(bin.positive)}
-											</td>
-										</tr>
-									`
-								)}
-							</tbody>
-						</table>
-					</div>
-				</details>
-			</figure>
-		`;
+		const readout = view.readouts[this.index]!;
+		if (this.presentation === 'details') {
+			return html`${this.controls(view, readout)}${this.bins(view)}`;
+		}
+		return this.chart(view, readout);
 	}
 }
 

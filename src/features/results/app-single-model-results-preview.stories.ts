@@ -12,7 +12,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do review each trained German Credit run and its independently opened details. The preview reuses complete fold and threshold charts, so their own controls and tables remain alongside the proposed section layout; this combined placement is a preview-only chart-layout limit. Do not treat the temporary threshold as a changed saved model.'
+					'Do use the Training Details disclosure, then open a section to inspect its evidence. Focus, hover or tap a value for its exact figure and unit. Do not treat the temporary threshold as a changed saved model.'
 			}
 		}
 	}
@@ -20,91 +20,226 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+function luminance(colour: string) {
+	const [r, g, b] = colour
+		.match(/\d+(?:\.\d+)?/g)!
+		.slice(0, 3)
+		.map((value) => {
+			const c = Number(value) / 255;
+			return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+		});
+	return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+function description(root: ShadowRoot, id: string) {
+	const trigger = root.getElementById(id);
+	expect(trigger?.closest('ui-tooltip')).not.toBeNull();
+	const descriptions = trigger!.getAttribute('aria-describedby')!.split(' ');
+	return root.getElementById(descriptions.at(-1)!)!.textContent!.trim();
+}
+
 function story(index: number): Story {
 	return {
 		render: () => new AppSingleModelResultsPreview(previewCase(index)),
-		play: async ({ canvasElement }) => {
+		play: async ({ canvasElement, step }) => {
 			const host = canvasElement.querySelector<AppSingleModelResultsPreview>(
 				'app-single-model-results-preview'
 			)!;
 			await host.updateComplete;
 			const root = host.shadowRoot!;
+			const training = root.querySelector<HTMLDetailsElement>('.training-summary')!;
 			const buttons = [
 				...root.querySelectorAll<HTMLButtonElement>('.results-section-actions button')
 			];
-			expect(buttons).toHaveLength(6);
-			expect(
-				buttons.every((button) => button.getAttribute('aria-expanded') === 'false')
-			).toBe(true);
-			expect(root.querySelector('.confusion-matrix')).not.toBeNull();
-			for (const cell of root.querySelectorAll<HTMLElement>('.confusion-cell')) {
-				const style = getComputedStyle(cell);
-				const luminance = (colour: string) => {
-					const channels = colour
-						.match(/\d+(?:\.\d+)?/g)!
-						.slice(0, 3)
-						.map(Number)
-						.map((value) => {
-							const c = value / 255;
-							return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-						});
-					return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
-				};
-				const foreground = luminance(style.color),
-					background = luminance(style.backgroundColor);
-				expect(
-					(Math.max(foreground, background) + 0.05) /
-						(Math.min(foreground, background) + 0.05)
-				).toBeGreaterThanOrEqual(4.5);
-				expect(cell.getAttribute('headers')!.split(' ')).toHaveLength(4);
-			}
-			expect(root.textContent).toContain(
-				new Intl.NumberFormat('en-GB', {
-					style: 'percent',
-					maximumFractionDigits: 1
-				}).format(previewCase(index).evaluation.pooled.test.balancedAccuracy)
+			const evaluation = previewCase(index).evaluation;
+
+			await step(
+				'SMR-F01: Source counts and configured settings use the native training disclosure',
+				async () => {
+					expect(training.open).toBe(false);
+					expect(training.querySelector('summary')).toHaveTextContent('Training Details');
+					await userEvent.click(training.querySelector('summary')!);
+					expect(training.open).toBe(true);
+					expect(
+						[...training.querySelectorAll('dt')].map((term) => term.textContent?.trim())
+					).toEqual([
+						'Dataset',
+						'Model',
+						'Source Records',
+						'Target',
+						'Selected Features',
+						'Training Strategy',
+						'Hyperparameters',
+						'Training Rows',
+						'Held-out Rows'
+					]);
+					expect(training.querySelectorAll('.table.table-compact')).toHaveLength(2);
+					expect(training).toHaveTextContent('4-fold Cross-Validation');
+					expect(training).toHaveTextContent('Target Class Distribution');
+					expect(
+						training.querySelectorAll('table')[1]!.tBodies[0]!.rows.length
+					).toBeGreaterThan(0);
+					expect(training.querySelectorAll('dd')[4]!.querySelectorAll('li')).toHaveLength(
+						20
+					);
+					expect(description(root, 'source-count')).toBe('Source Records: 1,000 rows');
+					expect(description(root, 'held-out-count')).toBe('Held-out Rows: 1,000 rows');
+					expect(description(root, 'source-class-0')).toBe('good source rows: 700 rows');
+					expect(description(root, 'source-class-1')).toBe('bad source rows: 300 rows');
+					for (let fold = 0; fold < 4; fold += 1) {
+						expect(description(root, `train-${fold}`)).toMatch(/: 750 rows$/);
+					}
+					await userEvent.click(training.querySelector('summary')!);
+				}
 			);
-			buttons[0]!.focus();
-			await userEvent.keyboard('{Enter}');
-			expect(root.activeElement).toBe(buttons[0]);
-			expect(buttons[0]).toHaveAttribute('aria-expanded', 'true');
-			expect(buttons[1]).toHaveAttribute('aria-expanded', 'false');
-			await userEvent.keyboard('{Enter}');
-			expect(root.activeElement).toBe(buttons[0]);
-			expect(buttons[0]).toHaveAttribute('aria-expanded', 'false');
-			expect(root.textContent!.replace(/\s+/g, ' ')).toContain('Four-fold Cross-Validation');
-			expect(root.textContent).toContain(
-				new Intl.NumberFormat('en-GB', {
-					style: 'percent',
-					maximumFractionDigits: 1
-				}).format(previewCase(index).evaluation.pooled.test.macroF1)
+
+			await step(
+				'SMR-F02: Fixed labels and independently mounted compact evidence',
+				async () => {
+					expect(buttons).toHaveLength(5);
+					expect(
+						buttons.every((button) => button.textContent?.trim() === 'Show details')
+					).toBe(true);
+					buttons[0]!.focus();
+					await userEvent.keyboard('{Enter}');
+					expect(root.activeElement).toBe(buttons[0]);
+					expect(buttons[0]).toHaveTextContent(/^Hide details$/);
+					expect(buttons[0]).toHaveAccessibleName('Hide details for Overview');
+					expect(buttons[1]).toHaveAttribute('aria-expanded', 'false');
+					for (const button of buttons.slice(1)) button.click();
+					await host.updateComplete;
+					const overview = root.getElementById('overview-details')!;
+					const table = overview.querySelector('table')!;
+					expect(table.caption).toHaveTextContent('Classification Performance');
+					expect(table.tBodies).toHaveLength(3);
+					expect(
+						table.querySelectorAll('tbody[data-comparison-detail] th[scope="rowgroup"]')
+					).toHaveLength(2);
+					expect(root.querySelector('.results-section details')).toBeNull();
+					expect(root.textContent).not.toContain('Ranking source:');
+					expect(root.textContent).not.toContain('Majority-class accuracy:');
+					for (const t of root.querySelectorAll('.results-section table'))
+						expect(t).toHaveClass('table', 'table-compact');
+				}
 			);
-			await userEvent.click(buttons[2]!);
-			expect(root.querySelector('#folds-details')).not.toBeNull();
-			expect(root.querySelector('#folds-details')!.textContent).toContain('Fold mean');
-			await userEvent.click(buttons[3]!);
-			expect(
-				root.querySelector('#predictions-details app-class-metrics-table')
-			).not.toBeNull();
-			await userEvent.click(buttons[1]!);
-			expect(root.querySelector('#overview-details')!.textContent).toContain(
-				index === 7 ? 'decision function scores' : 'probabilities'
+
+			await step(
+				'SMR-F03: Exact units, shared Help icon and roving numeric focus',
+				async () => {
+					const f = new Intl.NumberFormat('en-GB', {
+						style: 'percent',
+						maximumSignificantDigits: 21
+					});
+					expect(description(root, 'tile-bal')).toBe(
+						`Pooled balanced accuracy: ${f.format(evaluation.pooled.test.balancedAccuracy)}`
+					);
+					expect(description(root, 'tile-macro')).toBe(
+						`Pooled Macro-F1: ${f.format(evaluation.pooled.test.macroF1)}`
+					);
+					expect(description(root, 'fold-sd')).toMatch(/percentage points?$/);
+					expect(description(root, 'fold-time-0')).toMatch(/seconds?$/);
+					expect(description(root, 'confusion-1-0')).toMatch(
+						/^False Negative: \d+ rows?$/
+					);
+					const accuracy = root.getElementById('accuracy')!;
+					accuracy.focus();
+					await userEvent.keyboard('{ArrowDown}');
+					expect(root.activeElement).toBe(root.getElementById('bal'));
+					expect(accuracy.tabIndex).toBe(-1);
+					root.getElementById('confusion-1-1')!.focus();
+					await userEvent.keyboard('{ArrowDown}');
+					expect(root.activeElement).toBe(root.getElementById('confusion-0-1'));
+					const link = root.querySelector<HTMLAnchorElement>(
+						'a[href="#balanced-definition"]'
+					)!;
+					expect(link).toHaveTextContent(/^Understand Metric$/);
+					expect(link).toHaveAccessibleName(
+						'Understand Metric: Pooled balanced accuracy'
+					);
+					expect(link.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
+					await userEvent.click(link);
+					expect(root.activeElement).toBe(root.getElementById('balanced-definition'));
+					if (index === 7) {
+						expect(root.textContent).toContain('Unavailable');
+						expect(root.getElementById('brier')).toBeNull();
+					} else {
+						expect(description(root, 'brier')).toMatch(/^Brier score: .* no units$/);
+					}
+				}
 			);
-			if (index === 7) {
-				expect(root.textContent).toContain('Probability evidence is unavailable');
-				expect(root.textContent).toContain(
-					'Unavailable because probability estimates are unavailable'
-				);
-			} else {
-				expect(root.querySelector('app-threshold-explorer')).not.toBeNull();
-				expect(root.textContent).toContain('Expected calibration error');
-			}
-			const link = root.querySelector<HTMLAnchorElement>('a[href="#balanced-definition"]')!;
-			await userEvent.click(link);
-			expect(root.activeElement).toBe(root.querySelector('#balanced-definition'));
-			await userEvent.click(buttons[1]!);
-			await userEvent.click(buttons[2]!);
-			await userEvent.click(buttons[3]!);
+
+			await step(
+				'SMR-F04: Saved outcomes, contrast and readable chart presentations',
+				async () => {
+					const expected = [
+						'True Positive',
+						'False Negative',
+						'False Positive',
+						'True Negative'
+					];
+					const positive = evaluation.positiveClassIndex!;
+					const order = [positive, 1 - positive];
+					const cells = [...root.querySelectorAll<HTMLElement>('.confusion-cell')];
+					expect(cells).toHaveLength(4);
+					for (const [i, cell] of cells.entries()) {
+						const row = order[Math.floor(i / 2)]!;
+						const col = order[i % 2]!;
+						const style = getComputedStyle(cell);
+						const foreground = luminance(style.color);
+						const background = luminance(style.backgroundColor);
+						expect(
+							(Math.max(foreground, background) + 0.05) /
+								(Math.min(foreground, background) + 0.05)
+						).toBeGreaterThanOrEqual(4.5);
+						expect(cell.querySelector('.confusion-label')).toHaveTextContent(
+							expected[i]!
+						);
+						expect(cell.querySelector('.confusion-value')).toHaveTextContent(
+							String(evaluation.pooled.test.confusionMatrix[row * 2 + col])
+						);
+						expect(
+							cell
+								.getAttribute('headers')!
+								.split(' ')
+								.every((id) => root.getElementById(id))
+						).toBe(true);
+					}
+					const folds = root.querySelector('app-fold-strip')!;
+					await folds.whenSettled();
+					expect(
+						folds.shadowRoot?.querySelector('figure.comparison-summary-chart')
+					).not.toBeNull();
+					expect(folds.shadowRoot?.querySelector('details')).toBeNull();
+					const explorer = [...root.querySelectorAll('app-threshold-explorer')];
+					const reliability = root.querySelector('app-reliability-diagram')!;
+					await reliability.whenSettled();
+					if (index === 7) {
+						expect(explorer[0]!.shadowRoot?.querySelector('figure')).toBeNull();
+						expect(reliability.shadowRoot?.querySelector('figure')).toBeNull();
+					} else {
+						await explorer[0]!.whenSettled();
+						expect(
+							explorer[0]!.shadowRoot?.querySelector('figure.results-chart')
+						).not.toBeNull();
+						expect(explorer[0]!.shadowRoot?.querySelector('input')).toBeNull();
+						expect(explorer[1]!.shadowRoot?.querySelector('details')).toBeNull();
+						const bins = explorer[1]!.shadowRoot!.querySelector('table')!;
+						expect(bins).toHaveClass('table', 'table-compact');
+						expect(bins.querySelectorAll('ui-tooltip').length).toBeGreaterThan(0);
+						expect(
+							reliability.shadowRoot?.querySelectorAll('figure.results-chart')
+						).toHaveLength(2);
+						expect(reliability.shadowRoot?.querySelector('details')).toBeNull();
+						expect(reliability.shadowRoot?.querySelector('table')).toHaveClass(
+							'table',
+							'table-compact'
+						);
+					}
+				}
+			);
+
+			for (const button of buttons) button.click();
+			await host.updateComplete;
 			(root.activeElement as HTMLElement | null)?.blur();
 			root.querySelector('h1')!.scrollIntoView({ block: 'start' });
 		}

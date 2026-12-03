@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { expect } from 'storybook/test';
 import {
 	breastCancerOneShot,
 	irisCrossValidation,
@@ -17,6 +18,7 @@ const format = createResultsFormatters({
 interface ReliabilityArgs {
 	evaluation: StoredEvaluation;
 	dir?: 'ltr' | 'rtl';
+	tablePresentation?: HTMLElementTagNameMap['app-reliability-diagram']['tablePresentation'];
 }
 
 const meta = {
@@ -33,11 +35,12 @@ const meta = {
 		}
 	},
 	argTypes: { evaluation: { control: false } },
-	render: ({ evaluation, dir = 'ltr' }: ReliabilityArgs) => {
+	render: ({ evaluation, dir = 'ltr', tablePresentation = 'disclosure' }: ReliabilityArgs) => {
 		const wrapper = document.createElement('div');
 		wrapper.dir = dir;
 		const element = document.createElement('app-reliability-diagram');
 		element.calibration = buildCalibrationView(evaluation, format);
+		element.tablePresentation = tablePresentation;
 		element.labels = {
 			...englishReliabilityLabels,
 			observedHeading:
@@ -72,3 +75,18 @@ export const Multiclass: Story = { args: { evaluation: irisCrossValidation() } }
 export const LongLabel: Story = { args: { evaluation: withLongLabels(breastCancerOneShot()) } };
 /** Logical layout under right-to-left direction. */
 export const RTL: Story = { args: { evaluation: breastCancerOneShot(), dir: 'rtl' } };
+
+/** Section Details shows both figures and a directly visible compact table. */
+export const Inline: Story = {
+	args: {
+		evaluation: withEmptyCalibrationBin(breastCancerOneShot(), 4),
+		tablePresentation: 'inline'
+	},
+	play: async ({ canvasElement }) => {
+		const element = canvasElement.querySelector('app-reliability-diagram')!;
+		await element.whenSettled();
+		expect(element.shadowRoot?.querySelectorAll('figure.results-chart')).toHaveLength(2);
+		expect(element.shadowRoot?.querySelector('table.table-compact')).not.toBeNull();
+		expect(element.shadowRoot?.querySelector('details')).toBeNull();
+	}
+};
