@@ -41,6 +41,8 @@ import {
 import { germanCreditModels, germanCreditRope } from './compare-results-evidence';
 import { buttonStyles } from '../../src/styles/button.styles';
 import { metricTileStyles } from '../../src/styles/metric-tile.styles';
+import { metricTileHelpIcon } from '../../src/styles/metric-tile-help-icon';
+import '../../src/components/ui-tooltip';
 import { notificationStyles } from '../../src/styles/notification.styles';
 import { pageHeaderStyles } from '../../src/styles/page-header.styles';
 import { resultsStyles } from '../../src/styles/results.styles';
@@ -1125,23 +1127,26 @@ export class AppCompareResultsReview extends LitElement {
 			description,
 			html`<ul class="metric-tiles" role="list">
 				<li class="metric-tile">
-					<a class="metric-tile-help-link" href="/help/metrics/instance-agreement">
-						Understand metric<span class="visually-hidden">
-							for instance agreement</span
-						>
-						<svg
-							class="icon"
-							aria-hidden="true"
-							focusable="false"
-							viewBox="0 0 24 24"
-							fill="currentColor"
-							fill-rule="evenodd">
-							<path
-								d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18m0 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2m0-10.2A3 3 0 0 0 8.8 9a.8.8 0 0 0 1.4 0q.2-1.6 1.8-1.7T13.8 9q0 .6-.8 1.5l-.3.3-1 1.2a4 4 0 0 0-.4 2 .7.7 0 1 0 1.4 0q0-1.2 1.1-2.2l.3-.3q1.2-1.2 1.2-2.5c0-2-1.4-3.2-3.3-3.2"></path>
-						</svg>
+					<a
+						class="metric-tile-help-link"
+						href="/help/metrics/instance-agreement"
+						aria-label="Understand Metric for instance agreement">
+						Understand Metric${metricTileHelpIcon}
 					</a>
-					<div class="metric-tile-value" title=${ifDefined(share.exactText)}>
-						${share.text}
+					<div class="metric-tile-value">
+						${share.exactText
+							? html`<ui-tooltip>
+									<span
+										tabindex="0"
+										data-tooltip-touch
+										aria-describedby="agreement-tile-exact">
+										${share.text}</span
+									>
+									<span slot="tooltip" id="agreement-tile-exact" role="tooltip">
+										Instance agreement: ${share.exactText}
+									</span>
+								</ui-tooltip>`
+							: share.text}
 					</div>
 					<div class="metric-tile-label">
 						Matched rows all selected models classified correctly

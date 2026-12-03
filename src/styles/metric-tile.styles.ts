@@ -40,12 +40,12 @@ export const metricTileStyles: CSSResult = css`
 		display: flex;
 		position: absolute;
 		align-items: center;
-		gap: 0.25rem;
 		box-sizing: border-box;
 		inset-block-start: 0.25rem;
 		inset-inline-end: 0.25rem;
 		border-radius: 0.5rem;
 		padding-inline: 0.5rem 0.25rem;
+		padding-block: 0.25rem;
 		min-inline-size: 24px;
 		max-inline-size: calc(100% - 0.5rem);
 		min-block-size: 24px;
@@ -57,6 +57,7 @@ export const metricTileStyles: CSSResult = css`
 
 	.metric-tile-help-link .icon {
 		flex: none;
+		margin-inline-start: 0.25rem;
 		inline-size: 1rem;
 		block-size: 1rem;
 		color: var(--stone-800);

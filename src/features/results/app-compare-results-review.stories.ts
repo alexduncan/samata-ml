@@ -187,8 +187,9 @@ export const Aligned: Story = {
 		const agreement = page.getByRole('region', { name: 'Instance Agreement' });
 		await expect(agreement.querySelector('.metric-tile-value')).toHaveTextContent(/%/);
 		const help = within(agreement).getByRole('link', {
-			name: 'Understand metric for instance agreement'
+			name: 'Understand Metric for instance agreement'
 		});
+		await expect(help).toHaveTextContent(/^Understand Metric$/);
 		await expect(help).toHaveAttribute('href', '/help/metrics/instance-agreement');
 		help.focus();
 		await userEvent.keyboard('{Enter}');

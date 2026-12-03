@@ -2,19 +2,23 @@ import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, fn, userEvent } from 'storybook/test';
 import { metricTileStyles } from './metric-tile.styles';
+import { metricTileHelpIcon } from './metric-tile-help-icon';
+import '../components/ui-tooltip';
 
 type Args = {
 	value: string;
+	exactValue: string | null;
 	label: string;
 	dir: 'ltr' | 'rtl';
 };
 
-const linkName = 'Understand metric for instance agreement';
+const linkName = 'Understand Metric for instance agreement';
 const fixtureHelp = 'metric-tile-help';
 const meta = {
 	title: 'Primitives/Metric Tile',
 	args: {
 		value: '85%',
+		exactValue: 'Instance agreement: 85 percent',
 		label: 'Matched rows all selected models classified correctly',
 		dir: 'ltr'
 	},
@@ -35,26 +39,31 @@ const meta = {
 			document.adoptedStyleSheets = previous;
 		};
 	},
-	render: ({ value, label, dir }: Args) => html`
+	render: ({ value, exactValue, label, dir }: Args) => html`
 		<div dir=${dir}>
 			<ul class="metric-tiles" role="list">
 				<li class="metric-tile">
-					<a class="metric-tile-help-link" href=${`#${fixtureHelp}`}>
-						Understand metric<span class="visually-hidden">
-							for instance agreement</span
-						>
-						<svg
-							class="icon"
-							aria-hidden="true"
-							focusable="false"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor">
-							<circle cx="12" cy="12" r="9"></circle>
-							<path d="M9 10a3 3 0 1 1 3 3v1m0 2v1"></path>
-						</svg>
+					<a
+						class="metric-tile-help-link"
+						href=${`#${fixtureHelp}`}
+						aria-label=${linkName}>
+						Understand Metric${metricTileHelpIcon}
 					</a>
-					<div class="metric-tile-value">${value}</div>
+					<div class="metric-tile-value">
+						${exactValue
+							? html`<ui-tooltip>
+									<span
+										tabindex="0"
+										data-tooltip-touch
+										aria-describedby="metric-tile-exact"
+										>${value}</span
+									>
+									<span slot="tooltip" id="metric-tile-exact" role="tooltip"
+										>${exactValue}</span
+									>
+								</ui-tooltip>`
+							: value}
+					</div>
 					<div class="metric-tile-label">${label}</div>
 				</li>
 			</ul>
@@ -74,8 +83,15 @@ export const Value: Story = {
 	play: async ({ canvas, canvasElement }) => {
 		const link = canvas.getByRole('link', { name: linkName });
 		expect(canvas.getByRole('listitem')).toHaveTextContent('85%');
+		expect(link).toHaveTextContent(/^Understand Metric$/);
+		expect(link.querySelector('svg')).toHaveAttribute('fill-rule', 'evenodd');
+		expect(link.querySelector('svg path')).not.toBeNull();
+		expect(canvasElement.querySelector('[data-tooltip-touch]')).toHaveAccessibleDescription(
+			'Instance agreement: 85 percent'
+		);
 		expect(link).toHaveAttribute('href', `#${fixtureHelp}`);
 		expect(getComputedStyle(link).position).toBe('absolute');
+		expect(getComputedStyle(link).paddingBlockStart).toBe('4px');
 		expect(canvasElement.querySelector(`#${fixtureHelp}`)).toHaveTextContent(
 			'Instance agreement'
 		);
@@ -96,7 +112,7 @@ export const Value: Story = {
 /** A named unavailable value keeps the metric’s Help link. */
 export const Unavailable: Story = {
 	name: 'MCR-C05 Unavailable',
-	args: { value: 'Unavailable' },
+	args: { value: 'Unavailable', exactValue: null },
 	play: ({ canvas }) => {
 		expect(canvas.getByRole('listitem')).toHaveTextContent('Unavailable');
 		expect(canvas.getByRole('link', { name: linkName })).toBeVisible();
