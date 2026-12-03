@@ -74,7 +74,49 @@
 	}
 }
 
-.training-summary,
+.training-summary {
+	margin: 0 2rem;
+
+	.description-list {
+		display: grid;
+		grid-template-columns: minmax(0, 10rem) minmax(0, 40rem);
+		align-items: stretch;
+		margin: 0;
+
+		dt,
+		dd {
+			border-bottom: 1px solid var(--stone-300);
+			padding: 0.5rem 0;
+			font-size: 0.875rem;
+		}
+
+		dt {
+			display: flex;
+			align-items: center;
+			padding-inline-end: 1rem;
+			max-width: 10rem;
+			font-weight: 600;
+		}
+
+		dd {
+			margin: 0;
+			padding: 0.5rem 0;
+			min-width: 0;
+			max-width: 40rem;
+			overflow-wrap: anywhere;
+		}
+
+		> dt:last-of-type,
+		> dd:last-child {
+			border-bottom: none;
+		}
+
+		dd > :first-child {
+			margin-block-start: 0;
+		}
+	}
+}
+
 .results-section-summary,
 .results-section-details {
 	.table {

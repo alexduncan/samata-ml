@@ -167,93 +167,88 @@
 			</header>
 			<!-- {Populated binary result} -->
 			<!-- This will display when a One-Shot binary run has saved scores and probabilities. -->
+
 			<details class="training-summary">
-				<summary>Training details</summary>
-				<div class="table-region" role="region" aria-labelledby="binary-setup" tabindex="0">
-					<table class="table table-compact">
-						<caption id="binary-setup">
-							Dataset and training setup
-						</caption>
-						<tbody>
-							<tr>
-								<th scope="row">Dataset</th>
-								<td>Illustrative Palmer Penguins subset</td>
-							</tr>
-							<tr>
-								<th scope="row">Model</th>
-								<td>Decision tree classifier (model 2)</td>
-							</tr>
-							<tr>
-								<th scope="row">Source records</th>
-								<td>300</td>
-							</tr>
-							<tr>
-								<th scope="row">Target</th>
-								<td>Sex (binary classification)</td>
-							</tr>
-							<tr>
-								<th scope="row">Selected inputs</th>
-								<td>
-									4 inputs
-									<ul>
-										<li>Bill length</li>
-										<li>Bill depth</li>
-										<li>Flipper length</li>
-										<li>Body mass</li>
-									</ul>
-								</td>
-							</tr>
-							<tr>
-								<th scope="row">Evaluation strategy</th>
-								<td>One-Shot (20% held out)</td>
-							</tr>
-							<tr>
-								<th scope="row">Maximum tree depth</th>
-								<td>3</td>
-							</tr>
-							<tr>
-								<th scope="row">Training rows</th>
-								<td>240</td>
-							</tr>
-							<tr>
-								<th scope="row">Held-out rows</th>
-								<td>60</td>
-							</tr>
-							<tr>
-								<th scope="row">Fit time</th>
-								<td>0.12 s</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-				<div
-					class="table-region"
-					role="region"
-					aria-labelledby="binary-support"
-					tabindex="0">
-					<table class="table table-compact">
-						<caption id="binary-support">
-							Held-out class distribution
-						</caption>
-						<thead>
-							<tr>
-								<th scope="col">Actual class</th>
-								<th scope="col">Rows</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<th scope="row">Male</th>
-								<td>25</td>
-							</tr>
-							<tr>
-								<th scope="row">Female</th>
-								<td>35</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
+				<summary>Training Details</summary>
+				<dl class="description-list">
+					<dt>Dataset</dt>
+					<dd>{DatasetName}</dd>
+					<dt>Model</dt>
+					<dd>{ModelName}</dd>
+					<dt>Source Records</dt>
+					<dd>{NumberRows}</dd>
+					<dt>Target</dt>
+					<dd>
+						<p>
+							<strong>{targetVariable}</strong>
+							<span class="chiclet" style="margin-left: 0.5rem"
+								>{targetVariableType}</span
+							>
+						</p>
+						<table class="table table-compact">
+							<caption>
+								Target Class Distribution
+							</caption>
+							<thead>
+								<tr>
+									<th scope="col">Class</th>
+									<th scope="col">Rows</th>
+									<th scope="col">Proportion</th>
+								</tr>
+							</thead>
+							<tbody>
+								<!-- #each class -->
+								<tr>
+									<th scope="row">{ClassName1}</th>
+									<td>{ClassRows1}</td>
+									<td>{ClassProportion1}%</td>
+								</tr>
+								<tr>
+									<th scope="row">{ClassName2}</th>
+									<td>{ClassRows2}</td>
+									<td>{ClassProportion2}%</td>
+								</tr>
+								<!-- /#each -->
+							</tbody>
+						</table>
+					</dd>
+					<dt>Selected Features</dt>
+					<dd>
+						<ul>
+							<li>{Feature1}</li>
+							<li>{Feature2}</li>
+							<li>{Feature3}</li>
+							<li>{Feature4}</li>
+						</ul>
+					</dd>
+					<dt>Training Strategy</dt>
+					<dd>One-Shot (20% held out)</dd>
+					<dt>Hyperparameters</dt>
+					<dd>
+						<table class="table table-compact">
+							<thead>
+								<tr>
+									<th>Parameter</th>
+									<th>Selected Value</th>
+								</tr>
+							</thead>
+							<tbody>
+								<!-- #each hyperparameter -->
+								<tr>
+									<td>{ParameterName}</td>
+									<td>{ParameterValue}</td>
+								</tr>
+								<!-- /#each -->
+							</tbody>
+						</table>
+					</dd>
+					<dt>Training Rows</dt>
+					<dd>{numTrainingRows}</dd>
+					<dt>Held-out Rows</dt>
+					<dd>{numHeldoutRows}</dd>
+				</dl>
 			</details>
+
 			<section class="results-section" aria-labelledby="binary-overview-heading">
 				<header class="results-section-header">
 					<h2 id="binary-overview-heading" class="results-section-title">Overview</h2>
@@ -680,6 +675,178 @@
 					<p>The model correctly classified 52 of 60 held-out rows.</p>
 				</div>
 				<div class="results-section-details" id="binary-errors-details" hidden>
+					<figure class="comparison-summary-chart results-chart">
+						<figcaption class="caption-title">
+							<span class="swatch swatch-blue">{ModelNum}</span>
+							<span class="step-model-name">{ModelName}</span>
+							Confusion Matrix from Pooled Held-out Rows
+						</figcaption>
+						<table class="confusion-matrix">
+							<colgroup span="2"></colgroup>
+							<colgroup span="2"></colgroup>
+							<thead>
+								<tr>
+									<td rowspan="2" colspan="2"></td>
+									<th id="predicted-group" scope="colgroup" colspan="2">
+										Predicted Class
+									</th>
+								</tr>
+								<tr>
+									<th scope="col" id="predicted-1">Positive (bad)</th>
+									<th scope="col" id="predicted-0">Negative (good)</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th id="actual-group" scope="rowgroup" rowspan="2">
+										<span>Actual Class</span>
+									</th>
+									<th scope="row" id="actual-1">
+										<span>Positive (bad)</span>
+									</th>
+									<td
+										headers="actual-group actual-1 predicted-group predicted-1"
+										data-intensity="0.2146341463414634"
+										style="
+											background-color: rgb(154, 225, 217);
+											color: var(--model-swatch-ink);
+										">
+										<div class="confusion-cell not-confused">
+											<ui-tooltip>
+												<span
+													class="confusion-label"
+													id="confusion-1-1-label"
+													>True Positive</span
+												>
+												<span
+													data-tooltip-touch=""
+													class="exact-value confusion-value"
+													id="confusion-1-1"
+													tabindex="-1"
+													aria-describedby="confusion-1-1-label confusion-1-1-description"
+													>132</span
+												>
+												<!-- <span
+													slot="tooltip"
+													role="tooltip"
+													id="confusion-1-1-description"
+													>True Positive: 132 rows</span
+												> -->
+											</ui-tooltip>
+										</div>
+									</td>
+									<td
+										headers="actual-group actual-1 predicted-group predicted-0"
+										data-intensity="0.2731707317073171"
+										style="
+											background-color: rgb(127, 216, 206);
+											color: var(--model-swatch-ink);
+										">
+										<div class="confusion-cell">
+											<ui-tooltip>
+												<span
+													class="confusion-label"
+													id="confusion-1-0-label"
+													>False Negative</span
+												>
+												<span
+													data-tooltip-touch=""
+													class="exact-value confusion-value"
+													id="confusion-1-0"
+													tabindex="-1"
+													aria-describedby="confusion-1-0-label confusion-1-0-description"
+													>168</span
+												>
+												<!-- <span
+													slot="tooltip"
+													role="tooltip"
+													id="confusion-1-0-description"
+													>False Negative: 168 rows</span
+												> -->
+											</ui-tooltip>
+										</div>
+									</td>
+								</tr>
+								<tr>
+									<th scope="row" id="actual-0">
+										<span>Negative (good)</span>
+									</th>
+									<td
+										headers="actual-group actual-0 predicted-group predicted-1"
+										data-intensity="0.13821138211382114"
+										style="
+											background-color: rgb(190, 235, 230);
+											color: var(--model-swatch-ink);
+										">
+										<div class="confusion-cell">
+											<ui-tooltip>
+												<span
+													class="confusion-label"
+													id="confusion-0-1-label"
+													>False Positive</span
+												>
+												<span
+													data-tooltip-touch=""
+													class="exact-value confusion-value"
+													id="confusion-0-1"
+													tabindex="0"
+													aria-describedby="confusion-0-1-label confusion-0-1-description"
+													>85</span
+												>
+												<!-- <span
+													slot="tooltip"
+													role="tooltip"
+													id="confusion-0-1-description"
+													>False Positive: 85 rows</span
+												> -->
+											</ui-tooltip>
+										</div>
+									</td>
+									<td
+										headers="actual-group actual-0 predicted-group predicted-0"
+										data-intensity="1"
+										style="
+											background-color: rgb(37, 99, 235);
+											color: var(--surface);
+										">
+										<div class="confusion-cell not-confused">
+											<ui-tooltip>
+												<span
+													class="confusion-label"
+													id="confusion-0-0-label"
+													>True Negative</span
+												>
+												<span
+													data-tooltip-touch=""
+													class="exact-value confusion-value"
+													id="confusion-0-0"
+													tabindex="-1"
+													aria-describedby="confusion-0-0-label confusion-0-0-description">
+													615</span
+												>
+												<!-- <span
+													slot="tooltip"
+													role="tooltip"
+													id="confusion-0-0-description">
+													True Negative: 615 rows
+												</span> -->
+											</ui-tooltip>
+										</div>
+									</td>
+								</tr>
+							</tbody>
+						</table>
+
+						<aside class="confusion-matrix-legend">
+							<div class="gradient" aria-hidden="true"></div>
+							<div class="legend" aria-label="Rows">
+								<span>0</span>
+								<span>307.5</span>
+								<span>615</span>
+							</div>
+						</aside>
+					</figure>
+
 					<p>Rows show actual classes. Columns show predicted classes.</p>
 					<div
 						class="table-region"

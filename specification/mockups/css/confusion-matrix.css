@@ -1,4 +1,5 @@
 .confusion-matrix {
+	margin-top: 1rem;
 	border-collapse: collapse;
 	font-size: 0.875rem;
 
@@ -28,10 +29,12 @@
 	}
 
 	.confusion-cell {
+		display: grid;
+		place-items: center;
 		border: 1px solid #333;
 		padding: 1rem;
-		width: 5rem;
-		height: 5rem;
+		aspect-ratio: 1 / 1;
+		width: 100%;
 		text-align: center;
 
 		&.not-confused {
