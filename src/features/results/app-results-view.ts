@@ -29,6 +29,10 @@ import { pageHeaderStyles } from '../../styles/page-header.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { buttonStyles } from '../../styles/button.styles';
 import { resultsStyles } from '../../styles/results.styles';
+import { metricTileStyles } from '../../styles/metric-tile.styles';
+import { metricTileHelpIcon } from '../../styles/metric-tile-help-icon';
+import { HELP_ROUTES } from '../../router/help-routes';
+import { renderResultMetric } from './result-metric-value';
 import type { ComparisonUi, ImportanceSort } from '../../types/state';
 import type { ComparisonMetricTableData } from './app-comparison-metric-table';
 import type {
@@ -63,22 +67,11 @@ import {
 	buildImportanceComparison,
 	type ImportanceComparisonView
 } from './importance-comparison-view-model';
-import { RESULT_TERM_COPY } from './result-term-copy';
 import { StickyHeaderController } from '../shell/sticky-header-controller';
 
-const resultTerms = Object.entries(RESULT_TERM_COPY).filter(
-	([, term]) => term.surface === 'both' || term.surface === 'comparison'
-);
-const resultTermMessages: Record<`term.${string}`, string> = {};
-for (const [id, term] of resultTerms) {
-	resultTermMessages[`term.${id}.name`] = term.term;
-	resultTermMessages[`term.${id}.definition`] = term.definition;
-	if ('expansion' in term) resultTermMessages[`term.${id}.expansion`] = term.expansion;
-}
-
 const messages = i18n('app-results-view', {
-	...resultTermMessages,
-	resultTermsSummary: 'What do these results terms mean?',
+	understandMetric: 'Understand Metric',
+	understandAgreement: 'Understand Metric for Instance Agreement',
 	title: 'Compare Results',
 	description: 'Compare performance metrics across trained models.',
 	blocked: 'Train at least two models to compare their results.',
@@ -139,9 +132,7 @@ const messages = i18n('app-results-view', {
 	equivalenceTable: 'Practical equivalence on matched folds',
 	agreementSection: 'Instance Agreement',
 	agreementSectionDescription: 'See how often models were correct on the same held-out rows.',
-	agreementShare: params<{ share: string }>(
-		'{share} of matched rows all selected models classified correctly'
-	),
+	agreementShare: 'Matched rows all selected models classified correctly',
 	agreementTable: 'Held-out rows by number of correct models',
 	agreementChart: 'How many models classified each held-out row correctly',
 	importanceSection: 'Feature Importance',
@@ -336,6 +327,7 @@ export class AppResultsView extends LitElement {
 		notificationStyles,
 		buttonStyles,
 		resultsStyles,
+		metricTileStyles,
 		css`
 			:host {
 				display: block;
@@ -555,40 +547,6 @@ export class AppResultsView extends LitElement {
 	}
 	private retryModel(event: Event): void {
 		void retryComparisonResults(Number((event.currentTarget as HTMLButtonElement).value));
-	}
-
-	private renderTerms() {
-		const text = this.text.value as typeof this.text.value & typeof resultTermMessages;
-		return html`
-			<details class="terms-disclosure comparison-terms">
-				<summary>${text.resultTermsSummary}</summary>
-				<dl>
-					${repeat(
-						resultTerms,
-						([id]) => id,
-						([id, term]) => {
-							const label = text[`term.${id}.name`];
-							const expansion =
-								'expansion' in term ? text[`term.${id}.expansion`] : undefined;
-							return html`
-								<dt>
-									${expansion
-										? html`<abbr title=${expansion}>${label}</abbr>`
-										: id === 'f1'
-											? label
-											: html`<dfn>${label}</dfn>`}
-								</dt>
-								<dd>
-									${expansion ? html`${expansion}. ` : nothing}${text[
-										`term.${id}.definition`
-									]}
-								</dd>
-							`;
-						}
-					)}
-				</dl>
-			</details>
-		`;
 	}
 
 	private importanceLabels(format: ReturnType<typeof createResultsFormatters>) {
@@ -1174,7 +1132,7 @@ export class AppResultsView extends LitElement {
 			? savedAgreementCounts(data.preferences.owner, data.selectedModels)
 			: null;
 		const projection = counts ? evidence.agreement(counts) : null;
-		if (!counts || !projection || projection.share === null)
+		if (!counts || !projection || projection.share?.kind !== 'number')
 			return this.section(
 				'instance-agreement',
 				t.agreementSection,
@@ -1187,7 +1145,23 @@ export class AppResultsView extends LitElement {
 			'instance-agreement',
 			t.agreementSection,
 			t.agreementSectionDescription,
-			html`<p>${t.agreementShare({ share: projection.share })}</p>`,
+			html`<ul class="metric-tiles" role="list">
+				<li class="metric-tile">
+					<a
+						class="metric-tile-help-link"
+						href=${HELP_ROUTES.instanceAgreement}
+						aria-label=${t.understandAgreement}
+						>${t.understandMetric}${metricTileHelpIcon}</a
+					>
+					<div class="metric-tile-value">
+						${renderResultMetric('instance-agreement-share', projection.share.text, {
+							...projection.share.exact,
+							name: t.agreementSection
+						})}
+					</div>
+					<div class="metric-tile-label">${t.agreementShare}</div>
+				</li>
+			</ul>`,
 			() =>
 				html`<app-instance-agreement
 						.presentation=${'comparison-summary'}
@@ -1398,7 +1372,7 @@ export class AppResultsView extends LitElement {
 					${this.classErrors(data, format, evidence)} ${this.pair(data, format)}
 					${this.equivalence(data, format, evidence)}
 					${this.agreement(data, format, evidence)}
-					${this.importance(data, format, evidence)} ${this.renderTerms()}`
+					${this.importance(data, format, evidence)}`
 				: nothing}`;
 	}
 

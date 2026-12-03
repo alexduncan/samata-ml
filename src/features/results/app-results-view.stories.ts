@@ -130,12 +130,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-async function comparisonTerms(canvasElement: HTMLElement): Promise<HTMLDetailsElement> {
-	const view = canvasElement.querySelector('app-results-view')!;
-	await waitFor(() => expect(view.shadowRoot!.querySelector('.terms-disclosure')).not.toBeNull());
-	return view.shadowRoot!.querySelector<HTMLDetailsElement>('.terms-disclosure')!;
-}
-
 async function expectTermsAbsent({ canvasElement }: { canvasElement: HTMLElement }) {
 	const view = canvasElement.querySelector('app-results-view')!;
 	await view.updateComplete;
@@ -146,8 +140,12 @@ async function expectTermsAbsent({ canvasElement }: { canvasElement: HTMLElement
 export const Populated: Story = {
 	beforeEach: () => seed('ready'),
 	play: async ({ canvasElement }) => {
-		const disclosure = await comparisonTerms(canvasElement);
 		const view = canvasElement.querySelector('app-results-view')!;
+		await waitFor(() =>
+			expect(
+				view.shadowRoot!.querySelector('#instance-agreement .metric-tile')
+			).not.toBeNull()
+		);
 		const overview = view.shadowRoot!.querySelector('#overview')!;
 		const table = overview.querySelector('app-comparison-metric-table')!;
 		const toggle = overview.querySelector('button')!;
@@ -157,13 +155,10 @@ export const Populated: Story = {
 		await userEvent.click(toggle);
 		expect(overview.querySelector('app-comparison-metric-table')).toBe(table);
 		expect(table.shadowRoot!.textContent).not.toContain('Probability Quality');
-		expect(disclosure.open).toBe(false);
-		const summary = disclosure.querySelector('summary')!;
-		await userEvent.click(summary);
-		expect(disclosure.open).toBe(true);
-		expect(disclosure.querySelector('dl')?.textContent).toContain('Pooled held-out score');
-		await userEvent.click(summary);
-		expect(disclosure.open).toBe(false);
+		expect(view.shadowRoot!.querySelector('.comparison-terms')).toBeNull();
+		expect(
+			view.shadowRoot!.querySelector('#instance-agreement .metric-tile-label')
+		).toHaveTextContent('Matched rows all selected models classified correctly');
 		const importance = view.shadowRoot!.querySelector('app-importance-comparison')!;
 		expect(importance.closest('section')?.querySelector('h2')?.textContent).toBe(
 			'Feature Importance'
@@ -205,9 +200,11 @@ export const MixedProtocols: Story = {
 export const LongLabels: Story = {
 	beforeEach: () => seed('long'),
 	play: async ({ canvasElement }) => {
-		const disclosure = await comparisonTerms(canvasElement);
-		await userEvent.click(disclosure.querySelector('summary')!);
-		expect(disclosure.open).toBe(true);
+		const view = canvasElement.querySelector('app-results-view')!;
+		await waitFor(() =>
+			expect(view.shadowRoot!.querySelector('.metric-tile-label')).not.toBeNull()
+		);
+		expect(view.shadowRoot!.querySelector('.comparison-terms')).toBeNull();
 	}
 };
 /** The comparison in right-to-left layout. */
@@ -215,9 +212,10 @@ export const RTL: Story = {
 	beforeEach: () => seed('ready'),
 	render: () => html`<div dir="rtl"><app-results-view></app-results-view></div>`,
 	play: async ({ canvasElement }) => {
-		const disclosure = await comparisonTerms(canvasElement);
-		await userEvent.click(disclosure.querySelector('summary')!);
-		expect(disclosure.open).toBe(true);
-		expect(getComputedStyle(disclosure).direction).toBe('rtl');
+		const view = canvasElement.querySelector('app-results-view')!;
+		await waitFor(() => expect(view.shadowRoot!.querySelector('.metric-tiles')).not.toBeNull());
+		expect(getComputedStyle(view.shadowRoot!.querySelector('.metric-tiles')!).direction).toBe(
+			'rtl'
+		);
 	}
 };

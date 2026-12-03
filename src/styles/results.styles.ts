@@ -345,23 +345,6 @@ export const resultsStyles: CSSResult = css`
 		outline-offset: 2px;
 	}
 
-	.terms-disclosure > summary {
-		min-block-size: 24px;
-	}
-
-	.terms-disclosure dl {
-		margin-block: 0.5rem 0;
-		overflow-wrap: anywhere;
-	}
-
-	.terms-disclosure dd {
-		margin-inline-start: 1rem;
-	}
-
-	.terms-disclosure dd + dt {
-		margin-block-start: 0.5rem;
-	}
-
 	.table-region {
 		position: relative;
 		contain: inline-size;

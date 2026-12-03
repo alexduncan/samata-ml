@@ -1,6 +1,6 @@
 # Restore and refine Results displays
 
-**Status:** ready | **Updated:** 2026-12-03T20:36:09Z
+**Status:** ready | **Updated:** 2026-12-03T20:49:50Z
 **Authors:** Codex (GPT-6) | **Created:** 2026-12-03T18:48:39Z
 **Verified by:** Codex (gpt-6-astra) | **Verified:** 2026-12-03T19:47:05Z | **Verification:** approved
 **Verified hash:** sha256:8fa656123b353a398805aae7f6a7800ef211ce98947273472ab7dcc6f76193b6
@@ -145,10 +145,10 @@ This delivery includes the Feature Importance addition and records the other dis
 - **Must not touch:** `specification/mockups/`, `src/features/results/charts/`, `src/features/training/`, `vendor/`
 - **Implementation:** Keep the existing availability guard and expose the all-correct bucket's formatted observation from its existing projection. Render one styled tile with the registered Help anchor. Delete the comparison glossary rendering, its route-specific calls, strings and styles and the shared disclosure rule when neither route uses it. Keep the term inventory as factual source. Update connected and Aligned stories and preserve the Mixed and unavailable stories. Cover long labels and RTL using the existing tile stories or the changed comparison story. Replace the former positive disclosure assertion with a negative built-route assertion. Retain comparison Details and unrelated state checks.
 - **Acceptance criteria:**
-  - [ ] RF-COMPARE-1. On the built `/results` route, an aligned, compatible selection presents one direct list-item tile as the Instance Agreement Summary, with the reviewed label and exact precision. The Details all-correct bucket agrees at displayed precision. Cover positive and zero shares with different deterministic evidence. With unavailable evidence, the named status appears and no Agreement tile or fabricated share is present.
-  - [ ] RF-COMPARE-2. The real **Understand Metric** link opens the Instance Agreement article and returns focus on close. The exact-value tooltip exposes Instance Agreement, the value and units. `.comparison-terms` is absent from the connected route before and after interaction and after reload, including in an incompatible selection state. RF-HELP-1 verifies discovery of the relocated comparison definitions.
+  - [x] RF-COMPARE-1. On the built `/results` route, an aligned, compatible selection presents one direct list-item tile as the Instance Agreement Summary, with the reviewed label and exact precision. The Details all-correct bucket agrees at displayed precision. Cover positive and zero shares with different deterministic evidence. With unavailable evidence, the named status appears and no Agreement tile or fabricated share is present.
+  - [x] RF-COMPARE-2. The real **Understand Metric** link opens the Instance Agreement article and returns focus on close. The exact-value tooltip exposes Instance Agreement, the value and units. `.comparison-terms` is absent from the connected route before and after interaction and after reload, including in an incompatible selection state. RF-HELP-1 verifies discovery of the relocated comparison definitions.
 - **Verification:** `bun run test:e2e tests/comparison.e2e.ts`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`; inspect keyboard focus, touch, narrow and zoomed layouts, RTL, long labels and forced colours.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-03T20:49:50Z)
 
 ### T4 — Refine Training Details, matrix labels and numbered layout
 

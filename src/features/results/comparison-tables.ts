@@ -547,12 +547,18 @@ export function createComparisonEvidence(
 		];
 		const share = (count: number) =>
 			numeric(total > 0 ? count / total : null, 'percent', labels.noHeldOutRows);
+		const allCorrect = total > 0 ? share(counts.at(-1)!) : null;
 		const rows = counts.map((count, i) =>
 			row(
 				String(i),
 				rounded.count(i),
 				columns,
-				({ id }) => (id === 'count' ? numeric(count, 'count') : share(count)),
+				({ id }) =>
+					id === 'count'
+						? numeric(count, 'count')
+						: i === counts.length - 1 && allCorrect
+							? allCorrect
+							: share(count),
 				(column) => labels.titledValue(column.label, rounded.count(i))
 			)
 		);
@@ -563,7 +569,7 @@ export function createComparisonEvidence(
 				caption: labels.agreementTable,
 				rowHeading: labels.correctModels
 			},
-			share: total > 0 ? share(counts.at(-1)!).text : null
+			share: allCorrect
 		};
 	}
 

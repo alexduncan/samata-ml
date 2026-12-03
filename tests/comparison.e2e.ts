@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { DIST_URL } from '../scripts/ports';
 import {
 	interceptResultReads,
 	downgradeEvaluationToV1,
@@ -116,37 +117,87 @@ test('MCR-04 / MCR-05: named sections keep the same native Overview table throug
 	await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBe(scrollPosition);
 });
 
-test('TERM-AC-7: interim glossary retains definitions until Help replaces it', async ({ page }) => {
-	await seedComparablePair(page);
-	await page.goto('/results');
-	const view = comparison(page);
-	const disclosure = view
-		.locator('details.terms-disclosure')
-		.filter({ has: page.getByText('What do these results terms mean?', { exact: true }) });
-	await disclosure.locator('summary').press('Enter');
-	await expect(disclosure.locator('summary')).toBeFocused();
-	await expect(
-		disclosure.getByText(
-			'Put the held-out predictions together, then calculate one score from the combined predictions.',
-			{ exact: true }
-		)
-	).toBeVisible();
-	await expect(
-		disclosure.getByText(
-			'Training balanced accuracy minus held-out balanced accuracy for the same split. For Cross-Validation, average those differences across folds.',
-			{ exact: true }
-		)
-	).toBeVisible();
-	for (const [acronym, expansion] of [
-		['MCC', 'Matthews correlation coefficient'],
-		['ROC-AUC', 'Area under the receiver operating characteristic curve'],
-		['ECE', 'Expected calibration error']
-	] as const) {
-		const term = disclosure.locator('abbr').filter({ hasText: new RegExp(`^${acronym}$`) });
-		await expect(term).toHaveAttribute('title', expansion);
-		await term.evaluate((element) => element.removeAttribute('title'));
-		await expect(disclosure.locator('dd').filter({ hasText: expansion })).toBeVisible();
-	}
+test.describe('Production Agreement', () => {
+	test.use({ baseURL: DIST_URL, hasTouch: true });
+	test('RF-COMPARE-2: Help opens and returns focus without an inline glossary', async ({
+		page
+	}) => {
+		await seedComparablePair(page);
+		await page.goto('/results');
+		const view = comparison(page);
+		const agreement = section(view, 'Instance Agreement');
+		const tile = agreement.locator('ul.metric-tiles > li.metric-tile');
+		await expect(tile).toHaveCount(1);
+		await expect(tile.locator('.metric-tile-label')).toHaveText(
+			'Matched rows all selected models classified correctly'
+		);
+		await expect(tile.locator('.exact-value')).toHaveAccessibleDescription(
+			/Instance Agreement.*percent/i
+		);
+		const link = tile.locator('a.metric-tile-help-link');
+		await expect(link).toHaveAttribute('href', '/help/metrics/instance-agreement');
+		await expect(link).toHaveText('Understand Metric');
+		await expect(view.locator('.comparison-terms')).toHaveCount(0);
+		await link.focus();
+		await link.press('Enter');
+		await expect(page.locator('app-content-modal dialog')).toHaveAccessibleName(
+			'Instance agreement'
+		);
+		await page.keyboard.press('Escape');
+		await expect(link).toBeFocused();
+		await link.tap();
+		await expect(page.locator('app-content-modal dialog')).toHaveAccessibleName(
+			'Instance agreement'
+		);
+		await page.keyboard.press('Escape');
+		await expect(view.locator('.comparison-terms')).toHaveCount(0);
+		await page.reload();
+		await expect(view.locator('.comparison-terms')).toHaveCount(0);
+	});
+	test('RF-COMPARE-1 and RF-COMPARE-2: incompatible evidence has a named state and no glossary', async ({
+		page
+	}) => {
+		await seedComparablePair(page);
+		await page.evaluate(async () => {
+			const { dataset } = window.__appState!.get();
+			const db = await new Promise<IDBDatabase>((resolve, reject) => {
+				const request = indexedDB.open('samata-db');
+				request.onsuccess = () => resolve(request.result);
+				request.onerror = () => reject(request.error);
+			});
+			await new Promise<void>((resolve, reject) => {
+				const transaction = db.transaction('model_results', 'readwrite');
+				const store = transaction.objectStore('model_results');
+				const request = store.get([dataset!.id, 2]);
+				request.onsuccess = () => {
+					const envelope = request.result as { evaluation: StoredEvaluation };
+					const { evaluation } = envelope;
+					const trueIndex = evaluation.outputs.trueIndex.slice();
+					trueIndex[0] = (trueIndex[0]! + 1) % evaluation.classLabels.length;
+					store.put({
+						...envelope,
+						evaluation: { ...evaluation, outputs: { ...evaluation.outputs, trueIndex } }
+					});
+				};
+				transaction.oncomplete = () => resolve();
+				transaction.onerror = () => reject(transaction.error);
+			});
+			db.close();
+		});
+		await page.goto('/results');
+		const view = comparison(page);
+		const agreement = section(view, 'Instance Agreement');
+		await expect(agreement).toContainText(
+			'The selected runs did not score the same held-out rows.'
+		);
+		await expect(agreement.locator('.metric-tile')).toHaveCount(0);
+		await expect(view.locator('.comparison-terms')).toHaveCount(0);
+		await page.reload();
+		await expect(agreement).toContainText(
+			'The selected runs did not score the same held-out rows.'
+		);
+		await expect(view.locator('.comparison-terms')).toHaveCount(0);
+	});
 });
 
 for (const [fixture, label] of [
@@ -386,60 +437,63 @@ test('MCR-06: comparison reflows with 200% zoom, RTL, forced colours and keyboar
 		.toBe(true);
 });
 
-test('MCR-10: agreement shows the same all-correct share in Summary and Details, including zero', async ({
-	page
-}) => {
-	await seedComparablePair(page);
-	await page.goto('/results');
-	const view = comparison(page);
-	const agreement = section(view, 'Instance Agreement');
-	const summary = agreement.locator('.results-section-summary');
-	const table = agreement.locator('.results-section-details > app-comparison-metric-table');
-	await expect(summary).toContainText(/\d(?:\.\d+)?%/);
-	await toggleDetails(agreement).click();
-	const all = metricRow(table, '2').locator('td').last().locator('.exact-value');
-	await expect(all).toHaveText(/^\d+(?:\.\d+)?%$/);
-	const share = await all.innerText();
-	await expect(summary).toContainText(share);
-	await expect(metricRow(table, '0').locator('td').first().locator('.exact-value')).toHaveText(
-		/^\d+$/
-	);
-	await page.evaluate(async () => {
-		const { dataset } = window.__appState!.get();
-		const db = await new Promise<IDBDatabase>((resolve, reject) => {
-			const request = indexedDB.open('samata-db');
-			request.onsuccess = () => resolve(request.result);
-			request.onerror = () => reject(request.error);
-		});
-		try {
-			await new Promise<void>((resolve, reject) => {
-				const transaction = db.transaction('model_results', 'readwrite');
-				const store = transaction.objectStore('model_results');
-				const request = store.get([dataset!.id, 1]);
-				request.onsuccess = () => {
-					const envelope = request.result as { evaluation: StoredEvaluation };
-					const { evaluation } = envelope;
-					const { outputs } = evaluation;
-					const predictedIndex = Uint16Array.from(
-						outputs.trueIndex,
-						(index) => (index + 1) % evaluation.classLabels.length
-					);
-					store.put({
-						...envelope,
-						evaluation: { ...evaluation, outputs: { ...outputs, predictedIndex } }
-					});
-				};
-				transaction.oncomplete = () => resolve();
-				transaction.onerror = () => reject(transaction.error);
+test.describe('Production Agreement shares', () => {
+	test.use({ baseURL: DIST_URL });
+	test('RF-COMPARE-1 / MCR-10: agreement shows the same all-correct share in Summary and Details, including zero', async ({
+		page
+	}) => {
+		await seedComparablePair(page);
+		await page.goto('/results');
+		const view = comparison(page);
+		const agreement = section(view, 'Instance Agreement');
+		const summary = agreement.locator('.results-section-summary');
+		const table = agreement.locator('.results-section-details > app-comparison-metric-table');
+		await expect(summary).toContainText(/\d(?:\.\d+)?%/);
+		await toggleDetails(agreement).click();
+		const all = metricRow(table, '2').locator('td').last().locator('.exact-value');
+		await expect(all).toHaveText(/^\d+(?:\.\d+)?%$/);
+		const share = await all.innerText();
+		await expect(summary).toContainText(share);
+		await expect(
+			metricRow(table, '0').locator('td').first().locator('.exact-value')
+		).toHaveText(/^\d+$/);
+		await page.evaluate(async () => {
+			const { dataset } = window.__appState!.get();
+			const db = await new Promise<IDBDatabase>((resolve, reject) => {
+				const request = indexedDB.open('samata-db');
+				request.onsuccess = () => resolve(request.result);
+				request.onerror = () => reject(request.error);
 			});
-		} finally {
-			db.close();
-		}
+			try {
+				await new Promise<void>((resolve, reject) => {
+					const transaction = db.transaction('model_results', 'readwrite');
+					const store = transaction.objectStore('model_results');
+					const request = store.get([dataset!.id, 1]);
+					request.onsuccess = () => {
+						const envelope = request.result as { evaluation: StoredEvaluation };
+						const { evaluation } = envelope;
+						const { outputs } = evaluation;
+						const predictedIndex = Uint16Array.from(
+							outputs.trueIndex,
+							(index) => (index + 1) % evaluation.classLabels.length
+						);
+						store.put({
+							...envelope,
+							evaluation: { ...evaluation, outputs: { ...outputs, predictedIndex } }
+						});
+					};
+					transaction.oncomplete = () => resolve();
+					transaction.onerror = () => reject(transaction.error);
+				});
+			} finally {
+				db.close();
+			}
+		});
+		await page.reload();
+		await expect(summary.locator('.exact-value')).toHaveText('0%');
+		await toggleDetails(agreement).click();
+		await expect(all).toHaveText('0%');
 	});
-	await page.reload();
-	await expect(summary).toContainText(/^\s*0%(?:\s|$)/);
-	await toggleDetails(agreement).click();
-	await expect(all).toHaveText('0%');
 });
 test('MCR-09: swapping reverses confusion differences and ignores superseded analysis replies', async ({
 	page
