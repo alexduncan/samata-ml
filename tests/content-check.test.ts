@@ -111,6 +111,7 @@ beforeEach(() => {
 		'src/features/models/model-catalogue.ts',
 		'src/features/models/model-option-copy.ts',
 		'src/features/models/model-presentation-policy.ts',
+		'src/features/results/result-term-copy.ts',
 		'src/router/reserved-content.ts'
 	]) {
 		const target = path.join(root, file);

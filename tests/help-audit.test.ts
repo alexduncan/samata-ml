@@ -87,6 +87,34 @@ describe('Help prose and figure audit', () => {
 		).toEqual([]);
 	});
 
+	it('HELP-TERMS-1: each published results guide needs a matching directive', async () => {
+		const single = '/help/metrics/understanding-results';
+		const comparison = '/help/metrics/comparing-models';
+		const missing = await findings(
+			article('A guide without terminology.', 'workflow', single),
+			article('```md\n::terms[comparison]\n```', 'workflow', comparison)
+		);
+		expect(missing.filter(({ rule }) => rule === 'HELP-TERMS-1')).toEqual([
+			{
+				rule: 'HELP-TERMS-1',
+				level: 'error',
+				path: single,
+				message: 'include ::terms[single] in the results guide'
+			},
+			{
+				rule: 'HELP-TERMS-1',
+				level: 'error',
+				path: comparison,
+				message: 'include ::terms[comparison] in the results guide'
+			}
+		]);
+		const complete = await findings(
+			article('::terms[single]', 'workflow', single),
+			article('::terms[comparison]', 'workflow', comparison)
+		);
+		expect(complete.filter(({ rule }) => rule === 'HELP-TERMS-1')).toEqual([]);
+	});
+
 	it('HELP-LINT-1: checks authored US spellings and excludes URLs, code and generated facts', async () => {
 		const rejected = await findings(article('Center the colors before you binarize the data.'));
 		expect(

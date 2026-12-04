@@ -8,6 +8,7 @@ import type { HelpPath } from '../../src/types/routes';
 import { ROOT_DIR } from '../config';
 import { parseMarkdownSource, type ParsedMarkdownSource } from '../markdown';
 import { getHelpModelFamily, HELP_FAMILY_SLUGS } from './model-families';
+import { helpResultTermsSurface } from './result-terms';
 
 const HELP_SEGMENT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HELP_FILE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.(md|svg)$/;
@@ -64,6 +65,7 @@ function kebabOption(name: string): string {
 function matchesPath(docType: HelpDocType, segments: readonly string[], option?: string): boolean {
 	const [section, family, modelOrOption, modelOption] = segments;
 	const familySlug = family ?? '';
+	const resultGuide = helpResultTermsSurface(`/help/${segments.join('/')}`) !== undefined;
 	const isFamily = section === 'models' && FAMILY_SLUGS.has(familySlug);
 	switch (docType) {
 		case 'hub':
@@ -71,11 +73,11 @@ function matchesPath(docType: HelpDocType, segments: readonly string[], option?:
 		case 'section':
 			return segments.length === 1 && SECTIONS.has(section ?? '');
 		case 'workflow':
-			return segments.length === 1 && !SECTIONS.has(section ?? '');
+			return (segments.length === 1 && !SECTIONS.has(section ?? '')) || resultGuide;
 		case 'concept':
 			return segments.length === 2 && section === 'concepts';
 		case 'metric':
-			return segments.length === 2 && section === 'metrics';
+			return segments.length === 2 && section === 'metrics' && !resultGuide;
 		case 'model-family':
 			return segments.length === 2 && isFamily;
 		case 'model':

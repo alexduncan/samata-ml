@@ -668,6 +668,80 @@ describe('Hierarchical Help compiler', () => {
 		).toBe(true);
 	});
 
+	it('CORE-TERMS-1: compiles separate glossaries for single and comparison results', async () => {
+		const contentDir = helpFixture();
+		const outDir = makeTempDir();
+		const fields = { surfaces: ['src/features/results/result-term-copy.ts'] };
+		writeHelpArticle(
+			contentDir,
+			'metrics/understanding-results',
+			'workflow',
+			fields,
+			'::terms[single]'
+		);
+		writeHelpArticle(
+			contentDir,
+			'metrics/comparing-models',
+			'workflow',
+			fields,
+			'::terms[comparison]'
+		);
+		await buildContent(outDir, { contentDir });
+		const single = readFileSync(
+			path.join(outDir, 'content/en/help/metrics/understanding-results.html'),
+			'utf8'
+		);
+		const comparison = readFileSync(
+			path.join(outDir, 'content/en/help/metrics/comparing-models.html'),
+			'utf8'
+		);
+		for (const html of [single, comparison]) {
+			expect(html).toStartWith('<ul><li><strong>Held-out rows</strong>');
+			expect(html).toContain(
+				'<strong>Matthews correlation coefficient (MCC)</strong> — A score for'
+			);
+			expect(html.indexOf('<strong>Balanced accuracy</strong>')).toBeLessThan(
+				html.indexOf('<strong>Accuracy</strong>')
+			);
+		}
+		expect(single).toContain('<strong>Mean across folds</strong>');
+		expect(single).toContain('<strong>Probability threshold</strong>');
+		expect(single).not.toContain('<strong>Practical equivalence</strong>');
+		expect(comparison).toContain('<strong>Pooled held-out score</strong>');
+		expect(comparison).toContain('<strong>Practical equivalence</strong>');
+		expect(comparison).not.toContain('<strong>Mean across folds</strong>');
+		expect(comparison).not.toContain('<strong>Probability threshold</strong>');
+	});
+
+	it.each([
+		['metrics/understanding-results', '::terms[bad]', /unknown or malformed block directive/],
+		['metrics/understanding-results', '::terms[comparison]', /is not allowed/],
+		['metrics/comparing-models', '::terms[single]', /is not allowed/],
+		[
+			'metrics/comparing-models',
+			'::terms[comparison]\n\n::terms[comparison]',
+			/allowed only once/
+		],
+		['example', '::terms[single]', /is not allowed/]
+	] as const)(
+		'CORE-TERMS-1: rejects invalid terms blocks at %s',
+		async (file, markdown, diagnostic) => {
+			const contentDir = helpFixture();
+			writeHelpArticle(
+				contentDir,
+				file,
+				'workflow',
+				{ surfaces: ['src/features/results/result-term-copy.ts'] },
+				markdown
+			);
+			expect(
+				(await helpDiagnostics(contentDir)).some(
+					(message) => message.startsWith('HELP-MD-1:') && diagnostic.test(message)
+				)
+			).toBe(true);
+		}
+	);
+
 	it('DOC-PIPE-2: ignores directive-like lines inside a fence opened on a list-marker line', async () => {
 		const contentDir = helpFixture();
 		writeHelpArticle(contentDir, 'index', 'hub', {}, '- ```md\n  ::children\n  ```\n');
