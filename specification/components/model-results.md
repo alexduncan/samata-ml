@@ -43,6 +43,8 @@ Use the shared section and figure styles and the [numbered chart rules](../chart
 
 The [visual references](../visual-design.md#3-where-mockup-css-lives-in-the-app) identify the draft and styled surfaces. The numbered Classification Performance table uses a caption and scoped row groups for ranking and probability quality. Overview and Calibration use linked [Metric Tiles](metric-tile.md), including named unavailable states.
 
+The Overview summary starts with **Understanding results**. Its native link previews the guide in the light Help tooltip and activates the routed Help modal over the saved view. Closing the modal returns focus to the link and preserves the run and its expanded sections.
+
 ## 6. Accessibility
 
 - Each section button includes its visible state label and section name. It updates `aria-expanded` and associates the mounted panel using `aria-controls`. Closing restores focus from removed evidence to the button. Training Details remains independently operable.

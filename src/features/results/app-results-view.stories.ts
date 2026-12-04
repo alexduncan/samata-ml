@@ -217,5 +217,10 @@ export const RTL: Story = {
 		expect(getComputedStyle(view.shadowRoot!.querySelector('.metric-tiles')!).direction).toBe(
 			'rtl'
 		);
+		const guide = view.shadowRoot!.querySelector('a[href="/help/metrics/comparing-models"]');
+		expect(guide).toHaveAccessibleName('Comparing models');
+		expect(guide).toHaveAccessibleDescription(
+			'Check which results can be compared and decide whether a difference is large enough to matter to you.'
+		);
 	}
 };

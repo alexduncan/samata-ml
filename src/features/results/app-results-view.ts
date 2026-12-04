@@ -28,6 +28,8 @@ import {
 import { pageHeaderStyles } from '../../styles/page-header.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import { buttonStyles } from '../../styles/button.styles';
+import { helpLinkStyles } from '../../styles/help-link.styles';
+import '../../components/ui-tooltip';
 import { resultsStyles } from '../../styles/results.styles';
 import { metricTileStyles } from '../../styles/metric-tile.styles';
 import { metricTileHelpIcon } from '../../styles/metric-tile-help-icon';
@@ -74,6 +76,9 @@ const messages = i18n('app-results-view', {
 	understandAgreement: 'Understand Metric for Instance Agreement',
 	title: 'Compare Results',
 	description: 'Compare performance metrics across trained models.',
+	comparisonHelp: 'Comparing models',
+	comparisonHelpSummary:
+		'Check which results can be compared and decide whether a difference is large enough to matter to you.',
 	blocked: 'Train at least two models to compare their results.',
 	modelsLink: 'Go to Models',
 	loading: 'Loading model results…',
@@ -326,6 +331,7 @@ export class AppResultsView extends LitElement {
 		pageHeaderStyles,
 		notificationStyles,
 		buttonStyles,
+		helpLinkStyles,
 		resultsStyles,
 		metricTileStyles,
 		css`
@@ -1381,7 +1387,24 @@ export class AppResultsView extends LitElement {
 		const data = this.comparison.value;
 		return html` <header class="page-header">
 				<h1 tabindex="-1">${t.title}</h1>
-				<p>${t.description}</p>
+				<p>
+					${t.description}
+					<ui-tooltip>
+						<a
+							class="help-tip"
+							href=${HELP_ROUTES.comparingModels}
+							aria-describedby="comparison-help-tip"
+							>${t.comparisonHelp}</a
+						>
+						<span
+							class="help-tooltip"
+							slot="tooltip"
+							id="comparison-help-tip"
+							role="tooltip"
+							>${t.comparisonHelpSummary}</span
+						>
+					</ui-tooltip>
+				</p>
 			</header>
 			<div class="page-body" data-testid="results-view">
 				<p class="visually-hidden" aria-live="polite">${this.announcement}</p>

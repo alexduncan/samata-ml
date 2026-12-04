@@ -16,6 +16,8 @@ import {
 import { $appState, modelSwatchAssignments, setModelResultsUi } from '../../stores/app.store';
 import { flushNow } from '../../stores/persister';
 import { buttonStyles } from '../../styles/button.styles';
+import { helpLinkStyles } from '../../styles/help-link.styles';
+import '../../components/ui-tooltip';
 import { chicletStyles } from '../../styles/chiclet.styles';
 import { tableStyles } from '../../styles/table.styles';
 import { notificationStyles } from '../../styles/notification.styles';
@@ -98,6 +100,9 @@ import {
 const messages = i18n('app-model-results', {
 	...flatOptionMessages(),
 	understandMetric: 'Understand Metric',
+	resultsHelp: 'Understanding results',
+	resultsHelpSummary:
+		'See which rows your scores describe and use them to find strengths and errors in one model.',
 	understandMetricFor: params<{ metric: string }>('Understand Metric for {metric}'),
 	datasheet: 'Datasheet',
 	datasetPreview: 'Dataset Preview',
@@ -745,6 +750,7 @@ interface ResultsViews {
 export class AppModelResults extends LitElement {
 	static override styles = [
 		buttonStyles,
+		helpLinkStyles,
 		notificationStyles,
 		resultsStyles,
 		metricTileStyles,
@@ -1617,7 +1623,18 @@ export class AppModelResults extends LitElement {
 				exactLabel: scope({ metric: t.metricEce })
 			}
 		] satisfies ResultObservation[];
-		const summary = html`<ul class="metric-tiles" role="list">
+		const summary = html`<ui-tooltip>
+				<a
+					class="help-link"
+					href=${HELP_ROUTES.understandingResults}
+					aria-describedby="results-help-tip"
+					>${t.resultsHelp}</a
+				>
+				<span class="help-tooltip" slot="tooltip" id="results-help-tip" role="tooltip"
+					>${t.resultsHelpSummary}</span
+				>
+			</ui-tooltip>
+			<ul class="metric-tiles" role="list">
 				${this.metricTile(
 					{
 						...classification[1]!,

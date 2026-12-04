@@ -1,6 +1,8 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import '../../components/ui-tooltip';
 import { buttonStyles } from '../../styles/button.styles';
+import { helpLinkStyles } from '../../styles/help-link.styles';
 import { notificationStyles } from '../../styles/notification.styles';
 import {
 	resolveColumnRole,
@@ -12,11 +14,13 @@ import {
 } from '../../types/dataset';
 import { $format } from '../../i18n';
 import { isTemporalColumnType, type ColumnRole } from '../../types/state';
+import type { HelpPath } from '../../types/routes';
 import { formatTemporalValue, type TemporalColumnStats } from './temporal-format';
 
 /** Labels for column details text. */
 export interface ColumnDetailsLabels {
 	close: string;
+	helpLinkText: string;
 	type: string;
 	missing: string;
 	invalid: string;
@@ -56,9 +60,14 @@ export class AppColumnDetails extends LitElement {
 	static override readonly styles = [
 		buttonStyles,
 		notificationStyles,
+		helpLinkStyles,
 		css`
 			:host {
 				display: block;
+			}
+
+			:host([hidden]) {
+				display: none;
 			}
 
 			.overlay {
@@ -81,7 +90,16 @@ export class AppColumnDetails extends LitElement {
 				display: flex;
 				justify-content: space-between;
 				align-items: center;
+				gap: 0.5rem;
 				margin-block-end: 0.5rem;
+			}
+
+			.title-content {
+				min-inline-size: 0;
+			}
+
+			.title-content .help-link {
+				margin-inline-start: 0;
 			}
 
 			.overlay-title h4 {
@@ -99,6 +117,7 @@ export class AppColumnDetails extends LitElement {
 
 			.btn-icon {
 				display: inline-flex;
+				flex: none;
 				justify-content: center;
 				align-items: center;
 				cursor: pointer;
@@ -226,10 +245,20 @@ export class AppColumnDetails extends LitElement {
 	@property({ type: Number, attribute: 'row-count' })
 	accessor rowCount = 0;
 
+	/** Published destination for the column inspection guide. */
+	@property({ attribute: false }) accessor helpHref: HelpPath | undefined = undefined;
+
+	/** Short description shown by the guide tooltip. */
+	@property({ attribute: false }) accessor helpDescription = '';
+
+	/** Whether a routed Help modal currently owns Escape. */
+	@property({ attribute: false }) accessor helpOverlayOpen = false;
+
 	/** Localised string labels. */
 	@property({ attribute: false })
 	accessor labels: ColumnDetailsLabels = {
 		close: '',
+		helpLinkText: '',
 		type: '',
 		missing: '',
 		invalid: '',
@@ -269,7 +298,7 @@ export class AppColumnDetails extends LitElement {
 	}
 
 	private readonly onWindowKeyDown = (e: KeyboardEvent): void => {
-		if (e.key === 'Escape' && this.column) {
+		if (e.key === 'Escape' && this.column && !e.defaultPrevented && !this.helpOverlayOpen) {
 			e.stopPropagation();
 			this.handleClose();
 		}
@@ -295,7 +324,7 @@ export class AppColumnDetails extends LitElement {
 	}
 
 	private handleKeyDown(e: KeyboardEvent): void {
-		if (e.key === 'Escape') {
+		if (e.key === 'Escape' && !e.defaultPrevented) {
 			e.stopPropagation();
 			this.handleClose();
 		}
@@ -501,11 +530,32 @@ export class AppColumnDetails extends LitElement {
 		return html`
 			<aside class="overlay" aria-label="Column details" @keydown=${this.handleKeyDown}>
 				<div class="overlay-title">
-					${this.displayName && this.displayName !== col.name
-						? html`<h4>
-								${this.displayName}<br /><span class="col-name">${col.name}</span>
-							</h4>`
-						: html`<h4>${col.name}</h4>`}
+					<div class="title-content">
+						${this.displayName && this.displayName !== col.name
+							? html`<h4>
+									${this.displayName}<br /><span class="col-name"
+										>${col.name}</span
+									>
+								</h4>`
+							: html`<h4>${col.name}</h4>`}
+						${this.helpHref
+							? html`<ui-tooltip>
+									<a
+										class="help-link"
+										href=${this.helpHref}
+										aria-describedby="column-help-tip"
+										>${this.labels.helpLinkText}</a
+									>
+									<span
+										class="help-tooltip"
+										slot="tooltip"
+										id="column-help-tip"
+										role="tooltip"
+										>${this.helpDescription}</span
+									>
+								</ui-tooltip>`
+							: nothing}
+					</div>
 					<button
 						type="button"
 						class="btn-icon"

@@ -101,6 +101,8 @@ The obsolete preview spec (TODO-48/Gap 16) is owned by Step 1 T7. The remaining 
 
 ## 6. Style or fix mockups
 
+- [ ] **Style the contextual Help entry points.** Review the [structure draft](mockups/help-entry-points.html) for the training and results guide placements. The app uses shared Help styling. The approved Column Details link deviation remains recorded against the existing 01-5 reference.
+
 - [x] **Record spoken verification of numbered results.** The maintainer confirmed the screen-reader check of the confusion matrix and Details controls on 3 December 2026. [Verification criteria](plans/archive/single-model-results-display.md#t4--sync-specification-and-verify-normal-entry-points)
 
 - [ ] **Review the shared tooltip:** Check the light Help Link surface and the dark Read Only Value surface with stacked metric fields under **Components → Tooltip** in Storybook. Promote the [structure draft](mockups/00-6_tooltip.html) when approved and commission a visual parity check. → [Storybook stories](../src/components/ui-tooltip.stories.ts) · [component spec](components/tooltip.md)

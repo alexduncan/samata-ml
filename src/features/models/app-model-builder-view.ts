@@ -213,6 +213,9 @@ const messages = i18n('app-model-builder-view', {
 	savedResultsSuffix: 'Results',
 	savedModelFallback: params<{ num: string }>('Model {num}'),
 	trainingProgress: 'Training progress',
+	trainingProgressHelp: 'Follow training progress',
+	trainingProgressHelpSummary:
+		'Read the training status and decide what to do when a run finishes or stops.',
 	waitingToTrain: 'Waiting to train',
 	trainingPreparing: 'Preparing data',
 	trainingQueued: 'Waiting for the training worker',
@@ -2540,7 +2543,15 @@ export class AppModelBuilderView extends LitElement {
 					aria-labelledby="step-5-title"
 					data-testid="training-step">
 					<header class="train-step-header">
-						<h2 id="step-5-title" tabindex="-1">${heading}</h2>
+						<h2 id="step-5-title" tabindex="-1" aria-labelledby="step-5-heading-text">
+							<span id="step-5-heading-text">${heading}</span>
+							${this.renderStepHelp(
+								'step-5-help-link',
+								HELP_ROUTES.trainingProgress,
+								t.trainingProgressHelp,
+								t.trainingProgressHelpSummary
+							)}
+						</h2>
 						<span class="train-step-action train-step-status">
 							${cancelVisible && !stopped
 								? html`<button

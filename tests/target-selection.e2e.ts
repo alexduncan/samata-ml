@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { dismissWelcomeModal } from './journeys/helpers';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
-import { expectFixturePage, mockReservedPages } from './helpers/content-fixtures';
 import { expectReservedModalClosed } from './helpers/e2e-settlement';
 
 test.describe('Target Selection & Confirmation (TARG-E2E-1 .. TARG-E2E-3)', () => {
@@ -10,10 +9,9 @@ test.describe('Target Selection & Confirmation (TARG-E2E-1 .. TARG-E2E-3)', () =
 		await dismissWelcomeModal(page);
 	});
 
-	test('DOC-NAV-6: the Target Help link previews on hover and opens its article on click', async ({
+	test('HEP-GUIDE-1 / DOC-NAV-6: Target Help previews on hover and opens its article on click', async ({
 		page
 	}) => {
-		await mockReservedPages(page);
 		await page
 			.locator('app-dataset-card[dataset-id="iris"]')
 			.getByRole('button', { name: 'Load Dataset' })
@@ -32,18 +30,19 @@ test.describe('Target Selection & Confirmation (TARG-E2E-1 .. TARG-E2E-3)', () =
 		await link.hover();
 		await expect(view.getByRole('tooltip')).toBeVisible();
 		await expect(link).toHaveAccessibleDescription(
-			'Find guides to choosing what your model predicts and training it.'
+			'Choose the column that contains the answers you want your model to predict.'
 		);
 		await expect(page).toHaveURL('/target');
 		await expect(modal).toBeHidden();
 		expect(requests).toEqual([]);
 
 		await link.click();
-		await expect(page).toHaveURL('/help');
-		await expectFixturePage(modal, 'help');
+		await expect(page).toHaveURL('/help/set-target');
+		await expect(modal).toHaveAccessibleName('Choose a target');
 		await expect(view.getByRole('tooltip')).toBeHidden();
 		await modal.getByRole('button', { name: 'Close' }).click();
 		await expectReservedModalClosed(page, modal, '/target');
+		await expect(link).toBeFocused();
 	});
 
 	test('TIP-07: Target Help stays adjacent to its link in sticky and short viewports', async ({

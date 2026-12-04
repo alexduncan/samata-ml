@@ -35,7 +35,7 @@ const targetChangeMessages = i18n('app-target-change', {
 	changed: 'Change Target',
 	changing: 'Changing…',
 	targetHelpLink: 'learn more...',
-	targetHelpSummary: 'Find guides to choosing what your model predicts and training it.'
+	targetHelpSummary: 'Choose the column that contains the answers you want your model to predict.'
 });
 
 /**
@@ -378,7 +378,7 @@ export class AppTargetView extends LitElement {
 					<ui-tooltip>
 						<a
 							class="help-tip"
-							href=${HELP_ROUTES.hub}
+							href=${HELP_ROUTES.setTarget}
 							aria-describedby="target-help-tip">
 							${this.targetMessages.value.targetHelpLink}
 						</a>

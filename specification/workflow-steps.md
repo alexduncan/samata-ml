@@ -63,7 +63,7 @@ The dataset preview view displays:
 
 - A page header reading "{name} Preview" with row and column counts, a "Datasheet" button for sample datasets only (the datasheet dialog; none for uploads), and a red "Change Dataset" button. The button opens the plain-text `dialog.confirm-dialog`, with Cancel first. Confirmation cancels local training before the deletion and waits for its acknowledgement. If another tab is training, the confirmation stays open with an explanation. After a committed deletion that could not be published, Retry saving finishes the same change. The selection view loads the catalogue when entered from a reloaded preview and offers Retry if the request fails. New data enters preview after acknowledgement of the staged dataset pointer.
 - A virtual table (`ui-virtual-table`) scrolled by the document, with a sticky header, column headers showing a sample's display name and column name (only the name for uploads), column widths from the data, and unsupported columns (text, date, time, datetime) marked in red with a hidden ", not used for training". There are no segment controls or Go to row; above the browser's layout limit the table shows the first rows and a notice that all rows are still used for training.
-- An inspector overlay panel (`app-column-details`) on the right when clicking a column header. The existing Help & Guide explains CSV, column types and the statistics shown here.
+- An inspector overlay panel (`app-column-details`) on the inline end when clicking a column header. **Inspect your data** opens the guide over the preview. Escape in Help returns to the inspector link, and bare Escape closes the inspector.
   - Column name, data type, and description.
   - Missing and invalid record counts and tokens.
   - If numeric: min, median, mean, max, and precomputed histogram bins.
@@ -84,7 +84,7 @@ The dataset preview view displays:
 
 **url:** `/target`
 
-The user chooses the target variable to predict from their loaded dataset. Help & Guide explains targets, features, class labels and target leakage. Visual layout follows [02-1_set-target.html](mockups/02-1_set-target.html) and [02-2_target-set.html](mockups/02-2_target-set.html).
+The user chooses the target variable to predict from their loaded dataset. The header's **learn more...** link opens **Choose a target** over the current table. Visual layout follows [02-1_set-target.html](mockups/02-1_set-target.html) and [02-2_target-set.html](mockups/02-2_target-set.html).
 
 ### Workflow States
 
@@ -202,6 +202,8 @@ For targets with more than two categories, the multiclass strategy is fixed by t
 
 ### 5. Training
 
+The step heading offers **Follow training progress** once the training panel is available. The link previews the guide in the light tooltip and opens Help without leaving the current attempt.
+
 Training runs in a dedicated worker while the app remains navigable. One-Shot evaluates an independent stratified holdout. Fixed Cross-Validation evaluates the chosen folds and refits the classifier on all eligible rows. See [Machine Learning Orchestrator](machine-learning-orchestrator.md) for the worker and storage contract.
 
 The [training panel](components/training-progress.md) displays a labelled native progress bar, the latest status and a chronological log in a native disclosure. The saved disclosure preference survives reload. The bar has no value until the run reports a percentage. Measured progress stays visible during saving, and the owning tab can cancel before saving. Other tabs show their remote training state. Committed work awaiting publication offers **Retry saving** with unavailable actions disabled.
@@ -220,7 +222,7 @@ While the fitted models are available, the worker also measures feature importan
 
 The shared sections appear in this order.
 
-1. **Overview** shows test-split or pooled held-out balanced accuracy and Macro-F1 as Metric Tiles linking to their Help articles. It warns when the paired mean of training minus held-out balanced accuracy reaches ten percentage points. **Classification Performance** in Details lists accuracy, balanced accuracy, Macro-F1, MCC and any supplied baseline numbers, with groups for ranking and probability-quality observations.
+1. **Overview** links to **Understanding results** and shows test-split or pooled held-out balanced accuracy and Macro-F1 as Metric Tiles linking to their Help articles. It warns when the paired mean of training minus held-out balanced accuracy reaches ten percentage points. **Classification Performance** in Details lists accuracy, balanced accuracy, Macro-F1, MCC and any supplied baseline numbers, with groups for ranking and probability-quality observations.
 2. **Fold Scores** shows the held-out balanced-accuracy chart and applicable reference marks. Details gives scores and timings for each partition. Cross-Validation includes the fold mean, sample standard deviation and available interquartile range. These describe fold variation. One-Shot gives the test split without Cross-Validation spread rows.
 3. **Class Predictions** shows a confusion matrix scoped to held-out rows. The binary matrix names the four outcomes in actual-class rows and predicted-class columns. Boolean targets use positive and negative labels; categorical and unverifiable types use class names with correct or incorrect outcomes. The multiclass matrix shows actual-row share, raw count and support. Above twenty classes it displays the twenty largest actual classes initially and offers a true-class filter while retaining all predicted columns. Details gives the binary outcome flow or multiclass Classee evidence, and the per-class precision, recall, F1 and support for every class.
 4. **Probabilities & Threshold** applies to binary classifiers. It shows the two actual-class series in a grouped histogram with a single cutoff marker. Details contains the labelled cutoff control, selected-cutoff outcome counts, sensitivity, false-positive rate and probability bin data. The chosen cutoff survives reload and leaves stored scores unchanged.
@@ -232,6 +234,8 @@ Each section has an independent **Show details** / **Hide details** action. Deta
 The numbered route shows loading, untrained, legacy, lost and recoverable read-error states. Legacy and lost results offer a Models link. Read errors offer Retry. A result that is missing at startup returns the model to Training Setup with its saved configuration and a notice. See [Model Results](components/model-results.md) for component contracts and examples.
 
 ## 4. Compare Results
+
+The header links to **Comparing models** with a light preview tooltip. Opening and closing the guide preserves the selected runs and exposed comparison evidence.
 
 **url:** `/results`
 

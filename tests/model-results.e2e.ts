@@ -215,6 +215,24 @@ test.describe('Section 6 shared results', () => {
 	});
 	test.describe('Production Training Details actions', () => {
 		test.use({ baseURL: DIST_URL, hasTouch: true });
+		test('HEP-GUIDE-1: saved Results Help opens by touch and preserves the run', async ({
+			page
+		}) => {
+			await seedTrainedModel(page, 'iris');
+			await waitForResults(page);
+			const link = results(page).getByRole('link', { name: 'Understanding results' });
+			await expect(link).toHaveAccessibleDescription(
+				'See which rows your scores describe and use them to find strengths and errors in one model.'
+			);
+			await link.tap();
+			const modal = page.locator('app-content-modal dialog');
+			await expect(page).toHaveURL('/help/metrics/understanding-results');
+			await expect(modal).toHaveAccessibleName('Understanding results');
+			await modal.getByRole('button', { name: 'Close' }).click();
+			await expect(page).toHaveURL('/models/1');
+			await expect(link).toBeFocused();
+			await waitForResults(page);
+		});
 		test('RF-TRAIN-2 and RF-TRAIN-3: sample information and preview preserve the run', async ({
 			page
 		}) => {

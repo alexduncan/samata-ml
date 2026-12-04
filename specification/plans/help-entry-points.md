@@ -1,6 +1,6 @@
 # Contextual Help across the workflow
 
-**Status:** ready | **Updated:** 2026-12-04T01:54:17Z
+**Status:** ready | **Updated:** 2026-12-04T02:25:48Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:54:17Z | **Verification:** approved
 **Verified hash:** sha256:889c2b5729f43721dfbcb10297bafb0f7a0685baad6a895a2ea64573ee2afebb
@@ -86,11 +86,11 @@
 - **Must not touch:** `specification/mockups/01-5_preview-dataset-aside.html`, `content/`, `src/features/models/app-model-configuration.ts`, `src/features/models/app-model-description-dialog.ts`
 - **Implementation:** Deliver all five guide links and their registered paths. Reuse shared token styles. Record the approved 01-5 deviation and create a draft semantic mockup for added placements without a styled reference. Add focused stories for changed states, long labels and RTL. Preserve existing tile Help, scroll, dismissal and focus. Update the relevant specifications.
 - **Acceptance criteria:**
-  - [ ] HEP-GUIDE-1. Inspector, Target, Training Progress and both results links point to their compiled guides. Hover/focus exposes the light Help description and click/Enter/tap open the named modal. Closing returns focus to the invoker and leaves current workflow or result selection intact.
-  - [ ] HEP-GUIDE-2. At 320 CSS px with RTL/long labels, links remain focusable without obscuring headings, close controls or panel data. Check outer Column Details parity and assert the live title, link and close control fit without overlap. Keep the protected mockup and the four metric links.
-  - [ ] HEP-GUIDE-3. Escape while the focused inspector tooltip is active dismisses that tooltip only. Escape in the open Help dialog dismisses Help only and returns focus to the inspector link. A subsequent bare inspector Escape retains its existing dismissal behaviour.
+  - [x] HEP-GUIDE-1. Inspector, Target, Training Progress and both results links point to their compiled guides. Hover/focus exposes the light Help description and click/Enter/tap open the named modal. Closing returns focus to the invoker and leaves current workflow or result selection intact.
+  - [x] HEP-GUIDE-2. At 320 CSS px with RTL/long labels, links remain focusable without obscuring headings, close controls or panel data. Check outer Column Details parity and assert the live title, link and close control fit without overlap. Keep the protected mockup and the four metric links.
+  - [x] HEP-GUIDE-3. Escape while the focused inspector tooltip is active dismisses that tooltip only. Escape in the open Help dialog dismisses Help only and returns focus to the inspector link. A subsequent bare inspector Escape retains its existing dismissal behaviour.
 - **Verification:** `bun run check` / `bun test tests/style-tokens.test.ts` / `bun run test:stories` for edited stories / `bun run test:e2e` for the changed workflow and results tests / `bun run test:e2e tests/visual-parity.e2e.ts --project=chromium --grep preview-aside-overlay`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:25:48Z)
 
 ### T2 — Link model settings and fixed notes
 

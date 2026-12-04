@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- DRAFT: structure only, not normative for appearance. Source: plans/help-entry-points.md T1. Open questions: none. -->
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="name" content="Contextual Help entry points" />
+		<meta
+			name="description"
+			content="Guide links in the dataset inspector, target step, training progress and results." />
+		<meta name="status" content="draft" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link rel="stylesheet" href="./style.css" />
+		<title>samatā.ml | Contextual Help entry points</title>
+	</head>
+	<body>
+		<main>
+			<header class="page-header">
+				<h1>Contextual Help entry points</h1>
+			</header>
+			<!-- Column Details -->
+			<!-- This will display when a learner inspects a column in Dataset Preview. -->
+			<aside aria-labelledby="inspected-column">
+				<h2 id="inspected-column">Bill length</h2>
+				<a class="help-link" href="/help/inspect-data" aria-describedby="inspect-tip"
+					>Inspect your data</a
+				>
+				<span class="help-tooltip" id="inspect-tip" role="tooltip" hidden
+					>Check what your columns contain before you choose a target or train a
+					model.</span
+				>
+				<button type="button" class="btn">Close</button>
+			</aside>
+			<!-- / Column Details -->
+			<!-- Target heading -->
+			<!-- This will display when a learner chooses what to predict. -->
+			<section>
+				<h2>Set Target</h2>
+				<p>
+					Choose the column from your dataset that you want to train models to predict.
+					<a class="help-tip" href="/help/set-target" aria-describedby="target-tip"
+						>learn more...</a
+					>
+					<span class="help-tooltip" id="target-tip" role="tooltip" hidden
+						>Choose the column that contains the answers you want your model to
+						predict.</span
+					>
+				</p>
+			</section>
+			<!-- / Target heading -->
+			<!-- Training step -->
+			<!-- This will display when the training panel is available. -->
+			<section>
+				<h2>5. Training Model…</h2>
+				<a class="help-link" href="/help/training-progress" aria-describedby="training-tip"
+					>Follow training progress</a
+				>
+				<span class="help-tooltip" id="training-tip" role="tooltip" hidden
+					>Read the training status and decide what to do when a run finishes or
+					stops.</span
+				>
+			</section>
+			<!-- / Training step -->
+			<!-- Single model results -->
+			<!-- This will display when a saved model's Overview is ready. -->
+			<section>
+				<h2>Overview</h2>
+				<a
+					class="help-link"
+					href="/help/metrics/understanding-results"
+					aria-describedby="results-tip"
+					>Understanding results</a
+				>
+				<span class="help-tooltip" id="results-tip" role="tooltip" hidden
+					>See which rows your scores describe and use them to find strengths and errors
+					in one model.</span
+				>
+			</section>
+			<!-- / Single model results -->
+			<!-- Compare Results heading -->
+			<!-- This will display when a learner opens Compare Results. -->
+			<section>
+				<h2>Compare Results</h2>
+				<p>
+					Compare performance metrics across trained models.
+					<a
+						class="help-tip"
+						href="/help/metrics/comparing-models"
+						aria-describedby="comparison-tip"
+						>Comparing models</a
+					>
+					<span class="help-tooltip" id="comparison-tip" role="tooltip" hidden
+						>Check which results can be compared and decide whether a difference is
+						large enough to matter to you.</span
+					>
+				</p>
+			</section>
+			<!-- / Compare Results heading -->
+		</main>
+	</body>
+</html>

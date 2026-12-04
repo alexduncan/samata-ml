@@ -2,6 +2,8 @@ import { LitElement, css, html, nothing, type PropertyValues, type TemplateResul
 import { params } from '@nanostores/i18n';
 import { customElement, state } from 'lit/decorators.js';
 import { StoreController } from '@nanostores/lit';
+import { HELP_ROUTES, isHelpPath } from '../../router/help-routes';
+import { $route } from '../../router/router';
 import { $appState, setSelectedColumn } from '../../stores/app.store';
 import {
 	$datasetLoad,
@@ -99,8 +101,13 @@ const previewMessages = i18n('app-data-preview', {
 });
 
 const columnMessages = i18n('app-data-column-details', {
+	helpLinkText: 'Inspect your data',
 	identifierWarning:
 		'Identifier column: likely identifies individual records and should usually be excluded from targets and model features.'
+});
+
+const columnHelpMessages = i18n('app-data-column-help', {
+	description: 'Check what your columns contain before you choose a target or train a model.'
 });
 
 /** Formats a stored row window for the table with the active locale. */
@@ -217,6 +224,7 @@ export class AppDataView extends LitElement {
 
 	private readonly stickyHeader = new StickyHeaderController(this);
 	private readonly appStateController = new StoreController(this, $appState);
+	private readonly route = new StoreController(this, $route);
 	private readonly resourcesController = new StoreController(this, $datasetResources);
 	private readonly previewController = new StoreController(this, $previewRows);
 	private readonly loadController = new StoreController(this, $datasetLoad);
@@ -242,6 +250,7 @@ export class AppDataView extends LitElement {
 	private readonly noticeMessagesController = new StoreController(this, noticeMessages);
 	private readonly datasheetMessagesController = new StoreController(this, datasheetMessages);
 	private readonly columnMessagesController = new StoreController(this, columnMessages);
+	private readonly columnHelp = new StoreController(this, columnHelpMessages);
 
 	private cataloguePromise: Promise<void> | null = null;
 	private catalogueSelection: symbol | null = null;
@@ -981,6 +990,7 @@ export class AppDataView extends LitElement {
 		);
 
 		const failure = current ? resources.error || previewState.error : null;
+		const route = this.route.value;
 		const messages = previewMessages.get();
 		const loadView = loading ? this.loadView() : null;
 		const statusMessage = loadView
@@ -1012,6 +1022,9 @@ export class AppDataView extends LitElement {
 				.authoredColumnRole=${selectedColumnDescriptor?.role}
 				.displayName=${selectedColumnDescriptor?.displayName ?? ''}
 				.description=${selectedColumnDescriptor?.description ?? ''}
+				.helpHref=${HELP_ROUTES.inspectData}
+				.helpDescription=${this.columnHelp.value.description}
+				.helpOverlayOpen=${route.kind === 'reserved' && isHelpPath(route.path)}
 				.labels=${this.columnMessagesController.value}
 				.rowCount=${metadata?.rowCount ?? 0}
 				@app-column-details-close=${this.handleColumnDetailsClose}></app-column-details>

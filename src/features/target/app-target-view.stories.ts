@@ -72,9 +72,9 @@ export const IdentifierAdvice: Story = {
 		const view = canvasElement.querySelector('app-target-view')!;
 		await view.updateComplete;
 		const help = view.shadowRoot!.querySelector('a.help-tip');
-		expect(help).toHaveAttribute('href', '/help');
+		expect(help).toHaveAttribute('href', '/help/set-target');
 		expect(help).toHaveAccessibleDescription(
-			'Find guides to choosing what your model predicts and training it.'
+			'Choose the column that contains the answers you want your model to predict.'
 		);
 		const table = within(view.shadowRoot!.querySelector('table')!);
 		expect(table.getByRole('button', { name: 'Set as Target: record' })).toBeEnabled();

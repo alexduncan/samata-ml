@@ -50,6 +50,8 @@ Use the Summary and Details placement in [Workflow steps](../workflow-steps.md#4
 
 The Aligned, Mixed Protocols and Comparison States HTML documents are draft references. Formal comparison parity follows their promotion. [Visual design](../visual-design.md#11-draft-mockups)
 
+The page header includes **Comparing models** as an inline Help link. Its light tooltip previews the guide. The routed Help modal preserves the selected models and comparison preferences, and focus returns to the link on dismissal.
+
 ## 6. Accessibility
 
 Keep native labelled checkboxes, select fields and buttons. A local count above eight leaves the previous analysis applied. Announce entry to the error state and explain the limit next to the fieldset. Swap retains focus and announces the committed order. Unavailable sections show a reason alongside the disabled Details control. Each evidence table has scoped headings and local keyboard scrolling where needed. Full precision and units are available through the shared [Tooltip](tooltip.md) on hover, focus and touch. Preserve the native headers and rounded values. Keep the best-value description separate from the exact observation.

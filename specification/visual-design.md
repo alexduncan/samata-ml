@@ -188,6 +188,8 @@ Shell brand/project/current-link/dialog/status/decorative-icon rules apply as SE
 
 ### 5.3 Behaviour-driven UI deviations
 
+**DATA-UI-11 — Column Details (01-5).** The live header adds an **Inspect your data** link beneath the column title using the shared Help link and light tooltip. The maintainer approved this addition. The 01-5 source stays unchanged. Check the mapped outer aside with `preview-aside-overlay` and verify the long title, link and close control fit without overlap at 320 CSS px in RTL.
+
 The mapped welcome dialog retains its reference box, padding and unscrolled layout. When a content modal scrolls, its opaque header aligns to the inner block-start border and measured scroll padding keeps focused content visible. A header larger than half the scrollport scrolls with the content. The three draft-only confirmation surfaces share a 32rem maximum width and a plain body with the safe action first.
 
 | ID           | Where (mockup)                                    | Mockup behaviour                                                           | Approved app behaviour                                                                                                                                                                                                                                                                                                     | Reason                                                                                                                                 |

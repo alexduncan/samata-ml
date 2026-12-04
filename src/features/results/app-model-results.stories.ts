@@ -434,6 +434,13 @@ export const RTL: Story = {
 		const element = await settled(canvasElement);
 		const tiles = element.shadowRoot!.querySelector('.metric-tiles')!;
 		expect(getComputedStyle(tiles).direction).toBe('rtl');
+		const guide = element.shadowRoot!.querySelector(
+			'a[href="/help/metrics/understanding-results"]'
+		);
+		expect(guide).toHaveAccessibleName('Understanding results');
+		expect(guide).toHaveAccessibleDescription(
+			'See which rows your scores describe and use them to find strengths and errors in one model.'
+		);
 	}
 };
 async function expectTermsAbsent({ canvasElement }: { canvasElement: HTMLElement }) {

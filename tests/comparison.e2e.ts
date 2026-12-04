@@ -130,6 +130,25 @@ test.describe('Production comparison width', () => {
 
 test.describe('Production Agreement', () => {
 	test.use({ baseURL: DIST_URL, hasTouch: true });
+	test('HEP-GUIDE-1: Compare Results Help preserves the selected pair', async ({ page }) => {
+		await seedComparablePair(page);
+		await page.goto('/results');
+		const view = comparison(page);
+		await expect(modelChoice(view, 1)).toBeChecked();
+		await expect(modelChoice(view, 2)).toBeChecked();
+		const link = view.getByRole('link', { name: 'Comparing models' });
+		await link.focus();
+		await expect(view.getByRole('tooltip')).toBeVisible();
+		await page.keyboard.press('Enter');
+		const modal = page.locator('app-content-modal dialog');
+		await expect(page).toHaveURL('/help/metrics/comparing-models');
+		await expect(modal).toHaveAccessibleName('Comparing models');
+		await page.keyboard.press('Escape');
+		await expectReservedModalClosed(page, modal, '/results');
+		await expect(link).toBeFocused();
+		await expect(modelChoice(view, 1)).toBeChecked();
+		await expect(modelChoice(view, 2)).toBeChecked();
+	});
 	test('RF-COMPARE-2: Help opens and returns focus without an inline glossary', async ({
 		page
 	}) => {

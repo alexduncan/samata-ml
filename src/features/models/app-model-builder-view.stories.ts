@@ -646,6 +646,11 @@ const checkCompletedRun: NonNullable<Story['play']> = async ({ canvasElement }) 
 	const progress = panel.querySelector('app-training-progress')!;
 	await progress.updateComplete;
 	expect(progress.durationText).toBe('Elapsed time 1min 0sec');
+	const guide = panel.querySelector('a[href="/help/training-progress"]');
+	expect(guide).toHaveAccessibleName('Follow training progress');
+	expect(guide).toHaveAccessibleDescription(
+		'Read the training status and decide what to do when a run finishes or stops.'
+	);
 };
 
 /** A completed result is available for acknowledgement, with history still inspectable. */

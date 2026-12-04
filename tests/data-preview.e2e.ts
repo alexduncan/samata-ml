@@ -4,7 +4,7 @@ import type { AppColumnDetails } from '../src/features/data/app-column-details';
 import type { PersistedAppState } from '../src/types/state';
 import { runAdvisoryAxe } from './helpers/advisory-a11y';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
-import { waitForPersistedAppState } from './helpers/e2e-settlement';
+import { expectReservedModalClosed, waitForPersistedAppState } from './helpers/e2e-settlement';
 import { interceptSampleDownload } from './fixtures/sample-dataset-downloads';
 import { dismissWelcomeModal } from './journeys/helpers';
 
@@ -829,6 +829,67 @@ test.describe('Preview layout (PREV-AC-1 .. PREV-AC-8)', () => {
 				)
 			)
 			.toBe(false);
+	});
+
+	test('HEP-GUIDE-2 and HEP-GUIDE-3: Column Details wraps in RTL and owns only bare Escape', async ({
+		page
+	}) => {
+		await loadIris(page);
+		const column = page.locator('app-dataset-preview .header-btn[data-col-key="sepal length"]');
+		await column.press('Enter');
+		const inspector = page.locator('app-column-details');
+		await expect(inspector.locator('aside')).toBeVisible();
+		await page.setViewportSize({ width: 320, height: 800 });
+		await inspector.evaluate((element: AppColumnDetails) => {
+			element.dir = 'rtl';
+			element.displayName = 'قياس مفصّل للغاية لطول الجزء الخارجي من الزهرة';
+			element.labels = {
+				...element.labels,
+				helpLinkText: 'تعرّف على ما تعنيه قياسات هذه البيانات'
+			};
+		});
+		const title = inspector.locator('.overlay-title h4');
+		const link = inspector.locator('a[href="/help/inspect-data"]');
+		const close = inspector.getByRole('button', { name: 'Close' });
+		await expect(link).toBeVisible();
+		await expect(inspector.locator('.summary-stats')).toBeVisible();
+		const [titleBox, linkBox, closeBox] = await Promise.all([
+			title.boundingBox(),
+			link.boundingBox(),
+			close.boundingBox()
+		]);
+		expect(titleBox!.x).toBeGreaterThanOrEqual(closeBox!.x + closeBox!.width);
+		expect(linkBox!.x).toBeGreaterThanOrEqual(closeBox!.x + closeBox!.width);
+		expect(linkBox!.y).toBeGreaterThanOrEqual(titleBox!.y + titleBox!.height);
+		expect(linkBox!.x + linkBox!.width).toBeLessThanOrEqual(320);
+
+		await close.focus();
+		await page.keyboard.press('Shift+Tab');
+		await link.focus();
+		await expect(link).toBeFocused();
+		const tooltip = inspector.getByRole('tooltip');
+		await expect(tooltip).toBeVisible();
+		await expect(tooltip).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+		await expect(link).toHaveAccessibleDescription(
+			'Check what your columns contain before you choose a target or train a model.'
+		);
+		await page.keyboard.press('Escape');
+		await expect(tooltip).toBeHidden();
+		await expect(link).toBeFocused();
+
+		await page.keyboard.press('Enter');
+		const modal = page.locator('app-content-modal dialog');
+		await expect(page).toHaveURL('/help/inspect-data');
+		await expect(modal).toHaveAccessibleName('Inspect your data');
+		await page.keyboard.press('Escape');
+		await expectReservedModalClosed(page, modal, '/data');
+		await expect(link).toBeFocused();
+		await close.focus();
+		await expect(close).toBeFocused();
+		await expect(tooltip).toBeHidden();
+		await page.keyboard.press('Escape');
+		await expect(inspector.locator('aside')).toBeHidden();
+		await expect(column).toBeFocused();
 	});
 
 	test('PREV-AC-5: the column panel shows display and column names for samples only', async ({

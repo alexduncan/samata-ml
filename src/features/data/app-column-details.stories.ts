@@ -1,6 +1,7 @@
 import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, within } from 'storybook/test';
+import { HELP_ROUTES } from '../../router/help-routes';
 import type { BaseColumnStats, CategoricalColumnStats, ColumnStats } from '../../types/dataset';
 import type { ColumnRole } from '../../types/state';
 import type { ColumnDetailsLabels } from './app-column-details';
@@ -33,6 +34,8 @@ function inspector(
 			.column=${column}
 			.authoredColumnRole=${authoredColumnRole}
 			.rowCount=${6}
+			.helpHref=${labels?.helpLinkText ? HELP_ROUTES.inspectData : undefined}
+			.helpDescription=${labels?.helpLinkText ? 'Check what your columns contain.' : ''}
 			.labels=${labels ?? {}}></app-column-details>
 	`;
 }
@@ -184,12 +187,22 @@ export const LongLabel: Story = {
 			{ ...categorical, name: 'Botanical species recorded in the survey' },
 			{
 				frequency: 'Number of occurrences in the data',
+				helpLinkText: 'Learn more about inspecting measurements in your dataset',
 				identifierWarning:
 					'This field identifies individual observations in the survey and should usually be excluded when selecting a target and choosing which features to include.'
 			},
 			'ltr',
 			'identifier'
-		)
+		),
+	play: async ({ canvasElement }) => {
+		const panel = canvasElement.querySelector('app-column-details')!;
+		await panel.updateComplete;
+		const link = panel.shadowRoot!.querySelector('a');
+		expect(link).toHaveAccessibleName(
+			'Learn more about inspecting measurements in your dataset'
+		);
+		expect(link).toHaveAccessibleDescription('Check what your columns contain.');
+	}
 };
 
 /** Inherited right-to-left direction. */
@@ -197,7 +210,12 @@ export const RTL: Story = {
 	render: () =>
 		inspector(
 			categorical,
-			{ category: 'الفئة', frequency: 'التكرار', identifierWarning: 'عمود معرّف السجل' },
+			{
+				category: 'الفئة',
+				frequency: 'التكرار',
+				identifierWarning: 'عمود معرّف السجل',
+				helpLinkText: 'تعرّف على ما تعنيه قياسات هذه البيانات'
+			},
 			'rtl',
 			'identifier'
 		)

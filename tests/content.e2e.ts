@@ -208,7 +208,7 @@ test.describe('Static Content Modal E2E (CNT-E2E-1 .. CNT-E2E-4)', () => {
 		await expect(externalLink).toHaveAttribute('rel', 'noopener noreferrer');
 	});
 
-	test('DOC-NAV-1: the four published Help paths serve and render their compiled articles', async ({
+	test('DOC-NAV-1: registered Help paths serve and render their compiled articles', async ({
 		page
 	}) => {
 		const response = await page.request.get('/content/en/help/index.json');

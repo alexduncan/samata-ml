@@ -9,6 +9,7 @@ import {
 } from './fixtures/training/browser';
 import { fixtureTrainingResult } from './fixtures/training/results';
 import { runAdvisoryAxe } from './helpers/advisory-a11y';
+import { expectReservedModalClosed } from './helpers/e2e-settlement';
 
 function training(page: Page) {
 	return page.getByTestId('training-step');
@@ -58,6 +59,25 @@ function requestCount(page: Page, type = 'start') {
 		type
 	);
 }
+
+test('HEP-GUIDE-1: Training Progress Help preserves the running step', async ({ page }) => {
+	await controlTraining(page);
+	await start(page);
+	const link = training(page).getByRole('link', { name: 'Follow training progress' });
+	await page.keyboard.press('Tab');
+	await link.focus();
+	await expect(link).toBeFocused();
+	await expect(training(page).getByRole('tooltip')).toBeVisible();
+	await page.keyboard.press('Enter');
+	const modal = page.locator('app-content-modal dialog');
+	await expect(page).toHaveURL('/help/training-progress');
+	await expect(modal).toHaveAccessibleName('Follow training progress');
+	await page.keyboard.press('Escape');
+	await expectReservedModalClosed(page, modal, '/models/new');
+	await expect(link).toBeFocused();
+	await expect(training(page).getByRole('heading', { name: /Training Model/ })).toBeVisible();
+	expect(await requestCount(page)).toBe(1);
+});
 
 function fitProgress(page: Page, percent: number, announce: boolean) {
 	return page.evaluate(

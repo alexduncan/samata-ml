@@ -46,7 +46,7 @@ describe('Content build pipeline', () => {
 			pages: { total: 2, fallbacks: 0 },
 			models: { total: 2, fallbacks: 0 },
 			glossary: { total: 0, fallbacks: 0 },
-			help: { total: 9, fallbacks: 0 }
+			help: { total: 16, fallbacks: 0 }
 		});
 
 		const pagesIndexRaw1 = readFileSync(
@@ -73,13 +73,20 @@ describe('Content build pipeline', () => {
 		const helpIndex = readHelpIndex(outDir1, 'en');
 		expect(helpIndex.entries.map(({ path }) => path)).toEqual([
 			'/help',
+			'/help/concepts',
+			'/help/concepts/prior-probability',
 			'/help/configure-model',
+			'/help/inspect-data',
 			'/help/metrics',
 			'/help/metrics/balanced-accuracy',
+			'/help/metrics/comparing-models',
 			'/help/metrics/expected-calibration-error',
 			'/help/metrics/instance-agreement',
 			'/help/metrics/macro-f1',
+			'/help/metrics/understanding-results',
 			'/help/select-features',
+			'/help/set-target',
+			'/help/training-progress',
 			'/help/training-setup'
 		]);
 
@@ -169,7 +176,7 @@ describe('Content build pipeline', () => {
 		const report = await buildContent(outDir, { contentDir: fixture, locales: ['en', 'fr'] });
 		expect(report.locales.en?.pages).toEqual({ total: 2, fallbacks: 0 });
 		expect(report.locales.fr?.pages).toEqual({ total: 2, fallbacks: 1 });
-		expect(report.locales.fr?.help).toEqual({ total: 9, fallbacks: 9 });
+		expect(report.locales.fr?.help).toEqual({ total: 16, fallbacks: 16 });
 
 		const enPages = JSON.parse(
 			readFileSync(path.join(outDir, 'content', 'en', 'pages', 'index.json'), 'utf8')
@@ -201,7 +208,7 @@ describe('Content build pipeline', () => {
 			locales: ['en', 'fr']
 		});
 		expect(noFrReport.locales.fr?.pages).toEqual({ total: 2, fallbacks: 2 });
-		expect(noFrReport.locales.fr?.help).toEqual({ total: 9, fallbacks: 9 });
+		expect(noFrReport.locales.fr?.help).toEqual({ total: 16, fallbacks: 16 });
 
 		// fr/pages/extra.md with no en file, and order in fr/models/*.md both fail
 		const invalidFrDir = makeTempDir('samata-bad-fr-');
@@ -402,20 +409,26 @@ describe('Hierarchical Help compiler', () => {
 			'/help',
 			'/help/choose-data',
 			'/help/concepts',
+			'/help/concepts/prior-probability',
 			'/help/concepts/sigmoid',
 			'/help/configure-model',
+			'/help/inspect-data',
 			'/help/metrics',
 			'/help/metrics/accuracy',
 			'/help/metrics/balanced-accuracy',
+			'/help/metrics/comparing-models',
 			'/help/metrics/expected-calibration-error',
 			'/help/metrics/instance-agreement',
 			'/help/metrics/macro-f1',
+			'/help/metrics/understanding-results',
 			'/help/models',
 			'/help/models/neural-networks',
 			'/help/models/neural-networks/activation',
 			'/help/models/neural-networks/mlp-classifier',
 			'/help/models/neural-networks/mlp-classifier/max-iter',
 			'/help/select-features',
+			'/help/set-target',
+			'/help/training-progress',
 			'/help/training-setup'
 		]);
 		expect(new Set(en.entries.map((entry) => entry.docType)).size).toBe(8);
@@ -437,7 +450,7 @@ describe('Hierarchical Help compiler', () => {
 			models: ['mlp-classifier'],
 			option: 'maxIter'
 		});
-		expect(report.locales.fr?.help).toEqual({ total: 18, fallbacks: 17 });
+		expect(report.locales.fr?.help).toEqual({ total: 24, fallbacks: 23 });
 		expect(fr.entries[0]).toMatchObject({ lang: 'fr', title: 'Aide' });
 		expect(fr.entries.slice(1)).toEqual(en.entries.slice(1));
 		expect(readHelpIndex(another, 'en')).toEqual(en);
@@ -472,6 +485,7 @@ describe('Hierarchical Help compiler', () => {
 
 	it('DOC-PIPE-2: rejects invalid path, metadata, link and directive fixtures', async () => {
 		const contentDir = helpFixture();
+		rmSync(path.join(contentDir, 'en/help/concepts/index.md'));
 		writeHelpArticle(
 			contentDir,
 			'index',
