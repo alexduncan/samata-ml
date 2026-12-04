@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { $locale, $format, i18n } from '../src/i18n';
+import { protectedWork } from '../src/common/pwa/work-admission';
 import { $appState, clearDataset } from '../src/stores/app.store';
 import {
 	$datasetLoad,
@@ -648,7 +649,9 @@ describe('clear and change dataset actions (DATA-RES-2)', () => {
 		const file = new File(['a,b\n1,2'], 'my_data.csv', { type: 'text/csv' });
 		const start = startDatasetLoad({ kind: 'file', file });
 		expect($datasetLoad.get()).toMatchObject({ stage: 'validating', name: 'my_data' });
+		expect(protectedWork.tryCloseIfIdle()).toBe(false);
 		expect(await start).toBe(true);
+		expect(protectedWork.pending).toBe(0);
 		expect(stages).toEqual(['validate:validating', 'ingest:ingesting']);
 		expect($datasetLoad.get()).toEqual(IDLE_LOAD);
 	});

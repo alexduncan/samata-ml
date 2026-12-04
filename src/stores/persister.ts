@@ -7,6 +7,7 @@ import {
 	ownedComparisonResults
 } from './comparison-preferences';
 import { parseRoute } from '../router/route-parser';
+import { protectedWork } from '../common/pwa/work-admission';
 import { openSamataDb } from '../common/storage/db';
 import {
 	clearPendingTrainingCheckpoint,
@@ -337,6 +338,7 @@ let protectedPersistence: TrainingPersistenceOptions | undefined;
 let ordinaryBase: PersistedAppState | undefined;
 let acknowledgedState: PersistedAppState | undefined;
 let unbindLifecycle: (() => void) | undefined;
+const ordinaryWrites = new Set<Promise<void>>();
 
 type TrainingLogEdit = {
 	datasetId: string | undefined;
@@ -493,30 +495,32 @@ export type TrainingStateContext = {
 };
 
 /** Takes only the state lock. Resource locks must be acquired by the caller beforehand. */
-export async function withTrainingStateLock<T>(
+export function withTrainingStateLock<T>(
 	operation: (context: TrainingStateContext) => Promise<T>,
 	options: TrainingPersistenceOptions = {}
 ): Promise<T | PersistenceFailure> {
-	const storage = options.storage ?? activeStorage;
-	const request =
-		options.withStateLock ??
-		(typeof navigator !== 'undefined' && navigator.locks
-			? <Value>(callback: () => Promise<Value>) =>
-					navigator.locks.request(TRAINING_STATE_LOCK, callback)
-			: null);
-	if (!request) return { ok: false, reason: 'unavailable' };
-	try {
-		return await request(async () => {
-			const db = await (options.openDb ?? openSamataDb)();
-			try {
-				return await operation({ db, storage });
-			} finally {
-				db.close();
-			}
-		});
-	} catch (error) {
-		return storageFailure(error);
-	}
+	return protectedWork.run(async () => {
+		const storage = options.storage ?? activeStorage;
+		const request =
+			options.withStateLock ??
+			(typeof navigator !== 'undefined' && navigator.locks
+				? <Value>(callback: () => Promise<Value>) =>
+						navigator.locks.request(TRAINING_STATE_LOCK, callback)
+				: null);
+		if (!request) return { ok: false, reason: 'unavailable' } as const;
+		try {
+			return await request(async () => {
+				const db = await (options.openDb ?? openSamataDb)();
+				try {
+					return await operation({ db, storage });
+				} finally {
+					db.close();
+				}
+			});
+		} catch (error) {
+			return storageFailure(error);
+		}
+	});
 }
 
 /** Applies a validated snapshot under the state lock, retaining unsaved edits to matching logs. */
@@ -1143,7 +1147,7 @@ function writeOrdinaryGuarded(
 	storage: StorageAdapter,
 	write: (context: TrainingStateContext, snapshot: GuardedSnapshot) => PersistenceAck
 ): void {
-	void withTrainingStateLock(
+	const pending = withTrainingStateLock(
 		async (context): Promise<PersistenceAck> => {
 			const snapshot = await readGuardedTrainingSnapshot(context, false);
 			if (!snapshot.ok && snapshot.projectReset) return { ok: true, generation: 0 };
@@ -1152,7 +1156,10 @@ function writeOrdinaryGuarded(
 			return write(context, snapshot);
 		},
 		{ ...protectedPersistence, storage }
-	).then(noteOrdinaryFailure);
+	)
+		.then(noteOrdinaryFailure)
+		.finally(() => ordinaryWrites.delete(pending));
+	ordinaryWrites.add(pending);
 }
 
 /** The candidate generated from the latest authoritative state under its lock. */
@@ -1437,6 +1444,15 @@ export function flushNow(): void {
 	}
 	if (pendingScroll)
 		writeScrollStateNow(activeStorage, pendingScroll.snapshot, pendingScroll.generation);
+}
+
+/** Flushes queued snapshots and waits for every guarded ordinary write before a page reload. */
+export async function drainOrdinaryWrites(): Promise<boolean> {
+	while (true) {
+		flushNow();
+		if (!ordinaryWrites.size) return $storageSaveNotice.get() === null;
+		await Promise.all(ordinaryWrites);
+	}
 }
 
 /**

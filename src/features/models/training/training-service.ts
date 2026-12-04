@@ -1,5 +1,6 @@
 import { atom } from 'nanostores';
 import { headlineMetrics } from '../../../common/evaluation/headline-metrics';
+import { guardWork, protectedWork } from '../../../common/pwa/work-admission';
 import { reportWorkerFailure } from '../../../common/release/worker-failures';
 import { trackBetaEvent } from '../../../common/telemetry/telemetry-client';
 import { INGESTION_LOCK, deleteDataset, getMetadata } from '../../../common/storage/db';
@@ -1103,11 +1104,16 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 			for (const publication of committedStops.values()) {
 				if (recovering.has(publication) || generation < publication.stop.generation)
 					continue;
-				recovering.add(publication);
-				void recoverStoppedPublication(publication, true).finally(() => {
-					recovering.delete(publication);
-					if (observing && $appState.get().trainingDomainGeneration > generation)
-						recover();
+				void protectedWork.run(async () => {
+					if (!observing || recovering.has(publication)) return;
+					recovering.add(publication);
+					try {
+						await recoverStoppedPublication(publication, true);
+					} finally {
+						recovering.delete(publication);
+						if (observing && $appState.get().trainingDomainGeneration > generation)
+							recover();
+					}
 				});
 			}
 		};
@@ -1486,108 +1492,113 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 	}
 
 	return {
-		start,
-		resetProject,
-		retryProjectResetSave,
-		saveWizardStep,
-		retryWizardStep,
-		abandonNewModel,
-		loadCompletedResult,
+		start: guardWork(start),
+		resetProject: guardWork(resetProject),
+		retryProjectResetSave: guardWork(retryProjectResetSave),
+		saveWizardStep: guardWork(saveWizardStep),
+		retryWizardStep: guardWork(retryWizardStep),
+		abandonNewModel: guardWork(abandonNewModel),
+		loadCompletedResult: guardWork(loadCompletedResult),
 		activeIdentity(modelNum: number): TrainingRunIdentity | undefined {
 			return active.get(modelNum)?.request.identity;
 		},
-		async cancel(modelNum: number): Promise<void> {
+		cancel: guardWork(async (modelNum: number): Promise<void> => {
 			const attempt = active.get(modelNum);
 			if (!attempt) return;
 			cancel(attempt);
 			await attempt.done;
-		},
-		retry,
+		}),
+		retry: guardWork(retry),
 		observePublishedStops,
-		recoverStoppedPublication,
+		recoverStoppedPublication: guardWork(recoverStoppedPublication),
 		/** Reuses or allocates the current provisional model under the protected state lock. */
-		async openNewModel(
-			captured: ProvisionalModelContext,
-			allowAllocation = true,
-			expected?: ProvisionalModelIdentity
-		): Promise<
-			| { ok: true; value: ProvisionalModelIdentity }
-			| (TrainingCommandFailure & { candidate?: ProvisionalModelIdentity })
-		> {
-			let binding: ProvisionalModelIdentity | undefined;
-			const { ack, committed } = await checkpoint('recover', async ({ state }, { db }) => {
-				if (
-					state?.dataset?.id !== captured.datasetId ||
-					state.target !== captured.target ||
-					state.comparisonContextEpoch !== captured.comparisonContextEpoch
-				)
-					return conflict;
-				if (
-					expected &&
-					(expected.datasetId !== captured.datasetId ||
-						expected.target !== captured.target ||
-						expected.comparisonContextEpoch !== captured.comparisonContextEpoch)
-				)
-					return conflict;
-				const metadata = await getMetadata(db, captured.datasetId);
-				if (
-					!metadata?.columns.some(
-						(column) =>
-							column.name === captured.target &&
-							isModelEligibleColumnType(column.type)
-					)
-				)
-					return conflict;
-				if (expected) {
-					const finished = state.models.find(
-						(model) =>
-							model.num === expected.modelNum &&
-							model.createdAt === expected.modelCreatedAt
-					);
-					if (
-						finished?.status === 'trained' &&
-						finished.provisionalCompletedRunId &&
-						finished.provisionalCompletedRunId === finished.resultRevision
-					) {
-						binding = expected;
-						publishNewerTrainingSnapshot(state);
-						return null;
+		openNewModel: guardWork(
+			async (
+				captured: ProvisionalModelContext,
+				allowAllocation = true,
+				expected?: ProvisionalModelIdentity
+			): Promise<
+				| { ok: true; value: ProvisionalModelIdentity }
+				| (TrainingCommandFailure & { candidate?: ProvisionalModelIdentity })
+			> => {
+				let binding: ProvisionalModelIdentity | undefined;
+				const { ack, committed } = await checkpoint(
+					'recover',
+					async ({ state }, { db }) => {
+						if (
+							state?.dataset?.id !== captured.datasetId ||
+							state.target !== captured.target ||
+							state.comparisonContextEpoch !== captured.comparisonContextEpoch
+						)
+							return conflict;
+						if (
+							expected &&
+							(expected.datasetId !== captured.datasetId ||
+								expected.target !== captured.target ||
+								expected.comparisonContextEpoch !== captured.comparisonContextEpoch)
+						)
+							return conflict;
+						const metadata = await getMetadata(db, captured.datasetId);
+						if (
+							!metadata?.columns.some(
+								(column) =>
+									column.name === captured.target &&
+									isModelEligibleColumnType(column.type)
+							)
+						)
+							return conflict;
+						if (expected) {
+							const finished = state.models.find(
+								(model) =>
+									model.num === expected.modelNum &&
+									model.createdAt === expected.modelCreatedAt
+							);
+							if (
+								finished?.status === 'trained' &&
+								finished.provisionalCompletedRunId &&
+								finished.provisionalCompletedRunId === finished.resultRevision
+							) {
+								binding = expected;
+								publishNewerTrainingSnapshot(state);
+								return null;
+							}
+						}
+						const existing = provisionalModelIn(state.models, state.newModelNum);
+						if (existing) {
+							if (
+								expected &&
+								(existing.num !== expected.modelNum ||
+									existing.createdAt !== expected.modelCreatedAt)
+							)
+								return conflict;
+							binding = {
+								...captured,
+								modelNum: existing.num,
+								modelCreatedAt: existing.createdAt
+							};
+							publishNewerTrainingSnapshot(state);
+							return null;
+						}
+						if (!allowAllocation || expected) return conflict;
+						const modelCreatedAt = now();
+						const next = reduceCreateModel(state, modelCreatedAt);
+						if (!next) return conflict;
+						binding = { ...captured, modelNum: state.nextModelNum, modelCreatedAt };
+						return {
+							state: { ...next, newModelNum: binding.modelNum },
+							mutation: { type: 'none' }
+						};
 					}
-				}
-				const existing = provisionalModelIn(state.models, state.newModelNum);
-				if (existing) {
-					if (
-						expected &&
-						(existing.num !== expected.modelNum ||
-							existing.createdAt !== expected.modelCreatedAt)
-					)
-						return conflict;
-					binding = {
-						...captured,
-						modelNum: existing.num,
-						modelCreatedAt: existing.createdAt
+				);
+				if (!ack.ok)
+					return {
+						...notice(ack, committed ? 'recover' : undefined),
+						candidate: committed ? binding : undefined
 					};
-					publishNewerTrainingSnapshot(state);
-					return null;
-				}
-				if (!allowAllocation || expected) return conflict;
-				const modelCreatedAt = now();
-				const next = reduceCreateModel(state, modelCreatedAt);
-				if (!next) return conflict;
-				binding = { ...captured, modelNum: state.nextModelNum, modelCreatedAt };
-				return {
-					state: { ...next, newModelNum: binding.modelNum },
-					mutation: { type: 'none' }
-				};
-			});
-			if (!ack.ok)
-				return {
-					...notice(ack, committed ? 'recover' : undefined),
-					candidate: committed ? binding : undefined
-				};
-			return binding ? { ok: true, value: binding } : notice(conflict);
-		},
-		async createModel(): Promise<TrainingCommandResult<number>> {
+				return binding ? { ok: true, value: binding } : notice(conflict);
+			}
+		),
+		createModel: guardWork(async (): Promise<TrainingCommandResult<number>> => {
 			const captured = $appState.get();
 			let num = 0;
 			const { ack, committed } = await checkpoint('recover', ({ state }) => {
@@ -1605,8 +1616,8 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 			return ack.ok
 				? { ok: true, value: num }
 				: notice(ack, committed ? 'recover' : undefined);
-		},
-		async chooseTarget(column: string): Promise<TrainingCommandResult> {
+		}),
+		chooseTarget: guardWork(async (column: string): Promise<TrainingCommandResult> => {
 			const captured = $appState.get();
 			if (captured.target === column) return { ok: true, value: undefined };
 			return withResource(INGESTION_LOCK, 'exclusive', true, async () => {
@@ -1624,108 +1635,113 @@ export function createTrainingService(options: TrainingServiceOptions = {}) {
 					? { ok: true, value: undefined }
 					: notice(ack, committed ? 'discard' : undefined);
 			});
-		},
+		}),
 		discardTarget(datasetId: string, capturedTarget: string | null, target: string) {
-			return destructive(datasetId, capturedTarget, target);
+			return protectedWork.run(() => destructive(datasetId, capturedTarget, target));
 		},
 		discardDataset(datasetId: string, capturedTarget: string | null) {
-			return destructive(datasetId, capturedTarget, null);
+			return protectedWork.run(() => destructive(datasetId, capturedTarget, null));
 		},
-		async publishDataset(
-			dataset: DatasetSummary,
-			previousDataset: string | null,
-			cleanup: () => Promise<void>,
-			resetGeneration = $appState.get().lastProjectResetGeneration,
-			signal?: AbortSignal
-		): Promise<TrainingCommandResult> {
-			let entered = false;
-			const outcome = await withResource(
-				INGESTION_LOCK,
-				'exclusive',
-				false,
-				async () => {
-					entered = true;
-					const result = await checkpoint('replace', ({ state, generation }) => {
-						const previous = state ?? (generation === 0 ? INITIAL_APP_STATE : null);
-						if (!previous) return conflict;
-						if (
-							signal?.aborted ||
-							previous.lastProjectResetGeneration !== resetGeneration ||
-							(previous.dataset?.id ?? null) !== previousDataset
-						)
-							return conflict;
-						return {
-							state: reduceDatasetReplacement(previous, dataset),
-							mutation: { type: 'publish-replacement', datasetId: dataset.id }
-						};
-					});
-					if (!result.ack.ok) {
-						if (result.committed) pendingDatasetCleanup = { id: dataset.id, cleanup };
-						else await discardStagedDataset(dataset.id);
-						if (signal?.aborted && !result.committed)
-							return { ok: false, code: 'cancelled' };
-						return notice(result.ack, result.committed ? 'replace' : undefined);
-					}
-					if (previousDataset !== dataset.id)
-						clearScroll(
-							Object.keys($scrollState.get().snapshots).filter(
-								(key) => key !== 'data:select'
-							)
-						);
-					try {
-						await cleanup();
-					} catch {
-						/* Startup cleanup can retry orphaned dataset records. */
-					}
-					return { ok: true, value: undefined };
-				},
-				signal
-			);
-			if (!entered && !outcome.ok && outcome.code === 'cancelled') {
-				await withResource(INGESTION_LOCK, 'exclusive', true, async () => {
-					await discardStagedDataset(dataset.id);
-					return { ok: true, value: undefined };
-				});
-			}
-			return outcome;
-		},
-		async viewResults(identity: TrainingRunIdentity): Promise<TrainingCommandResult> {
-			return withResource(INGESTION_LOCK, 'shared', true, () =>
-				withResource(
-					`samata-ml:training:${identity.modelNum}`,
-					'shared',
-					true,
+		publishDataset: guardWork(
+			async (
+				dataset: DatasetSummary,
+				previousDataset: string | null,
+				cleanup: () => Promise<void>,
+				resetGeneration = $appState.get().lastProjectResetGeneration,
+				signal?: AbortSignal
+			): Promise<TrainingCommandResult> => {
+				let entered = false;
+				const outcome = await withResource(
+					INGESTION_LOCK,
+					'exclusive',
+					false,
 					async () => {
-						const { ack, committed } = await checkpoint(
-							'recover',
-							async ({ state }, { db }) => {
-								const model = state && modelIn(state, identity);
-								if (
-									!state ||
-									model?.resultRevision !== identity.runId ||
-									model.status !== 'trained' ||
-									!(await readModelResult(
-										db,
-										identity.datasetId,
-										identity.modelNum,
-										identity
-									))
+						entered = true;
+						const result = await checkpoint('replace', ({ state, generation }) => {
+							const previous = state ?? (generation === 0 ? INITIAL_APP_STATE : null);
+							if (!previous) return conflict;
+							if (
+								signal?.aborted ||
+								previous.lastProjectResetGeneration !== resetGeneration ||
+								(previous.dataset?.id ?? null) !== previousDataset
+							)
+								return conflict;
+							return {
+								state: reduceDatasetReplacement(previous, dataset),
+								mutation: { type: 'publish-replacement', datasetId: dataset.id }
+							};
+						});
+						if (!result.ack.ok) {
+							if (result.committed)
+								pendingDatasetCleanup = { id: dataset.id, cleanup };
+							else await discardStagedDataset(dataset.id);
+							if (signal?.aborted && !result.committed)
+								return { ok: false, code: 'cancelled' };
+							return notice(result.ack, result.committed ? 'replace' : undefined);
+						}
+						if (previousDataset !== dataset.id)
+							clearScroll(
+								Object.keys($scrollState.get().snapshots).filter(
+									(key) => key !== 'data:select'
 								)
-									return conflict;
-								const next = reduceViewResults(state, identity.modelNum);
-								if (next === state) return null;
-								return next
-									? { state: next, mutation: { type: 'none' } }
-									: conflict;
-							}
-						);
-						return ack.ok
-							? { ok: true, value: undefined }
-							: notice(ack, committed ? 'recover' : undefined);
-					}
-				)
-			);
-		}
+							);
+						try {
+							await cleanup();
+						} catch {
+							/* Startup cleanup can retry orphaned dataset records. */
+						}
+						return { ok: true, value: undefined };
+					},
+					signal
+				);
+				if (!entered && !outcome.ok && outcome.code === 'cancelled') {
+					await withResource(INGESTION_LOCK, 'exclusive', true, async () => {
+						await discardStagedDataset(dataset.id);
+						return { ok: true, value: undefined };
+					});
+				}
+				return outcome;
+			}
+		),
+		viewResults: guardWork(
+			async (identity: TrainingRunIdentity): Promise<TrainingCommandResult> => {
+				return withResource(INGESTION_LOCK, 'shared', true, () =>
+					withResource(
+						`samata-ml:training:${identity.modelNum}`,
+						'shared',
+						true,
+						async () => {
+							const { ack, committed } = await checkpoint(
+								'recover',
+								async ({ state }, { db }) => {
+									const model = state && modelIn(state, identity);
+									if (
+										!state ||
+										model?.resultRevision !== identity.runId ||
+										model.status !== 'trained' ||
+										!(await readModelResult(
+											db,
+											identity.datasetId,
+											identity.modelNum,
+											identity
+										))
+									)
+										return conflict;
+									const next = reduceViewResults(state, identity.modelNum);
+									if (next === state) return null;
+									return next
+										? { state: next, mutation: { type: 'none' } }
+										: conflict;
+								}
+							);
+							return ack.ok
+								? { ok: true, value: undefined }
+								: notice(ack, committed ? 'recover' : undefined);
+						}
+					)
+				);
+			}
+		)
 	};
 }
 

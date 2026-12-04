@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { guardWork } from '../common/pwa/work-admission';
 import {
 	$publicationPending,
 	captureProjectReset,
@@ -337,39 +338,43 @@ $appState.listen((state, previous) => {
 });
 
 /** Gates local loads and waits for the entire matching ingestion hand-off before deletion. */
-export async function resetProject(project: ProjectResetCapture): Promise<ProjectResetResult> {
-	if (resetInFlight || $publicationPending.get()?.kind === 'reset-project')
-		return { ok: false, code: 'busy' };
-	resetInFlight = true;
-	try {
-		return await getTrainingService().resetProject(project, async () => {
-			const load = activeLoad;
-			if (
-				load &&
-				load.project.datasetId === project.datasetId &&
-				load.project.target === project.target &&
-				load.project.comparisonContextEpoch === project.comparisonContextEpoch
-			) {
-				load.controller.abort();
-				await load.done;
-			}
-		});
-	} finally {
-		resetInFlight = false;
+export const resetProject = guardWork(
+	async (project: ProjectResetCapture): Promise<ProjectResetResult> => {
+		if (resetInFlight || $publicationPending.get()?.kind === 'reset-project')
+			return { ok: false, code: 'busy' };
+		resetInFlight = true;
+		try {
+			return await getTrainingService().resetProject(project, async () => {
+				const load = activeLoad;
+				if (
+					load &&
+					load.project.datasetId === project.datasetId &&
+					load.project.target === project.target &&
+					load.project.comparisonContextEpoch === project.comparisonContextEpoch
+				) {
+					load.controller.abort();
+					await load.done;
+				}
+			});
+		} finally {
+			resetInFlight = false;
+		}
 	}
-}
+);
 
 /** Confirms removal using the captured dataset and target identity. */
-export async function changeDataset(
-	datasetId = $appState.get().dataset?.id,
-	target = $appState.get().target
-): Promise<TrainingCommandResult> {
-	if ($datasetLoad.get().busy) return { ok: false, code: 'busy' };
-	if (!datasetId) return { ok: false, code: 'conflict' };
-	const result = await getTrainingService().discardDataset(datasetId, target);
-	if (result.ok) clearDatasetResources();
-	return result;
-}
+export const changeDataset = guardWork(
+	async (
+		datasetId: string | undefined = $appState.get().dataset?.id,
+		target: string | null = $appState.get().target
+	): Promise<TrainingCommandResult> => {
+		if ($datasetLoad.get().busy) return { ok: false, code: 'busy' };
+		if (!datasetId) return { ok: false, code: 'conflict' };
+		const result = await getTrainingService().discardDataset(datasetId, target);
+		if (result.ok) clearDatasetResources();
+		return result;
+	}
+);
 
 /** Options for {@link startDatasetLoad}. */
 export interface StartDatasetLoadOptions {
@@ -385,29 +390,28 @@ export interface StartDatasetLoadOptions {
  * @param options - Optional display name for sample loads.
  * @returns True if the load completed successfully, false otherwise.
  */
-export async function startDatasetLoad(
-	source: IngestionSource,
-	options: StartDatasetLoadOptions = {}
-): Promise<boolean> {
-	if (activeLoad || resetInFlight || $publicationPending.get()?.kind === 'reset-project')
-		return false;
+export const startDatasetLoad = guardWork(
+	async (source: IngestionSource, options: StartDatasetLoadOptions = {}): Promise<boolean> => {
+		if (activeLoad || resetInFlight || $publicationPending.get()?.kind === 'reset-project')
+			return false;
 
-	const controller = new AbortController();
-	const previous = $appState.get();
-	const project = captureProjectReset(previous);
-	let resolve!: (success: boolean) => void;
-	let reject!: (error: unknown) => void;
-	const done = new Promise<boolean>((yes, no) => {
-		resolve = yes;
-		reject = no;
-	});
-	activeLoad = { controller, project, done };
-	void runDatasetLoad(source, options, controller, {
-		datasetId: project.datasetId,
-		resetGeneration: previous.lastProjectResetGeneration
-	}).then(resolve, reject);
-	return done;
-}
+		const controller = new AbortController();
+		const previous = $appState.get();
+		const project = captureProjectReset(previous);
+		let resolve!: (success: boolean) => void;
+		let reject!: (error: unknown) => void;
+		const done = new Promise<boolean>((yes, no) => {
+			resolve = yes;
+			reject = no;
+		});
+		activeLoad = { controller, project, done };
+		void runDatasetLoad(source, options, controller, {
+			datasetId: project.datasetId,
+			resetGeneration: previous.lastProjectResetGeneration
+		}).then(resolve, reject);
+		return done;
+	}
+);
 
 async function runDatasetLoad(
 	source: IngestionSource,

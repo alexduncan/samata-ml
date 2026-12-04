@@ -28,11 +28,12 @@ import {
 	restoreScroll
 } from './router/scroll-restorer';
 import { $appState } from './stores/app.store';
-import { $datasetResources, resetProject } from './stores/dataset.store';
+import { $datasetLoad, $datasetResources, resetProject } from './stores/dataset.store';
 import { blockedReason } from './stores/predicates';
 import {
 	$storageSaveNotice,
 	adoptStoredBetaAcceptance,
+	drainOrdinaryWrites,
 	initPersister,
 	probeProjectReset,
 	refreshTrainingSnapshot
@@ -42,6 +43,10 @@ import { reconcileProtectedStartup } from './stores/reconciler';
 import { observeStickyHeader } from './common/sticky-header';
 import { initGlobalStyles } from './styles/global';
 import { $staleAssetDetected, installStaleReleaseDetection } from './common/release/stale-release';
+import { $online, observeConnectivity } from './common/pwa/connectivity';
+import { RELEASE_META_NAME } from './common/pwa/manifest';
+import { createPageUpdates, type ReleaseNotice } from './common/pwa/page-updates';
+import { guardWork, protectedWork } from './common/pwa/work-admission';
 import { onWorkerFailure } from './common/release/worker-failures';
 import {
 	initBetaTelemetry,
@@ -56,6 +61,7 @@ import {
 	getTrainingService
 } from './features/models/training/training-service';
 import type { ParsedRoute } from './types/routes';
+import { $trainingSession } from './stores/training.store';
 
 let lastRestoredScrollKey: string | null = null;
 let lastRestoredResetGeneration = 0;
@@ -67,6 +73,9 @@ let liveResetRecovery: PersistenceFailure | null = null;
 let retryLiveReset: (() => Promise<void>) | undefined;
 let retryingStartup = false;
 let retryingDatasetPublication = false;
+let releaseUpdates: ReturnType<typeof createPageUpdates> | undefined;
+let releaseNotice: ReleaseNotice = 'hidden';
+let releaseFence = false;
 const storageMessages = i18n('app-shell-storage', {
 	title: 'Restore saved work',
 	startup: 'Your saved work could not be restored. Retry saving.',
@@ -79,8 +88,16 @@ const storageMessages = i18n('app-shell-storage', {
 	datasetPending: 'The dataset is saved, but finishing is pending. Retry saving.'
 });
 const releaseMessages = i18n('app-shell-release', {
-	message:
-		'A newer version of samatā.ml is available. Reload to continue with your saved progress.',
+	legacy: 'A newer version of samatā.ml is available. Reload to continue with your saved progress.',
+	available: 'A new version of samatā.ml is ready. Reload to use it.',
+	busy: 'A new version of samatā.ml is available. Finish your current work before reloading.',
+	otherWindows: 'Close other samatā.ml tabs or windows, then reload here to use the new version.',
+	closeWindows:
+		'A new version is ready. Close all samatā.ml tabs and windows, then reopen the app.',
+	preparing: 'Checking for an update. If this continues, close and reopen samatā.ml.',
+	applying: 'Preparing to reload samatā.ml…',
+	applyingSlowly: 'Still preparing to reload samatā.ml. Keep this window open.',
+	recovery: 'This version of samatā.ml could not be opened. Reload to try again.',
 	reload: 'Reload'
 });
 const provisionalMessages = i18n('app-shell-provisional', {
@@ -96,7 +113,7 @@ const provisionalMessages = i18n('app-shell-provisional', {
 	targetRequired: 'Choose a target before training a model.'
 });
 
-async function retryStartup(container: HTMLElement): Promise<void> {
+const retryStartup = guardWork(async (container: HTMLElement): Promise<void> => {
 	if (retryingStartup) return;
 	retryingStartup = true;
 	renderAppShell(container);
@@ -108,7 +125,7 @@ async function retryStartup(container: HTMLElement): Promise<void> {
 	}
 	retryingStartup = false;
 	renderAppShell(container);
-}
+});
 
 function focusedControl(shadowHosts?: Set<Element>): Element | undefined {
 	let active = document.activeElement;
@@ -163,11 +180,11 @@ function renderWorkflowView(route: ParsedRoute) {
 
 	switch (route.path) {
 		case '/data':
-			return html` <app-data-view></app-data-view> `;
+			return html` <app-data-view ?inert=${releaseFence}></app-data-view> `;
 		case '/target':
-			return html` <app-target-view></app-target-view> `;
+			return html` <app-target-view ?inert=${releaseFence}></app-target-view> `;
 		case '/models':
-			return html` <app-models-view></app-models-view> `;
+			return html` <app-models-view ?inert=${releaseFence}></app-models-view> `;
 		case '/models/new': {
 			const provisional = route.provisional;
 			const departure = $leaveConfirmation.get();
@@ -178,17 +195,20 @@ function renderWorkflowView(route: ParsedRoute) {
 			) {
 				return html`
 					<app-model-builder-view
+						?inert=${releaseFence}
 						model-num=${provisional.identity.modelNum}></app-model-builder-view>
 				`;
 			}
 			return renderProvisionalPlaceholder(provisional);
 		}
 		case '/results':
-			return html`<app-results-view></app-results-view>`;
+			return html`<app-results-view ?inert=${releaseFence}></app-results-view>`;
 		default:
 			if (route.modelNum !== undefined) {
 				return html`
-					<app-model-builder-view model-num=${route.modelNum}></app-model-builder-view>
+					<app-model-builder-view
+						?inert=${releaseFence}
+						model-num=${route.modelNum}></app-model-builder-view>
 				`;
 			}
 			return html``;
@@ -229,7 +249,7 @@ function renderProvisionalPlaceholder(
 				${text.title}
 			</h1>
 		</header>
-		<section class="page-body" data-testid="provisional-route">
+		<section class="page-body" data-testid="provisional-route" ?inert=${releaseFence}>
 			${loading
 				? html`<p role="status">${text.loading}</p>`
 				: html`<p class="notification notification-alert" role="status">
@@ -291,13 +311,63 @@ function focusReservedPointerInvoker(event: MouseEvent): void {
 	anchor.focus({ preventScroll: true });
 }
 
-async function retryDatasetPublication(container: HTMLElement): Promise<void> {
+const retryDatasetPublication = guardWork(async (container: HTMLElement): Promise<void> => {
 	if (retryingDatasetPublication) return;
 	retryingDatasetPublication = true;
 	renderAppShell(container);
 	await getTrainingService().retry();
 	retryingDatasetPublication = false;
 	renderAppShell(container);
+});
+
+function renderReleaseNotice() {
+	const text = releaseMessages.get();
+	const messages = {
+		hidden: '',
+		legacy: text.legacy,
+		available: text.available,
+		busy: text.busy,
+		'other-windows': text.otherWindows,
+		'close-windows': text.closeWindows,
+		preparing: text.preparing,
+		applying: text.applying,
+		'applying-slowly': text.applyingSlowly,
+		recovery: text.recovery
+	};
+	const pending = releaseNotice === 'applying' || releaseNotice === 'applying-slowly';
+	const action =
+		pending ||
+		releaseNotice === 'legacy' ||
+		releaseNotice === 'available' ||
+		releaseNotice === 'other-windows' ||
+		releaseNotice === 'recovery';
+	const legacy = releaseNotice === 'legacy';
+	return html`
+		<div
+			class=${releaseNotice === 'hidden' ? nothing : 'notification notification-alert'}
+			role=${legacy ? 'alert' : nothing}>
+			<span class="notification-text" role=${legacy ? nothing : 'status'}
+				>${messages[releaseNotice]}</span
+			>
+			${action
+				? html`<button
+						type="button"
+						class="btn"
+						aria-disabled=${pending ? 'true' : nothing}
+						@click=${() => void releaseUpdates?.apply()}>
+						${text.reload}
+					</button>`
+				: nothing}
+		</div>
+	`;
+}
+
+function browserCapability<T>(read: () => T): T | undefined {
+	try {
+		return read();
+	} catch {
+		return undefined;
+	}
 }
 
 /**
@@ -315,7 +385,6 @@ export function renderAppShell(container: HTMLElement): void {
 		currentRoute.provisional?.kind === 'bound' &&
 		active?.getAttribute('data-provisional-entry') === getWorkflowEntryId();
 	const messages = storageMessages.get();
-	const release = releaseMessages.get();
 	const recovery = startupRecovery ?? liveResetRecovery;
 	const reloadRequired = recovery?.projectReset === 'reload-required';
 	const projectRecoveryPending = Boolean(
@@ -325,22 +394,17 @@ export function renderAppShell(container: HTMLElement): void {
 	);
 
 	const template = html`
-		<app-sidebar .projectRecoveryPending=${projectRecoveryPending}></app-sidebar>
+		<app-sidebar
+			?inert=${releaseFence}
+			.projectRecoveryPending=${projectRecoveryPending}></app-sidebar>
 		<main id="content">
-			${$staleAssetDetected.get()
-				? html`<div class="notification notification-alert" role="alert">
-						<span class="notification-text">${release.message}</span>
-						<button type="button" class="btn" @click=${() => window.location.reload()}>
-							${release.reload}
-						</button>
-					</div>`
-				: nothing}
+			${renderReleaseNotice()}
 			${recovery
 				? html`
 						<header class="page-header">
 							<h1 tabindex="-1">${messages.title}</h1>
 						</header>
-						<section class="page-body">
+						<section class="page-body" ?inert=${releaseFence}>
 							<p class="notification notification-alert" role="alert">
 								${reloadRequired ? messages.compatible : messages.startup}
 							</p>
@@ -361,7 +425,7 @@ export function renderAppShell(container: HTMLElement): void {
 					`
 				: html`
 						${$publicationPending.get()?.kind === 'replace'
-							? html`<aside>
+							? html`<aside ?inert=${releaseFence}>
 									<p class="notification notification-alert" role="alert">
 										${messages.datasetPending}
 									</p>
@@ -382,8 +446,10 @@ export function renderAppShell(container: HTMLElement): void {
 						${renderWorkflowView(activeWorkflowRoute)}
 					`}
 		</main>
-		${startupRecovery ? nothing : html`<app-welcome-modal></app-welcome-modal>`}
-		<app-content-modal></app-content-modal>
+		${startupRecovery
+			? nothing
+			: html`<app-welcome-modal ?inert=${releaseFence}></app-welcome-modal>`}
+		<app-content-modal ?inert=${releaseFence}></app-content-modal>
 	`;
 
 	render(template, container);
@@ -490,31 +556,33 @@ function connectProjectResetMonitor(root: HTMLElement): void {
 			refreshRequested ||= force;
 			return running;
 		}
-		running = (async () => {
-			if (!force && !liveResetRecovery && !(await probeProjectReset())) return;
-			if (!root.isConnected) return;
-			const ack = await refreshTrainingSnapshot();
-			if (!root.isConnected) return;
-			if (ack.ok) {
-				if (liveResetRecovery || startupRecovery?.projectReset) {
-					rememberResetFocus();
-					if (startupRecovery?.projectReset) startupRecovery = null;
-					liveResetRecovery = null;
+		running = protectedWork
+			.run(async () => {
+				if (disconnected || !root.isConnected) return;
+				if (!force && !liveResetRecovery && !(await probeProjectReset())) return;
+				if (!root.isConnected) return;
+				const ack = await refreshTrainingSnapshot();
+				if (!root.isConnected) return;
+				if (ack.ok) {
+					if (liveResetRecovery || startupRecovery?.projectReset) {
+						rememberResetFocus();
+						if (startupRecovery?.projectReset) startupRecovery = null;
+						liveResetRecovery = null;
+						renderAppShell(root);
+					}
+					adoptStoredBetaAcceptance();
+					initBetaTelemetry(() => $appState.get().onboarding.betaTelemetryAccepted);
+				} else if (ack.projectReset) {
+					if (liveResetRecovery?.projectReset !== ack.projectReset) {
+						rememberResetFocus();
+						liveResetRecovery = ack;
+						renderAppShell(root);
+					}
+				} else if (force && !liveResetRecovery) {
+					startupRecovery = ack;
 					renderAppShell(root);
 				}
-				adoptStoredBetaAcceptance();
-				initBetaTelemetry(() => $appState.get().onboarding.betaTelemetryAccepted);
-			} else if (ack.projectReset) {
-				if (liveResetRecovery?.projectReset !== ack.projectReset) {
-					rememberResetFocus();
-					liveResetRecovery = ack;
-					renderAppShell(root);
-				}
-			} else if (force && !liveResetRecovery) {
-				startupRecovery = ack;
-				renderAppShell(root);
-			}
-		})()
+			})
 			.catch(() => {
 				// A failed probe is a wake-up hint only. A later probe may succeed.
 			})
@@ -629,11 +697,50 @@ function initModalScrollLock(): void {
  * Bootstraps the full application runtime.
  */
 export async function bootstrapApp(): Promise<void> {
+	const root = document.getElementById('app');
 	initGlobalStyles();
+	let mounted = false;
+	const updater = createPageUpdates({
+		workers: PWA_ENABLED ? browserCapability(() => window.navigator.serviceWorker) : undefined,
+		locks: PWA_ENABLED ? browserCapability(() => window.navigator.locks) : undefined,
+		documentRelease: document.querySelector<HTMLMetaElement>(
+			`meta[name="${RELEASE_META_NAME}"]`
+		)?.content,
+		session: {
+			getItem: (key) => window.sessionStorage.getItem(key),
+			setItem: (key, value) => window.sessionStorage.setItem(key, value)
+		},
+		admission: protectedWork,
+		connected: () => root?.isConnected ?? false,
+		critical: () =>
+			$datasetLoad.get().busy ||
+			Boolean($publicationPending.get()) ||
+			Boolean(liveResetRecovery || startupRecovery?.projectReset) ||
+			[...$trainingSession.get().values()].some(
+				({ status }) =>
+					status !== 'complete' && status !== 'cancelled' && status !== 'failed'
+			),
+		drain: drainOrdinaryWrites,
+		reload: () => window.location.reload(),
+		changed: (notice, fence) => {
+			releaseNotice = notice;
+			releaseFence = fence;
+			if (mounted && root?.isConnected) renderAppShell(root);
+		}
+	});
+	releaseUpdates = updater;
+	if (!(await updater.verifyBoot())) {
+		if (root && releaseNotice === 'recovery') {
+			render(html`<main id="content">${renderReleaseNotice()}</main>`, root);
+		}
+		return;
+	}
+
+	observeConnectivity(window);
 	initModalScrollLock();
 
 	// 1. Reconcile storage and IndexedDB
-	const startup = await reconcileProtectedStartup();
+	const startup = await protectedWork.run(reconcileProtectedStartup);
 	startupRecovery = startup.ok ? null : startup;
 
 	// 2. Initialize persistence persister
@@ -661,8 +768,8 @@ export async function bootstrapApp(): Promise<void> {
 	});
 
 	// 5. Mount root shell
-	const root = document.getElementById('app');
 	if (root) {
+		mounted = true;
 		root.addEventListener('click', focusReservedPointerInvoker);
 		renderAppShell(root);
 		// Subscribe to route changes to re-render views dynamically
@@ -672,6 +779,7 @@ export async function bootstrapApp(): Promise<void> {
 		$storageSaveNotice.listen(() => renderAppShell(root));
 		$publicationPending.listen((pending) => {
 			if (pending?.kind === 'reset-project') rememberResetFocus();
+			updater.publish();
 			renderAppShell(root);
 		});
 		$appState.listen((state, previous) => {
@@ -693,7 +801,12 @@ export async function bootstrapApp(): Promise<void> {
 			)
 				renderAppShell(root);
 		});
-		$staleAssetDetected.listen(() => renderAppShell(root));
+		$staleAssetDetected.subscribe((stale) => {
+			if (stale) updater.reportStale();
+		});
+		protectedWork.listen(updater.publish);
+		$datasetLoad.listen(updater.publish);
+		$trainingSession.listen(updater.publish);
 		installStaleReleaseDetection();
 		getTrainingService().observePublishedStops();
 		storageMessages.listen(() => renderAppShell(root));
@@ -707,6 +820,30 @@ export async function bootstrapApp(): Promise<void> {
 				renderAppShell(root);
 			}
 		});
+		if (PWA_ENABLED) {
+			window.addEventListener(
+				'pagehide',
+				(event) => {
+					if (event.persisted) updater.suspend();
+				},
+				{ capture: true }
+			);
+			window.addEventListener('pageshow', (event) => {
+				if (event.persisted) void updater.resume();
+			});
+			document.addEventListener('visibilitychange', () => {
+				if (document.visibilityState === 'visible') void updater.check();
+			});
+			$online.listen((online) => {
+				if (online) void updater.check();
+			});
+			window.setTimeout(() => {
+				void updater.register();
+				void Promise.resolve()
+					.then(() => window.navigator.storage?.persist?.())
+					.catch(() => undefined);
+			}, 0);
+		}
 	}
 }
 

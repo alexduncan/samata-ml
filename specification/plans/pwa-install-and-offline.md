@@ -1,6 +1,6 @@
 # Progressive Web App Installation and Offline Support
 
-**Status:** ready | **Updated:** 2026-12-04T07:20:33Z
+**Status:** ready | **Updated:** 2026-12-04T07:33:49Z
 **Authors:** Google Antigravity (Gemini 4 Neon High), Codex (GPT-6) | **Created:** 2026-12-03T13:34:00Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T07:06:30Z | **Verification:** approved
 **Verified hash:** sha256:1b9fcaf86f7e55485e514690f0efeb36fad9ce31eb104d1f8e131ec12024d84c
@@ -126,11 +126,11 @@
 - **Must not touch:** `src/common/release/stale-release.ts`, `src/features/shell/app-sidebar.ts`, `vendor/web-ml/`, `specification/mockups/`
 - **Implementation:** Implement interface §4 and transient network store initialization for T4. Integrate with bootstrap and the existing banner. Exercise the origin-wide lease, check-at-click, activation and failed/redundant/late outcomes with controllable fakes. This is a light-DOM shell template, with no new Lit element or public component API. Apply existing shell labels and notification markup.
 - **Acceptance criteria:**
-  - [ ] PWA-UPDATE-1 — Initial install never prompts; subsequent ready versions respect active work and supported/unsupported coordination state. An uncontrolled page reloads only via its verified active successor, without sending SKIP_WAITING or waiting for controllerchange. Rejected or unavailable browser APIs leave online operation usable.
-  - [ ] PWA-UPDATE-2 — Another tab or protected operation blocks forced activation, acquisition or drain failures restore interaction, background mutations wait behind closed admission and a late acknowledgement reloads at most once after activation. Starting a new tab during hand-off cannot use an old document with a new controller.
-  - [ ] PWA-UPDATE-3 — A controlled stale-only shell offers recovery without same-version reload; the legacy no-worker Reload works when safe. Banner and action are perceivable and operable without stealing focus.
+  - [x] PWA-UPDATE-1 — Initial install never prompts; subsequent ready versions respect active work and supported/unsupported coordination state. An uncontrolled page reloads only via its verified active successor, without sending SKIP_WAITING or waiting for controllerchange. Rejected or unavailable browser APIs leave online operation usable.
+  - [x] PWA-UPDATE-2 — Another tab or protected operation blocks forced activation, acquisition or drain failures restore interaction, background mutations wait behind closed admission and a late acknowledgement reloads at most once after activation. Starting a new tab during hand-off cannot use an old document with a new controller.
+  - [x] PWA-UPDATE-3 — A controlled stale-only shell offers recovery without same-version reload; the legacy no-worker Reload works when safe. Banner and action are perceivable and operable without stealing focus.
 - **Verification:** `bun test tests/pwa-controller.test.ts`, `bun test tests/stale-release.test.ts`, `bun run test:e2e tests/app-shell.e2e.ts`, `bun run check`, `bun run lint`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T07:33:49Z)
 
 ### T4 — Show offline dataset guidance and document installation
 

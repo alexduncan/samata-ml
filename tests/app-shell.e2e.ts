@@ -1550,7 +1550,7 @@ test.describe('App Shell & Navigation E2E (NAV-E2E-1, 2, 3, 9)', () => {
 		await expect.poll(() => page.evaluate(() => window.__appState!.get().target)).toBe('class');
 	});
 
-	test('REL-STALE-1..3: worker load failure shows reload notice only on build mismatch, passes axe and preserves state across reload', async ({
+	test('PWA-UPDATE-3 REL-STALE-1..3: worker load failure shows the legacy Reload notice only on build mismatch, passes axe and preserves state across reload', async ({
 		page,
 		browserName
 	}, testInfo) => {

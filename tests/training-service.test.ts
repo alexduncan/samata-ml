@@ -33,6 +33,7 @@ import {
 } from '../src/stores/app.store';
 import {
 	$storageSaveNotice,
+	drainOrdinaryWrites,
 	MemoryStorage,
 	flushNow,
 	initPersister,
@@ -43,6 +44,7 @@ import {
 	TRAINING_STATE_LOCK,
 	withTrainingStateLock
 } from '../src/stores/persister';
+import { protectedWork } from '../src/common/pwa/work-admission';
 import { reconcileProtectedStartup } from '../src/stores/reconciler';
 import {
 	$trainingSession,
@@ -1546,6 +1548,54 @@ function storedState(): PersistedAppState {
 	if (!saved.ok || !saved.state) throw new Error('Missing saved state');
 	return saved.state;
 }
+
+test('PWA-UPDATE-2: a gated training command enters only on reopening and stays admitted through publication', async () => {
+	seed();
+	expect(protectedWork.tryCloseIfIdle()).toBe(true);
+	const run = service.start(1);
+	try {
+		await Promise.resolve();
+		expect(workers).toHaveLength(0);
+		expect($trainingSession.get().size).toBe(0);
+	} finally {
+		protectedWork.open();
+	}
+	const worker = await workerAt(0);
+	expect(protectedWork.tryCloseIfIdle()).toBe(false);
+	worker.succeed();
+	expect(await run).toMatchObject({ ok: true });
+	expect(protectedWork.pending).toBe(0);
+	expect(storedState().models[0]?.status).toBe('trained');
+});
+
+test('PWA-UPDATE-2: update drain awaits queued ordinary saves and keeps a failed-write notice visible', async () => {
+	seed();
+	initPersister(storage, { debounceFieldMs: 60_000, trainingPersistence: guardedPersistence() });
+	const hold = Promise.withResolvers<void>();
+	const earlier = locks.request(TRAINING_STATE_LOCK, () => hold.promise);
+	try {
+		setHyperparameters(1, { mode: 'manual', values: { varSmoothing: 0.01 } });
+		const flushed = drainOrdinaryWrites();
+		expect(storedState().models[0]?.hyperparameters.values).toEqual({});
+		expect(protectedWork.tryCloseIfIdle()).toBe(false);
+		hold.resolve();
+		await earlier;
+		expect(await flushed).toBe(true);
+		expect(storedState().models[0]?.hyperparameters.values).toEqual({ varSmoothing: 0.01 });
+
+		storage.reject = () => true;
+		setHyperparameters(1, { mode: 'manual', values: { varSmoothing: 0.02 } });
+		expect(await drainOrdinaryWrites()).toBe(false);
+		expect($storageSaveNotice.get()).toMatchObject({ ok: false });
+		expect($appState.get().models[0]?.hyperparameters.values).toEqual({ varSmoothing: 0.02 });
+		expect(storedState().models[0]?.hyperparameters.values).toEqual({ varSmoothing: 0.01 });
+	} finally {
+		hold.resolve();
+		await earlier;
+		stopPersister();
+		await locks.request(TRAINING_STATE_LOCK, () => {});
+	}
+});
 
 function clearCheckpointFromAnotherTab(kind: 'cancel' | 'finish' | 'recover' = 'finish') {
 	return locks.request(TRAINING_STATE_LOCK, async () => {
