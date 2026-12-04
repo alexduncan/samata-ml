@@ -28,7 +28,9 @@ Mount once in the shell. It opens with `showModal` while undismissed (`!welcomeD
 
 Changes from mockup CSS: SEM-04 named h2, SEM-11 solid chiclet treatment, SEM-12 semantic paragraph lead, SEM-13 button name from visible Get Started text, A11Y-04 dark amber text. The shared solid badge retains a border, allowing the recorded one-pixel title-flow difference. Native action focus may display the authorised outline in screenshots; normal modal bounds/type remain mapped with no drift exemption.
 
-Beta disclosure deviation: `specification/mockups/00-1_beta-welcome.html` is a `status="draft"` semantic wireframe for the beta analytics notice paragraph and `/privacy` link placed above **Get Started** when `$betaDeployment` is true; non-beta parity against `00_first-load.html` remains unchanged.
+The first-load height comparison uses the full non-beta body in `00_first-load.html`, including its heading, list, paragraphs, emphasis and links. The lead has normal line height and the body paragraphs use 2rem line height, with 1rem after each paragraph except the last. The content sets the dialog height within its viewport bounds.
+
+`specification/mockups/00-1_beta-welcome.html` is the separate draft reference for the beta analytics notice and `/privacy` link above **Get Started** when `$betaDeployment` is true. The deployment-dependent consent behaviour has its own browser checks.
 
 ## 6. Accessibility
 
@@ -36,19 +38,19 @@ Beta disclosure deviation: `specification/mockups/00-1_beta-welcome.html` is a `
 
 ## 7. Internationalisation
 
-The connected dictionary owns brand “samatā.ml”, “beta”, “train machine learning models inside your browser.”, “The samatā.ml platform allows anyone to learn key Artificial Intelligence concepts through hands-on experimentation.”, the beta analytics disclosure notice with its `/privacy` link text, and “Get Started”. No consumer label/property API is introduced. RTL is a layout fixture; additional locales remain outside scope.
+The connected dictionary supplies the brand, beta badge, lead, analytics disclosure with its `/privacy` link text, and **Get Started** action. The component template supplies the English narrative body. RTL is a layout fixture, and additional locales remain outside scope.
 
 ## 8. Acceptance criteria
 
-| ID       | Criterion                                                                                  |
-| -------- | ------------------------------------------------------------------------------------------ |
-| WEL-AC-1 | Get Started closes and persists once, including queued native close.                       |
-| WEL-AC-2 | Native Esc persists once (non-beta) and later state renders do not reopen.                 |
-| WEL-AC-3 | Reference geometry, semantic names and strict scoped axe.                                  |
-| WEL-AC-4 | Reload preserves explicit dismissal.                                                       |
-| WEL-AC-5 | Reserved-route hiding/direct load leaves onboarding untouched and returning can reopen it. |
+| ID       | Criterion                                                                                                                              |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| WEL-AC-1 | Get Started closes and persists once, including queued native close.                                                                   |
+| WEL-AC-2 | Native Esc persists once (non-beta) and later state renders do not reopen.                                                             |
+| WEL-AC-3 | Reference geometry, semantic names, strict scoped axe and full content with a keyboard-reachable action and contained scroll at 320px. |
+| WEL-AC-4 | Reload preserves explicit dismissal.                                                                                                   |
+| WEL-AC-5 | Reserved-route hiding/direct load leaves onboarding untouched and returning can reopen it.                                             |
 
-Beta disclosure, cancel/reopen gating, `/privacy` link routing, and CSP/telemetry acceptance run in `tests/telemetry-acceptance.e2e.ts`; non-beta criteria run in `tests/welcome-acceptance.e2e.ts` in three engines. Dialog/title/lead/body/action/badge parity mappings and paired reference/app captures complement these acceptance tests.
+Non-beta criteria run in `tests/welcome-acceptance.e2e.ts` in three engines. Dialog height and lead/body style parity use the matching non-beta reference and app bodies. Beta disclosure, cancel/reopen gating, `/privacy` link routing and CSP/telemetry acceptance run in `tests/telemetry-acceptance.e2e.ts`.
 
 ## 9. Stories
 

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { parityMap, type ParityEntry } from './visual-parity/map';
 import {
 	createSidebarFixture,
@@ -8,13 +8,107 @@ import {
 } from './visual-parity/fixtures';
 import { MOCKUPS_URL } from '../scripts/ports';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
-import { dismissWelcomeModal } from './journeys/helpers';
+import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
+
+async function openSelectFeatures(page: Page): Promise<void> {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	await page.locator('app-sidebar a[href="/target"]').click();
+	const target = page.locator('app-target-view');
+	await target.getByRole('button', { name: 'Set as Target: class', exact: true }).click();
+	await target.locator('header a[href="/models"]').click();
+	await page.locator('app-models-view').getByRole('link', { name: 'Train New Model' }).click();
+	await expect(page).toHaveURL(/\/models\/new$/);
+	await page
+		.locator('app-model-builder-view app-model-card[model-id="logistic-regression"]')
+		.getByRole('button', { name: 'Select Model' })
+		.click();
+	await expect(page.locator('app-model-builder-view table.table')).toBeVisible();
+}
+
+test('ADV-TABLE-1: the focused Select Features checkbox can scroll to Notes in narrow RTL', async ({
+	page,
+	browserName
+}, testInfo) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await openSelectFeatures(page);
+	await page.setViewportSize({ width: 320, height: 540 });
+	await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+	const builder = page.locator('app-model-builder-view');
+	const scrollport = builder.locator('.features-table-container');
+	const table = scrollport.getByRole('table', { name: 'Features for Iris Flower Species' });
+	const notesHeader = table.getByRole('columnheader', { name: 'Notes', exact: true });
+	await expect(notesHeader).toHaveAttribute('scope', 'col');
+	await expect(notesHeader).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	await expect(table.locator('thead')).toHaveCSS('background-color', 'rgb(238, 235, 233)');
+	const checkboxName = { name: 'Include petal width', exact: true };
+	const checkbox = table.getByRole('checkbox', checkboxName);
+	await expect(checkbox).toBeEnabled();
+	const targetRow = table.getByRole('row').filter({
+		has: page.getByRole('rowheader', { name: 'class', exact: true })
+	});
+	const notes = targetRow.getByRole('cell', { name: 'Target variable', exact: true });
+	await expect(scrollport).toHaveCSS('direction', 'rtl');
+	const { clientWidth, scrollWidth } = await scrollport.evaluate((node) => ({
+		clientWidth: node.clientWidth,
+		scrollWidth: node.scrollWidth
+	}));
+	expect(scrollWidth, 'the Select Features table overflows its local wrapper').toBeGreaterThan(
+		clientWidth
+	);
+	const visible = (await scrollport.boundingBox())!;
+	const before = (await notes.boundingBox())!;
+	expect(before.x + before.width).toBeLessThanOrEqual(visible.x);
+	const heading = builder.locator('#step-2-title');
+	await heading.focus();
+	await expect(heading).toBeFocused();
+	const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+	for (let attempt = 0; attempt < 20; attempt++) {
+		await page.keyboard.press(tab);
+		if (await checkbox.evaluate((node) => node.matches(':focus'))) break;
+	}
+	await expect(checkbox).toBeFocused();
+	const readOffset = () => scrollport.evaluate((node) => node.scrollLeft);
+	const offset = await readOffset();
+	const beforeArrows = (await notes.boundingBox())!;
+	await expect
+		.poll(async () => {
+			await page.keyboard.press('ArrowLeft');
+			const after = (await notes.boundingBox())!;
+			return (
+				(await readOffset()) !== offset &&
+				after.x > beforeArrows.x &&
+				after.x < visible.x + visible.width &&
+				after.x + after.width > visible.x
+			);
+		})
+		.toBe(true);
+	await expect(checkbox).toBeFocused();
+	expect(
+		await page.locator('html').evaluate((node) => node.scrollWidth - node.clientWidth)
+	).toBeLessThanOrEqual(1);
+	await testInfo.attach('select-features-horizontal-bounds.json', {
+		body: JSON.stringify(
+			{
+				visible,
+				before,
+				beforeArrows,
+				after: await notes.boundingBox(),
+				offset,
+				finalOffset: await readOffset()
+			},
+			null,
+			2
+		),
+		contentType: 'application/json'
+	});
+});
 
 async function setWelcomeComparisonCopy(mockupPage: Page, appPage: Page): Promise<void> {
 	await Promise.all([
 		setWelcomeParityCopy(
 			mockupPage.locator('dialog.modal > h2'),
-			mockupPage.locator('dialog.modal > p')
+			mockupPage.locator('dialog.modal > .body')
 		),
 		setWelcomeParityCopy(
 			appPage.locator('app-welcome-modal p.lead'),
@@ -83,6 +177,7 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 		const appDialog = page.locator('app-welcome-modal dialog');
 		const mockupDialog = mockupPage.locator('dialog.modal');
 		const nestedCopy = appDialog.locator('.body > p:last-child a');
+		const mockupNestedCopy = mockupDialog.locator('.body > p:last-child a');
 		const measure = () =>
 			Promise.all(
 				[appDialog, mockupDialog].map((dialog) =>
@@ -95,7 +190,7 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 
 		await setWelcomeComparisonCopy(mockupPage, page);
 		const before = await measure();
-		for (const copy of [nestedCopy, mockupDialog.locator(':scope > p').first()]) {
+		for (const copy of [nestedCopy, mockupNestedCopy]) {
 			await copy.evaluate((element) => {
 				element.firstChild!.textContent = 'Edited copy adds enough words to wrap. '.repeat(
 					40
@@ -133,6 +228,8 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 			await mockupPage.goto(`${MOCKUPS_URL}/${encodeURIComponent(entry.mockupPage)}?clean=1`);
 			if (entry.fixture)
 				await prepareSidebarReference(mockupPage, entry.fixture, MOCKUPS_URL);
+			if (entry.id === 'step-links')
+				await expect(mockupPage).toHaveURL(`${MOCKUPS_URL}/${entry.mockupPage}?clean=1`);
 			const mockupEl = mockupPage.locator(entry.mockupSelector).first();
 			await mockupEl.waitFor({ state: 'attached', timeout: 5000 });
 
@@ -271,44 +368,14 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 						)
 						.waitFor({ state: 'attached', timeout: 5000 });
 				} else if (entry.mockupPage === '03-3_train-models-2-select-features.html') {
-					await page.goto('/data');
-					const getStartedBtn = page.locator('app-welcome-modal button.btn-primary');
-					try {
-						await getStartedBtn.waitFor({ state: 'visible', timeout: 2000 });
-						await getStartedBtn.click();
-					} catch {}
-					const irisCard = page.locator('app-dataset-card[dataset-id="iris"]');
-					await irisCard.waitFor({ state: 'visible', timeout: 5000 });
-					await irisCard.locator('button.btn-primary').click();
-					await waitForPublishedPreview(page);
-					await page.goto('/target');
-					await page
-						.locator('app-target-view [data-testid="target-ready"]')
-						.waitFor({ state: 'visible', timeout: 5000 });
-					await page.locator('tbody tr:has(th:has-text("class")) button').click();
-					await page.locator('app-target-view header a[href="/models"]').click();
-					await page
-						.locator('app-models-view')
-						.getByRole('link', { name: 'Train New Model' })
-						.click();
-					await expect(page).toHaveURL(/\/models\/new$/);
-					await page
-						.locator(
-							'app-model-builder-view app-model-card[model-id="logistic-regression"]'
-						)
-						.getByRole('button', { name: 'Select Model' })
-						.click();
-					await page
-						.locator('app-model-builder-view table.table')
-						.waitFor({ state: 'visible', timeout: 5000 });
+					await openSelectFeatures(page);
 				}
 			}
 			const appEl = page.locator(entry.appSelector).first();
 			await appEl.waitFor({ state: 'attached', timeout: 5000 });
-			if (['modal-dialog', 'welcome-lead', 'welcome-body'].includes(entry.id)) {
-				await setWelcomeComparisonCopy(mockupPage, page);
-			}
 			if (entry.id === 'modal-dialog') {
+				const body = appEl.locator('.body');
+				await expect(mockupEl.locator(':scope > .body')).toHaveText(await body.innerText());
 				await expect(appEl).toHaveCSS('padding-block-start', '0px');
 			}
 
@@ -398,6 +465,34 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 				);
 			const reference = await context.newPage();
 			await prepareSidebarReference(reference, fixture, MOCKUPS_URL);
+			const measureRows = (rows: Locator) =>
+				rows.evaluateAll((elements) => {
+					const box = (element: Element) => {
+						const { x, y, width, height } = element.getBoundingClientRect();
+						return { x, y, width, height };
+					};
+					return elements.map((row) => ({
+						row: box(row),
+						link: box(row.querySelector(':scope > .step-link')!)
+					}));
+				});
+			const [appRows, referenceRows] = await Promise.all([
+				measureRows(page.locator('app-sidebar .steps > .step')),
+				measureRows(reference.locator('.sidebar .steps > .step'))
+			]);
+			await testInfo.attach(`sidebar-${fixture}-boxes.json`, {
+				body: JSON.stringify({ app: appRows, reference: referenceRows }, null, 2),
+				contentType: 'application/json'
+			});
+			for (const rows of [appRows, referenceRows]) {
+				const plainRows = fixture === 'empty' ? rows : rows.slice(-1);
+				expect(plainRows.map(({ link }) => link.height)).toEqual(
+					fixture === 'empty' ? [48, 48, 48, 48] : [48]
+				);
+				expect(plainRows.map(({ row }) => row.height)).toEqual(
+					fixture === 'empty' ? [50, 50, 50, 50] : [50]
+				);
+			}
 			await reference.screenshot({
 				path: testInfo.outputPath(`sidebar-${fixture}-reference.png`)
 			});

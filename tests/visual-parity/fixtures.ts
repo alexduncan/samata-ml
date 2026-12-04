@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { INITIAL_APP_STATE, type ModelRecord, type PersistedAppState } from '../../src/types/state';
 
-/** Sets common Welcome text before measurement, keeping each document's elements and styles. */
+/** Sets repeated text for the Welcome geometry mutation probe without changing its markup. */
 export async function setWelcomeParityCopy(lead: Locator, body: Locator): Promise<void> {
 	for (const [locator, copy] of [
 		[lead, 'Train a model in your browser.'],

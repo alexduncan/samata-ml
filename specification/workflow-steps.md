@@ -110,6 +110,8 @@ The user chooses the target variable to predict from their loaded dataset. The h
     - For eligible columns: A button with `.btn-primary` reading "Set as Target" (accessible name: `Set as Target: {column}`).
     - For ineligible columns: A disabled button reading "Set as Target".
 
+The native table paints `thead` in stone-200, visible through transparent column header cells. Row headers retain their own styling. The local overflow wrapper allows the logical-end action to scroll into view when its button receives keyboard focus.
+
 ### Model Discard Warning and Confirmation
 
 - If any models exist (`models.length > 0`), an alert notification displays above the table: _"Changing the target will reset all existing models."_
@@ -177,6 +179,8 @@ Displays a tabular selection of all dataset columns in canonical dataset order:
 - **Continue** saves the eligible feature selection and Step 2 completion together before opening Step 3. The completed heading gives the localised feature count.
 - **What are features?** links from the heading to `/help/select-features`, which explains features, target columns and leakage using Iris.
 - Once completed, an "Edit" button allows reopening Section 2. If a later section is complete, it uses the same Reopen Section confirmation.
+
+The native table is named by its caption and paints `thead` in stone-200 beneath transparent column header cells. The table’s local horizontal overflow wrapper takes the available width up to `calc(60rem - 2rem - 2px)`, accounting for the reference containing box, horizontal padding and borders. Inline-size containment keeps the table’s minimum width out of the wizard grid sizing. At narrow RTL widths, the enabled feature checkbox provides a keyboard path into the table, and ArrowLeft scrolls the wrapper towards its logical-end Notes column.
 
 ### 3. Configure Model
 
