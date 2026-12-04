@@ -4,9 +4,10 @@
 
 ## Implementation and verification log
 
-| When (UTC) | Task | Agent (model) | Outcome / commands / evidence |
-| ---------- | ---- | ------------- | ----------------------------- |
-| —          | —    | —             | Not started                   |
+| When (UTC)           | Task | Agent (model) | Outcome / commands / evidence                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------- | ---- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| —                    | —    | —             | Not started                                                                                                                                                                                                                                                                                                                                                                       |
+| 2026-12-04T01:52:26Z | T1   | Codex (GPT-6) | Ten new linear model routes independently accepted. Generated Settings reaches all eight, both legacy links present, original legacy content and all 14 acceptances unchanged. Strict Help audit 0 stale and 0 unreviewed, only nine Logistic pending keys removed. content:check, verified production build, full check 930 pass/0 fail, task scope and git diff --check passed. |
 
 ## Plan review history
 

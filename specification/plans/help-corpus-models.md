@@ -1,6 +1,6 @@
 # Help corpus for model families, classifiers and settings
 
-**Status:** ready | **Updated:** 2026-12-04T01:41:18Z
+**Status:** ready | **Updated:** 2026-12-04T01:52:26Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:41:18Z | **Verification:** approved
 **Verified hash:** sha256:580363fecd92a596bc7b8ac802af252776781dc947b1678c9df56745aa21b0af
@@ -96,10 +96,10 @@ Decision checklist. `bun run audit:docs --since main` checks changes to referenc
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `content/en/models/`, `vendor/`
 - **Implementation:** Publish the family index, classifier article and eight options from the route map. Include both links from `content/en/models/logistic-regression.md` in an optional Further reading section. Use a named, bundled example such as Iris Flower Species and distinguish the classifier’s output from prediction of numeric measurements. Ground every solver and penalty constraint in the generated facts and app policy. Run the family lock and independent acceptance workflow.
 - **Acceptance criteria:**
-  - [ ] CORPUS-MODEL-1. Ten new routes compile, the Models index lists the family, the generated Settings list reaches all eight applicable pages, both legacy links appear in the new classifier article, and the legacy file is unchanged.
-  - [ ] CORPUS-LOCK-1. All ten new routes have independent accepted current locks. Only `logistic-regression` and its eight option pairs are removed from pending by T1.
+  - [x] CORPUS-MODEL-1. Ten new routes compile, the Models index lists the family, the generated Settings list reaches all eight applicable pages, both legacy links appear in the new classifier article, and the legacy file is unchanged.
+  - [x] CORPUS-LOCK-1. All ten new routes have independent accepted current locks. Only `logistic-regression` and its eight option pairs are removed from pending by T1.
 - **Verification:** `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T01:52:26Z)
 
 ### T2 — Publish the Multi-layer Perceptron and its remaining settings
 
