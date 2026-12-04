@@ -90,7 +90,7 @@ Already answered and incorporated: dataset-id/model-id identity convention; app 
 
 Configure Model, Training Setup and local classification training are implemented. Later result views, diagnostics and tuning remain in the [classification integration overview](plans/web-ml-classification-integration.md#interfaces-and-behaviour) and its phase plans.
 
-- [ ] **Author remaining model articles (help-corpus-models):** Planned as the Help corpus stubs, after the platform plan. Commission `/create-plan` for each once the platform and skills exist. Non-blocking: the Step 3 missing-description fallback is accepted. → [models corpus](plans/help-corpus-models.md) · [core corpus](plans/help-corpus-core.md) · [entry points](plans/help-entry-points.md)
+- [x] **Author remaining model articles (help-corpus-models):** All 52 new family, classifier and settings articles have independent acceptance. The model and option coverage queues are empty. → [models corpus](plans/archive/help-corpus-models.md) · [core corpus](plans/help-corpus-core.md) · [entry points](plans/help-entry-points.md)
 - [ ] **Component documentation (TODO-34, TODO-35):** Shell, chiclet, dialog and page-header specs are delivered. Remaining transient-feature/notification/dropzone/table/stepper/status/progress specs need reconciliation. Non-blocking where reviewed plans provide closed contracts and explicit sync owners. → [template](COMPONENTS.md#12-component-spec-template)
 
 The obsolete preview spec (TODO-48/Gap 16) is owned by Step 1 T7. The remaining sample-dataset note has been reviewed and claimed by that plan; no new commission is needed. Its sync task retains durable/deferred ideas, updates the inbox and deletes the note.

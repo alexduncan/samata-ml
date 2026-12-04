@@ -26,7 +26,7 @@
 
 **Out of scope**
 
-- Authoring the core/model corpus; [help-corpus-core](help-corpus-core.md) and [help-corpus-models](help-corpus-models.md) own that work. Breadcrumbs, Back trail and fragment navigation belong to [Help modal navigation](router-help-history-and-dynamic-topics.md).
+- Authoring the core/model corpus; [help-corpus-core](help-corpus-core.md) and [help-corpus-models](archive/help-corpus-models.md) own that work. Breadcrumbs, Back trail and fragment navigation belong to [Help modal navigation](router-help-history-and-dynamic-topics.md).
 - Changes to result calculations, model settings policy, persistence or the vendor release.
 
 **Constraints and invariants**
