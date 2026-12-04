@@ -1,6 +1,6 @@
 # Restore strict inherited visual parity
 
-**Status:** ready | **Updated:** 2026-12-04T09:12:36Z
+**Status:** ready | **Updated:** 2026-12-04T09:18:59Z
 **Authors:** Codex (GPT-6.2-sol), Codex (GPT-6) | **Created:** 2026-11-27T10:17:48Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T08:38:07Z | **Verification:** approved
 **Verified hash:** sha256:874431163e7fd3dd61e4addd6488ea1627aa5c039e06d5bccc2286a116b79245
@@ -74,14 +74,14 @@
 
 ## Specification changes
 
-- [ ] `specification/components/sidebar.md` §§5 and 8 describes the approved 3rem plain-link height at the reference viewport, the Empty reference mapping and the existing strict negative probe. Status stays `implemented`.
-- [ ] `specification/components/welcome-modal.md` §§5 and 8 and `specification/visual-design.md` §6 describe the full non-beta body in the first-load height comparison and the separate deployment-dependent consent checks. The visual design also records the corrected plain-link reference geometry. Status stays `implemented` and `partial` respectively.
-- [ ] `specification/workflow-steps.md` records the native Target and Select Features header-group paint and the local Select Features table width/scroll contract. Status stays `partial`.
-- [ ] `specification/testing.md` records the full non-beta Welcome comparison and keeps copy-mutation normalisation in its dedicated geometry probe. Status stays `partial`.
-- [ ] `specification/mockups/css/steps.css` describes the existing approved sidebar spacing by reserving zero height for the absent value row in plain links.
-- [ ] `specification/mockups/00_first-load.html` mirrors the current non-beta body inside the existing native Welcome dialog. Status stays `implemented`.
-- [ ] `specification/HUMAN.md` closes the confirmed visual cases and Welcome reference decision only after passing evidence. Retain the Linux screenshot, historical Firefox crash and global page-body decisions as distinct follow-ups. `specification/README.md` statuses and Known gap 13 stay accurate.
-- [ ] Help impact: N/A — the repairs introduce no user-visible controls, labels, steps or model options. Help links: N/A — the repairs introduce no links or link changes.
+- [x] `specification/components/sidebar.md` §§5 and 8 describes the approved 3rem plain-link height at the reference viewport, the Empty reference mapping and the existing strict negative probe. Status stays `implemented`.
+- [x] `specification/components/welcome-modal.md` §§5 and 8 and `specification/visual-design.md` §6 describe the full non-beta body in the first-load height comparison and the separate deployment-dependent consent checks. The visual design also records the corrected plain-link reference geometry. Status stays `implemented` and `partial` respectively.
+- [x] `specification/workflow-steps.md` records the native Target and Select Features header-group paint and the local Select Features table width/scroll contract. Status stays `partial`.
+- [x] `specification/testing.md` records the full non-beta Welcome comparison and keeps copy-mutation normalisation in its dedicated geometry probe. Status stays `partial`.
+- [x] `specification/mockups/css/steps.css` describes the existing approved sidebar spacing by reserving zero height for the absent value row in plain links.
+- [x] `specification/mockups/00_first-load.html` mirrors the current non-beta body inside the existing native Welcome dialog. Status stays `implemented`.
+- [x] `specification/HUMAN.md` closes the confirmed visual cases and Welcome reference decision only after passing evidence. Retain the Linux screenshot, historical Firefox crash and global page-body decisions as distinct follow-ups. `specification/README.md` statuses and Known gap 13 stay accurate.
+- [x] Help impact: N/A — the repairs introduce no user-visible controls, labels, steps or model options. Help links: N/A — the repairs introduce no links or link changes.
 
 ## Implementation tasks
 
@@ -146,18 +146,18 @@
 - **Must not touch:** `src/`, `css/`, `tests/`, `specification/mockups/`, `.github/`, `specification/plans/archive/`, `specification/plans/pwa-install-and-offline.md`
 - **Implementation:** Run the whole dedicated suite in strict mode without known-failure filters. Ensure `out/advisory/` still exists and write the final JSON to `out/advisory/after.json`. Verify both retained reports can be read and record their respective revisions and results in the history. Check the changed visual surfaces side by side and record actual keyboard, 200% zoom, narrow RTL and forced-colours observations. Apply the Specification changes, including closing the owned human queue items with evidence and listing unrelated follow-ups distinctly. Recheck all current mapped surfaces, complete all existing scans and report any failure with its named owner before downstream integration.
 - **Acceptance criteria:**
-  - [ ] ADV-FINAL-1 — The unfiltered Chromium advisory command exits successfully with every selected case passed. The baseline 13 visual cases and all existing WCAG cases execute and pass without retry. Each added check also passes.
-  - [ ] ADV-FINAL-2 — Baseline and final evidence are distinct and pinned. The specification index, owned scope and remaining original follow-ups agree with the verified product.
+  - [x] ADV-FINAL-1 — The unfiltered Chromium advisory command exits successfully with every selected case passed. The baseline 13 visual cases and all existing WCAG cases execute and pass without retry. Each added check also passes.
+  - [x] ADV-FINAL-2 — Baseline and final evidence are distinct and pinned. The specification index, owned scope and remaining original follow-ups agree with the verified product.
 - **Verification:** `SAMATA_ADVISORY_CHECKS=error PLAYWRIGHT_JSON_OUTPUT_FILE=out/advisory/after.json bun run test:e2e:advisory --workers 1 --retries 0 --reporter line,json`, `bun run check`, `bun run lint`, `bun run build`, `bun run plans:check specification/plans/repair-inherited-e2e-failures.md`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T09:18:59Z)
 
 ## Verification and definition of done
 
-- [ ] All task acceptance criteria pass. Record exact task commits and commands in the history.
-- [ ] The full strict Chromium advisory run passes without filters or retries. Preserve baseline and final as separate pinned reports.
-- [ ] Typecheck, unit, lint, build and token checks pass. The staged hook and landing gate verify formatting.
-- [ ] Three-browser affected component checks, Storybook and actual accessibility observations are recorded separately.
-- [ ] Specification changes are ticked and aligned. No unrelated paths change.
+- [x] All task acceptance criteria pass. Record exact task commits and commands in the history.
+- [x] The full strict Chromium advisory run passes without filters or retries. Preserve baseline and final as separate pinned reports.
+- [x] Typecheck, unit, lint, build and token checks pass. The staged hook and landing gate verify formatting.
+- [x] Three-browser affected component checks, Storybook and actual accessibility observations are recorded separately.
+- [x] Specification changes are ticked and aligned. No unrelated paths change.
 
 ## Risks and open questions
 
