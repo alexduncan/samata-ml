@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- DRAFT: structure only, not normative for appearance. Source: sample-dataset-publication plan. Open questions: none. -->
+<!-- DRAFT: structure only, not normative for appearance. Source: sample-dataset-publication and pwa-install-and-offline plans. Open questions: none. -->
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
@@ -159,6 +159,30 @@
 				</section>
 			</dialog>
 			<!-- / Direct -->
+			<!-- Offline -->
+			<!-- This will display when a directly downloaded sample's datasheet is ready and the browser reports that it is offline. -->
+			<dialog open aria-labelledby="offline-datasheet-title">
+				<header>
+					<h2 id="offline-datasheet-title">Palmer Archipelago Penguins</h2>
+					<button type="button" aria-label="Close datasheet">Close</button>
+				</header>
+				<p role="note">
+					When loaded, this dataset will be downloaded from
+					<a
+						href="https://raw.githubusercontent.com/allisonhorst/palmerpenguins/156daa4301838d9fdcc5b018b29b9149bf975552/inst/extdata/penguins.csv"
+						target="_blank"
+						rel="noopener noreferrer"
+						>raw.githubusercontent.com</a
+					>.
+					<br />
+					You appear to be offline. Reconnect to download this dataset.
+				</p>
+				<section>
+					<h3>About this sample</h3>
+					<p>Classify Antarctic penguin species.</p>
+				</section>
+			</dialog>
+			<!-- / Offline -->
 		</main>
 	</body>
 </html>

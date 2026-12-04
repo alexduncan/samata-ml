@@ -1,7 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { interceptSampleDownload } from './fixtures/sample-dataset-downloads';
 import { readFile } from 'node:fs/promises';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
+
+async function reportConnectivity(page: Page, online: boolean): Promise<void> {
+	await page.evaluate((value) => {
+		Object.defineProperty(navigator, 'onLine', { configurable: true, value });
+		window.dispatchEvent(new Event(value ? 'online' : 'offline'));
+	}, online);
+}
 
 test.describe('Dataset Selection & Datasheets (DATA-SEL-1 .. DATA-SEL-3)', () => {
 	let assertCreditDownload: () => void;
@@ -97,7 +104,7 @@ test.describe('Dataset Selection & Datasheets (DATA-SEL-1 .. DATA-SEL-3)', () =>
 		assertCreditDownload();
 	});
 
-	test('REMOTE-UI-1 / DSP-AC-6: card and preview show the same secure source inside the datasheet', async ({
+	test('PWA-DATA-1 REMOTE-UI-1 / DSP-AC-6: card and preview show the offline note inside the ready remote datasheet', async ({
 		page
 	}) => {
 		const checkDownload = await interceptSampleDownload(page.context(), 'palmer-penguins');
@@ -111,10 +118,19 @@ test.describe('Dataset Selection & Datasheets (DATA-SEL-1 .. DATA-SEL-3)', () =>
 		await expect(notice).toHaveText(
 			'When loaded, this dataset will be downloaded from raw.githubusercontent.com.'
 		);
+		const offlineNote = dialog.getByText(
+			'You appear to be offline. Reconnect to download this dataset.',
+			{
+				exact: true
+			}
+		);
+		await expect(offlineNote).toHaveCount(0);
 		await expect(source).toHaveAttribute('href', /^https:\/\/raw\.githubusercontent\.com\//);
 		await expect(source).toHaveAttribute('target', '_blank');
 		await expect(source).toHaveAttribute('rel', 'noopener noreferrer');
 		const url = await source.getAttribute('href');
+		await reportConnectivity(page, false);
+		await expect(offlineNote).toBeVisible();
 		for (const direction of ['ltr', 'rtl']) {
 			await page.evaluate((dir) => {
 				document.documentElement.dir = dir;
@@ -125,8 +141,10 @@ test.describe('Dataset Selection & Datasheets (DATA-SEL-1 .. DATA-SEL-3)', () =>
 			}));
 			expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width + 1);
 		}
-		await dialog.getByRole('button', { name: 'Close modal' }).click();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
 		await expect(opener).toBeFocused();
+		await reportConnectivity(page, true);
 		await page.evaluate(() => {
 			document.documentElement.dir = 'ltr';
 		});
@@ -141,6 +159,63 @@ test.describe('Dataset Selection & Datasheets (DATA-SEL-1 .. DATA-SEL-3)', () =>
 		await expect(source).toHaveAttribute('href', url!);
 		await expect(source).toHaveAttribute('target', '_blank');
 		await expect(source).toHaveAttribute('rel', 'noopener noreferrer');
+		await expect(offlineNote).toHaveCount(0);
+		await reportConnectivity(page, false);
+		await expect(offlineNote).toBeVisible();
+	});
+
+	test('PWA-DATA-2: a remote network failure uses the offline alert and returns focus to Select Data', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 800 });
+		await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+		const context = page.context();
+		const publisher =
+			'https://raw.githubusercontent.com/allisonhorst/palmerpenguins/**/penguins.csv';
+		await context.route(publisher, (route) => route.abort());
+		await context.route('**/datasets/iris/data.csv*', (route) => route.abort());
+		const view = page.locator('app-data-view');
+		const alert = view.locator('.notification-alert[role="alert"]');
+		const remote = view
+			.locator('app-dataset-card[dataset-id="palmer-penguins"]')
+			.getByRole('button', { name: 'Load Dataset' });
+		const generic = 'The dataset could not be downloaded. Check your connection and try again.';
+		await remote.click();
+		await expect(alert).toHaveText(generic);
+
+		await reportConnectivity(page, false);
+		await remote.click();
+		await expect(alert).toHaveText(
+			'You are offline. Reconnect to download this sample. You can still load a bundled sample or upload a CSV file.'
+		);
+		await expect(view.getByRole('heading', { name: 'Select Data', exact: true })).toBeFocused();
+		const dimensions = await alert.evaluate((element) => ({
+			client: element.clientWidth,
+			scroll: element.scrollWidth
+		}));
+		expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.client + 1);
+		const iris = view.locator('app-dataset-card[dataset-id="iris"]');
+		await iris.getByRole('button', { name: 'Datasheet' }).click();
+		const sheet = page.locator('app-datasheet-dialog dialog');
+		await expect(sheet.locator('.datasheet-article')).toBeVisible();
+		await expect(sheet.getByRole('note')).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await expect(iris.getByRole('button', { name: 'Datasheet' })).toBeFocused();
+		await iris.getByRole('button', { name: 'Load Dataset' }).click();
+		await expect(alert).toHaveText(generic);
+	});
+
+	test('PWA-HELP-1: the published Help hub includes installation and offline guidance', async ({
+		page
+	}) => {
+		await page.goto('/help');
+		const help = page.locator('app-content-modal dialog');
+		await expect(help.getByRole('heading', { name: 'Install and work offline' })).toBeVisible();
+		await expect(
+			help.getByText('Leave the app open for its first offline download to finish.', {
+				exact: false
+			})
+		).toBeVisible();
 	});
 
 	test('REMOTE-UI-2: a delayed remote request cannot replace a newer bundled datasheet', async ({

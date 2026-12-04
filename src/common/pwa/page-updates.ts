@@ -165,7 +165,11 @@ export function createPageUpdates(env: PageUpdateEnvironment) {
 		let controller = workers?.controller;
 		while (controller && !navigating) {
 			const ready = await waitForActivated(controller);
-			const release = ready ? await queryWorkerRelease(controller).catch(() => null) : null;
+			let release = ready ? await queryWorkerRelease(controller).catch(() => null) : null;
+			// Retry an unavailable reply once while the same controller is still active.
+			if (ready && !release && workers?.controller === controller) {
+				release = await queryWorkerRelease(controller).catch(() => null);
+			}
 			if (workers?.controller !== controller) {
 				controller = workers?.controller;
 				continue;

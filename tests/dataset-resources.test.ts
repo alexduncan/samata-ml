@@ -42,7 +42,8 @@ const IDLE_LOAD: DatasetLoadState = {
 	errorCode: null,
 	stage: 'idle',
 	name: '',
-	errorStage: null
+	errorStage: null,
+	failedAttempt: null
 };
 
 function createMockModel(num = 1, status: ModelStatus = 'draft'): ModelRecord {
@@ -617,6 +618,7 @@ describe('clear and change dataset actions (DATA-RES-2)', () => {
 		expect(outcome).toBe(false);
 		expect($datasetLoad.get().busy).toBe(false);
 		expect($datasetLoad.get().errorCode).toBe('CANCELLED');
+		expect($datasetLoad.get().failedAttempt).toBeNull();
 	});
 
 	function stagedClient(overrides: Partial<StorageClient>): {
@@ -675,10 +677,52 @@ describe('clear and change dataset actions (DATA-RES-2)', () => {
 		expect($datasetLoad.get()).toEqual({
 			...IDLE_LOAD,
 			errorCode: 'NO_DATA_ROWS',
-			errorStage: 'validating'
+			errorStage: 'validating',
+			failedAttempt: 'upload'
 		});
 		expect($appState.get()).toEqual(prior);
 		expect(await db.get('metadata', 'ds-1')).toBeDefined();
+	});
+
+	it('PWA-DATA-2: a failed load records its source and a later attempt clears it on entry', async () => {
+		const failure = new IngestionError('NETWORK_ERROR', 'A download failed.');
+		const file = new File(['a,b\n1,2'], 'example.csv', { type: 'text/csv' });
+		const pending = Promise.withResolvers<never>();
+		const { client } = stagedClient({
+			ingest: async () => {
+				throw failure;
+			},
+			validate: () => pending.promise
+		});
+		setStorageClientForTesting(client);
+		expect(
+			await startDatasetLoad(
+				{ kind: 'sample', sampleId: 'palmer-penguins' },
+				{ sampleOrigin: 'remote' }
+			)
+		).toBe(false);
+		expect($datasetLoad.get()).toMatchObject({
+			errorCode: 'NETWORK_ERROR',
+			failedAttempt: 'remote-sample'
+		});
+		expect(await startDatasetLoad({ kind: 'sample', sampleId: 'iris' })).toBe(false);
+		expect($datasetLoad.get()).toMatchObject({
+			errorCode: 'NETWORK_ERROR',
+			failedAttempt: 'bundled-sample'
+		});
+		const upload = startDatasetLoad({ kind: 'file', file });
+		expect($datasetLoad.get()).toMatchObject({
+			errorCode: null,
+			failedAttempt: null,
+			stage: 'validating'
+		});
+		pending.reject(failure);
+		expect(await upload).toBe(false);
+		expect($datasetLoad.get()).toMatchObject({
+			errorCode: 'NETWORK_ERROR',
+			failedAttempt: 'upload',
+			errorStage: 'validating'
+		});
 	});
 
 	it('LOAD-ST-1: a pass-2 failure sets errorStage to ingesting', async () => {

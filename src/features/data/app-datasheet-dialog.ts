@@ -12,6 +12,8 @@ export interface DatasheetDialogLabels {
 	remoteNoticeBefore?: string;
 	/** Sentence text after the source link. */
 	remoteNoticeAfter?: string;
+	/** Additional guidance when a fresh direct download is unavailable offline. */
+	remoteOfflineNote?: string;
 	/** Label for retrying the current datasheet. */
 	retry?: string;
 }
@@ -134,6 +136,10 @@ export class AppDatasheetDialog extends LitElement {
 	@property({ type: String, attribute: 'remote-source-url' })
 	accessor remoteSourceUrl: string | null = null;
 
+	/** Whether the browser reports that it is offline. */
+	@property({ type: Boolean })
+	accessor offline = false;
+
 	/** Translated source notice and retry strings. */
 	@property({ attribute: false })
 	accessor labels: DatasheetDialogLabels = {};
@@ -242,7 +248,12 @@ export class AppDatasheetDialog extends LitElement {
 									target="_blank"
 									rel="noopener noreferrer"
 									><bdi>${source.hostname}</bdi></a
-								>${this.labels.remoteNoticeAfter ?? '.'}
+								>${this.labels.remoteNoticeAfter ?? '.'}${this.offline
+									? html`<br /><span
+												>${this.labels.remoteOfflineNote ??
+												'You appear to be offline. Reconnect to download this dataset.'}</span
+											>`
+									: nothing}
 							</p>
 						</div>`
 					: nothing}

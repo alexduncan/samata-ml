@@ -1,6 +1,7 @@
 import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
-import { expect, userEvent, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { seedSampleDatasheet } from '../../../.storybook/fixtures/sample-datasheet';
 import {
 	breastCancerOneShot,
 	divergentBinaryCrossValidation,
@@ -33,7 +34,8 @@ import './app-model-results';
 function seed(
 	status: ModelResultsStatus | 'untrained',
 	evaluation: StoredEvaluation | null = null,
-	targetType: 'categorical' | 'boolean' | 'text' = 'categorical'
+	targetType: 'categorical' | 'boolean' | 'text' = 'categorical',
+	sample = { id: 'iris', name: 'Iris' }
 ): () => void {
 	const previous = { app: $appState.get(), results: $modelResults.get() };
 	const trained = status !== 'untrained';
@@ -70,9 +72,9 @@ function seed(
 		onboarding: { welcomeDismissed: true, betaTelemetryAccepted: false },
 		dataset: {
 			id: 'iris',
-			name: 'Iris',
+			name: sample.name,
 			source: 'sample',
-			sampleId: 'iris',
+			sampleId: sample.id,
 			rowCount: 150,
 			columns: [
 				{ name: 'petal length', type: 'numeric', missingCount: 0 },
@@ -113,7 +115,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do read the headline first, then the spread, the errors and the probability views. Training Details offers Dataset Preview and Model Description; sample datasets also offer Datasheet. Do train again when a result is legacy or lost: the saved configuration is kept. Don’t read these scores as a comparison with other models; that is a separate view.'
+					'Do read the headline first, then the spread, errors and probability views. Training Details offers the preview and model description. Sample datasets also offer a datasheet, which explains when a fresh direct download needs a connection. Train again when a result is legacy or lost. Don’t read one model’s scores as a comparison.'
 			}
 		}
 	},
@@ -127,6 +129,67 @@ async function settled(canvasElement: HTMLElement): Promise<AppModelResults> {
 	await element.whenSettled();
 	return element;
 }
+
+function seedResultsDatasheet(options: Parameters<typeof seedSampleDatasheet>[0]): () => void {
+	const restoreResources = seedSampleDatasheet(options);
+	const restoreResults = seed('ready', irisCrossValidation(), 'categorical', {
+		id: 'example',
+		name: options.name ?? 'Example sample'
+	});
+	return () => {
+		restoreResults();
+		restoreResources();
+	};
+}
+
+const checkDatasheetNotice =
+	(showSource: boolean, showOffline: boolean) =>
+	async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+		const element = await settled(canvasElement);
+		const details = element.shadowRoot!.querySelector<HTMLDetailsElement>(
+			'details.training-summary'
+		)!;
+		await userEvent.click(details.querySelector('summary')!);
+		await userEvent.click(within(details).getByRole('button', { name: 'Datasheet' }));
+		const host = element.shadowRoot!.querySelector('app-datasheet-dialog')!;
+		await host.updateComplete;
+		const dialog = within(host.shadowRoot!.querySelector('dialog')!);
+		await expect(
+			await dialog.findByText('Information about the example sample.')
+		).toBeVisible();
+		const source = dialog.queryByRole('link', { name: 'source.example.org' });
+		const note = dialog.queryByText(
+			'You appear to be offline. Reconnect to download this dataset.'
+		);
+		if (showSource) await expect(source).toBeVisible();
+		else expect(source).toBeNull();
+		if (showOffline) await expect(note).toBeVisible();
+		else expect(note).toBeNull();
+	};
+
+/** Training Details opens a bundled sample's datasheet without a network notice. */
+export const BundledDatasheet: Story = {
+	beforeEach: () => seedResultsDatasheet({ origin: 'bundled', offline: true }),
+	play: checkDatasheetNotice(false, false)
+};
+
+/** Training Details identifies the remote publisher while online. */
+export const DirectDatasheet: Story = {
+	beforeEach: () => seedResultsDatasheet({ origin: 'remote' }),
+	play: checkDatasheetNotice(true, false)
+};
+
+/** A saved run opens the offline notice from its own Training Details in RTL. */
+export const DirectDatasheetOffline: Story = {
+	beforeEach: () =>
+		seedResultsDatasheet({
+			origin: 'remote',
+			offline: true,
+			rtl: true,
+			name: 'An example sample with a longer name for the Training Details and datasheet headings'
+		}),
+	play: checkDatasheetNotice(true, true)
+};
 
 /** Binary target, One-Shot, with probabilities: every shared block. */
 export const Binary: Story = {

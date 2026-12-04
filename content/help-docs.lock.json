@@ -3,13 +3,11 @@
 	"pending": { "models": [], "options": [] },
 	"articles": {
 		"/help": {
-			"contentHash": "sha256:dfe71392e54bdd4f19131490ad73bea611439f4ad6cc04013116d6871d498ed3",
+			"contentHash": "sha256:776ef58e73c23b9e10dc2d53c397dcf072230502e56438e3e08aba27b4e4d8b9",
 			"factsHash": "none",
-			"status": "reviewed",
+			"status": "unreviewed",
 			"lockedBy": "Codex (GPT-6)",
-			"locked": "2026-12-03",
-			"reviewedBy": "Codex (GPT-6)",
-			"reviewed": "2026-12-03"
+			"locked": "2026-12-04"
 		},
 		"/help/concepts": {
 			"contentHash": "sha256:65e14f01c2ce86cf307c6dbeb2b8ac4a21ec18bb1ad5062d5e9fa1f87271a4ab",

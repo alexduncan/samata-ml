@@ -215,7 +215,39 @@ test.describe('Section 6 shared results', () => {
 		}
 	});
 	test.describe('Production Training Details actions', () => {
-		test.use({ baseURL: DIST_URL, hasTouch: true });
+		// The error and supersession cases need their injected Help and datasheet requests.
+		test.use({ baseURL: DIST_URL, hasTouch: true, serviceWorkers: 'block' });
+		test('PWA-DATA-1: Results shows the offline remote note and Escape restores the Datasheet action', async ({
+			page
+		}) => {
+			await seedTrainedModel(page, 'iris');
+			await waitForResults(page);
+			// Keep the saved fixture's model and data identity. Its sample reference points at the
+			// built direct descriptor so the dialog exercises the real catalogue and datasheet.
+			await page.evaluate(() => {
+				const state = window.__appState!.get();
+				window.__appState!.set({
+					...state,
+					dataset: { ...state.dataset!, sampleId: 'palmer-penguins' }
+				});
+				Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+				window.dispatchEvent(new Event('offline'));
+			});
+			const details = results(page).locator('.training-summary');
+			await details.locator('summary').click();
+			const opener = details.getByRole('button', { name: 'Datasheet' });
+			await opener.click();
+			const dialog = results(page).locator('app-datasheet-dialog dialog');
+			await expect(dialog.getByRole('note')).toContainText(
+				'You appear to be offline. Reconnect to download this dataset.'
+			);
+			await expect(
+				dialog.getByRole('link', { name: 'raw.githubusercontent.com' })
+			).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(dialog).toBeHidden();
+			await expect(opener).toBeFocused();
+		});
 		test('HEP-GUIDE-1: saved Results Help opens by touch and preserves the run', async ({
 			page
 		}) => {

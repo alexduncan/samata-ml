@@ -1,5 +1,6 @@
 import { count, params } from '@nanostores/i18n';
 import { StoreController } from '@nanostores/lit';
+import { $online } from '../../common/pwa/connectivity';
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { keyed } from 'lit/directives/keyed.js';
@@ -109,6 +110,7 @@ const messages = i18n('app-model-results', {
 	modelDescription: 'Model Description',
 	datasheetRemoteBefore: 'When loaded, this dataset will be downloaded from ',
 	datasheetRemoteAfter: '.',
+	datasheetOfflineNote: 'You appear to be offline. Reconnect to download this dataset.',
 	closeModal: 'Close modal',
 	matrixCorrect: 'Correct prediction',
 	matrixIncorrect: 'Incorrect prediction',
@@ -805,6 +807,7 @@ export class AppModelResults extends LitElement {
 	private readonly appState = new StoreController(this, $appState);
 	private readonly resources = new StoreController(this, $modelResults);
 	private readonly format = new StoreController(this, $format);
+	private readonly online = new StoreController(this, $online);
 	private readonly text = new StoreController(this, messages);
 	@state() private accessor datasheetOpen = false;
 	@state() private accessor datasheetContent: DocumentFragment | null = null;
@@ -1468,11 +1471,13 @@ export class AppModelResults extends LitElement {
 				.heading=${dataset?.name ?? ''}
 				.content=${this.datasheetContent}
 				.remoteSourceUrl=${this.datasheetSource}
+				.offline=${!this.online.value}
 				.status=${this.datasheetStatus}
 				.labels=${{
 					retry: t.retry,
 					remoteNoticeBefore: t.datasheetRemoteBefore,
-					remoteNoticeAfter: t.datasheetRemoteAfter
+					remoteNoticeAfter: t.datasheetRemoteAfter,
+					remoteOfflineNote: t.datasheetOfflineNote
 				}}
 				close-label=${t.closeModal}
 				@app-datasheet-dialog-close=${() => {

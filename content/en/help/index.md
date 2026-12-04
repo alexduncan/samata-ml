@@ -4,6 +4,7 @@ docType: hub
 description: Find guidance for each step of the modelling workflow.
 order: 0
 surfaces:
+  - src/app.ts
   - src/features/shell/app-sidebar.ts
   - src/features/results/app-results-view.ts
   - src/features/data/app-column-details.ts
@@ -43,6 +44,18 @@ Use this guide to find help for the step you’re working on and look up unfamil
 - **Target leakage.** An input gives away the answer or uses information that would be unavailable when making a real prediction.
 - **Classification and Regression.** Classification predicts a category. Regression predicts a number. This workflow currently trains classifiers.
 - **Model and Algorithm.** A model uses patterns learned from data to make predictions. An algorithm is the method used to learn those patterns.
+
+## Install and work offline
+
+Open samatā.ml while you’re online. If your browser offers an install option for the site, use it to open the app from your home screen or app launcher. You can also use samatā.ml in a browser tab.
+
+Leave the app open for its first offline download to finish. Then reopen or reload it. You can do this without a connection once the download has finished.
+
+Offline, you can load a bundled sample such as Iris or upload a CSV file. You can also train models, read Help and compare saved results. Samples such as Palmer Penguins need a connection for a fresh download. A dataset you have already loaded stays in your browser storage with your saved work.
+
+Use the same browser profile to find your saved work. Clearing the site’s data removes your saved work and offline files.
+
+When a new version is ready, finish your current work and close any other samatā.ml tabs or windows. Choose :ui[Reload] in the remaining window. If your browser asks you to close all app windows, reopen the app after closing them.
 
 ## Browse Help
 

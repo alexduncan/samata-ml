@@ -18,7 +18,7 @@ import { trackBetaEvent } from '../common/telemetry/telemetry-client';
 import { retiredSampleGuidance } from '../features/data/retired-sample-guidance';
 import { $appState } from './app.store';
 import type { DatasetMetadata, RawRecord } from '../types/dataset';
-import type { SampleDatasetGuidance } from '../types/sample-dataset';
+import type { SampleDatasetGuidance, SampleDatasetSummary } from '../types/sample-dataset';
 
 /** Status of dataset resource loading. */
 export type ResourceStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -52,6 +52,8 @@ export interface DatasetLoadState {
 	name: string;
 	/** Stage that was running when `errorCode` was set, otherwise `null`. */
 	errorStage: 'validating' | 'ingesting' | null;
+	/** The source of a failed load, cleared when a load starts, succeeds or is cancelled. */
+	failedAttempt: 'remote-sample' | 'bundled-sample' | 'upload' | null;
 }
 
 /** Stage of an active dataset load. */
@@ -79,7 +81,8 @@ const INITIAL_LOAD: DatasetLoadState = {
 	errorCode: null,
 	stage: 'idle',
 	name: '',
-	errorStage: null
+	errorStage: null,
+	failedAttempt: null
 };
 
 /**
@@ -380,6 +383,8 @@ export const changeDataset = guardWork(
 export interface StartDatasetLoadOptions {
 	/** Display name for a sample load; uploads derive theirs from the file name. */
 	name?: string;
+	/** Delivery type from the sample catalogue, used to explain network failures. */
+	sampleOrigin?: SampleDatasetSummary['csvOrigin'];
 }
 
 /**
@@ -433,7 +438,8 @@ async function runDatasetLoad(
 		errorCode: null,
 		stage,
 		name,
-		errorStage: null
+		errorStage: null,
+		failedAttempt: null
 	});
 
 	try {
@@ -450,7 +456,8 @@ async function runDatasetLoad(
 						errorCode: null,
 						stage: next,
 						name,
-						errorStage: null
+						errorStage: null,
+						failedAttempt: null
 					});
 				}
 			},
@@ -462,7 +469,8 @@ async function runDatasetLoad(
 						errorCode: null,
 						stage,
 						name,
-						errorStage: null
+						errorStage: null,
+						failedAttempt: null
 					});
 				}
 			}
@@ -485,7 +493,15 @@ async function runDatasetLoad(
 			} else if (controller.signal.aborted) {
 				errorCode = 'CANCELLED';
 			}
-			$datasetLoad.set({ ...INITIAL_LOAD, errorCode, errorStage: stage });
+			const failedAttempt =
+				errorCode === 'CANCELLED'
+					? null
+					: source.kind === 'file'
+						? 'upload'
+						: options.sampleOrigin === 'remote'
+							? 'remote-sample'
+							: 'bundled-sample';
+			$datasetLoad.set({ ...INITIAL_LOAD, errorCode, errorStage: stage, failedAttempt });
 		}
 		return false;
 	}

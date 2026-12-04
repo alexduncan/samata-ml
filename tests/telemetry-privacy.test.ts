@@ -430,7 +430,8 @@ describe('beta Umami telemetry client and privacy allowlist', () => {
 			errorCode: null,
 			stage: 'idle',
 			name: '',
-			errorStage: null
+			errorStage: null,
+			failedAttempt: null
 		});
 		expect(firstOk).toBe(true);
 

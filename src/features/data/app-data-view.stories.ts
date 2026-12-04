@@ -1,10 +1,10 @@
 import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
-import { resetSampleDatasetCache } from './sample-datasets';
+import { seedSampleDatasheet } from '../../../.storybook/fixtures/sample-datasheet';
 import { seedTrainingConfirmation } from '../../../.storybook/fixtures/training-confirmation';
 import { $appState } from '../../stores/app.store';
-import { $datasetResources } from '../../stores/dataset.store';
+import { $datasetLoad, $datasetResources } from '../../stores/dataset.store';
 import './app-data-view';
 
 const meta = {
@@ -17,7 +17,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do: explain direct downloads in the corresponding datasheet and retain labelled card actions. Do wait for the saved change. Don’t show a notice for bundled samples or repeat a committed deletion.'
+					'Do explain direct downloads in the corresponding datasheet and use the selection alert for a failed download. Keep labelled card actions and wait for saved changes. Don’t show source guidance for bundled samples or repeat a committed deletion.'
 			}
 		}
 	},
@@ -58,78 +58,10 @@ export const PublicationPending: Story = {
 	}
 };
 
-const catalogueFixture =
-	(origin: 'bundled' | 'remote', long = false, rtl = false, invalid = false) =>
-	() => {
-		const previous = globalThis.fetch;
-		const direction = document.documentElement.dir;
-		resetSampleDatasetCache();
-		const name = long
-			? 'A sample with a deliberately extended name to exercise wrapping at narrow widths'
-			: 'Example sample';
-		const fixture = {
-			version: 1,
-			entries: [
-				{
-					id: 'example',
-					name,
-					tagline: long
-						? 'A longer description explaining the educational sample and its direct download in a constrained layout.'
-						: 'A sample dataset.',
-					domain: 'biology',
-					difficulty: 'beginner',
-					tags: [],
-					taskTypes: ['binary-classification'],
-					license: 'CC0-1.0',
-					csvOrigin: origin,
-					stats: {
-						rowCount: 150,
-						columnCount: 4,
-						fileSizeBytes: 20,
-						sha256: '0'.repeat(64),
-						hasMissingValues: false
-					},
-					descriptorUrl: '/datasets/example/descriptor.json?v=123456789abc'
-				}
-			]
-		};
-		const descriptor = {
-			id: 'example',
-			files: {
-				csvOrigin: origin,
-				csv: invalid
-					? 'https://reader@source.example.org/records.csv'
-					: 'https://source.example.org/records.csv',
-				datasheet: '/datasets/example/datasheet.html'
-			}
-		};
-		globalThis.fetch = Object.assign(
-			async (input: RequestInfo | URL, init?: RequestInit) => {
-				const inputUrl = input instanceof Request ? input.url : String(input);
-				switch (new URL(inputUrl, location.href).pathname) {
-					case '/datasets/index.json':
-						return Response.json(fixture);
-					case '/datasets/example/descriptor.json':
-						return Response.json(descriptor);
-					case '/datasets/example/datasheet.html':
-						return new Response('<p>Information about the example sample.</p>', {
-							headers: { 'content-type': 'text/html' }
-						});
-					default:
-						return previous(input, init);
-				}
-			},
-			{ preconnect: previous.preconnect }
-		) as typeof fetch;
-		if (rtl) document.documentElement.dir = 'rtl';
-		return () => {
-			document.documentElement.dir = direction;
-			globalThis.fetch = previous;
-			resetSampleDatasetCache();
-		};
-	};
+const longName = 'A sample with a deliberately extended name to exercise wrapping at narrow widths';
+
 const checkNotice =
-	(showSource: boolean) =>
+	(showSource: boolean, offlineNote = false) =>
 	async ({ canvasElement }: { canvasElement: HTMLElement }) => {
 		const view = canvasElement.querySelector('app-data-view')!;
 		await view.whenSettled();
@@ -154,31 +86,72 @@ const checkNotice =
 		} else {
 			expect(source).toBeNull();
 		}
+		const note = dialog.queryByText(
+			'You appear to be offline. Reconnect to download this dataset.'
+		);
+		if (offlineNote) await expect(note).toBeVisible();
+		else expect(note).toBeNull();
 	};
 /** A same-origin sample has no remote notice. */
 export const BundledSample: Story = {
-	beforeEach: catalogueFixture('bundled'),
+	beforeEach: () => seedSampleDatasheet({ origin: 'bundled', offline: true }),
 	play: checkNotice(false)
 };
 /** A direct sample explains its network dependency. */
 export const DirectSample: Story = {
-	beforeEach: catalogueFixture('remote'),
+	beforeEach: () => seedSampleDatasheet({ origin: 'remote' }),
 	play: checkNotice(true)
+};
+/** Offline learners can read the sample's datasheet and see why a fresh download needs a connection. */
+export const DirectSampleOffline: Story = {
+	beforeEach: () => seedSampleDatasheet({ origin: 'remote', offline: true }),
+	play: checkNotice(true, true)
 };
 /** Long text fits the same card and notice layout. */
 export const LongLabel: Story = {
-	beforeEach: catalogueFixture('remote', true),
-	play: checkNotice(true)
+	beforeEach: () => seedSampleDatasheet({ origin: 'remote', offline: true, name: longName }),
+	play: checkNotice(true, true)
 };
 /** The direct notice inherits right-to-left direction. */
 export const RTL: Story = {
-	beforeEach: catalogueFixture('remote', true, true),
-	play: checkNotice(true)
+	beforeEach: () =>
+		seedSampleDatasheet({ origin: 'remote', offline: true, name: longName, rtl: true }),
+	play: checkNotice(true, true)
+};
+
+/** The selection alert identifies an offline download failure and offers actions that still work. */
+export const OfflineDownloadAlert: Story = {
+	beforeEach: () => {
+		const restoreResources = seedSampleDatasheet({
+			origin: 'remote',
+			offline: true,
+			rtl: true
+		});
+		const previous = $datasetLoad.get();
+		$datasetLoad.set({
+			...previous,
+			errorCode: 'NETWORK_ERROR',
+			errorStage: 'ingesting',
+			failedAttempt: 'remote-sample'
+		});
+		return () => {
+			$datasetLoad.set(previous);
+			restoreResources();
+		};
+	},
+	play: async ({ canvasElement }) => {
+		const view = canvasElement.querySelector('app-data-view')!;
+		await view.whenSettled();
+		const body = view.shadowRoot!.querySelector<HTMLElement>('.page-body')!;
+		await expect(within(body).getByRole('alert')).toHaveTextContent(
+			'You are offline. Reconnect to download this sample. You can still load a bundled sample or upload a CSV file.'
+		);
+	}
 };
 
 /** A source URL with credentials leaves the datasheet usable without a link. */
 export const InvalidSource: Story = {
-	beforeEach: catalogueFixture('remote', false, false, true),
+	beforeEach: () => seedSampleDatasheet({ origin: 'remote', offline: true, invalid: true }),
 	play: checkNotice(false)
 };
 
@@ -186,7 +159,7 @@ export const InvalidSource: Story = {
 export const PreviewOwnerReplacement: Story = {
 	beforeEach: () => {
 		const restoreStores = seedTrainingConfirmation({});
-		const restoreCatalogue = catalogueFixture('remote')();
+		const restoreCatalogue = seedSampleDatasheet({ origin: 'remote' });
 		const state = $appState.get();
 		const resources = $datasetResources.get();
 		$datasetResources.set({

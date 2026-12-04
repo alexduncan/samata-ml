@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues, type TemplateResul
 import { params } from '@nanostores/i18n';
 import { customElement, state } from 'lit/decorators.js';
 import { StoreController } from '@nanostores/lit';
+import { $online } from '../../common/pwa/connectivity';
 import { HELP_ROUTES, isHelpPath } from '../../router/help-routes';
 import { $route } from '../../router/router';
 import { $appState, setSelectedColumn } from '../../stores/app.store';
@@ -48,13 +49,16 @@ import type { IngestionProgress } from './ingestion/pipeline';
 import { StickyHeaderController } from '../shell/sticky-header-controller';
 
 const noticeMessages = i18n('app-data-sample-notice', {
-	samples: 'Sample datasets'
+	samples: 'Sample datasets',
+	offlineDownload:
+		'You are offline. Reconnect to download this sample. You can still load a bundled sample or upload a CSV file.'
 });
 
 const datasheetMessages = i18n('app-data-datasheet', {
 	remoteNotice: params<{ source: string }>(
 		'When loaded, this dataset will be downloaded from {source}.'
 	),
+	remoteOfflineNote: 'You appear to be offline. Reconnect to download this dataset.',
 	retry: 'Retry'
 });
 
@@ -228,6 +232,7 @@ export class AppDataView extends LitElement {
 	private readonly resourcesController = new StoreController(this, $datasetResources);
 	private readonly previewController = new StoreController(this, $previewRows);
 	private readonly loadController = new StoreController(this, $datasetLoad);
+	private readonly online = new StoreController(this, $online);
 
 	@state() private accessor catalogueStatus: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
 	@state() private accessor catalogue: SampleDatasetIndex | null = null;
@@ -562,9 +567,10 @@ export class AppDataView extends LitElement {
 
 	private handleCardSelect(e: CustomEvent<{ datasetId: string; name: string }>): void {
 		this.loadKind = 'sample';
+		const sample = this.catalogue?.entries.find((entry) => entry.id === e.detail.datasetId);
 		void startDatasetLoad(
 			{ kind: 'sample', sampleId: e.detail.datasetId },
-			{ name: e.detail.name }
+			{ name: e.detail.name, sampleOrigin: sample?.csvOrigin }
 		);
 	}
 
@@ -777,7 +783,10 @@ export class AppDataView extends LitElement {
 		const messages = this.datasheetMessagesController.value;
 		const sentence = messages.remoteNotice({ source: DATASHEET_SOURCE_MARKER });
 		const parts = sentence.split(DATASHEET_SOURCE_MARKER);
-		const labels: DatasheetDialogLabels = { retry: messages.retry };
+		const labels: DatasheetDialogLabels = {
+			retry: messages.retry,
+			remoteOfflineNote: messages.remoteOfflineNote
+		};
 		if (parts.length === 2) {
 			labels.remoteNoticeBefore = parts[0];
 			labels.remoteNoticeAfter = parts[1];
@@ -788,6 +797,7 @@ export class AppDataView extends LitElement {
 			.heading=${this.datasheetHeading}
 			.content=${this.datasheetContent}
 			.remoteSourceUrl=${this.datasheetSourceUrl}
+			.offline=${!this.online.value}
 			.status=${this.datasheetStatus}
 			.labels=${labels}
 			close-label="Close modal"
@@ -854,6 +864,10 @@ export class AppDataView extends LitElement {
 	private renderSelectionMode(): TemplateResult {
 		const loadState = this.loadController.value;
 		const { showLoadAlert } = selectDataViewMode(this.appStateController.value, loadState);
+		const remoteOffline =
+			loadState.failedAttempt === 'remote-sample' &&
+			loadState.errorCode === 'NETWORK_ERROR' &&
+			!this.online.value;
 		let uploadError: string | null = null;
 		if (
 			loadState.errorCode &&
@@ -880,8 +894,10 @@ export class AppDataView extends LitElement {
 				${showLoadAlert && loadState.errorCode
 					? html`<div class="notification notification-alert" role="alert">
 							<span class="notification-text"
-								>${INGESTION_ERROR_MESSAGES[loadState.errorCode] ??
-								INGESTION_ERROR_MESSAGES.UNKNOWN}</span
+								>${remoteOffline
+									? this.noticeMessagesController.value.offlineDownload
+									: (INGESTION_ERROR_MESSAGES[loadState.errorCode] ??
+										INGESTION_ERROR_MESSAGES.UNKNOWN)}</span
 							>
 						</div>`
 					: nothing}

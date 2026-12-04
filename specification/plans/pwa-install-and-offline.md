@@ -1,6 +1,6 @@
 # Progressive Web App Installation and Offline Support
 
-**Status:** ready | **Updated:** 2026-12-04T07:33:49Z
+**Status:** ready | **Updated:** 2026-12-04T07:54:08Z
 **Authors:** Google Antigravity (Gemini 4 Neon High), Codex (GPT-6) | **Created:** 2026-12-03T13:34:00Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T07:06:30Z | **Verification:** approved
 **Verified hash:** sha256:1b9fcaf86f7e55485e514690f0efeb36fad9ce31eb104d1f8e131ec12024d84c
@@ -140,11 +140,11 @@
 - **Must not touch:** `css/root.css`, `src/features/shell/app-sidebar.ts`, `specification/mockups/01-2_dataset-card.html`, `specification/mockups/mockups.css`
 - **Implementation:** Implement interface §5 and the semantic draft state, using the existing draft meta and the visual-design state comment convention. Extend the co-located stories using actual tiles/notifications and native dialog on the verified component boundaries, with online and offline remote states, bundled state, long label, RTL, and Docs usage guidance. Use existing tooling/fixture patterns without live network or storage. Describe browser-native installation, the completed first download followed by reopen/reload, remote-only samples, local storage, and the single-window update condition in the Help hub. Lock the article as its writer. Keep the independent docs review for closure.
 - **Acceptance criteria:**
-  - [ ] PWA-DATA-1 — Ready offline remote datasheets launched from Data or Results show the note, with omission in online and bundled cases. Native Escape and invoker focus work; the notice and alert reflow with long labels and RTL.
-  - [ ] PWA-DATA-2 — New remote network failures while offline announce the existing alert and restore heading focus. Online, bundled and upload failures keep their existing messages. A later load clears the failed-attempt discriminator.
-  - [ ] PWA-HELP-1 — The real Help hub compiles with installation guidance and a current lock.
+  - [x] PWA-DATA-1 — Ready offline remote datasheets launched from Data or Results show the note, with omission in online and bundled cases. Native Escape and invoker focus work; the notice and alert reflow with long labels and RTL.
+  - [x] PWA-DATA-2 — New remote network failures while offline announce the existing alert and restore heading focus. Online, bundled and upload failures keep their existing messages. A later load clears the failed-attempt discriminator.
+  - [x] PWA-HELP-1 — The real Help hub compiles with installation guidance and a current lock.
 - **Verification:** `bun test tests/dataset-resources.test.ts`, `bun test tests/style-tokens.test.ts`, `bun run test:e2e tests/data-selection.e2e.ts`, `bun run test:e2e tests/model-results.e2e.ts`, `bun run test:stories`, `bun run content:check`, `bun run audit:docs --since main`, `bun run docs:lock --agent '<actual writer>' content/en/help/index.md`, `bun run check`, `bun run lint`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T07:54:08Z)
 
 ### T5 — Verify delivery, offline training and two-release update in browsers
 

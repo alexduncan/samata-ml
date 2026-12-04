@@ -17,6 +17,7 @@ class FixtureWorker extends EventTarget {
 	readonly messages: ReleaseRequest[] = [];
 	private replyPort?: MessagePort;
 	rejectActivation = false;
+	failNextQuery = false;
 
 	constructor(
 		readonly token: string,
@@ -29,7 +30,8 @@ class FixtureWorker extends EventTarget {
 		this.messages.push(message);
 		if (!reply) throw new Error('Missing reply port');
 		if (message.type === 'GET_RELEASE') {
-			reply.postMessage({ release: this.token });
+			reply.postMessage({ release: this.failNextQuery ? null : this.token });
+			this.failNextQuery = false;
 			reply.close();
 		} else {
 			if (this.rejectActivation) throw new Error('postMessage failed');
@@ -407,6 +409,15 @@ test('PWA-UPDATE-2: a restored cached document revalidates the controller before
 	await tab.updater.resume();
 	expect(entered).toBe(false);
 	expect(tab.reloads()).toBe(1);
+});
+
+test('PWA-UPDATE-2: a temporarily unavailable controller reply is retried before showing recovery', async () => {
+	const tab = fixture();
+	tab.active.failNextQuery = true;
+	expect(await tab.updater.verifyBoot()).toBe(true);
+	expect(tab.active.messages).toEqual([{ type: 'GET_RELEASE' }, { type: 'GET_RELEASE' }]);
+	expect(tab.notices).toEqual([['hidden', false]]);
+	expect(tab.reloads()).toBe(0);
 });
 
 test('PWA-UPDATE-3: a controlled stale signal checks for updates without reloading the same release', async () => {

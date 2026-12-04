@@ -6,7 +6,9 @@ const online = atom(true);
 export const $online: ReadableAtom<boolean> = online;
 
 /** Seeds the connectivity hint before the workflow renders and follows native network events. */
-export function observeConnectivity(browser: Window): () => void {
+export function observeConnectivity(
+	browser: EventTarget & { navigator: Pick<Navigator, 'onLine'> }
+): () => void {
 	const update = () => online.set(browser.navigator.onLine);
 	update();
 	browser.addEventListener('online', update);
