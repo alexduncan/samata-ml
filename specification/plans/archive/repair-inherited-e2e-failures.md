@@ -1,10 +1,10 @@
 # Restore strict inherited visual parity
 
-**Status:** implemented | **Updated:** 2026-12-04T09:19:26Z
+**Status:** archived | **Updated:** 2026-12-04T09:26:41Z
 **Authors:** Codex (GPT-6.2-sol), Codex (GPT-6) | **Created:** 2026-11-27T10:17:48Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T08:38:07Z | **Verification:** approved
 **Verified hash:** sha256:874431163e7fd3dd61e4addd6488ea1627aa5c039e06d5bccc2286a116b79245
-**Implementation verified by:** — | **Implementation verified:** —
+**Implementation verified by:** Codex (GPT-6) | **Implementation verified:** 2026-12-04T09:26:41Z
 
 **History:** [history/repair-inherited-e2e-failures.md](history/repair-inherited-e2e-failures.md)
 
@@ -27,10 +27,10 @@
 
 **Out of scope**
 
-- [Virtual-table D28](archive/virtual-table-improvements.md#t5--sticky-page-headers-on-every-route) has landed. Global main spacing, page-header layout and the optional shared 60rem page-body cap are separate from the local feature table repair.
-- [Beta test robustness](archive/beta-test-robustness-and-advisory-checks.md) has landed. CI tiers, known-failure policy and runner scheduling remain in effect. Historical Firefox accessibility crashes stay in the history and in their existing human follow-up. This Chromium advisory repair makes no Firefox crash diagnosis or scheduling change.
-- [PWA implementation and blocking coverage](pwa-install-and-offline.md) retain their separate scope. No service worker, functional fixture repair owned by that plan, or deployment changes belong here.
-- The Linux `SIDE-AC-10` baseline task remains its existing [human follow-up](../HUMAN.md#1-workflow-and-plan-review). Existing approved visual/a11y deviations and the exact separately tracked feature findings stay in force.
+- [Virtual-table D28](virtual-table-improvements.md#t5--sticky-page-headers-on-every-route) has landed. Global main spacing, page-header layout and the optional shared 60rem page-body cap are separate from the local feature table repair.
+- [Beta test robustness](beta-test-robustness-and-advisory-checks.md) has landed. CI tiers, known-failure policy and runner scheduling remain in effect. Historical Firefox accessibility crashes stay in the history and in their existing human follow-up. This Chromium advisory repair makes no Firefox crash diagnosis or scheduling change.
+- [PWA implementation and blocking coverage](../pwa-install-and-offline.md) retain their separate scope. No service worker, functional fixture repair owned by that plan, or deployment changes belong here.
+- The Linux `SIDE-AC-10` baseline task remains its existing [human follow-up](../../HUMAN.md#1-workflow-and-plan-review). Existing approved visual/a11y deviations and the exact separately tracked feature findings stay in force.
 - Production copy, model and worker contracts, dependency versions, new interactions, result table styling and every other approved mockup are outside scope.
 
 **Constraints and invariants**
@@ -41,9 +41,9 @@
 
 ## Required reading
 
-- [Component conventions](../COMPONENTS.md) §§3–10, [Sidebar](../components/sidebar.md) §§3–9, [Welcome](../components/welcome-modal.md) §§3–9 and [Shared dialog](../components/dialog.md) §§5–9.
-- [Set Target](../workflow-steps.md#2-set-target) and [Select Features](../workflow-steps.md#2-select-features). [Page header](../components/page-header.md) §5 for the boundary on the global page-body cap.
-- [Visual design](../visual-design.md) §§1, 3, 5 and 6 and [Testing](../testing.md) §End-to-End (E2E) Testing.
+- [Component conventions](../../COMPONENTS.md) §§3–10, [Sidebar](../../components/sidebar.md) §§3–9, [Welcome](../../components/welcome-modal.md) §§3–9 and [Shared dialog](../../components/dialog.md) §§5–9.
+- [Set Target](../../workflow-steps.md#2-set-target) and [Select Features](../../workflow-steps.md#2-select-features). [Page header](../../components/page-header.md) §5 for the boundary on the global page-body cap.
+- [Visual design](../../visual-design.md) §§1, 3, 5 and 6 and [Testing](../../testing.md) §End-to-End (E2E) Testing.
 
 ## Codebase context
 
