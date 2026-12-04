@@ -1,9 +1,9 @@
 # Help corpus for model families, classifiers and settings
 
-**Status:** ready-for-review | **Updated:** 2026-12-04T01:38:52Z
+**Status:** ready | **Updated:** 2026-12-04T01:41:18Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
-**Verified by:** — | **Verified:** — | **Verification:** pending
-**Verified hash:** —
+**Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:41:18Z | **Verification:** approved
+**Verified hash:** sha256:580363fecd92a596bc7b8ac802af252776781dc947b1678c9df56745aa21b0af
 **Implementation verified by:** — | **Implementation verified:** —
 
 **History:** [history/help-corpus-models.md](history/help-corpus-models.md)
