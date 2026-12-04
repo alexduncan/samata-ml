@@ -1,10 +1,10 @@
 # Progressive Web App Installation and Offline Support
 
-**Status:** implemented | **Updated:** 2026-12-04T09:49:54Z
+**Status:** archived | **Updated:** 2026-12-04T09:56:10Z
 **Authors:** Google Antigravity (Gemini 4 Neon High), Codex (GPT-6) | **Created:** 2026-12-03T13:34:00Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T07:06:30Z | **Verification:** approved
 **Verified hash:** sha256:1b9fcaf86f7e55485e514690f0efeb36fad9ce31eb104d1f8e131ec12024d84c
-**Implementation verified by:** — | **Implementation verified:** —
+**Implementation verified by:** Codex (GPT-6) | **Implementation verified:** 2026-12-04T09:56:10Z
 
 **History:** [history/pwa-install-and-offline.md](history/pwa-install-and-offline.md)
 
@@ -14,7 +14,7 @@
 
 **Target behaviour:** After a single visit that completes the offline download, users can launch or reload samatā.ml offline in a supporting browser. The app can open each bundled sample, ingest a local upload, train and inspect or compare results, and read Help offline. Browser-native installation remains optional. A fully downloaded release can be applied by clicking Reload once the current tab is idle and other app windows are closed. Remote samples explain that a fresh download needs a connection.
 
-**Why:** Allow teaching and learning with unreliable connectivity while preserving browser-local work and the isolated training runtime. Close [Known gap 6](../README.md#known-gaps) and the Service Worker part of TODO-45.
+**Why:** Allow teaching and learning with unreliable connectivity while preserving browser-local work and the isolated training runtime. Close [Known gap 6](../../README.md#known-gaps) and the Service Worker part of TODO-45.
 
 ## Scope
 
@@ -36,10 +36,10 @@
 
 ## Required reading
 
-- [ARCHITECTURE.md](../ARCHITECTURE.md) §Delivery and Caching and §Routing.
-- [sample-datasets.md](../sample-datasets.md) §§5–6 and [preview-dataset.md](../preview-dataset.md) §View-Switch & State Rules.
-- [COMPONENTS.md](../COMPONENTS.md) §§3–10, [visual-design.md](../visual-design.md) §§1 and 5–6 and [workflow-steps.md](../workflow-steps.md) §1.
-- [testing.md](../testing.md) §End-to-End (E2E) Testing and [help-documentation.md](../help-documentation.md) §§3, 9 and 11–12.
+- [ARCHITECTURE.md](../../ARCHITECTURE.md) §Delivery and Caching and §Routing.
+- [sample-datasets.md](../../sample-datasets.md) §§5–6 and [preview-dataset.md](../../preview-dataset.md) §View-Switch & State Rules.
+- [COMPONENTS.md](../../COMPONENTS.md) §§3–10, [visual-design.md](../../visual-design.md) §§1 and 5–6 and [workflow-steps.md](../../workflow-steps.md) §1.
+- [testing.md](../../testing.md) §End-to-End (E2E) Testing and [help-documentation.md](../../help-documentation.md) §§3, 9 and 11–12.
 
 ## Codebase context
 
