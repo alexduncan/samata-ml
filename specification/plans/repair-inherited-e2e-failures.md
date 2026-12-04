@@ -1,6 +1,6 @@
 # Restore strict inherited visual parity
 
-**Status:** ready | **Updated:** 2026-12-04T09:18:59Z
+**Status:** implemented | **Updated:** 2026-12-04T09:19:26Z
 **Authors:** Codex (GPT-6.2-sol), Codex (GPT-6) | **Created:** 2026-11-27T10:17:48Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T08:38:07Z | **Verification:** approved
 **Verified hash:** sha256:874431163e7fd3dd61e4addd6488ea1627aa5c039e06d5bccc2286a116b79245
