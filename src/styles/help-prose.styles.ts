@@ -3,6 +3,10 @@ import { css, type CSSResult } from 'lit';
 /** Layout for compiled Help article figures, callouts, disclosures and tables. */
 export const helpProseStyles: CSSResult = css`
 	.modal-content {
+		.help-navigation {
+			overflow-wrap: anywhere;
+		}
+
 		.help-figure {
 			margin-inline: 0;
 			max-inline-size: 100%;
@@ -28,6 +32,7 @@ export const helpProseStyles: CSSResult = css`
 		}
 
 		a:focus-visible,
+		.help-article :is(h2, h3, h4, h5, h6):focus-visible,
 		.help-details > summary:focus-visible {
 			outline: 2px solid var(--focus-ring);
 			outline-offset: 2px;

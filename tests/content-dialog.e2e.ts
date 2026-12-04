@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { runAdvisoryAxe } from './helpers/advisory-a11y';
-import { expectFixturePage, mockReservedPages } from './helpers/content-fixtures';
+import { expectFixturePage, mockContent, mockReservedPages } from './helpers/content-fixtures';
 import { expectReservedModalClosed, waitForPersistedAppState } from './helpers/e2e-settlement';
 import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
 import AxeBuilder from '@axe-core/playwright';
@@ -10,10 +10,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type {
 	AppContentDialog,
+	ContentDialogBackDetail,
 	ContentDialogCloseDetail
 } from '../src/features/shell/app-content-dialog';
 import { MOCKUPS_URL } from '../scripts/ports';
 import type { PersistedAppState } from '../src/types/state';
+import type { HelpEntry } from '../src/types/content';
 
 interface ContentTestWindow extends Window {
 	__contentSource: DocumentFragment;
@@ -550,4 +552,287 @@ test('CDLG-AC-3: loaded content uses the existing draft structure', async ({
 	await reference.screenshot({ path: testInfo.outputPath('content-draft.png') });
 	await page.screenshot({ path: testInfo.outputPath('content-app.png') });
 	await reference.close();
+});
+
+const navigationTopics = {
+	hub: '/help',
+	family: '/help/models',
+	first: '/help/models/neural-networks',
+	second: '/help/models/decision-trees',
+	cycle: '/help/cycle'
+} as const;
+const firstArticleTitle = 'Neural networks and interpreting your classification model results';
+const repeatedProse = '<p>Sample text for the Help navigation article and section.</p>'.repeat(22);
+
+function navigationFragment(id: string): string {
+	return `/content/en/help/navigation-${id}.html`;
+}
+
+async function mockHelpNavigation(page: Page): Promise<void> {
+	const paths = navigationTopics;
+	const rows = [
+		{ key: 'hub', title: 'Help guide', parentPath: null, docType: 'hub' },
+		{ key: 'family', title: 'Models', parentPath: paths.hub, docType: 'section' },
+		{
+			key: 'first',
+			title: firstArticleTitle,
+			parentPath: paths.family,
+			docType: 'model-family'
+		},
+		{
+			key: 'second',
+			title: 'Decision trees',
+			parentPath: paths.family,
+			docType: 'model-family'
+		},
+		{ key: 'cycle', title: 'Malformed ancestry', parentPath: paths.cycle, docType: 'section' }
+	] as const;
+	const entries: HelpEntry[] = rows.map(({ key, title, parentPath, docType }, order) => ({
+		id: paths[key],
+		path: paths[key],
+		title,
+		parentPath,
+		docType,
+		order,
+		description: 'Help navigation fixture',
+		lang: 'en',
+		url: `${navigationFragment(key)}?v=0123456789ab`,
+		headings: []
+	}));
+	await mockContent(
+		page,
+		{ version: 1, locale: 'en', domain: 'help', entries },
+		{
+			[navigationFragment('hub')]: `
+			<p><a href="${paths.first}">Browse neural networks</a></p>
+			<p><a href="${paths.first}#section">Jump to neural network section</a></p>
+			<p><a href="${paths.second}#section">Jump to decision tree section</a></p>
+			<p><a href="/help/no-topic">Open unlisted topic</a></p>
+			<h2 id="section">Hub section</h2>`,
+			[navigationFragment('family')]: '<p>Browse model families.</p>',
+			[navigationFragment('first')]: `
+			<p><a href="#section">Jump locally</a></p>
+			<p><a href="${paths.first}#section">Jump on this route</a></p>
+			<p><a href="${paths.second}">Browse decision trees</a></p>
+			${repeatedProse}<h2 id="section">Neural section</h2>${repeatedProse}`,
+			[navigationFragment('second')]: '<h2 id="section">Decision tree section</h2>',
+			[navigationFragment('cycle')]: '<p>An index cycle cannot become breadcrumbs.</p>'
+		}
+	);
+}
+
+async function expectHeadingBelowHeader(dialog: Locator, heading: Locator): Promise<void> {
+	await expect(heading).toBeFocused();
+	await expect
+		.poll(() =>
+			dialog.evaluate((nativeDialog) => {
+				const active = (nativeDialog.getRootNode() as ShadowRoot).activeElement!;
+				const headingBounds = active.getBoundingClientRect();
+				const headerBounds = nativeDialog
+					.querySelector('.modal-header')!
+					.getBoundingClientRect();
+				const dialogBounds = nativeDialog.getBoundingClientRect();
+				return (
+					nativeDialog.scrollTop > 0 &&
+					headingBounds.top >= Math.min(headerBounds.bottom, dialogBounds.bottom) - 1 &&
+					headingBounds.bottom <= dialogBounds.bottom
+				);
+			})
+		)
+		.toBe(true);
+}
+
+test('HNAV-5: breadcrumbs show true ancestry while in-modal Back follows visits', async ({
+	page
+}) => {
+	await mockHelpNavigation(page);
+	await page.goto('/data');
+	await dismissWelcomeModal(page);
+	const help = page.locator('app-sidebar a[href="/help"]');
+	const dialog = page.locator('app-content-modal dialog');
+	const breadcrumbs = dialog.getByRole('navigation', { name: 'Help breadcrumbs' });
+	await help.press('Enter');
+	await expect(dialog).toHaveAccessibleName('Help guide');
+	await expect(breadcrumbs).toHaveCount(0);
+	const historyStart = await page.evaluate(() => [history.length, history.state.entryId]);
+	const native = await dialog.elementHandle();
+
+	await dialog.getByRole('link', { name: 'Browse neural networks' }).press('Enter');
+	await expect(breadcrumbs.getByRole('listitem')).toHaveText([
+		'Help guide',
+		'Models',
+		firstArticleTitle
+	]);
+	await expect(breadcrumbs.locator('[aria-current="page"]')).toHaveText(firstArticleTitle);
+	await expect(breadcrumbs.getByRole('link')).toHaveCount(2);
+	await dialog.getByRole('link', { name: 'Browse decision trees' }).press('Enter');
+	await expect(dialog).toHaveAccessibleName('Decision trees');
+	await dialog.getByRole('button', { name: `Back to ${firstArticleTitle}` }).press('Enter');
+	await expect(dialog.locator('#content-dialog-title')).toBeFocused();
+	await expect(dialog).toHaveAccessibleName(firstArticleTitle);
+	await breadcrumbs.getByRole('link', { name: 'Models' }).click();
+	await expect(dialog).toHaveAccessibleName('Models');
+	await dialog.getByRole('button', { name: `Back to ${firstArticleTitle}` }).click();
+	await dialog.getByRole('button', { name: 'Back to Help guide' }).click();
+	await expect(dialog).toHaveAccessibleName('Help guide');
+	await expect(dialog.getByRole('button', { name: /^Back to/ })).toHaveCount(0);
+	expect(await dialog.evaluate((current, original) => current === original, native)).toBe(true);
+	expect(await page.evaluate(() => [history.length, history.state.entryId])).toEqual(
+		historyStart
+	);
+	await page.goBack();
+	await expectReservedModalClosed(page, dialog, '/data');
+	await expect(help).toBeFocused();
+
+	await help.press('Enter');
+	await dialog.getByRole('link', { name: 'Browse neural networks' }).click();
+	await expect(dialog.getByRole('button', { name: 'Back to Help guide' })).toBeVisible();
+	await page.reload();
+	await expect(dialog).toHaveAccessibleName(firstArticleTitle);
+	await expect(breadcrumbs.getByRole('listitem')).toHaveCount(3);
+	await expect(dialog.getByRole('button', { name: /^Back to/ })).toHaveCount(0);
+	await page.goto(navigationTopics.cycle);
+	await expect(dialog).toHaveAccessibleName('Malformed ancestry');
+	await expect(breadcrumbs).toHaveCount(0);
+});
+
+test('HNAV-6: local, cross-topic, repeated and direct anchor activations focus only the dialog heading', async ({
+	page
+}) => {
+	await mockHelpNavigation(page);
+	let firstRequests = 0;
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname === navigationFragment('first')) firstRequests++;
+	});
+	await page.goto('/data');
+	await dismissWelcomeModal(page);
+	await page.locator('app-sidebar a[href="/help"]').press('Enter');
+	const dialog = page.locator('app-content-modal dialog');
+	const underlayScroll = await page.evaluate(() => window.scrollY);
+	const neuralHeading = dialog.getByRole('heading', { name: 'Neural section' });
+
+	await dialog.getByRole('link', { name: 'Jump to neural network section' }).press('Enter');
+	await expect(page).toHaveURL(navigationTopics.first);
+	await expectHeadingBelowHeader(dialog, neuralHeading);
+	const overlayLength = await page.evaluate(() => history.length);
+	await dialog.getByRole('link', { name: 'Jump locally' }).press('Enter');
+	await expectHeadingBelowHeader(dialog, neuralHeading);
+	await dialog.getByRole('link', { name: 'Jump on this route' }).press('Enter');
+	await expectHeadingBelowHeader(dialog, neuralHeading);
+	const close = dialog.getByRole('button', { name: 'Close', exact: true });
+	await close.focus();
+	await page.locator('app-content-dialog').evaluate(async (element: AppContentDialog) => {
+		element.labels = { ...element.labels };
+		await element.updateComplete;
+		await new Promise<void>((resolve) =>
+			requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+		);
+	});
+	await expect(close).toBeFocused();
+	expect(firstRequests).toBe(1);
+	expect(await page.evaluate(() => [window.scrollY, history.length, location.hash])).toEqual([
+		underlayScroll,
+		overlayLength,
+		''
+	]);
+
+	await page.setViewportSize({ width: 320, height: 800 });
+	const gate = Promise.withResolvers<void>();
+	const intercept = `**${navigationFragment('first')}?*`;
+	await page.route(intercept, async (route) => {
+		await gate.promise;
+		await route.fallback();
+	});
+	await page.goto('/data');
+	await page.goto(`${navigationTopics.first}#section`);
+	await expect(dialog).toHaveAccessibleName('Help');
+	await dialog.evaluate(() => {
+		document.documentElement.dir = 'rtl';
+		document.documentElement.style.fontSize = '200%';
+	});
+	gate.resolve();
+	await expect(dialog).toHaveAccessibleName(firstArticleTitle);
+	await expectHeadingBelowHeader(dialog, neuralHeading);
+	const navFits = await dialog
+		.getByRole('navigation', { name: 'Help breadcrumbs' })
+		.evaluate((nav) => nav.scrollWidth <= nav.clientWidth);
+	expect(navFits).toBe(true);
+	await expect(page).toHaveURL(navigationTopics.first);
+	await page.unroute(intercept);
+	await page.goto('/data');
+	await page.goto(`${navigationTopics.first}#missing`);
+	await expect(dialog).toHaveAccessibleName(firstArticleTitle);
+	await expect(dialog.locator('#content-dialog-title')).toBeFocused();
+	await expect(page).toHaveURL(navigationTopics.first);
+});
+
+test('HNAV-6: Back cancels a stale heading request and recovers from delivery or missing-topic states', async ({
+	page
+}) => {
+	await mockHelpNavigation(page);
+	const gate = Promise.withResolvers<void>();
+	const seen = Promise.withResolvers<void>();
+	await page.route(`**${navigationFragment('first')}?*`, async (route) => {
+		seen.resolve();
+		await gate.promise;
+		await route.fallback();
+	});
+	await page.route(`**${navigationFragment('second')}?*`, (route) =>
+		route.fulfill({ status: 503 })
+	);
+	await page.goto('/help');
+	const dialog = page.locator('app-content-modal dialog');
+	const back = dialog.getByRole('button', { name: 'Back to Help guide' });
+	await dialog.getByRole('link', { name: 'Jump to neural network section' }).click();
+	await seen.promise;
+	await expect(dialog.locator('.modal-content')).toHaveAttribute('aria-busy', 'true');
+	await back.click();
+	gate.resolve();
+	await expect(dialog.getByRole('heading', { name: 'Help guide' })).toBeFocused();
+	await expect(dialog.getByRole('heading', { name: 'Hub section' })).not.toBeFocused();
+	await dialog.getByRole('link', { name: 'Jump to decision tree section' }).click();
+	await expect(dialog.getByRole('alert')).toHaveCount(1);
+	await expect(dialog.getByRole('navigation')).toHaveCount(0);
+	await back.click();
+	await dialog.getByRole('link', { name: 'Open unlisted topic' }).click();
+	await expect(dialog).toHaveAccessibleName('Help topic not found');
+	await expect(dialog.getByRole('alert')).toHaveCount(0);
+	await back.click();
+	await expect(dialog.getByRole('heading', { name: 'Help guide' })).toBeFocused();
+});
+
+test('HNAV-7: Help navigation uses native semantics and a separate typed Back event', async ({
+	page
+}) => {
+	await mockHelpNavigation(page);
+	await page.goto('/help');
+	const dialog = page.locator('app-content-modal dialog');
+	await dialog.getByRole('link', { name: 'Browse neural networks' }).click();
+	await expect(dialog.getByRole('navigation', { name: 'Help breadcrumbs' })).toBeVisible();
+	const element = page.locator('app-content-dialog');
+	await element.evaluate((component) => {
+		component.addEventListener(
+			'app-content-dialog-back',
+			(event) => {
+				const { detail, bubbles, composed } = event as CustomEvent<ContentDialogBackDetail>;
+				component.dataset.backIntent = JSON.stringify({ detail, bubbles, composed });
+			},
+			{ once: true }
+		);
+	});
+	await new AxeBuilder({ page })
+		.include('app-content-modal')
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.analyze()
+		.then((result) => expect(result.violations).toEqual([]));
+	await dialog.getByRole('button', { name: 'Back to Help guide' }).press('Enter');
+	await expect(element).toHaveAttribute(
+		'data-back-intent',
+		'{"detail":{},"bubbles":false,"composed":false}'
+	);
+	await expect(dialog).toHaveAccessibleName('Help guide');
+	await dialog.getByRole('button', { name: 'Close' }).press('Enter');
+	await expectReservedModalClosed(page, dialog, '/data');
+	await page.goto('/privacy');
+	await expect(dialog.getByRole('navigation')).toHaveCount(0);
 });

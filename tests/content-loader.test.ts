@@ -334,6 +334,22 @@ describe('Content loader and fragment sanitiser', () => {
 		expect(second.content).not.toBe(first.content);
 	});
 
+	it('HNAV-2: only a Help fragment keeps canonical Help cross-article anchors', async () => {
+		const html =
+			'<p><a href="/help/metrics#r%C3%A9sultat">Read on</a>' +
+			'<a href="#intro">Intro</a><a href="#bad%20id">Malformed</a></p>';
+		stubHelpFragment(() => new Response(html, { headers: { 'Content-Type': 'text/html' } }));
+		const { content } = await loadHelpEntry('/help');
+		expect([...content.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(
+			['/help/metrics#r%C3%A9sultat', '#intro']
+		);
+		expect(
+			[...sanitiseFragment(html).querySelectorAll('a')].map((link) =>
+				link.getAttribute('href')
+			)
+		).toEqual(['#intro', '#bad%20id']);
+	});
+
 	it('DOC-PIPE-4: rejects unlisted and prototype-like paths after loading the Help index', async () => {
 		stubHelpFragment(() => {
 			throw new Error('Unlisted paths must not request a fragment');

@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- DRAFT: structure only, not normative for appearance. Source: plans/beta-console-errors-and-csp-fixes.md (dialog.md, content-modal.md). Harmonised Content Modal (.modal) with sticky .modal-header, SVG .btn-icon close button, optional .header-subtitle, long scrollable content, and error state. Open questions: none. -->
+<!-- DRAFT: structure only, not normative for appearance. Source: components/content-modal.md §§4–6. Sticky title and Close, reserved content, and Help breadcrumbs, Back, anchor and recovery states. Open questions: none. -->
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="name" content="Content Modal" />
 		<meta
 			name="description"
-			content="Harmonised Content Modal (.modal) showing sticky header over long scrollable content, optional subtitle header, and load-error state." />
+			content="Reserved content with a sticky header, and Help with breadcrumbs, Back, anchor and recovery states." />
 		<meta name="status" content="draft" />
 		<link rel="stylesheet" href="./style.css" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -252,6 +252,44 @@
 		</dialog>
 		<!-- / Content Load Error -->
 
+		<!-- Help Loading -->
+		<!-- This will display when a Help article is loading after a previous visit (open with #help-loading). -->
+		<dialog id="help-loading" class="modal" closedby="any" aria-labelledby="help-loading-title">
+			<header class="modal-header">
+				<h1 id="help-loading-title" tabindex="-1">Neural networks</h1>
+				<button type="button" class="btn-icon" aria-label="Close">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#close"></use>
+					</svg>
+				</button>
+			</header>
+			<section class="modal-content" aria-busy="true">
+				<button type="button" class="btn">Back to Models</button>
+			</section>
+		</dialog>
+		<!-- / Help Loading -->
+
+		<!-- Help Delivery Failure -->
+		<!-- This will display when a Help article's content fails to load after a previous visit (open with #help-error). -->
+		<dialog id="help-error" class="modal" closedby="any" aria-labelledby="help-error-title">
+			<header class="modal-header">
+				<h1 id="help-error-title" tabindex="-1">Neural networks</h1>
+				<button type="button" class="btn-icon" aria-label="Close">
+					<svg class="icon" aria-hidden="true" focusable="false">
+						<use href="#close"></use>
+					</svg>
+				</button>
+			</header>
+			<section class="modal-content">
+				<button type="button" class="btn">Back to Models</button>
+				<p role="alert">
+					This content could not be loaded. Check your connection, then close this dialog
+					and try again.
+				</p>
+			</section>
+		</dialog>
+		<!-- / Help Delivery Failure -->
+
 		<!-- Help Topic Not Found -->
 		<!-- This will display when a well-formed /help/... path has no article in the Help index (open with #not-found). It is not a failure, so it has no alert role. -->
 		<dialog
@@ -268,6 +306,10 @@
 				</button>
 			</header>
 			<section class="modal-content">
+				<!-- Help Recovery Back -->
+				<!-- This will display when the missing topic was opened from another Help article. -->
+				<button type="button" class="btn">Back to Help &amp; Guide</button>
+				<!-- / Help Recovery Back -->
 				<p>We could not find this Help topic. The link may be out of date.</p>
 				<p><a href="/help">Browse all Help topics</a></p>
 			</section>
@@ -275,7 +317,7 @@
 		<!-- / Help Topic Not Found -->
 
 		<!-- Help Prose -->
-		<!-- This will display when a Help article uses figures, concept callouts, details, child lists, facts tables and interface labels (open with #help-prose). -->
+		<!-- This will display when a nested Help article is ready after a previous visit (open with #help-prose). A first visit has no Back button. The Help hub has no breadcrumb landmark. -->
 		<dialog
 			id="help-prose"
 			class="modal"
@@ -290,11 +332,21 @@
 				</button>
 			</header>
 			<section class="modal-content">
+				<nav aria-label="Help breadcrumbs">
+					<ol>
+						<li><a href="/help">Help &amp; Guide</a></li>
+						<li><a href="/help/models">Models</a></li>
+						<li><a href="/help/models/neural-networks">Neural networks</a></li>
+						<li><span aria-current="page">Activation function</span></li>
+					</ol>
+				</nav>
+				<button type="button" class="btn">Back to Neural networks</button>
 				<p>
 					The activation function decides how strongly each neuron responds. Choose it in
 					<strong class="ui-label">Activation function</strong> on the Configure Model
-					step.
+					step. <a href="#activation-example">Jump to the activation example</a>.
 				</p>
+				<h2 id="activation-example" tabindex="-1">Activation example</h2>
 				<figure class="help-figure">
 					<img
 						class="help-figure-image"
@@ -374,7 +426,9 @@
 							? "not-found"
 							: location.hash === "#help-prose"
 								? "help-prose"
-								: "content-loaded";
+								: ["#help-loading", "#help-error"].includes(location.hash)
+									? location.hash.slice(1)
+									: "content-loaded";
 			document.getElementById(id).showModal();
 		</script>
 	</body>

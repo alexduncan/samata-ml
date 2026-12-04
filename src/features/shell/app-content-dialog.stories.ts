@@ -1,5 +1,6 @@
 import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { expect, waitFor } from 'storybook/test';
 import { sanitiseFragment } from '../../common/content/sanitise-fragment';
 import { HELP_ROUTES } from '../../router/help-routes';
 import type { AppContentDialog } from './app-content-dialog';
@@ -15,6 +16,8 @@ type ContentDialogArgs = Pick<
 	| 'labels'
 	| 'notFoundHref'
 	| 'topic'
+	| 'helpNavigation'
+	| 'anchorRequest'
 > & { longContent?: boolean; helpContent?: boolean };
 
 function prose(rtl: boolean, long: boolean): DocumentFragment {
@@ -71,6 +74,7 @@ function helpProse(rtl: boolean): DocumentFragment {
 				summary: 'المزيد من التفاصيل',
 				body: 'يتعلّم النموذج من الأمثلة.',
 				link: 'مقالات المساعدة',
+				section: 'طريقة التصنيف',
 				caption: 'الإعدادات',
 				value: 'القيمة',
 				row: 'الخيار',
@@ -82,12 +86,15 @@ function helpProse(rtl: boolean): DocumentFragment {
 				summary: 'More detail',
 				body: 'The model learns from examples.',
 				link: 'Help articles',
+				section: 'How classification works',
 				caption: 'Settings',
 				value: 'Value',
 				row: 'Choice',
 				ui: 'Continue'
 			};
-	return sanitiseFragment(`
+	return sanitiseFragment(
+		`
+		<p><a href="#how-classification-works">${text.section}</a></p>
 		<figure class="help-figure">
 			<img class="help-figure-image" src="/assets/logistic-regression.svg" alt="${text.figure}">
 			<figcaption>${text.figure}</figcaption>
@@ -101,8 +108,21 @@ function helpProse(rtl: boolean): DocumentFragment {
 			<tbody><tr><th scope="row">${text.row}</th><td>${text.value}</td></tr></tbody>
 		</table>
 		<p><strong class="ui-label">${text.ui}</strong></p>
-	`);
+		<h2 id="how-classification-works">${text.section}</h2><p>${text.body}</p>
+	`,
+		true
+	);
 }
+
+const helpNavigation = {
+	label: 'Help breadcrumbs',
+	breadcrumbs: [
+		{ href: '/help', title: 'Help' },
+		{ href: '/help/models', title: 'Models' },
+		{ href: '/help/models/neural-networks', title: 'Neural networks' }
+	],
+	backLabel: 'Back to Models'
+} as const satisfies NonNullable<AppContentDialog['helpNavigation']>;
 
 const meta = {
 	title: 'Shell/Content Dialog',
@@ -111,7 +131,7 @@ const meta = {
 		docs: {
 			description: {
 				component:
-					'Do: pass a sanitised DocumentFragment from the content loader and translated labels. Use the not-found state for a topic the loaded Help index does not list. The dialog clones the fragment and emits user dismissal without deciding a route. Don’t: pass HTML strings or use the error alert for an unlisted topic. Prose styling follows the draft reference.'
+					'Do: pass a sanitised DocumentFragment, translated labels and index-derived Help navigation. Handle Back and Close as separate intents. Supply a new anchor sequence for each target activation. Use the not-found state for a topic the Help index does not list. Don’t: pass HTML strings, report an unlisted topic as a load error, or use a Back intent to close the overlay.'
 			}
 		}
 	},
@@ -123,6 +143,8 @@ const meta = {
 		contentDir: '' as '' | 'ltr' | 'rtl',
 		notFoundHref: '',
 		topic: '',
+		helpNavigation: null,
+		anchorRequest: null,
 		labels: {
 			close: 'Close',
 			loadError:
@@ -145,6 +167,8 @@ const meta = {
 				: null}
 			.contentLang=${args.contentLang}
 			.contentDir=${args.contentDir}
+			.helpNavigation=${args.helpNavigation}
+			.anchorRequest=${args.anchorRequest}
 			.labels=${args.labels}></app-content-dialog>`
 } satisfies Meta<ContentDialogArgs>;
 export default meta;
@@ -220,12 +244,69 @@ export const HelpProse: Story = {
 		heading: 'Guide to classification',
 		contentLang: 'en',
 		contentDir: 'ltr',
-		helpContent: true
+		helpContent: true,
+		helpNavigation
 	}
 };
 
 /** Help article prose and its table in a right-to-left locale. */
 export const HelpProseRTL: Story = {
 	...RTL,
-	args: { ...RTL.args, heading: 'دليل التصنيف', helpContent: true }
+	args: {
+		...RTL.args,
+		heading: 'دليل التصنيف',
+		helpContent: true,
+		helpNavigation: {
+			label: 'مسار التنقّل في المساعدة',
+			breadcrumbs: [
+				{ href: '/help', title: 'المساعدة' },
+				{ href: '/help/models', title: 'نماذج التصنيف وفهم نتائجها في متصفّحك' }
+			],
+			backLabel: 'العودة إلى مقالة المساعدة حول نماذج التصنيف وفهم النتائج في المتصفّح'
+		}
+	}
+};
+
+/** The Help root has neither an ancestor landmark nor a Back control on its first visit. */
+export const HelpRoot: Story = {
+	args: {
+		...HelpProse.args,
+		heading: 'Help',
+		helpNavigation: { label: 'Help breadcrumbs', breadcrumbs: [], backLabel: null }
+	}
+};
+
+/** Back can recover the previous topic while loading. */
+export const HelpLoading: Story = {
+	args: {
+		heading: 'Neural networks',
+		helpNavigation: { ...helpNavigation, breadcrumbs: [] }
+	}
+};
+
+/** Back remains available after a Help fragment request fails. */
+export const HelpError: Story = {
+	args: { ...HelpLoading.args, status: 'error' }
+};
+
+/** Back remains available when the Help index does not list the requested article. */
+export const HelpNotFound: Story = {
+	args: { ...NotFound.args, helpNavigation: { ...helpNavigation, breadcrumbs: [] } }
+};
+
+/** An explicit request moves focus to the rendered section. */
+export const HelpAnchored: Story = {
+	args: {
+		...HelpProse.args,
+		helpNavigation: {
+			...helpNavigation,
+			backLabel: 'Back to an introduction to choosing classification models for your data'
+		},
+		anchorRequest: { id: 'how-classification-works', sequence: 1 }
+	},
+	play: async ({ canvasElement }) => {
+		const element = canvasElement.querySelector('app-content-dialog')!;
+		const shadow = element.shadowRoot!;
+		await waitFor(() => expect(shadow.activeElement?.id).toBe('how-classification-works'));
+	}
 };

@@ -1,15 +1,21 @@
 import { describe, expect, it, beforeEach, afterEach } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import {
+	createTrainingService,
+	setTrainingServiceForTesting
+} from '../src/features/models/training/training-service';
 import { HELP_ROUTES } from '../src/router/help-routes';
 import { parseRoute } from '../src/router/route-parser';
 import {
 	$route,
+	$helpAnchorRequest,
 	navigate,
 	openReserved,
 	closeReserved,
 	initRouter,
 	stopRouter,
 	getDocumentTitle,
+	getReservedOverlaySequence,
 	takeFocusRequest,
 	$leaveConfirmation,
 	resolveWizardLeave
@@ -523,6 +529,108 @@ describe('Router & Navigation (NAV-AC-1, NAV-AC-2, NAV-AC-4)', () => {
 	});
 
 	describe('SNC-10: Reserved route underlayPath', () => {
+		it('HNAV-3: Help topic and same-topic anchor activations share one canonical history entry', () => {
+			window.history.replaceState(null, '', '/target');
+			initRouter();
+			const startLength = window.history.length;
+			openReserved('/help', 'overview');
+			const first = $helpAnchorRequest.get()!;
+			const firstState = window.history.state;
+			expect(first).toMatchObject({
+				path: '/help',
+				id: 'overview',
+				overlaySequence: getReservedOverlaySequence()
+			});
+			expect(window.history.length).toBe(startLength + 1);
+			expect(window.location.pathname + window.location.hash).toBe('/help');
+			expect(firstState).not.toHaveProperty('anchorId');
+
+			openReserved('/help/metrics', 'résultat');
+			const second = $helpAnchorRequest.get()!;
+			expect(second).toMatchObject({
+				path: '/help/metrics',
+				id: 'résultat',
+				overlaySequence: first.overlaySequence
+			});
+			expect(second.sequence).toBeGreaterThan(first.sequence);
+			expect(window.history.state).toEqual(firstState);
+			openReserved('/help/metrics', 'résultat');
+			expect($helpAnchorRequest.get()?.sequence).toBeGreaterThan(second.sequence);
+			expect(window.history.length).toBe(startLength + 1);
+			expect(window.history.state).toEqual(firstState);
+
+			openReserved('/help/metrics');
+			expect($helpAnchorRequest.get()).toBeNull();
+			openReserved('/help/metrics', 'details');
+			window.history.replaceState(null, '', '/target');
+			window.dispatchEvent(new PopStateEvent('popstate'));
+			expect($helpAnchorRequest.get()).toBeNull();
+			expect($appState.get().resumePath).toBe('/target');
+		});
+
+		it('HNAV-3: a leave confirmation blocks Help activation', () => {
+			loadDatasetSucceeded(sampleDataset);
+			setTarget('species');
+			const num = createModel();
+			$appState.set({ ...$appState.get(), newModelNum: num || null });
+			window.history.replaceState(null, '', '/models/1');
+			initRouter();
+			navigate('/target', { replace: true });
+			expect($leaveConfirmation.get()).not.toBeNull();
+			openReserved('/help', 'overview');
+			expect($route.get()).toMatchObject({ path: '/models/new' });
+			expect($helpAnchorRequest.get()).toBeNull();
+		});
+
+		it('HNAV-4: direct Help and traversed Help hashes are one-shot and preserve underlay', () => {
+			setResumePath('/target');
+			window.history.replaceState(null, '', '/help#r%C3%A9sultat');
+			initRouter();
+			expect($helpAnchorRequest.get()).toMatchObject({ path: '/help', id: 'résultat' });
+			expect(window.location.pathname + window.location.hash).toBe('/help');
+			expect(window.history.state.underlayPath).toBe('/target');
+
+			window.history.replaceState(window.history.state, '', '/help/metrics#head');
+			window.dispatchEvent(new PopStateEvent('popstate'));
+			expect($helpAnchorRequest.get()).toMatchObject({ path: '/help/metrics', id: 'head' });
+			expect(window.location.pathname + window.location.hash).toBe('/help/metrics');
+			expect(window.history.state.underlayPath).toBe('/target');
+
+			for (const url of ['/help/metrics#%2F', '/help/metrics?query#head', '/help/metrics#']) {
+				window.history.replaceState(window.history.state, '', url);
+				window.dispatchEvent(new PopStateEvent('popstate'));
+				expect($helpAnchorRequest.get()).toBeNull();
+				expect(window.location.href.endsWith('/help/metrics')).toBe(true);
+			}
+			window.history.replaceState(window.history.state, '', '/about#about-section');
+			window.dispatchEvent(new PopStateEvent('popstate'));
+			expect(window.location.hash).toBe('#about-section');
+			expect($helpAnchorRequest.get()).toBeNull();
+		});
+
+		it('HNAV-4: provisional underlay republication preserves the active heading request', async () => {
+			const service = createTrainingService();
+			const completion =
+				Promise.withResolvers<Awaited<ReturnType<typeof service.openNewModel>>>();
+			setTrainingServiceForTesting({ ...service, openNewModel: () => completion.promise });
+			try {
+				loadDatasetSucceeded(sampleDataset);
+				setTarget('species');
+				initRouter();
+				navigate('/models/new');
+				openReserved('/help', 'overview');
+				const firstRoute = $route.get();
+				const request = $helpAnchorRequest.get()!;
+				expect(firstRoute).toMatchObject({ provisional: { kind: 'loading' } });
+				completion.resolve({ ok: false, code: 'cancelled' });
+				await completion.promise;
+				expect($route.get()).toMatchObject({ provisional: { kind: 'pending' } });
+				expect($helpAnchorRequest.get()).toBe(request);
+			} finally {
+				setTrainingServiceForTesting();
+			}
+		});
+
 		it('sets underlayPath from current route on openReserved and from resumePath on direct initRouter', () => {
 			initRouter();
 			navigate('/target');
@@ -669,6 +777,49 @@ describe('Router & Navigation (NAV-AC-1, NAV-AC-2, NAV-AC-4)', () => {
 	});
 
 	describe('SNC-16: Click interceptor and composedPath', () => {
+		it('HNAV-4: intercepts canonical Help anchor clicks with existing modifier guards', () => {
+			initRouter();
+			const anchor = document.createElement('a');
+			document.body.append(anchor);
+			try {
+				const activate = (href: string, ctrlKey = false) => {
+					anchor.setAttribute('href', href);
+					const event = new MouseEvent('click', {
+						bubbles: true,
+						cancelable: true,
+						ctrlKey
+					});
+					let intercepted = false;
+					document.addEventListener(
+						'click',
+						(click) => {
+							intercepted = click.defaultPrevented;
+							click.preventDefault();
+						},
+						{ once: true }
+					);
+					anchor.dispatchEvent(event);
+					return intercepted;
+				};
+				expect(activate('/help#main', true)).toBe(false);
+				expect($helpAnchorRequest.get()).toBeNull();
+				expect(activate('/help#main')).toBe(true);
+				expect($helpAnchorRequest.get()).toMatchObject({ path: '/help', id: 'main' });
+				expect(activate(`${window.location.origin}/help/metrics#section`)).toBe(true);
+				expect($helpAnchorRequest.get()).toMatchObject({
+					path: '/help/metrics',
+					id: 'section'
+				});
+				expect(activate('/help/metrics?query#ignored')).toBe(true);
+				expect($helpAnchorRequest.get()).toBeNull();
+				expect(activate('/privacy#external-to-help')).toBe(true);
+				expect($route.get()).toMatchObject({ path: '/privacy' });
+				expect($helpAnchorRequest.get()).toBeNull();
+			} finally {
+				anchor.remove();
+			}
+		});
+
 		it('navigates on same-origin anchor click inside composedPath, ignoring external/download/modifier/target/hash', () => {
 			initRouter();
 			navigate('/data');

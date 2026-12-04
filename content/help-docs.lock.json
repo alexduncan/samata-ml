@@ -1,58 +1,6 @@
 {
 	"version": 1,
-	"pending": {
-		"models": [
-			"bernoulli-nb",
-			"decision-tree-classifier",
-			"gaussian-nb",
-			"k-neighbors-classifier",
-			"logistic-regression",
-			"mlp-classifier",
-			"multinomial-nb",
-			"support-vector-classifier"
-		],
-		"options": [
-			"bernoulli-nb.alpha",
-			"bernoulli-nb.binarize",
-			"bernoulli-nb.fitPrior",
-			"bernoulli-nb.forceAlpha",
-			"decision-tree-classifier.criterion",
-			"decision-tree-classifier.maxDepth",
-			"decision-tree-classifier.minImpurityDecrease",
-			"decision-tree-classifier.minSamplesLeaf",
-			"decision-tree-classifier.minSamplesSplit",
-			"gaussian-nb.varSmoothing",
-			"k-neighbors-classifier.metric",
-			"k-neighbors-classifier.nNeighbors",
-			"k-neighbors-classifier.p",
-			"k-neighbors-classifier.weights",
-			"logistic-regression.C",
-			"logistic-regression.fitIntercept",
-			"logistic-regression.l1Ratio",
-			"logistic-regression.learningRate",
-			"logistic-regression.maxIter",
-			"logistic-regression.penalty",
-			"logistic-regression.solver",
-			"logistic-regression.tol",
-			"mlp-classifier.hiddenLayerSizes",
-			"mlp-classifier.learningRate",
-			"mlp-classifier.maxIter",
-			"mlp-classifier.randomState",
-			"mlp-classifier.solver",
-			"mlp-classifier.tol",
-			"multinomial-nb.alpha",
-			"multinomial-nb.fitPrior",
-			"multinomial-nb.forceAlpha",
-			"support-vector-classifier.C",
-			"support-vector-classifier.classWeight",
-			"support-vector-classifier.coef0",
-			"support-vector-classifier.degree",
-			"support-vector-classifier.gamma",
-			"support-vector-classifier.kernel",
-			"support-vector-classifier.probability",
-			"support-vector-classifier.tol"
-		]
-	},
+	"pending": { "models": [], "options": [] },
 	"articles": {
 		"/help": {
 			"contentHash": "sha256:dfe71392e54bdd4f19131490ad73bea611439f4ad6cc04013116d6871d498ed3",
@@ -306,6 +254,321 @@
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
 		},
+		"/help/models/decision-trees": {
+			"contentHash": "sha256:f30304264c5c3afe096ea182aec0165c937c0e40fb3f01cd1301901755fdbfbc",
+			"factsHash": "sha256:13e5b9655dec2ab4a4dd54205c7c07fcfd470be6a1857a3ed6f07a9d84076982",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/decision-trees/decision-tree-classifier": {
+			"contentHash": "sha256:b7588daa282b3c48d6d1d7b3014d2505260e9396cb8f71d662ea9d879436271d",
+			"factsHash": "sha256:bf75c0aa7d357050e00e9a6905721c72f1ece707b077f4f15f86861ca18c8d4a",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/decision-trees/decision-tree-classifier/criterion": {
+			"contentHash": "sha256:6ee6d3f54519a8b2176c11b0a2caf9bbd8d6487b8f12549ff65e66b3ef350931",
+			"factsHash": "sha256:25cb73233b5de5f46ca7ad8438363ab5436a535e167c4cf108820863141a5de8",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/decision-trees/max-depth": {
+			"contentHash": "sha256:88441132c9327440c12e86bca5b4c4f92bc53ae38f032da00f72108c433517f0",
+			"factsHash": "sha256:65fd52a5edda5274ecfd4384cf7382e0d6e73e51637540f044d64765667e751d",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/decision-trees/min-impurity-decrease": {
+			"contentHash": "sha256:ba8d7944de20e4dea4dff8550b8c473ea00e274d9022a8101ad44f3bf4ab7ddc",
+			"factsHash": "sha256:4e9e710adedd3eeb5c757698f6a942bdb187862f28bf60246cb6dc98387f87eb",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/decision-trees/min-samples-leaf": {
+			"contentHash": "sha256:e322c1e5454d7d25ccddc704cc38355083fc119a0e459f2d1f652cdbc29c0e4b",
+			"factsHash": "sha256:430f69c997ccd76794ccd9ed1918fee53285881dce068ecfc66744fe0143a72c",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/decision-trees/min-samples-split": {
+			"contentHash": "sha256:223ae1de7e44ade7bc6c1ac0e39a5191ca796b65b2c23285ea3845beb9ca02b2",
+			"factsHash": "sha256:38c587d28de165f02c501c2a8df3ae58c8ad80b218ba0bed96c5b65aa262d55d",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/linear-models": {
+			"contentHash": "sha256:f859aaf2f3db0bdc0c36fbd4310c9412b9e2f5822a4c2a465e2f1bd3a2b4323b",
+			"factsHash": "sha256:39f47a874dc6317616bc04b874f6fe15085c2cbc03204c75559cf51b5f24a022",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/linear-models/fit-intercept": {
+			"contentHash": "sha256:6b248c688303bd2c5f0dfbef8c8c751f8a08c2203eb6ece931be92c635f443d7",
+			"factsHash": "sha256:c91a1ebbc23897f6db9092d5157c0b0cd83e587bcfdefc5db3b34c0670f13356",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/linear-models/learning-rate": {
+			"contentHash": "sha256:371354834f1de004a08c6cba0fa9958275dd1adcb0af41210b9d4eecf626d16f",
+			"factsHash": "sha256:218ffcd2fc5c75771891cb23f1625994d7051427cda5bace9666598a4d3581e5",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/linear-models/logistic-regression": {
+			"contentHash": "sha256:c01e695f0a53590a2e3da4e18ded1017bc76b1bdf523ade3711f2682591376b5",
+			"factsHash": "sha256:dc224c578ddc0cd89b4f028848bc4dc9f122c2a914d19b2f416345d133ef03b3",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/linear-models/logistic-regression/c": {
+			"contentHash": "sha256:87e582d0dca937d2ce8620f1bf1889046d29b199aa1e0cb0ce832eed1d30eb36",
+			"factsHash": "sha256:83306efcb905f98305838c07f3ce817b64b316803e85429267e881fc293b1aba",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/linear-models/logistic-regression/l1-ratio": {
+			"contentHash": "sha256:0ff394378d24c34788229f0dd8bf904cc3c3a2de3174be95c5b32d719fc639b3",
+			"factsHash": "sha256:3bd9863d4dee36575bd12de9945d74561cd439eb3d1a19ad1cb8b6553a68d263",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/linear-models/logistic-regression/solver": {
+			"contentHash": "sha256:1ab1667dbbb529fa633f1163c96813e6faf2760871b45dce07f4f786560951a9",
+			"factsHash": "sha256:0ed21a4687c606467c42952bc3356aeb904370b905efab5be3fcdcf0c4defbbe",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/linear-models/logistic-regression/tol": {
+			"contentHash": "sha256:9bd85c857d08fa416cebf40bb2d07cbb06e8a6d72596b92599d9f94af6a8dfb1",
+			"factsHash": "sha256:0898071ac7b6734d4d97c2e2029eb31bbe3b9ae0f12a0921aa08d5d45d3b4284",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/linear-models/max-iter": {
+			"contentHash": "sha256:9a836a70a67cc4ea42891f606e06ab8a30e2e4b70a57c199f15c8f1aa80ed8a3",
+			"factsHash": "sha256:557275658ffc71fdfd1629e30e582e67ea731a972a98ec7255d76a3140f496c0",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/linear-models/penalty": {
+			"contentHash": "sha256:497b8699775f78c47ff67db136345e0d6b9916c81a75891b94122b5ae536c737",
+			"factsHash": "sha256:4f67dc9c3bef663b1237c70d57c14dd024b8e686ab9ea324619f489db95491f5",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes": {
+			"contentHash": "sha256:1dd134756c98a69f2442da0b143be1c74d44820058d5d1d30695b5cfda72f9ed",
+			"factsHash": "sha256:e6540b5575b4218d649d5d3d1fd42c83e3fe80bdfebf5ca4716a574a5b81aa16",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/bernoulli-nb": {
+			"contentHash": "sha256:40a61c85d3c3f3341c5635e1b2b4dea8582bf2436e83072585432452637c3528",
+			"factsHash": "sha256:bf091d20195645ca9a22a57ca6483dc8f2b6a62905764ff3f8f6ecafbecb7718",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/bernoulli-nb/alpha": {
+			"contentHash": "sha256:494e1ca9144a61c573a1744055344c157d4ebf578fe7a2af52df758fa1c0916d",
+			"factsHash": "sha256:2a72821e678e65a392f53403df3cab4cef96ec2788f090d62170423921bd0c5f",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/bernoulli-nb/binarize": {
+			"contentHash": "sha256:99c54ddae3a5c34f95d9657ab92fb3a9449454ff736c9f8414d9495311054bf9",
+			"factsHash": "sha256:99a85e7f93adbfbb868c56ea20964acac59e1ebabfb1738659c19b65cd735237",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/bernoulli-nb/fit-prior": {
+			"contentHash": "sha256:7865d26dfa17d021c3e7c59c0d879fbfd906014a339c3327287d268a80e4eb58",
+			"factsHash": "sha256:8abed58acb4b779fd3f7095dd08c18a1badb60f6126f77526313ac5f0c9d4e27",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/bernoulli-nb/force-alpha": {
+			"contentHash": "sha256:d3826deb13f8f9395d0ae772ea3e8a08ba2f709d72e232ec4a66545dc7196826",
+			"factsHash": "sha256:893ae1543c1695ef924a1a91fabe1b2e05fa72d79153c06961026bc15f43b455",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/gaussian-nb": {
+			"contentHash": "sha256:47b404ce83f055ed80aedeff3142d41fa960de79b104c7d89a8e741aaa7bb5ed",
+			"factsHash": "sha256:825d799fc3fb20a0805d3bed62fb10723769b044fbf4b52f9d9933e5c55ee3a2",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/gaussian-nb/var-smoothing": {
+			"contentHash": "sha256:afb5907592d3c0ae258dd80a8945ea164e58049f24433fa3994a2212a2fa5e7e",
+			"factsHash": "sha256:d4ae4a5ad86cef54d4e172dc552e0271f3dfadb8243f7c75fade17c6c5b654af",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/multinomial-nb": {
+			"contentHash": "sha256:dc062540884375659fd7313e89ec3e84ad95559dbe37d91d43decd8163f57cfe",
+			"factsHash": "sha256:6faf89285a27925f36ad4f7625bfde347cee5634d099f0dd8c216552dbe382dd",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/multinomial-nb/alpha": {
+			"contentHash": "sha256:cfecff2a1608e31dd13dcfca199bcf457acd95ed27fedcb8db5fbc965060fd93",
+			"factsHash": "sha256:0a20c3b6797ff30e5c110d8c463dfb29373b6a1bb5d366c3f490830fba42c18a",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/multinomial-nb/fit-prior": {
+			"contentHash": "sha256:8a029124bd87434e2eb7901257226ce130f92fe4f6705b1ffaec2dc0b128680c",
+			"factsHash": "sha256:fb2ac80cb5d0b99422adcc7048071da624348f7fc31e34c1e806d141677f14e4",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/multinomial-nb/force-alpha": {
+			"contentHash": "sha256:b46104037b8b89564f63c98ad4f8c836e44fe94615a241160158fd4af12d393e",
+			"factsHash": "sha256:03a00331df210d65f02b1bc3ca082cec016e0055af32f78812f1123e8e88dace",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/nearest-neighbours": {
+			"contentHash": "sha256:b405072091c268abcad2bca96677fb1ebc1d362c46bda5d28d634fb75c57ceab",
+			"factsHash": "sha256:8ed00ba587a3f26e18cc8bff572af08e3ee2346d607721f5bc55ac5d15f9f7e8",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/nearest-neighbours/k-neighbors-classifier": {
+			"contentHash": "sha256:6dc0fa09bec3e470a2b971cbb59364155070820d7c207e1a4d168acc08829297",
+			"factsHash": "sha256:849485c979a94914225af2d9b691e2e5b8e77e9c79560b0883cadd543689ae12",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/nearest-neighbours/metric": {
+			"contentHash": "sha256:f4e8c0ce341a525ff4963d71a03d42152aeac9d3723e5987ad09400edf9e7e67",
+			"factsHash": "sha256:70e5a651b1d85e85060a7d9283cd431d5b5003f2f98007197dea5018cedab162",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/nearest-neighbours/n-neighbors": {
+			"contentHash": "sha256:d6589663e9fe4f7520e8c69c7787b7d30a4f3163a671b85b4190634faf12eb8a",
+			"factsHash": "sha256:2c4fa814ef7b1b48be221fd9bcd9ba9659f498976824331a40c9d85747797e7f",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/nearest-neighbours/p": {
+			"contentHash": "sha256:c35da4f9a29053f92e9bbcf5d037913acc4be120819be0287b66b72544013e10",
+			"factsHash": "sha256:8db405bdb78f6e904e3acc87dc0a036a874d7dedcf7eb1fe871a074d35f7aea1",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/nearest-neighbours/weights": {
+			"contentHash": "sha256:9dea034b0c6ccb4f303648fe552369418327ccf77ccd386b24722d663d7919e8",
+			"factsHash": "sha256:e2eb9bd4cead7593aa7886920863b0bb6a97d81d845a1f73b4add20e98a9f0a7",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
 		"/help/models/neural-networks": {
 			"contentHash": "sha256:177e7d94df25f4ea0a715e5196ca039d1df1864751e140cf95027a40bad7ce97",
 			"factsHash": "sha256:5f034643f14095df28b4b26d17222b5cda9032dc3fe3f7eb22b6e449f494ad8c",
@@ -323,6 +586,159 @@
 			"locked": "2026-12-03",
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
+		},
+		"/help/models/neural-networks/hidden-layer-sizes": {
+			"contentHash": "sha256:f13a4816aa85baca58e987edd103b7485137443beb2975050f17bcbb4d7ea74a",
+			"factsHash": "sha256:fffffe1e2de6e824d28037656c6b3735a6c3e8ed99fe9b61f022ae067d2c857a",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/neural-networks/learning-rate": {
+			"contentHash": "sha256:43284455f56a7622e987cbe6b271a13f6d889222626dc34f34d09293faedae6a",
+			"factsHash": "sha256:275b969eab85542cc1905638391c65c34a5e52e7d2e60927a15ba49af4864bdd",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/neural-networks/max-iter": {
+			"contentHash": "sha256:fcbb149b16ca8a37a43f1784e1032fb58ce895f5fa4d13acf32a0ecc55244720",
+			"factsHash": "sha256:619225e5f8ed26023c93f661156b5f66393621729a507998dea0dfd874728b86",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/neural-networks/mlp-classifier": {
+			"contentHash": "sha256:79003604fe0732e64398ff3ad1b0f19bdcf094531df49c54e54fc41e1a8cbbe8",
+			"factsHash": "sha256:ac3dadffe3a40c24bcac6df3dffff56e179042a683626264566756f510bc54de",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/neural-networks/random-state": {
+			"contentHash": "sha256:53fc89b0ac9affdf0c3d667509030c094354338309155b0d1b3d778140964bfb",
+			"factsHash": "sha256:aff17f77ada3ae5d2ca3e3869f6fe0d9940e9373f9183e535f1f7075c62c8067",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/neural-networks/solver": {
+			"contentHash": "sha256:61071a726614741a182227134751828350e1e8b6089a938f76aa86f1206e1b35",
+			"factsHash": "sha256:0651210df57fa9b8bd80c1931bb9af1a84b0fc4a73ebc9b31e35899ce83ee576",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/neural-networks/tol": {
+			"contentHash": "sha256:730a545ae4d7b7c5346a74af0f55fa572dc58c7f9e9e927a26461f97bf7d831e",
+			"factsHash": "sha256:8eb0cd7ddbd973323a4191ba3953b0ec06bdfe92906b7f4fc490a3599f2b171d",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/support-vector-machines": {
+			"contentHash": "sha256:0b8b537af673d884ed68b2089468699755b7a2c456d1d882329740391a2f66d0",
+			"factsHash": "sha256:28dfdb6443f7c9fbaa62d7807869f4ace16aa02641a453646fb2f0d9e1cd8110",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/support-vector-machines/c": {
+			"contentHash": "sha256:65a23e111f7be623d7bb7d53859b83991bcecd1474ecb2947d47cd878a9ee1ce",
+			"factsHash": "sha256:f1f87c12fd08aa93dddc6d86046d382e9b6936bfcb0a799599fd4abbf7225d33",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/support-vector-machines/coef0": {
+			"contentHash": "sha256:edc78f0537d74713ea718a5000f212b419248fbb686d2fae3171c3dbb1e9b94a",
+			"factsHash": "sha256:afb4c3bc50dae16eb61832fe47c0f0eb30fc3cafd0ffd8f6b7ac351f9b7bec82",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/support-vector-machines/degree": {
+			"contentHash": "sha256:2ea42bb58e14774ee932520ec166896052b480221c8af3facbc18b0258c9331f",
+			"factsHash": "sha256:fc649148e078e2001fff1127ee65aa03e0cb493153ae23d0eda20f6ab5b750c5",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/support-vector-machines/gamma": {
+			"contentHash": "sha256:c023fd62fae499ae46b4bd4b990948095a9e2d9740df5ddf2a3d88e2d2c264d3",
+			"factsHash": "sha256:f7b39f2285c2a55f43465079f41d69964f9eb1f8f1179ba9ecb281d0351b0346",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/support-vector-machines/kernel": {
+			"contentHash": "sha256:3fe949d58140df3085f7feb6ed0a9c2dda0b1df77b88fb48100fe2a3ffb3f23d",
+			"factsHash": "sha256:e869fff13c682b4075ec7a427a4df418b0dc68eb942de57ab2aaab7b433f2a85",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/support-vector-machines/support-vector-classifier": {
+			"contentHash": "sha256:29611fc3c2d45b80475c6c80ae7dd8a76c9423fcf697c8e8ee94b122288296cb",
+			"factsHash": "sha256:ac7d504fe8fb047fab1fb048ec45a1afbaad364f0eac311b2b252282910bca2a",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/support-vector-machines/support-vector-classifier/class-weight": {
+			"contentHash": "sha256:5b94ab5b7de71dcd1e6afd3d1a546e0f3aae7f10deb6ce294f94126ab2b1a354",
+			"factsHash": "sha256:f4457cce6f8ceb5ba74520cf00e8ab5b3f56901402e86683b041807963826134",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/support-vector-machines/support-vector-classifier/probability": {
+			"contentHash": "sha256:2ec31eec4c576b38a4f288180002f164fd646909c57621d0f7aa453f23730bf7",
+			"factsHash": "sha256:08a8b62bfe3cc56fd8b27cbb277076df32afddebca834be1b704d145516fbbf7",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/support-vector-machines/tol": {
+			"contentHash": "sha256:d8177f412ca2e8ef340fa9902bb2f81d0bc8179978951581817db6a069c02ac4",
+			"factsHash": "sha256:6d574349e4a48c64086095f32ddb3205e80a4605a68069e5997948ba534eab9d",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
 		},
 		"/help/select-features": {
 			"contentHash": "sha256:64365875893108eaff07430db2e66f105fc30d0b6bac774062f0f5bcae99725f",

@@ -121,7 +121,7 @@ Because dprint re-indents a directive that sits directly after a list, quote or 
 
 - **HELP-MD-1** (build) — No raw HTML. At most one H1: the first block, equal to the front-matter `title`, and stripped from the fragment. No skipped heading levels. A closed directive registry, and the placement and layout rules above: every block directive line and container fence starts in column 1 with a blank line (or the file edge) before and after it, and an unclosed `:::` or code fence fails.
 - **HELP-META-1** (build) — Strict front matter per `docType` (§3).
-- **HELP-LINK-1** (build) — Internal links resolve. No relative or fragment links in `help`. An internal link is exactly `/about`, `/privacy`, `/help` or `/help/{kebab segments}`, and must name an existing article (or About or Privacy).
+- **HELP-LINK-1** (build) — Internal links resolve. Use `/about`, `/privacy`, `/help` or `/help/{kebab segments}` for full destinations. A Help article may also link to one of its own headings with `#heading` or to another Help article with `/help[/topic]#heading`. The ID is decoded once and must exactly match a compiled H2–H6 ID. IDs use Unicode letters, marks, numbers and hyphens. The stripped H1 is excluded. Empty or malformed fragments, whitespace, slashes in IDs, queries and relative paths are invalid. Cross-article targets must exist in the effective Help content for every locale receiving the source, including when either article falls back to the base locale.
 
 ## 7. Figures
 
