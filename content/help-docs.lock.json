@@ -90,6 +90,15 @@
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
 		},
+		"/help/inspect-data": {
+			"contentHash": "sha256:c61156a87539885d0e2e34a3055b84ede4d2fba35d88baa11f00eea06aab50c9",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
 		"/help/metrics": {
 			"contentHash": "sha256:dd4064c2daf1889a204f87909b6d216e5bcc29ad8f554f908e0c465728f55d03",
 			"factsHash": "none",
@@ -170,6 +179,24 @@
 			"locked": "2026-12-03",
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
+		},
+		"/help/set-target": {
+			"contentHash": "sha256:e0704df6af4232cac8d6a6a33882f95845deddb02b7d2f693c1be07981a92686",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/training-progress": {
+			"contentHash": "sha256:4ee370c1e5123c2c54b2b3943ca781523152d652e9562911a153a783e41547f2",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
 		},
 		"/help/training-setup": {
 			"contentHash": "sha256:3b197f4a29aaaa2007dbc90e51ecdd3dd85d4791212700ff7f765ee59ea2dc6b",

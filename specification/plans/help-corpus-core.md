@@ -1,6 +1,6 @@
 # Help corpus for the workflow, results and shared concepts
 
-**Status:** ready | **Updated:** 2026-12-04T01:44:36Z
+**Status:** ready | **Updated:** 2026-12-04T01:51:03Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:36:10Z | **Verification:** approved
 **Verified hash:** sha256:981c6697834105f292329b6186e836cad98fba3ef818af350915124cde293a00
@@ -94,9 +94,9 @@
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `content/en/help/select-features.md`, `content/en/help/configure-model.md`, `content/en/help/training-setup.md`
 - **Implementation:** Publish `/help/inspect-data`, `/help/set-target` and `/help/training-progress` using the workflow archetype. Ground instructions in workflow §§1–3.3/3.5. Use bundled Iris for examples. Explain what to inspect before choosing data, choosing a predictable target without leakage, and what to do while a worker is running or when it stops. The existing three workflow guides already passed independent review and keep their current copies. Lock and obtain an independent review/acceptance of the three additions.
 - **Acceptance criteria:**
-  - [ ] CORE-WORKFLOW-1. All three routes appear as root Help children and compile with real displayed labels and no broken links. The examples follow available controls and the named data. The strict audit accepts their current locks.
+  - [x] CORE-WORKFLOW-1. All three routes appear as root Help children and compile with real displayed labels and no broken links. The examples follow available controls and the named data. The strict audit accepts their current locks.
 - **Verification:** `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T01:51:03Z)
 
 ### T3 — Publish guides for reading results
 
