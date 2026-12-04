@@ -4,9 +4,10 @@
 
 ## Implementation and verification log
 
-| When (UTC) | Task | Agent (model) | Outcome / commands / evidence |
-| ---------- | ---- | ------------- | ----------------------------- |
-| —          | —    | —             | Not started                   |
+| When (UTC)           | Task | Agent (model) | Outcome / commands / evidence                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------- | ---- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| —                    | —    | —             | Not started                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 2026-12-04T01:48:58Z | T1   | Codex (GPT-6) | bun run check passed 933/933 with listener permissions; build compiler and loader focused tests 64/64; bun run content:check and bun run lint passed; bun run audit:docs --require-reviewed 0 stale and 0 unreviewed. Fixture proves Unicode/duplicate H4 target with inherited locale success and translated missing target failure. Loader test outside Likely files verifies the scoped runtime sanitiser. No output written for failed anchor validation. |
 
 ## Plan review history
 
