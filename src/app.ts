@@ -320,7 +320,7 @@ const retryDatasetPublication = guardWork(async (container: HTMLElement): Promis
 	renderAppShell(container);
 });
 
-function renderReleaseNotice() {
+function renderReleaseNotice(reloadFocused = false) {
 	const text = releaseMessages.get();
 	const messages = {
 		hidden: '',
@@ -335,8 +335,11 @@ function renderReleaseNotice() {
 		recovery: text.recovery
 	};
 	const pending = releaseNotice === 'applying' || releaseNotice === 'applying-slowly';
+	const busy = releaseNotice === 'busy';
+	const disabled = pending || busy;
 	const action =
 		pending ||
+		(busy && reloadFocused) ||
 		releaseNotice === 'legacy' ||
 		releaseNotice === 'available' ||
 		releaseNotice === 'other-windows' ||
@@ -351,10 +354,14 @@ function renderReleaseNotice() {
 			>
 			${action
 				? html`<button
+						id="release-reload"
 						type="button"
 						class="btn"
-						aria-disabled=${pending ? 'true' : nothing}
-						@click=${() => void releaseUpdates?.apply()}>
+						aria-disabled=${disabled ? 'true' : nothing}
+						tabindex=${busy ? -1 : nothing}
+						@click=${() => {
+							if (!disabled) void releaseUpdates?.apply();
+						}}>
 						${text.reload}
 					</button>`
 				: nothing}
@@ -398,7 +405,7 @@ export function renderAppShell(container: HTMLElement): void {
 			?inert=${releaseFence}
 			.projectRecoveryPending=${projectRecoveryPending}></app-sidebar>
 		<main id="content">
-			${renderReleaseNotice()}
+			${renderReleaseNotice(active?.id === 'release-reload')}
 			${recovery
 				? html`
 						<header class="page-header">

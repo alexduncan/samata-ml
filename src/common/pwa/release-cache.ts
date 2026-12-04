@@ -234,10 +234,12 @@ export function createReleaseCache(manifest: PrecacheManifest, env: ReleaseCache
 
 	async function predecessorBundle(pathname: string): Promise<Response | undefined> {
 		const record = await activationRecord().catch(() => null);
+		const predecessor = record?.current === manifest.token ? record.previous : undefined;
+		if (predecessor === null) return;
 		const names =
-			record?.current === manifest.token && record.previous
-				? [CACHE_PREFIX + record.previous]
-				: generationNames(await env.caches.keys());
+			predecessor === undefined
+				? generationNames(await env.caches.keys())
+				: [CACHE_PREFIX + predecessor];
 		for (const name of names) {
 			if (name === cacheName || !(await generationPhase(name))) continue;
 			const response = await env.caches.match(absolute(pathname), { cacheName: name });

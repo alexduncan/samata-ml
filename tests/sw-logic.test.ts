@@ -384,6 +384,30 @@ test('PWA-CACHE-3: verified repairs use the pinned physical key and irreparable 
 	).toBe('shell b');
 });
 
+test('PWA-CACHE-3: the first active release leaves a waiting release bundle on the network path', async () => {
+	const scope = fakeOrigin();
+	const a = buildRelease('a');
+	const b = buildRelease('b');
+	const workerA = scope.createWorker(a.manifest);
+	scope.publish(a.contents);
+	await workerA.install();
+	await workerA.activate();
+
+	scope.publish(b.contents);
+	await scope.createWorker(b.manifest).install();
+	const waitingCache = scope.memory.named.get(generation('b'));
+	expect(await (await waitingCache?.match(phaseKey))?.text()).toBe('candidate');
+	scope.publish(null);
+
+	const waitingBundle = request(b.manifest.shellScript);
+	const result = await workerA.handleFetch(waitingBundle);
+	expect(scope.forwarded).toEqual([waitingBundle]);
+	expect(result?.response.status).toBe(503);
+	expect(result?.response.headers.get('cross-origin-opener-policy')).toBe('same-origin');
+	expect(result?.response.headers.get('cross-origin-embedder-policy')).toBe('require-corp');
+	expect(result?.response.headers.get('cross-origin-resource-policy')).toBe('same-origin');
+});
+
 test.each([true, false])(
 	'PWA-CACHE-3: old documents may fetch exact predecessor bundles with metadata available: %s',
 	async (metadataAvailable) => {

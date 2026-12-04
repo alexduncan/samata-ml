@@ -369,6 +369,40 @@ offlineTest(
 			const count = Number(sessionStorage.getItem(key));
 			sessionStorage.setItem(key, String(count + 1));
 		});
+		await expect(action).toBeEnabled();
+		await expect(action).toBeFocused();
+		const releaseStateLock = await page.evaluateHandle(async () => {
+			const held = Promise.withResolvers<void>();
+			const entered = Promise.withResolvers<void>();
+			void navigator.locks
+				.request('samata-ml:training-state', () => {
+					entered.resolve();
+					return held.promise;
+				})
+				.catch(entered.reject);
+			await entered.promise;
+			window.dispatchEvent(new StorageEvent('storage', { key: 'samata-ml:state' }));
+			return held.resolve;
+		});
+		try {
+			await expect(banner.getByRole('status')).toContainText('Finish your current work');
+			await expect(action).toBeFocused();
+			await expect(action).toHaveAccessibleName('Reload');
+			await expect(action).toBeDisabled();
+			await page.keyboard.press('Enter');
+			await action.dispatchEvent('click');
+			await expectWorker(page, 'controller', a.token);
+			await expectWorker(page, 'waiting', b.token);
+			expect(await page.evaluate(() => sessionStorage.getItem('pwa-test-documents'))).toBe(
+				'0'
+			);
+		} finally {
+			await releaseStateLock.evaluate((release) => release());
+			await releaseStateLock.dispose();
+		}
+		await expect(action).toBeEnabled();
+		await expect(action).toBeFocused();
+		await expect(action).toHaveAccessibleName('Reload');
 		await action.press('Enter');
 		await expect(page.locator(releaseMeta)).toHaveAttribute('content', b.token, {
 			timeout: 30_000

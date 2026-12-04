@@ -1,6 +1,6 @@
 # Progressive Web App Installation and Offline Support
 
-**Status:** ready | **Updated:** 2026-12-04T08:39:18Z
+**Status:** ready | **Updated:** 2026-12-04T09:46:46Z
 **Authors:** Google Antigravity (Gemini 4 Neon High), Codex (GPT-6) | **Created:** 2026-12-03T13:34:00Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T07:06:30Z | **Verification:** approved
 **Verified hash:** sha256:1b9fcaf86f7e55485e514690f0efeb36fad9ce31eb104d1f8e131ec12024d84c
@@ -194,4 +194,5 @@ None.
 
 ## Review fixes
 
-None.
+- [x] **R1** `src/common/pwa/release-cache.ts` `predecessorBundle` — PWA-CACHE-3 and interface §3 require exact routing when the active generation has a valid record. Treat a recorded empty predecessor as a known state. Currently the first active release can serve a waiting generation's bundle. Test: in `tests/sw-logic.test.ts`, install and activate A, install B without activating it, and request B's exact hashed entry under A. The request reaches the unchanged network path and returns the isolated 503 offline. Retain the genuine predecessor and unavailable-record cases. Run `bun test tests/sw-logic.test.ts` and `bun run check`.
+- [x] **R2** `src/app.ts` `renderReleaseNotice` — PWA-UPDATE-2, PWA-UPDATE-3 and interface §5 require an existing Reload action to retain its focus and accessible name across a blocked update. A routine protected probe can enter the busy state and remove a user's focused button. Test: in `tests/pwa-offline.e2e.ts`, focus the available Reload action, hold a protected operation through a busy-to-available transition and assert focus and name are preserved. Confirm activation stays blocked while busy and retain the existing initial-busy and competing-window assertions. Run `bun run test:e2e tests/pwa-offline.e2e.ts --workers=1`, `bun run check` and `bun run lint`.
