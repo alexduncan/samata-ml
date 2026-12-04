@@ -1,157 +1,168 @@
-# Repair inherited shell parity and Firefox accessibility checks
+# Restore strict inherited visual parity
 
-**Status:** ready-for-review | **Updated:** 2026-11-27T10:22:52Z
-**Authors:** Codex (GPT-6.2-sol) | **Created:** 2026-11-27T10:17:48Z
+**Status:** ready-for-review | **Updated:** 2026-12-04T08:22:04Z
+**Authors:** Codex (GPT-6.2-sol), Codex (GPT-6) | **Created:** 2026-11-27T10:17:48Z
 **Verified by:** — | **Verified:** — | **Verification:** pending
 **Verified hash:** —
 **Implementation verified by:** — | **Implementation verified:** —
 
+**History:** [history/repair-inherited-e2e-failures.md](history/repair-inherited-e2e-failures.md)
+
 ## Goal
 
-**Current behaviour:** The [archived chart release](archive/chart-best-practices.md#verification-and-definition-of-done) left inherited E2E failures for separate repair. On merged main at `7397800f451091f98a03566d126f2bf69042b64a`, 22 of 32 focused Chromium cases passed. Ten failed: `PH-AC-2`, seven sidebar cases (aggregate, first, adjacent, last, label, step links and `SIDE-AC-11`), `PARITY-main` and `PARITY-models-features-table`. Both isolated Firefox accessibility cases passed on merged main in 12.6 seconds. The historical Firefox audit crash still needs investigation because serial mode prevented later independent cases from running.
+**Current behaviour:** The strict Chromium advisory run at `a120c540aca9c6908872619635c4354068ad63c4` reported 101 passes and 13 failures, with zero skipped, flaky or unrun cases. All failures were visual comparisons of the sidebar, Welcome modal, and native target or feature tables. The current advisory accessibility cases and `PARITY-main` passed.
 
-**Target behaviour:** Sidebar geometry matches the approved reference. A Firefox page crash or axe error fails the affected accessibility case and leaves independent cases runnable. After the shared layout migration, the existing main and feature-table checks establish strict parity, with a local feature-table fix only if a measured difference remains. A fresh unfiltered full suite establishes the final result and names any still-unresolved case and owner.
+**Target behaviour:** Run the complete Chromium advisory suite in strict mode with every case passing, before final PWA integration. The app and corrected references match at the existing tolerance, and the same suite still detects deliberate geometry drift.
 
-**Why:** Complete the deferred verification work without reopening the chart release or treating known failures as normal coverage.
+**Why:** Clear reproducible inherited visual failures before attributing strict verification results to the PWA work.
 
 ## Scope
 
 **In scope**
 
-- Re-establish the unfiltered baseline from an exact Git revision and preserve browser reports.
-- Restore sidebar geometry and repair reference selection in the existing parity cases.
-- Harden isolation in the dedicated `tests/a11y.e2e.ts` suite and diagnose the historical Firefox audit crashes.
-- Recheck shared main and feature-table geometry after the existing main-spacing migration. Repair a residual feature-table mismatch only within its existing view.
+- Seven sidebar parity failures including the original `SIDE-AC-11` mutation guard. The maintainer confirmed the live plain-link spacing is intentional and authorised correcting the reference spacing.
+- Three Welcome comparisons against the implemented first-load reference. The maintainer authorised updating its Welcome body to the real non-beta content and hierarchy. Compare that full body and exercise the real dialog’s operation, growth and scrolling.
+- Set Target and Select Features header-cell paint, and the Select Features native table's width.
+- Scoped supporting browser and Storybook verification, strict Chromium advisory verification and specification synchronisation.
 
 **Out of scope**
 
-- [Virtual table D28 and T5](archive/virtual-table-improvements.md#t5--sticky-page-headers-on-every-route) own document main padding, page-body spacing and sticky headers. Their planned geometry changes and the `PH-AC-2` registry retirement remain with that owner. The implementation branch at `4416bcb` has T1–T4 complete and T5 open.
-- [Beta test robustness T2–T4](archive/beta-test-robustness-and-advisory-checks.md#implementation-tasks) own `PH-AC-2` deduplication, `FOCUS-AC-5` timing, dynamic dataset counts, mixed functional E2E axe checks including the remote training recovery case, and CI and exception-list policy. The Linux `SIDE-AC-10` screenshot baseline remains its existing [human follow-up](../HUMAN.md#1-workflow-and-plan-review).
-- `17d7ad1` already corrected dataset and mockup counts and the data-preview persistence wait. The main Chromium replay passed all six affected cases: `DATA-FLOW-2`, `DATA-UP-2`, `DATA-PRE-2` and the three mockup-review checks.
-- Changes to charts, model or worker contracts, dependency versions, CI policy or product mockups.
+- [Virtual-table D28](archive/virtual-table-improvements.md#t5--sticky-page-headers-on-every-route) has landed. Global main spacing, page-header layout and the optional shared 60rem page-body cap are separate from the local feature table repair.
+- [Beta test robustness](archive/beta-test-robustness-and-advisory-checks.md) has landed. CI tiers, known-failure policy and runner scheduling remain in effect. Historical Firefox accessibility crashes stay in the history and in their existing human follow-up. This Chromium advisory repair makes no Firefox crash diagnosis or scheduling change.
+- [PWA implementation and blocking coverage](pwa-install-and-offline.md) retain their separate scope. No service worker, functional fixture repair owned by that plan, or deployment changes belong here.
+- The Linux `SIDE-AC-10` baseline task remains its existing [human follow-up](../HUMAN.md#1-workflow-and-plan-review). Existing approved visual/a11y deviations and the exact separately tracked feature findings stay in force.
+- Production copy, model and worker contracts, dependency versions, new interactions, result table styling and every other approved mockup are outside scope.
 
 **Constraints and invariants**
 
-- Keep the strict 1 CSS px parity tolerance, the zero-difference screenshot contract, the temporary 4px-gap negative probe and WCAG 2.2 AA. No expected failure, relaxed assertion, regenerated screenshot or new axe exclusion can make an outstanding defect pass.
-- Observe approved mockups as served under `?clean=1`. Reference fixture normalisation may change corresponding text, counts and current state under the existing spec. Styling, wrappers and dimensions stay as authored.
-- Retain keyboard focus, native links, route and scroll ownership, semantic fieldsets and tables, local overflow for two-dimensional tables, RTL, long labels, and readable 320 CSS px layout at 200% text. Use existing tokens and logical properties.
-- Load each checkout's own server using `scripts/ports.ts` and the registered Playwright global setup. Keep `SAMATA_SKIP_KNOWN_FAILURES` unset during evidence runs.
+- Keep every mapped property and existing tolerance, including 1 CSS px geometry, default screenshot colour threshold, zero changed pixels and the 4px negative probe. Keep the approved axe checks and scans, CSP checks, and functional assertions. No filters, expected failures, exemptions or retry-based passes in the final advisory run.
+- Use approved mockups under `?clean=1`. The maintainer authorised only the plain-link spacing correction in `specification/mockups/css/steps.css` and the Welcome body update in `00_first-load.html`. Keep its header, lead, action, dialog and shared styles intact. Scope any newly needed reference CSS to the Welcome body in that same mockup file. Use existing tokens, logical properties, and existing layout APIs. Leave the app's documents, routes, named native semantics, state ownership and accessibility contracts intact.
+- Run Playwright against this checkout's own verified servers and pinned browser build. Leave `SAMATA_SKIP_KNOWN_FAILURES` unset and run with `SAMATA_ADVISORY_CHECKS=error`.
 
 ## Required reading
 
-- [Component conventions](../COMPONENTS.md) §§3–10 and [sidebar](../components/sidebar.md) §§3–10.
-- [Visual design](../visual-design.md) §§1, 3, 5–6 and [testing](../testing.md) §End-to-End Testing.
-- [Chart release evidence](archive/chart-best-practices.md#verification-and-definition-of-done), [virtual table T5](archive/virtual-table-improvements.md#t5--sticky-page-headers-on-every-route) and [beta test robustness scope](archive/beta-test-robustness-and-advisory-checks.md#scope).
+- [Component conventions](../COMPONENTS.md) §§3–10, [Sidebar](../components/sidebar.md) §§3–9, [Welcome](../components/welcome-modal.md) §§3–9 and [Shared dialog](../components/dialog.md) §§5–9.
+- [Set Target](../workflow-steps.md#2-set-target) and [Select Features](../workflow-steps.md#2-select-features). [Page header](../components/page-header.md) §5 for the boundary on the global page-body cap.
+- [Visual design](../visual-design.md) §§1, 3, 5 and 6 and [Testing](../testing.md) §End-to-End (E2E) Testing.
 
 ## Codebase context
 
-- **References and sidebar owner:** `src/features/shell/app-sidebar.ts` lines 55–56 and 129–224 own the Tier 3 connected `app-sidebar` and its local geometry against `specification/mockups/css/steps.css` lines 1–62. `tests/visual-parity/fixtures.ts` lines 79–157 seeds and normalises paired fixtures. `tests/visual-parity/map.ts` lines 205–212 and 317 and `tests/visual-parity.e2e.ts` lines 22–34 and 330–369 define the checks. The step-links entry names `00_first-load.html` before the Empty fixture helper navigates the reference to `01-1_select-data.html`. `SIDE-AC-11` already uses `01-1` and also fails.
-- **Main and feature table:** `css/base.css` lines 7–13 gives `main` padding. `tests/visual-parity/map.ts` lines 365 and 733–738 maps main geometry and the real feature table. `src/features/models/app-model-builder-view.ts` lines 451–454, 505–508 and 1516–1525 own the fieldset reset and overflow wrapper around the semantic table. The approved static feature-table reference is `specification/mockups/03-3_train-models-2-select-features.html` lines 145–163.
-- **Dedicated axe suite:** `tests/a11y.e2e.ts` lines 66–96 define two different scan scopes. Lines 161–162 configure serial fail-fast. Choose Model `A11Y-E2E-13` is a full-page scan at lines 421–427. Retry `A11Y-E2E-17` already scans the Step 4 shadow root and enforces contrast and naming sentinels at lines 486–502. Cases seed separate pages or contexts and share no state.
-- **Measured baseline:** Chromium 1440×900 reported absolute sidebar deltas of 96px aggregate height, 24px first-row height and 24px, 72px, 24px and 24px relative positions for adjacent row, last row, label and step links. `SIDE-AC-11` showed 96px before mutation. `PH-AC-2` and `PARITY-main` measured 32px padding against 0px. The feature table measured 942px versus 926px, so older 1006px reference measurements do not prove the current cause. Report `/private/tmp/samata-inherited-e2e-planning-baseline.json`. Focused Firefox replay passed 2/2 at the same revision. Report `/private/tmp/samata-inherited-e2e-planning-firefox.json`. Chart-release history retains the full run of 1,197 passed, 32 failed, 181 skipped and nine not run at `2b34f70` and its dispositions. Those counts describe the older run.
-- **Web guidance:** `responsive-design` and `form-factor-adaptation`. Keep text and controls inside responsive layout without clipping. A genuinely two-dimensional table may retain local keyboard-scrollable overflow, with its existing accessible region name.
-- **Visual reference:** Use the existing approved Empty sidebar `01-1_select-data.html`, the established paired Models checks and the approved Select Features reference above. Keep recorded semantic and accessibility deviations. Existing draft styling allowances do not make new surfaces normative.
-- **Domain skills:** `lit-component-implementer` for T2 and any T4 product CSS. No new Lit element or web-platform API.
-- **Assumptions requiring verification:** Compare current product and mockup boxes before choosing the first divergent sidebar owner. Compare feature boxes after D28 before changing local CSS; the source alone does not establish a padding cause. Reproduce Firefox crashes in the full suite before attributing a browser or app cause.
+- **Sidebar:** `src/features/shell/app-sidebar.ts:250–253` uses the approved plain-link geometry at 1440×900. The extra 24px in the reference correlates with the three full-size `.step-label` overflow declarations in `specification/mockups/css/steps.css:36–42`. A browser replay applying those reference declarations to the live app reproduced all affected row changes. The maintainer reviewed this treatment and confirmed the existing app spacing. `tests/visual-parity/map.ts:343–357` points `PARITY-step-links` to first load while `tests/visual-parity/fixtures.ts:140–153` loads `01-1_select-data.html` for the Empty state. `SIDE-AC-11` already uses that state and fails before mutation.
+- **Welcome:** `src/features/shell/app-welcome-modal.ts:60–89` supplies owner-local lead/body styles. `src/styles/dialog.styles.ts:94–99` applies `.modal-content p` and wins over the plain `.lead` selector. The real body (`app-welcome-modal.ts:206–249`) contains a heading, list and multiple paragraphs. The implemented `specification/mockups/00_first-load.html:185–197` has one body paragraph. `tests/visual-parity/fixtures.ts:4–19` normalises text leaves and leaves their hierarchy intact. The approved Welcome mockup is authorised to adopt the real non-beta body. `specification/visual-design.md` §6 and `specification/HUMAN.md` record the original reference issue.
+- **Native tables:** `src/styles/table.styles.ts:12–15,28–31` paints stone-200 on `thead` and stone-100 on every `th`. `specification/mockups/css/table.css:14–16,44–46` leaves the header cells transparent over the stone-200 group. `src/features/models/app-model-builder-view.ts:557–562,1678–1689` owns `#features-form > fieldset > .features-table-container`, the Select Features overflow wrapper. The approved step in `specification/mockups/03-3_train-models-2-select-features.html:126,158–163` uses the 60rem `.page-body` cap (`specification/mockups/css/page.css:59–62`). `src/styles/train-model.styles.ts:8–13` applies the intentional 65rem wizard cap (`MODELS-UI-08`).
+- **Failure inventory:** `PARITY-sidebar-steps` and `SIDE-AC-11` differ by 96px. First, adjacent, last and label checks differ by 24px, 24px, 72px and 24px. `PARITY-step-links` differs by 24px. `PARITY-modal-dialog` is 619.375px versus 450px. `PARITY-welcome-lead` reports 36px versus `normal`. `PARITY-welcome-body` reports 12px versus 16px block-end margin. `PARITY-target-table-th` and `PARITY-models-features-table-th` report stone-100 versus transparent. `PARITY-models-features-table` is 942px versus 926px. App values are listed first.
+- **Tests:** `tests/visual-parity.e2e.ts` keeps `PARITY-contract` and each site's existing property assertions. Darwin `SIDE-AC-10` passed before repair. The existing screenshots capture the spacing the maintainer confirmed. In a scoped app-only diagnostic applying the erroneous reference declarations, all four Empty rows changed from 48px to 72px. In the Models fixture only Compare Results changed from 48px to 72px. The Models row stayed 163px. Keep accessibility coverage in `tests/a11y.e2e.ts`, `tests/sidebar-acceptance.e2e.ts`, `tests/welcome-acceptance.e2e.ts` and `tests/telemetry-acceptance.e2e.ts`.
+- **Visual reference:** `01-1_select-data.html`, `00_first-load.html`, `02-1_set-target.html` and `03-3_train-models-2-select-features.html` plus the existing populated sidebar fixture. Existing semantic deviations apply, including SEM-04/07/12. The sticky header and consent behaviour stay governed by the existing dialog and Welcome specs.
+- **Web guidance:** `responsive-table` for semantic headers and keyboard access to the named overflow wrapper. `typography` and `responsive-design` for content-driven height, scalable text and existing viewport bounds.
+- **Domain skills:** `lit-component-implementer` for T3 and T4. Use `modern-web-guidance` before UI changes.
+- **Assumptions requiring verification:** Collect fresh before-and-after geometry and screenshots in this plan's worktree. Every existing screenshot baseline remains byte-for-byte identical. A failure during any final run still needs a named disposition.
 
 ## Technical decisions
 
-| Decision                                       | Chosen approach and rationale                                                                                                                                                                                                                  | Rejected alternative / trade-off                                                                                                                                            |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One repair owner per failure                   | This plan owns sidebar parity, dedicated audit isolation and any measured post-D28 local feature-table residual. D28 owns shared geometry and the beta plan owns its named fixtures and policy.                                                | Copying pending changes would duplicate product decisions and risk conflicting with active work.                                                                            |
-| Same reference throughout a comparison         | Use `01-1_select-data.html?clean=1` consistently for the Empty step-link fixture in the parity map and actual navigation. Compare corresponding boxes from the same fixture state and scale, then make the smallest local product correction.  | Removing the reference sample or raising tolerances hides geometry drift. The routing mismatch alone cannot account for `SIDE-AC-11`.                                       |
-| Independent axe cases                          | Use default per-case scheduling and Playwright's standard fresh context and page. Keep full-page and Retry scan scopes distinct. Preserve strict failures for both scans and capture actual crashes.                                           | Retrying or suppressing axe exceptions would hide defects. Isolation prevents one failure from blocking others and makes no claim to fix a browser process crash by itself. |
-| Condition feature-table CSS on measured causes | Verify D28 first. If the existing table check passes, record evidence and keep local CSS. Otherwise compare the first differing local form, fieldset or overflow-wrapper box and change only its sizing or inset in the existing builder view. | Hand-tuned width or a global workaround would mask the geometry cause or affect other routes.                                                                               |
+| Decision                               | Chosen approach and rationale                                                                                                                                                                                         | Rejected alternative / trade-off                                                                                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sidebar geometry and fixture selection | Give the reference plain links no reserved block space for their absent value. Preserve the existing named grid areas and label truncation. Point the step-links entry at the Empty page the fixture actually serves. | A fixture URL correction alone leaves the joined-row negative probe failing. Changes to live spacing and stored screenshots are outside the approved correction. |
+| Welcome sizing                         | Match the lead and paragraph CSS locally and adopt the app’s actual non-beta body in the authorised Welcome reference. Compare the full content and keep the real native-dialog interaction checks.                   | Fixed dialog height risks clipping. Repeated text across unequal structures cannot establish a height contract.                                                  |
+| Native table location                  | Keep background corrections in Target and Select Features only. Restore the reference cap to the Select Features table's existing overflow region.                                                                    | A global change would affect result tables or other wizard panes.                                                                                                |
+| Evidence and ownership                 | Compare an unchanged checkout with the repaired candidate. Reuse existing assertions and separate this plan's Chromium advisory gate from PWA-specific integration checks.                                            | Applying skip filters would lose coverage and make the result incomparable.                                                                                      |
 
 ### Interfaces and behaviour
 
-- `AppSidebar` remains the connected, tag-only `app-sidebar`. Its closed API contains no public properties, attributes, events, slots, methods, parts or CSS custom properties. Keep the existing read-only `$sidebarState` projection and `createSidebarCueTracker()` state and lifetimes. Geometry remains local, including the joined borders, fixed/start-aligned desktop host, 50rem static transition, reserved cue slot, translated labels, `aria-current` rules and inset focus. There are no new strings or stores.
-- `app-model-builder-view` remains the existing connected owner. T4 may affect only local, private Select Features layout rules. Its current element API, focus and settlement methods, stores, states, forms, worker messages and table semantics stay as specified. Neither implementation branch adds a public interface.
-- Dedicated accessibility tests keep production interactions, existing named criteria, WCAG tags and precise feature findings. Choose Model scans the page; Retry scans the Step 4 subtree and proves the contrast/naming rules ran. A crash produces a failed case and a diagnostic report, while unaffected cases still run.
+- `AppSidebar` is the existing connected `app-sidebar`. `projectRecoveryPending: boolean` defaults to `false` and is a property only. The existing read-only `$sidebarState` projection and `createSidebarCueTracker()` supply summaries and transient guidance. Keep the closed API, translations, native links, status and current semantics, reserved cue slot, joined borders, inset focus and 50rem stacking rule.
+- `AppWelcomeModal` is the existing connected `app-welcome-modal` with a tag-only API and no properties, attributes, events, slots, methods, CSS parts or custom properties. Existing onboarding and route stores and `$betaDeployment` retain their responsibilities. The native dialog keeps its visible heading name, initial action focus, Escape/backdrop policy by deployment state, sticky header and content scrolling. Its existing strings and structured copy remain identical. `dialogStyles` remains a tier-one CSS primitive with its existing classes and single export.
+- `app-target-view` and `app-model-builder-view` are existing connected views. Target exposes `focusHeading(signal: AbortSignal): Promise<void>` and `whenSettled(): Promise<void>` and is mounted with its tag only. Both retain heading focus and settlement. The builder keeps property `modelNum` and `model-num` and the existing step, data/store, focus, form and message contracts. Both use native tables with their existing names, column associations, named overflow handling and keyboard features. T4 changes only private styling. No classes exposed to consumers, attributes, slots, parts, events, properties or helpers are added to any component.
 
 ## Specification changes
 
-- [ ] [Sidebar](../components/sidebar.md) §§5 and 8 and [visual design](../visual-design.md) §6 record the final fixture mapping and geometry evidence. Status stays `implemented` and `partial` respectively.
-- [ ] [Testing](../testing.md) records single-case isolation, retained scan scopes and diagnostics. Status stays `partial`.
-- [ ] [Human queue](../HUMAN.md) records which exact inherited cases are resolved or remain with their existing owners. The archived chart plan stays intact.
+- [ ] `specification/components/sidebar.md` §§5 and 8 describes the approved 3rem plain-link height at the reference viewport, the Empty reference mapping and the existing strict negative probe. Status stays `implemented`.
+- [ ] `specification/components/welcome-modal.md` §§5 and 8 and `specification/visual-design.md` §6 describe the full non-beta body in the first-load height comparison and the separate deployment-dependent consent checks. The visual design also records the corrected plain-link reference geometry. Status stays `implemented` and `partial` respectively.
+- [ ] `specification/workflow-steps.md` records the native Target and Select Features header-group paint and the local Select Features table width/scroll contract. Status stays `partial`.
+- [ ] `specification/testing.md` records the full non-beta Welcome comparison and keeps copy-mutation normalisation in its dedicated geometry probe. Status stays `partial`.
+- [ ] `specification/mockups/css/steps.css` describes the existing approved sidebar spacing by reserving zero height for the absent value row in plain links.
+- [ ] `specification/mockups/00_first-load.html` mirrors the current non-beta body inside the existing native Welcome dialog. Status stays `implemented`.
+- [ ] `specification/HUMAN.md` closes the confirmed visual cases and Welcome reference decision only after passing evidence. Retain the Linux screenshot, historical Firefox crash and global page-body decisions as distinct follow-ups. `specification/README.md` statuses and Known gap 13 stay accurate.
+- [ ] Help impact: N/A — the repairs introduce no user-visible controls, labels, steps or model options. Help links: N/A — the repairs introduce no links or link changes.
 
 ## Implementation tasks
 
-### T1 — Capture the current unfiltered baseline
+### T1 — Pin the strict advisory baseline
 
 - **Depends on:** None
 - **Risk:** routine
-- **Likely files:** `specification/plans/repair-inherited-e2e-failures.md`
+- **Likely files:** `specification/plans/history/repair-inherited-e2e-failures.md`
 - **Must not touch:** `src/`, `css/`, `tests/`, `specification/mockups/`, `.github/`
-- **Implementation:** Record the Git revision, browser projects, host, worktree-specific ports, worker count, retry count, duration, report paths and exact failure signatures. Retain raw JSON under ignored `test-results/` before focused replays. Execute the full suite serially with no retries or known-failure filtering. Compare against the historic inventory and the merged-main replays above. Classify a failure as inherited only with the same observed assertion or crash, and preserve skipped and unrun cases as separate dispositions. Do not absorb another plan's test fixes.
+- **Implementation:** Run the strict dedicated Chromium command on the synced unmodified plan baseline. Retain its report under ignored `test-results/` and log the exact revision, host, pinned browser, three checkout server ports, command and observed pass/fail/skip/unrun counts. Compare the failures against the 13 signatures above. A new reviewable product failure requires its own owner or scope decision. Record browser-launch, server and harness failures separately.
 - **Acceptance criteria:**
-  - [ ] BASE-E2E-1 — Unfiltered report and disposition table cover all failures, skipped and unrun cases and record their owners. Earlier passing replays stay distinct from full-suite results.
-- **Verification:** `PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/inherited-e2e-before.json bun run test:e2e --workers 1 --retries 0 --reporter line,json`, plus focused parity, dataset and Firefox commands below for any classification that changes.
+  - [ ] ADV-BASE-1 — The by-case disposition records the 13 inherited visual failures and the passing Chromium accessibility cases, with any baseline differences accounted for by evidence.
+- **Verification:** `SAMATA_ADVISORY_CHECKS=error PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/inherited-advisory-before.json bun run test:e2e:advisory --workers 1 --retries 0 --reporter line,json`.
 - **Progress:** [ ] Not started
 
-### T2 — Restore strict sidebar parity
+### T2 — Correct the sidebar reference spacing
 
 - **Depends on:** T1
-- **Risk:** needs care — joined rows must retain wrapping, focus, current-page state and cue placement.
-- **Likely files:** `src/features/shell/app-sidebar.ts`, `src/features/shell/app-sidebar.stories.ts`, `tests/visual-parity/fixtures.ts`, `tests/visual-parity/map.ts`, `tests/visual-parity.e2e.ts`, `tests/sidebar-acceptance.e2e.ts`
-- **Must not touch:** `css/base.css`, `src/stores/`, `specification/mockups/`, `tests/visual-parity.e2e.ts-snapshots/`, `tests/known-failures.ts`
-- **Implementation:** Align the step-link entry's reference path with the Empty helper and assert the final reference URL in the existing case. At Chromium 1440×900, record actual and reference values for the ol, corresponding rows and labels, including block size, grid rows, row gaps and border box offsets. Correct the first local divergence using the approved steps rules and existing shared tokens; preserve semantic markup, natural wrapping and inset outline. Use the existing Empty, DatasetLoaded, TargetSet, Models, LongLabel and RTL stories; extend existing coverage for the corrected geometry as necessary.
+- **Risk:** needs care — the correction must leave compact summaries and model rows intact while preserving all paired checks.
+- **Likely files:** `specification/mockups/css/steps.css`, `tests/visual-parity/map.ts`, `tests/visual-parity.e2e.ts`
+- **Must not touch:** `src/`, `css/`, `specification/mockups/*.html`, `specification/mockups/mockups.css`, `tests/visual-parity.e2e.ts-snapshots/`, `tests/known-failures.ts`, `tests/a11y.e2e.ts`
+- **Implementation:** In the authorised reference sheet `specification/mockups/css/steps.css`, add `&:has(> .step-label) { grid-template-rows: auto 0; }` inside `.step-link`. The direct full-size label identifies both the plain anchor and the current-step div. It leaves no reserved space for their absent value. Keep the existing named grid areas, label ellipsis and 3rem line height. Keep `.step-label-small`, `.step-link-small`, `.step-value`, nested model links, joined borders, focus, cue and other styles intact. Align the step-links map with `01-1_select-data.html?clean=1` and assert the correct final reference URL. Capture paired reference/app boxes and screenshots for Empty and Models. The reference link boxes measure 48px (3rem) in the four Empty rows and populated Compare Results at 1440×900. The enclosing bordered rows are 50px before adjacent border overlap. The 163px populated Models row and the summary rows retain their existing layouts. Use the current Empty, DatasetLoaded, TargetSet, Models, LongLabel and RTL stories and keyboard/reflow checks. Keep every live app CSS declaration, stored screenshot, screenshot criterion and platform rule.
 - **Acceptance criteria:**
-  - [ ] PARITY-sidebar-steps, PARITY-sidebar-step-first, PARITY-sidebar-step-adjacent, PARITY-sidebar-step-last, PARITY-sidebar-step-label and PARITY-step-links — Both sides measure the same fixture state; all existing 1px checks pass.
-  - [ ] SIDE-AC-11 — Before mutation geometry passes, deliberate 4px gap fails the strict geometry check, and restoration passes. Keep the supported-host paired snapshot assertions and files unchanged in this plan. If a legitimate change needs new baselines, escalate with paired reference and app captures for maintainer review.
-  - [ ] SIDE-AC-3, SIDE-AC-7 and SIDE-AC-9 — Existing keyboard, long-label LTR/RTL reflow and forced-colours focus remain intact in all three browsers.
-- **Verification:** `bun run test:e2e tests/visual-parity.e2e.ts --project chromium --workers 1 --grep 'PARITY-sidebar|PARITY-step-links$|SIDE-AC-11:'`, `bun run test:e2e tests/sidebar-acceptance.e2e.ts`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`.
+  - [ ] `PARITY-sidebar-steps`, `PARITY-sidebar-step-first`, `PARITY-sidebar-step-adjacent`, `PARITY-sidebar-step-last`, `PARITY-sidebar-step-label` and `PARITY-step-links` all pass at the existing tolerance in the same fixture state.
+  - [ ] `SIDE-AC-11` passes before mutation, fails the intended geometry assertion after setting the temporary 4px gap and passes after restoration. `SIDE-AC-10` passes against the same stored Darwin screenshots at zero changed pixels.
+  - [ ] `SIDE-AC-3/7/9` retain keyboard focus, 320px and long-label RTL reflow, and forced-colours focus.
+- **Verification:** `bun run test:e2e tests/visual-parity.e2e.ts --project chromium --workers 1 --grep 'PARITY-sidebar|PARITY-step-links$|SIDE-AC-1[01]:'`, `bun run test:e2e tests/sidebar-acceptance.e2e.ts`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`.
 - **Progress:** [ ] Not started
 
-### T3 — Isolate the dedicated Firefox accessibility cases
+### T3 — Align the Welcome reference with the full body
 
 - **Depends on:** T1
-- **Risk:** needs care — a scan process error is different from an axe violation or a timeout.
-- **Likely files:** `tests/a11y.e2e.ts`
-- **Must not touch:** `src/`, `css/`, `tests/a11y-feature-findings.ts`, `tests/training-panels.e2e.ts`, `tests/known-failures.ts`, `playwright.config.ts`
-- **Implementation:** Set the dedicated suite to explicit `test.describe.configure({ mode: 'default' })` (the project uses `fullyParallel: true`) after confirming each case seeds a fresh context and includes setup it needs. Run the suite at one worker, then repeat Choose Model and Retry three times in Firefox. If an observed scan starts on an unsettled UI, await the existing visible route or ready-panel signal for that case. Preserve native scans, real data/worker fixture and each test's existing assertions. For any repeatable crash after this, retain the report, exact affected scan step and preceding case and escalate the remaining root-cause work before ticking the criterion. Do not add sleeps, skips, retries or a weaker scan as a repair.
+- **Risk:** needs care — retain real long body, beta consent, native focus and contained scroll.
+- **Likely files:** `src/features/shell/app-welcome-modal.ts`, `src/features/shell/app-welcome-modal.stories.ts`, `specification/mockups/00_first-load.html`, `tests/visual-parity/fixtures.ts`, `tests/visual-parity/map.ts`, `tests/visual-parity.e2e.ts`, `tests/welcome-acceptance.e2e.ts`
+- **Must not touch:** `src/styles/dialog.styles.ts`, `src/common/dom/`, `src/stores/`, `content/`, `specification/mockups/css/`, `specification/mockups/mockups.css`, `specification/mockups/00-1_beta-welcome.html`, `tests/telemetry-acceptance.e2e.ts`, `tests/a11y.e2e.ts`
+- **Implementation:** Scope the lead rule to `.modal-content > .lead` so it receives the reference `normal` line height and retains its approved margins. Apply the specified 2rem line height and 1rem end margin to the Welcome body paragraphs in the owner. In the authorised `00_first-load.html` only, replace the single body paragraph with the existing non-beta English Welcome body in its rendered order and semantic hierarchy. Include the heading, list, paragraphs, inline emphasis and links. Preserve the existing reference dialog, header, lead, action and implemented status. Keep beta analytics and `/privacy` consent in the separate beta mockup and the unchanged live conditional. Apply only body-local styles in the same mockup file under `#initial > .body` where existing global mockup defaults differ from the live body. Mirror the live heading, list and final-paragraph margins so analogous prose wraps and sizes alike. Leave the existing lead, dialog, header and action styles and shared mockup styles intact. Map the reference `dialog.modal > .body > p` and live `.body > p` as before for the first body paragraph. Compare the three affected mapped cases with both full, matching English bodies and the existing lead and dialog selectors. Keep matched prose in the height comparison so wrapping contributes to the measured box. Move repeated-copy normalisation to the existing `PARITY-welcome-copy` probe only. Point its reference selector at the new body wrapper and preserve the nested-link growth, restoration and width mutation assertions. Add a focused full-content assertion in the existing Welcome browser coverage for the native bounds, scrollability when constrained, and keyboard reachability of Get Started. Keep the existing Open, BetaNotice, RTL and LongNotice stories and full beta interaction/consent checks.
 - **Acceptance criteria:**
-  - [ ] A11Y-E2E-13 and A11Y-E2E-17 — Existing axe scopes and violation assertions execute and pass three consecutive Firefox repetitions. The dedicated suite passes across all configured engines without relying on preceding tests or omitting later cases.
-- **Verification:** `bun run test:e2e tests/a11y.e2e.ts --project firefox --workers 1 --retries 0 --repeat-each 3 --grep 'A11Y-E2E-13:|A11Y-E2E-17:'`, `bun run test:e2e tests/a11y.e2e.ts --workers 1 --retries 0`.
+  - [ ] `PARITY-modal-dialog`, `PARITY-welcome-lead` and `PARITY-welcome-body` pass with all existing properties and tolerances. The non-beta dialog uses full equivalent content with real line wrapping, and the original nested-copy probe still compares dimensions.
+  - [ ] `WEL-AC-3` keeps strict scoped axe, naming, and real full-body coverage. In a narrow/short viewport the real heading/list/body and Get Started remain present, the dialog remains within its viewport bounds, and the action is reachable by keyboard. The full body can grow and scroll within the native dialog.
+  - [ ] Existing Welcome dismissal, reserved-route restoration and beta disclosure/acceptance tests pass unchanged in each configured engine. The body remains readable, initial focus stays on its action and telemetry waits for the existing consent action.
+- **Verification:** `bun run test:e2e tests/visual-parity.e2e.ts --project chromium --workers 1 --grep 'PARITY-modal-dialog|PARITY-welcome'`, `bun run test:e2e tests/welcome-acceptance.e2e.ts`, `bun run test:e2e tests/telemetry-acceptance.e2e.ts`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`.
 - **Progress:** [ ] Not started
 
-### T4 — Verify main and feature-table geometry on the integrated layout
+### T4 — Align native table paint and local feature width
 
 - **Depends on:** T1
-- **Risk:** needs care — current widths can change with the shared layout migration.
-- **Likely files:** `src/features/models/app-model-builder-view.ts`, `src/features/models/app-model-builder-view.stories.ts`, `tests/visual-parity.e2e.ts`
-- **Must not touch:** `src/app.ts`, `css/base.css`, `specification/mockups/`, `tests/visual-parity/map.ts`, `tests/known-failures.ts`
-- **Implementation:** Do not start this task until [virtual-table-improvements T5](archive/virtual-table-improvements.md#t5--sticky-page-headers-on-every-route) is landed on `main`. Check the remaining `PH-AC-2` assertions and `PARITY-main` once the existing D28 changes land. Route any failure in shared geometry back to that owner. Replay the feature-table case first. If it passes, complete this task with no product changes. If it still fails, record measured `main`, page-body, form, fieldset, overflow wrapper and table boxes and compare the corresponding approved mockup containers at the same 1440×900. Adjust only a measured local Select Features sizing rule causing the difference and extend the existing co-located `SelectFeaturesHelp` story for that view, including narrow RTL and a long label, if product CSS changes. Preserve a native accessible table and off-screen cell access via the existing local scroll region. If the difference requires a broader owner or a new deviation, escalate.
+- **Risk:** needs care — two feature owners share native table styles and must keep useful scrolling under zoom.
+- **Likely files:** `src/features/target/app-target-view.ts`, `src/features/target/app-target-view.stories.ts`, `src/features/models/app-model-builder-view.ts`, `src/features/models/app-model-builder-view.stories.ts`, `tests/visual-parity.e2e.ts`, `tests/target-selection.e2e.ts`
+- **Must not touch:** `src/styles/table.styles.ts`, `src/styles/train-model.styles.ts`, `src/styles/results.styles.ts`, `src/app.ts`, `css/base.css`, `specification/mockups/`, `tests/a11y.e2e.ts`
+- **Implementation:** In Set Target and Select Features, leave `thead` at its existing stone-200 fill and make the corresponding `thead th` transparent via existing private, feature-owned styles. Scope the change to these tables and retain row-header styles. Apply a local maximum inline size of `calc(60rem - 2rem - 2px)` to the Select Features table's existing overflow wrapper, based on the 60rem approved containing box, 2rem horizontal inner padding and 2px total borders. Preserve full available width below the cap and the existing native overflow region. Use the existing Target IdentifierAdvice, LongLabel and RTL stories and extend the builder’s SelectFeaturesHelp story for narrow RTL and long labels. Preserve native keyboard scroll. Extend the existing native-header test in `tests/target-selection.e2e.ts` for the scoped heading fill. Keep the existing Select Features role and focus checks in `tests/a11y.e2e.ts`.
 - **Acceptance criteria:**
-  - [ ] PH-AC-2 and PARITY-main — Existing main geometry and semantic heading assertions pass after D28. Any duplicate deletion is handled by the beta plan's T3.
-  - [ ] PARITY-models-features-table — Existing width and style comparisons pass; local reflow, table semantics and keyboard access remain intact across the browser matrix.
-- **Verification:** `bun run test:e2e tests/app-shell.e2e.ts --workers 1 --grep 'PH-AC-2'`, `bun run test:e2e tests/visual-parity.e2e.ts --project chromium --workers 1 --grep 'PARITY-main$|PARITY-models-features-table$'`, and `bun run test:stories` and `bun test tests/style-tokens.test.ts` for any product CSS change.
+  - [ ] `PARITY-target-table-th`, `PARITY-models-features-table` and `PARITY-models-features-table-th` pass at the existing tolerance. At 1440×900 the feature table matches the 926px reference; group paint comes through the transparent column headers in both views.
+  - [ ] ADV-TABLE-1 — At 320 CSS px, including RTL and long labels, the native table and named overflow region retain usable focus, access to off-screen cells and semantic header associations. The body stays in its existing page-owned inset and the local cap leaves other steps and result tables untouched.
+- **Verification:** `bun run test:e2e tests/visual-parity.e2e.ts --project chromium --workers 1 --grep 'PARITY-target-table|PARITY-models-features-table|PARITY-main$'`, `bun run test:e2e tests/target-selection.e2e.ts`, `bun run test:e2e tests/a11y.e2e.ts --grep A11Y-E2E-14`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`.
 - **Progress:** [ ] Not started
 
-### T5 — Publish follow-up dispositions and verify the whole suite
+### T5 — Verify strict Chromium advisory and synchronise specifications
 
 - **Depends on:** T2, T3, T4
 - **Risk:** routine
-- **Likely files:** `specification/components/sidebar.md`, `specification/visual-design.md`, `specification/testing.md`, `specification/HUMAN.md`
-- **Must not touch:** `src/`, `css/`, `tests/`, `specification/mockups/`, `specification/plans/archive/chart-best-practices.md`
-- **Implementation:** Update the sidebar mapping, strict parity and dedicated axe test descriptions. Close applicable human follow-ups only after passing evidence. Hand off exact passing owned parity cases to the beta plan owner for its planned exception-list cleanup. Run an unfiltered full suite on the integrated candidate with a separate JSON report and compare with T1. Keep raw failures, skipped and unrun cases distinct. A still-failing outside-owner case leaves the all-green gate incomplete until its fix lands. Record the exact case and existing owner. Do not reuse the chart release exception.
+- **Likely files:** `specification/components/sidebar.md`, `specification/components/welcome-modal.md`, `specification/visual-design.md`, `specification/testing.md`, `specification/workflow-steps.md`, `specification/HUMAN.md`
+- **Must not touch:** `src/`, `css/`, `tests/`, `specification/mockups/`, `.github/`, `specification/plans/archive/`, `specification/plans/pwa-install-and-offline.md`
+- **Implementation:** Run the whole dedicated suite in strict mode without known-failure filters. Retain a JSON report separate from the baseline and record its revision and results in the history. Check the changed visual surfaces side by side and record actual keyboard, 200% zoom, narrow RTL and forced-colours observations. Apply the Specification changes, including closing the owned human queue items with evidence and listing unrelated follow-ups distinctly. Recheck all current mapped surfaces, complete all existing scans and report any failure with its named owner before downstream integration.
 - **Acceptance criteria:**
-  - [ ] BASE-E2E-2 — Report shows no failing, flaky or unrun cases, with browser-specific intentional skips accounted for by existing assertions. The spec index stays valid and points to the current behaviour.
-- **Verification:** `PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/inherited-e2e-after.json bun run test:e2e --workers 1 --retries 0 --reporter line,json`, `bun run check`, `bun run lint`, `bun run build`, `bun run plans:check specification/plans/repair-inherited-e2e-failures.md`.
+  - [ ] ADV-FINAL-1 — The unfiltered Chromium advisory command exits successfully with every selected case passed. The baseline 13 visual cases and all existing WCAG cases execute and pass without retry. Each added check also passes.
+  - [ ] ADV-FINAL-2 — Baseline and final evidence are distinct and pinned. The specification index, owned scope and remaining original follow-ups agree with the verified product.
+- **Verification:** `SAMATA_ADVISORY_CHECKS=error PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/inherited-advisory-after.json bun run test:e2e:advisory --workers 1 --retries 0 --reporter line,json`, `bun run check`, `bun run lint`, `bun run build`, `bun run plans:check specification/plans/repair-inherited-e2e-failures.md`.
 - **Progress:** [ ] Not started
 
 ## Verification and definition of done
 
-- [ ] All task acceptance criteria met. Preserve baseline and final as separate pinned reports.
-- [ ] Relevant `AGENTS.md` commands pass, including the final unfiltered E2E gate. An inherited result remains a failure until fixed and verified.
-- [ ] Typecheck, lint, build and token checks pass. The staged hook and landing gate check formatting.
-- [ ] Three-engine component acceptance, strict Chromium parity and dedicated axe checks pass. Existing manual accessibility follow-ups stay explicit until verified.
-- [ ] Specification changes are ticked and aligned. No edits outside scoped ownership.
+- [ ] All task acceptance criteria pass. Record exact task commits and commands in the history.
+- [ ] The full strict Chromium advisory run passes without filters or retries. Preserve baseline and final as separate pinned reports.
+- [ ] Typecheck, unit, lint, build and token checks pass. The staged hook and landing gate verify formatting.
+- [ ] Three-browser affected component checks, Storybook and actual accessibility observations are recorded separately.
+- [ ] Specification changes are ticked and aligned. No unrelated paths change.
 
 ## Risks and open questions
 
 - **Blocking:** None
-- **Non-blocking:** T4 depends on the external D28 implementation. T1–T3 can proceed independently. The historical Firefox cases passed focused replay on merged main, so browser crash causation remains unproved. Preserve and escalate any repeated crash instead of suppressing it. No repository-local decision checklist or plan backlog exists; the core checklist and existing human queue apply.
+- **Non-blocking:** The unchanged 23 existing scoped feature contrast findings stay tracked under Known gap 13 and their separately owned coverage. Extend or suppress none. Linux snapshot work and historical Firefox crash investigation keep their follow-ups. The maintainer authorised the reference-only sidebar correction and the specific Welcome body update. Preserve the existing app spacing, screenshot files, native overflow policy and all mapped assertions.
 
 ## Escalations
 
@@ -160,21 +171,3 @@ None.
 ## Review fixes
 
 None.
-
-## Implementation and verification log
-
-| When (UTC) | Task | Agent (model) | Outcome / commands / evidence |
-| ---------- | ---- | ------------- | ----------------------------- |
-| —          | —    | —             | Not started                   |
-
-## Plan review history
-
-| Reviewed (UTC) | Agent (model) | Decision | Findings |
-| -------------- | ------------- | -------- | -------- |
-
-## Change log
-
-| When (UTC)           | Change               | Reason                                                                                                                                    |
-| -------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-11-27T10:17:48Z | Initial draft        | Maintainer ordered chart integration first and separate repair of remaining failures. Scoped against merged main and current owner plans. |
-| 2026-11-27T10:22:31Z | Invalidated approval | Use the permitted routine risk field spelling for T1 and T5.                                                                              |
