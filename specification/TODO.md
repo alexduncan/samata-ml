@@ -19,7 +19,7 @@ Open questions and missing specification found by reviewing every Markdown and H
 - **TODO-06 — Select Features** ([workflow-steps §3.2](workflow-steps.md)):
   - _Resolved for Step 3:_ Implemented in `feature-eligibility.ts` and `app-model-builder-view.ts`: target column displayed with Target badge and no checkbox (never selectable); unsupported (text, date, time, datetime), constant, and all-missing columns disabled with explanatory note codes; identifiers and target-candidate leaky columns default unticked with advisory notes and deliberate selection override; at least one feature required; initial features populated once on Choose Model completion via `initialiseFeatureSelection`.
 - **TODO-07 — Choose Model** ([workflow-steps §3.1](workflow-steps.md)):
-  - _Resolved for Step 3:_ The [Choose Model workflow](workflow-steps.md#1-choose-model) renders the eight eligible classifiers as illustrated cards in library index order. The current choice is visible and programmatically identified. Descriptions use authored prose or fall back to the model catalogue.
+  - _Resolved for Step 3:_ The [Choose Model workflow](workflow-steps.md#1-choose-model) renders the eight eligible classifiers as illustrated cards in library index order. The current choice is visible and programmatically identified. Model Description opens the published model Help article or its listed family page.
 - **TODO-08 — Models table on `/models`** ([workflow-steps §3](workflow-steps.md)):
   - _Resolved for Step 3:_ Monotonically numbered sequentially (Model 1, Model 2); Model Name displays `Model {num} — {Library Name}` or `Model {num}`; features listed in dataset order or "Not selected"; configuration shows persisted values or "Not configured"; Training Setup shows the formatted One-Shot split or Cross-Validation fold count, or "Not configured"; duration shows formatted seconds or "Not trained"; Action links to `/models/{num}` ("View Results" if trained, "Continue" if draft); renaming/deleting/duplicating excluded; empty state displays clear guidance; Compare Results disabled with visible hint until ≥ 2 models trained.
 - **TODO-09 — Custom dataset upload** ([workflow-steps §1](workflow-steps.md)):
@@ -29,7 +29,7 @@ Open questions and missing specification found by reviewing every Markdown and H
 - **TODO-11 — Set Target rules** ([workflow-steps §2](workflow-steps.md)):
   - _Resolved for Step 2:_ Implemented in `src/features/target/target-eligibility.ts` and `app-target-view.ts`: unsupported (text, date, time, datetime), constant, and all-missing columns disabled with exact notes; identifier, missing values count, high cardinality, and descriptor candidate hints are advisory.
 - **TODO-12 — Modal content:**
-  - _Resolved:_ Datasheets rendered via `app-datasheet-dialog`; Model descriptions rendered via `app-model-description-dialog` using safe loader and missing-prose fallback.
+  - _Resolved:_ Datasheets use `app-datasheet-dialog`. Model Description uses the [routed Help modal](components/content-modal.md) and its shared content loader.
 
 ## 2. Open questions in existing specs
 
@@ -40,7 +40,7 @@ Open questions and missing specification found by reviewing every Markdown and H
 - **TODO-15** — Add a **Cancel training** control? (§7)
 - **TODO-16** — _Resolved for Step 2:_ Replaced "warning bar" with shared `.notification.notification-alert` with `/data` link in blocked view (§4.3).
 - **TODO-17** — _Resolved for Step 2:_ Confirm and discard modal dialog whenever any model exists (`models.length > 0`) on selecting a different target; current target is a no-op (§6.4).
-- **TODO-18** — _Resolved:_ Open Datasheet and Model Description dialogs are transient UI state; they are not restored on reload.
+- **TODO-18** — _Resolved:_ Datasheet dialogs are transient UI state. An open Model Description article follows the Help URL on reload.
 - **TODO-19** — Is scroll memory "latest per step" (proposed) or per history entry acceptable? (§8.4)
 - **TODO-20** — Give `terms-and-conditions.md` a route?
 

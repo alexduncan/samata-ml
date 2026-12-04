@@ -1,6 +1,6 @@
 # Contextual Help across the workflow
 
-**Status:** ready | **Updated:** 2026-12-04T02:35:40Z
+**Status:** ready | **Updated:** 2026-12-04T02:51:34Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:54:17Z | **Verification:** approved
 **Verified hash:** sha256:889c2b5729f43721dfbcb10297bafb0f7a0685baad6a895a2ea64573ee2afebb
@@ -113,11 +113,11 @@
 - **Must not touch:** `content/en/help/`, `content/help-docs.lock.json`, `src/features/results/result-term-copy.ts`, `src/features/models/model-presentation-policy.ts`
 - **Implementation:** Implement the shared slug lookup and migrate the two existing event consumers through the builder guard. Verify prior article resources remain in its replacement, then retire the legacy component and source. Replace obsolete expectations with positive, fallback, delivery-error and stale-navigation coverage. Sync remaining specifications. Keep non-Help dialog rules unchanged.
 - **Acceptance criteria:**
-  - [ ] HEP-MODEL-1. Both actions open their published model articles. With a valid index, an unlisted model opens its listed family, while an absent family and model show Help recovery. A listed fragment failure shows the Help delivery error. A rejected index shows the initiating screen's delivery alert and leaves the control available. Test an explicit retry with a valid index missing the model and containing its family. Both Logistic Regression resource links remain reachable.
-  - [ ] HEP-MODEL-2. Hold the index response and exercise a new card invocation, changing the selected candidate, leaving the chooser, and replacing the numbered-result owner. Displaced requests cannot open a topic or announce an error. Escape, Close and browser Back return focus when the opener remains available.
-  - [ ] HEP-CLOSE-1. Build, Help rules and strict audit pass; neither old dialog callers nor broken links remain; live Metric Tile destinations are unchanged.
+  - [x] HEP-MODEL-1. Both actions open their published model articles. With a valid index, an unlisted model opens its listed family, while an absent family and model show Help recovery. A listed fragment failure shows the Help delivery error. A rejected index shows the initiating screen's delivery alert and leaves the control available. Test an explicit retry with a valid index missing the model and containing its family. Both Logistic Regression resource links remain reachable.
+  - [x] HEP-MODEL-2. Hold the index response and exercise a new card invocation, changing the selected candidate, leaving the chooser, and replacing the numbered-result owner. Displaced requests cannot open a topic or announce an error. Escape, Close and browser Back return focus when the opener remains available.
+  - [x] HEP-CLOSE-1. Build, Help rules and strict audit pass; neither old dialog callers nor broken links remain; live Metric Tile destinations are unchanged.
 - **Verification:** `bun run check` / `bun run lint` / `bun run content:check` / `bun run build` / `bun run audit:docs --require-reviewed` / `bun run test:e2e tests/model-card.e2e.ts tests/model-results.e2e.ts tests/app-shell.e2e.ts tests/a11y.e2e.ts` / `bun run test:stories` for affected parts
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:51:34Z)
 
 ## Verification and definition of done
 

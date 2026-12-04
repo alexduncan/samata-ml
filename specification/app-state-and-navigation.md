@@ -543,7 +543,7 @@ Everything the user can see or has chosen is covered by exactly one of these, so
 - **Scroll:** per-key window and region offsets (§8).
 - **Onboarding:** `welcomeDismissed`.
 
-Transient presentation includes reserved modals, which reopen from their URLs (§9.2), Datasheet, Upload, Model Description and Delete Project dialogs, focus, hover, uncommitted form text, in-flight ingestion and live training progress between ticks. The persistent reset checkpoint is recovered by the shell independently of its old confirmation.
+Transient presentation includes reserved modals, which reopen from their URLs (§9.2), as well as Datasheet, Upload and Delete Project dialogs, focus, hover, uncommitted form text, in-flight ingestion and live training progress between ticks. A Model Description request validates the current chooser or numbered result before opening a reserved Help route. The persistent reset checkpoint is recovered by the shell independently of its old confirmation.
 
 ---
 
@@ -618,7 +618,7 @@ For a human to answer; implementers must not resolve these silently.
    - ~~A **Cancel training** control~~ (§7) — answered: keep `cancelTraining`.
    - Replacing the "warning bar" on `/target` (workflow-steps §2) with the same `.notification` used on every other blocked page (§4.3).
 2. ~~**Changing the target or dataset with existing models**~~ (§6.4) — answered: confirm-and-discard (`setTarget` rejects with models present; explicit `confirmDiscardModels` action clears them).
-3. **Transient dialogs on reload:** should an open Datasheet / Model Description dialog be restored? (Currently not; "exact same UI" could be read to include them.)
+3. **Transient dialogs on reload:** should an open Datasheet dialog be restored? Model Description is now a reserved Help route and reopens from its URL.
 4. ~~**Scroll semantics**~~ (§8.4) — answered: latest-per-step scroll memory is accepted.
 5. **Reserved content mapping:** Should Terms and Conditions have a reserved route alongside About, Privacy and Help?
 6. ~~**File rename** to `app-state-and-navigation.md`~~ — done 2026-11-12.

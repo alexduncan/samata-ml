@@ -12,7 +12,12 @@ import { notificationStyles } from '../src/styles/notification.styles';
 import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
 import { MOCKUPS_URL } from '../scripts/ports';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
-import { expectFixturePage, mockReservedPages } from './helpers/content-fixtures';
+import {
+	expectFixturePage,
+	mockReservedPages,
+	MODEL_HELP_PATHS,
+	provideModelHelp
+} from './helpers/content-fixtures';
 import { expectReservedModalClosed, waitForPersistedAppState } from './helpers/e2e-settlement';
 
 type FocusableView = HTMLElement & { focusHeading(signal: AbortSignal): Promise<void> };
@@ -427,36 +432,30 @@ test('DLG-BACKDROP-1/2: datasheet and model description light-dismiss while Reop
 	await expect(datasheet).toBeHidden();
 	await expect(showDatasheet).toBeFocused();
 
+	await provideModelHelp(page);
 	await createIrisModel(page);
 	const builder = page.locator('app-model-builder-view');
 	const choose = builder.locator('.train-step').nth(0);
 	const features = builder.locator('.train-step').nth(1);
 	const card = choose.locator('app-model-card[model-id="logistic-regression"]');
 	const about = card.getByRole('button', { name: 'Model Description: Logistic Regression' });
-	const description = builder.locator('app-model-description-dialog');
-	const modal = description.locator('dialog.modal');
-	await description.evaluate((element) => {
-		element.addEventListener('app-model-description-close', () => {
-			element.dataset.userCloses = String(Number(element.dataset.userCloses ?? 0) + 1);
-		});
-	});
+	const modal = page.locator('app-content-modal dialog.modal');
 	await about.focus();
 	await about.press('Enter');
-	await expect(modal).toBeVisible();
+	await expect(page).toHaveURL(MODEL_HELP_PATHS.logistic);
+	await expect(modal).toHaveAccessibleName('Logistic Regression');
 	await page.mouse.click(2, 2);
-	await expect(modal).toBeHidden();
+	await expectReservedModalClosed(page, modal, '/models/new');
 	await expect(about).toBeFocused();
-	await expect(description).toHaveAttribute('data-user-closes', '1');
 
 	const modelsLink = page.locator('app-sidebar a[href="/models"]');
 	await modelsLink.focus();
 	await expect(modelsLink).toBeFocused();
 	await about.click();
-	await expect(modal).toBeVisible();
+	await expect(page).toHaveURL(MODEL_HELP_PATHS.logistic);
 	await page.mouse.click(2, 2);
-	await expect(modal).toBeHidden();
+	await expectReservedModalClosed(page, modal, '/models/new');
 	await expect(about).toBeFocused();
-	await expect(description).toHaveAttribute('data-user-closes', '2');
 
 	await card.getByRole('button', { name: 'Select Model' }).click();
 	await features.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -1509,8 +1508,21 @@ test.describe('App Shell & Navigation E2E (NAV-E2E-1, 2, 3, 9)', () => {
 		);
 		await reference.close();
 		await keyboardNavigate(page, '/results');
-		await expect(page.locator('app-results-view header.page-header > p')).toHaveText(
-			'Compare performance metrics across trained models.'
+		const description = page.locator('app-results-view header.page-header > p');
+		await expect
+			.poll(() =>
+				description.evaluate((paragraph) =>
+					Array.from(paragraph.childNodes)
+						.filter((node) => node.nodeType === Node.TEXT_NODE)
+						.map((node) => node.textContent)
+						.join('')
+						.trim()
+				)
+			)
+			.toBe('Compare performance metrics across trained models.');
+		await expect(description.getByRole('link', { name: 'Comparing models' })).toHaveAttribute(
+			'href',
+			'/help/metrics/comparing-models'
 		);
 		await expect(page.locator('app-results-view .notification')).toContainText(
 			'Train at least two models'

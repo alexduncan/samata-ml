@@ -1,8 +1,28 @@
 import AxeBuilder from '@axe-core/playwright';
 import { runAdvisoryAxe } from './helpers/advisory-a11y';
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { MODEL_HELP_PATHS, provideModelHelp } from './helpers/content-fixtures';
+import { expectReservedModalClosed, waitForPersistedAppState } from './helpers/e2e-settlement';
+import { loadSampleDataset } from './journeys/helpers';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+async function openChooser(page: Page): Promise<Locator> {
+	await loadSampleDataset(page, 'iris');
+	await page.locator('app-sidebar a[href="/target"]').click();
+	await page.locator('app-target-view tbody tr:has(th:has-text("class")) button').click();
+	await waitForPersistedAppState(page, (state) => state.target === 'class');
+	await page.locator('app-sidebar a[href="/models"]').click();
+	await page.locator('app-models-view a[href="/models/new"]').click();
+	await expect(page).toHaveURL('/models/new');
+	return page.locator('app-model-builder-view');
+}
+
+function describeCard(builder: Locator, id: string): Locator {
+	return builder
+		.locator(`app-model-card[model-id="${id}"]`)
+		.getByRole('button', { name: /Model Description/ });
+}
 
 const LOGISTIC_REGRESSION_SVG = `
 	<svg slot="image" viewBox="0 0 360 216" aria-hidden="true">
@@ -12,7 +32,7 @@ const LOGISTIC_REGRESSION_SVG = `
 	</svg>
 `;
 
-test.describe('Model Card and Description Dialog (MOD-CARD-1, MOD-DESC-1)', () => {
+test.describe('Model Card and Description Help (MOD-CARD-1, HEP-MODEL-1)', () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto('/data');
 		const welcome = page.locator('app-welcome-modal dialog.modal');
@@ -320,165 +340,131 @@ test.describe('Model Card and Description Dialog (MOD-CARD-1, MOD-DESC-1)', () =
 		await expect(card.getByText('Selected', { exact: true })).toBeVisible();
 	});
 
-	test('MOD-DESC-1: ready, missing, error, retry states, lang/dir, safe content and focus return', async ({
+	test('HEP-MODEL-1: chooser opens the model Help with both saved resources and Back restores focus', async ({
 		page
-	}, testInfo) => {
-		await page.evaluate(() => {
-			const container = document.createElement('div');
-			container.id = 'dialog-test-container';
-			container.style.padding = '20px';
-			container.innerHTML = `
-				<button id="invoker-btn" type="button" class="btn">Open Logistic Regression</button>
-				<app-model-description-dialog
-					id="test-dialog"
-					heading="Logistic Regression"
-					fallback="A classification model predicting probabilities."
-					lang="en"
-					dir="ltr"
-				></app-model-description-dialog>
-			`;
-			const parent = document.getElementById('content') || document.body;
-			parent.appendChild(container);
-
-			const invoker = document.getElementById('invoker-btn')!;
-			const dialog = document.getElementById('test-dialog') as any;
-
-			(window as any).__dialogEvents = [];
-			dialog.addEventListener('app-model-description-close', () => {
-				(window as any).__dialogEvents.push('close');
-			});
-			dialog.addEventListener('app-model-description-retry', () => {
-				(window as any).__dialogEvents.push('retry');
-			});
-
-			invoker.addEventListener('click', (e) => {
-				(e.currentTarget as HTMLElement)?.focus();
-				dialog.open = true;
-			});
-		});
-
-		const invokerBtn = page.locator('#invoker-btn');
-		const dialogEl = page.locator('#test-dialog');
-		const nativeDialog = dialogEl.locator('dialog.modal');
-
-		// --- 1. Loading state ---
-		await page.evaluate(async () => {
-			const dialog = document.getElementById('test-dialog') as any;
-			dialog.status = 'loading';
-			dialog.labels = { close: 'Close', retry: 'Retry', status: 'Loading model details…' };
-			await dialog.updateComplete;
-		});
-		await invokerBtn.click();
-
-		await expect(nativeDialog).toBeVisible();
-		await expect(nativeDialog).toHaveAttribute('open', '');
-		const statusText = dialogEl.locator('p[role="status"]');
-		await expect(statusText).toHaveText('Loading model details…');
-
-		// --- 2. Ready state with safe DocumentFragment ---
-		await page.evaluate(async () => {
-			const dialog = document.getElementById('test-dialog') as any;
-			const frag = document.createDocumentFragment();
-			const p = document.createElement('p');
-			p.className = 'test-article-p';
-			p.textContent = 'Authored article content with safe links.';
-			const a = document.createElement('a');
-			a.href = 'https://example.com';
-			a.textContent = 'Learn more';
-			p.appendChild(a);
-			frag.appendChild(p);
-
-			dialog.content = frag;
-			dialog.status = 'ready';
-			await dialog.updateComplete;
-		});
-
-		const contentSection = dialogEl.locator('.modal-content .description-article');
-		await expect(contentSection).toBeVisible();
-		await expect(contentSection.locator('.test-article-p')).toContainText(
-			'Authored article content'
-		);
-		await expect(contentSection).toHaveAttribute('lang', 'en');
-		await expect(contentSection).toHaveAttribute('dir', 'ltr');
-
-		// Axe check on open modal
-		await runAdvisoryAxe(
-			testInfo,
-			async () => {
-				const { violations } = await new AxeBuilder({ page })
-					.withTags(AXE_TAGS)
-					.include('#test-dialog')
-					.analyze();
-				return violations.filter((violation) => violation.id !== 'color-contrast');
-			},
-			{ label: 'MOD-DESC-1' }
-		);
-
-		// Close via close button and check focus returns to invoker button
-		const closeBtn = dialogEl.locator('button.btn-icon');
-		await closeBtn.click();
-		await expect(nativeDialog).not.toBeVisible();
-		await expect(invokerBtn).toBeFocused();
-
-		await expect
-			.poll(() => page.evaluate(() => (window as any).__dialogEvents))
-			.toContain('close');
-
-		// --- 3. Missing state ---
-		await page.evaluate(async () => {
-			const invoker = document.getElementById('invoker-btn')!;
-			invoker.focus();
-			const dialog = document.getElementById('test-dialog') as any;
-			dialog.status = 'missing';
-			dialog.fallback = 'Specification fallback text for unauthored model.';
-			dialog.open = true;
-			await dialog.updateComplete;
-		});
-
-		await expect(nativeDialog).toBeVisible();
-		await expect(dialogEl.locator('.missing-notice')).toContainText(
-			'A detailed description is not available'
-		);
-		await expect(dialogEl.locator('.fallback-text')).toContainText(
-			'Specification fallback text for unauthored model.'
-		);
-
-		// Close via Escape key and test native focus return
-		await page.keyboard.press('Escape');
-		await expect(nativeDialog).not.toBeVisible();
-		await expect(invokerBtn).toBeFocused();
-		await expect
-			.poll(() => page.evaluate(() => (window as any).__dialogEvents))
-			.toEqual(['close', 'close']);
-
-		// Check dialog returnValue was reset
-		const returnValue = await nativeDialog.evaluate((d: HTMLDialogElement) => d.returnValue);
-		expect(returnValue).toBe('');
-
-		// --- 4. Error and retry state ---
-		await page.evaluate(async () => {
-			const dialog = document.getElementById('test-dialog') as any;
-			dialog.status = 'error';
-			dialog.labels = { close: 'Close', retry: 'Retry loading', status: '' };
-			dialog.open = true;
-			await dialog.updateComplete;
-		});
-
-		await expect(nativeDialog).toBeVisible();
-		const alertBox = dialogEl.locator('p[role="alert"]');
-		await expect(alertBox).toHaveText('The model description could not be loaded.');
-
-		const retryBtn = dialogEl.locator('button:has-text("Retry loading")');
-		await expect(retryBtn).toBeVisible();
-		await retryBtn.click();
-
-		await expect
-			.poll(() => page.evaluate(() => (window as any).__dialogEvents))
-			.toContain('retry');
-
-		// Close modal
-		const bottomCloseBtn = dialogEl.locator('.modal-actions button:has-text("Close")');
-		await bottomCloseBtn.click();
-		await expect(nativeDialog).not.toBeVisible();
+	}) => {
+		await provideModelHelp(page);
+		const builder = await openChooser(page);
+		const opener = describeCard(builder, 'logistic-regression');
+		await opener.focus();
+		await page.keyboard.press('Enter');
+		const modal = page.locator('app-content-modal dialog');
+		await expect(page).toHaveURL(MODEL_HELP_PATHS.logistic);
+		await expect(modal).toHaveAccessibleName('Logistic Regression');
+		await expect(
+			modal.getByRole('link', { name: 'Logistic Regression in 3 Minutes' })
+		).toHaveAttribute('href', 'https://www.youtube.com/watch?v=EKm0spFxFG4');
+		await expect(
+			modal.getByRole('link', { name: /What is logistic regression/ })
+		).toHaveAttribute('href', 'https://www.ibm.com/think/topics/logistic-regression');
+		await page.goBack();
+		await expectReservedModalClosed(page, modal, '/models/new');
+		await expect(opener).toBeFocused();
 	});
+
+	for (const scenario of ['family', 'missing', 'fragment-error', 'index-retry-family'] as const) {
+		test(`HEP-MODEL-1: chooser distinguishes ${scenario}`, async ({ page }) => {
+			await provideModelHelp(page, scenario);
+			const builder = await openChooser(page);
+			const opener = describeCard(builder, 'logistic-regression');
+			const modal = page.locator('app-content-modal dialog');
+			await opener.click();
+			if (scenario === 'index-retry-family') {
+				await expect(page).toHaveURL('/models/new');
+				await expect(builder.getByRole('alert')).toContainText(
+					'The model description could not be loaded.'
+				);
+				await expect(opener).toBeFocused();
+				await expect(modal).toBeHidden();
+				await opener.click();
+			}
+			if (scenario === 'family' || scenario === 'index-retry-family') {
+				await expect(page).toHaveURL(MODEL_HELP_PATHS.linear);
+				await expect(modal).toHaveAccessibleName('Linear models');
+			} else if (scenario === 'missing') {
+				await expect(page).toHaveURL(MODEL_HELP_PATHS.logistic);
+				await expect(modal).toHaveAccessibleName('Help topic not found');
+				await expect(
+					modal.getByRole('link', { name: 'Browse all Help topics' })
+				).toBeVisible();
+			} else {
+				await expect(page).toHaveURL(MODEL_HELP_PATHS.logistic);
+				await expect(modal.getByRole('alert')).toBeVisible();
+				await expect(
+					modal.getByRole('link', { name: 'Browse all Help topics' })
+				).toHaveCount(0);
+			}
+			await modal.getByRole('button', { name: 'Close' }).click();
+			await expectReservedModalClosed(page, modal, '/models/new');
+			await expect(opener).toBeFocused();
+		});
+	}
+
+	for (const action of ['new invocation', 'new selection', 'leave chooser'] as const) {
+		test(`HEP-MODEL-2: chooser drops a held description after ${action}`, async ({ page }) => {
+			await provideModelHelp(page);
+			const builder = await openChooser(page);
+			let release!: () => void;
+			let requested!: () => void;
+			let replayed!: () => void;
+			const held = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			const started = new Promise<void>((resolve) => {
+				requested = resolve;
+			});
+			const complete = new Promise<void>((resolve) => {
+				replayed = resolve;
+			});
+			await page.route(
+				(url) => url.pathname === '/content/en/help/index.json',
+				async (route) => {
+					requested();
+					await held;
+					try {
+						await route.fallback();
+						await route.request().response();
+					} catch {
+						// The initial workflow owner may already have aborted.
+					} finally {
+						replayed();
+					}
+				},
+				{ times: 1 }
+			);
+			await describeCard(builder, 'logistic-regression').click();
+			try {
+				await started;
+				if (action === 'new invocation') {
+					await describeCard(builder, 'mlp-classifier').click();
+					await expect(page).toHaveURL(MODEL_HELP_PATHS.mlp);
+				} else if (action === 'new selection') {
+					await builder
+						.locator('app-model-card[model-id="mlp-classifier"]')
+						.getByRole('button', { name: /Select Model/ })
+						.click();
+					await expect(builder.locator('.step-active h2')).toContainText(
+						'Select Features'
+					);
+				} else {
+					await page.locator('app-sidebar a[href="/models"]').click();
+					await page
+						.getByRole('dialog', { name: 'Leave this model?' })
+						.getByRole('button', { name: 'Leave', exact: true })
+						.click();
+					await expect(page).toHaveURL('/models');
+				}
+			} finally {
+				release();
+			}
+			await complete;
+			const modal = page.locator('app-content-modal dialog');
+			if (action === 'new invocation') {
+				await expect(modal).toHaveAccessibleName('Multi-layer Perceptron');
+			} else {
+				await expect(modal).toBeHidden();
+				await expect(builder.getByRole('alert')).toHaveCount(0);
+			}
+		});
+	}
 });

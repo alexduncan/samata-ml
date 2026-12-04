@@ -66,6 +66,8 @@ The connected parent loads Help through `loadHelpEntry` and About or Privacy thr
 
 Each new reserved overlay creates one child. Changing from one reserved destination to another keeps that child and changes `topic`. Leaving the route keeps the child connected until native close can restore invoker focus. User dismissal calls `closeReserved` once for the corresponding active path. History-driven close leaves navigation with the router.
 
+The model builder resolves Model Description for chooser cards and numbered results before opening the same Help overlay. A validated index selects the exact model article, then its mapped family when the model is unlisted. If both are unlisted the canonical model path shows Help's recovery state. A failed index lookup stays on the initiating screen with a delivery alert and permits reactivation. A listed fragment load failure uses the modal error state. Displaced route, selection or run owners cannot open Help or announce an error.
+
 Each reserved history entry pushed by this document records its document owner. Close and Escape go Back after Forward revisits as well as the initial opening. Direct, reloaded or ownerless entries replace to the validated underlay. The overlay keeps the wizard source entry and binding, and preserves the underlying form and scroll. The router can acknowledge a pending wizard under Help and recover the binding on return to that exact source.
 
 ## 5. Visual specification

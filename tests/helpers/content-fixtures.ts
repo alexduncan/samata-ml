@@ -30,6 +30,98 @@ export async function mockContent<D extends ContentDomain>(
 	);
 }
 
+/** Stable published model and family routes used by the description journeys. */
+export const MODEL_HELP_PATHS = {
+	logistic: '/help/models/linear-models/logistic-regression',
+	linear: '/help/models/linear-models',
+	mlp: '/help/models/neural-networks/mlp-classifier'
+} as const;
+
+/** Provides model Help fixtures while the implementation branch predates the published model corpus. */
+export async function provideModelHelp(
+	page: Page,
+	scenario: 'model' | 'family' | 'missing' | 'fragment-error' | 'index-retry-family' = 'model'
+): Promise<void> {
+	const known = [
+		{
+			path: MODEL_HELP_PATHS.logistic,
+			title: 'Logistic Regression',
+			models: ['logistic-regression'],
+			parentPath: MODEL_HELP_PATHS.linear
+		},
+		{ path: MODEL_HELP_PATHS.linear, title: 'Linear models', parentPath: '/help/models' },
+		{
+			path: MODEL_HELP_PATHS.mlp,
+			title: 'Multi-layer Perceptron',
+			models: ['mlp-classifier'],
+			parentPath: '/help/models/neural-networks'
+		}
+	] as const;
+	const included =
+		scenario === 'family' || scenario === 'index-retry-family'
+			? [MODEL_HELP_PATHS.linear, MODEL_HELP_PATHS.mlp]
+			: scenario === 'missing'
+				? [MODEL_HELP_PATHS.mlp]
+				: Object.values(MODEL_HELP_PATHS);
+	const fragments = new Map<string, string>();
+	const failedFragments = new Set<string>();
+	const indexPath = '/content/en/help/index.json';
+	const response = await page.request.get(new URL(indexPath, page.url()).href);
+	await expect(response).toBeOK();
+	const index = (await response.json()) as ContentIndex<'help'>;
+	const modelPaths = new Set<string>(Object.values(MODEL_HELP_PATHS));
+	const entries = index.entries.filter(
+		(entry) => !modelPaths.has(entry.path) || included.some((path) => path === entry.path)
+	);
+	for (const fixture of known) {
+		if (!included.some((path) => path === fixture.path)) continue;
+		const published = entries.find((entry) => entry.path === fixture.path);
+		const url =
+			published?.url ??
+			`/content/en/help/model-fixtures-${fixture.path.split('/').at(-1)}.html`;
+		if (scenario === 'fragment-error' && fixture.path === MODEL_HELP_PATHS.logistic)
+			failedFragments.add(url.split('?')[0]!);
+		if (published) continue;
+		fragments.set(
+			url,
+			fixture.path === MODEL_HELP_PATHS.logistic
+				? '<p>Fixture introduction.</p><p><a href="https://www.youtube.com/watch?v=EKm0spFxFG4">Logistic Regression in 3 Minutes</a></p><p><a href="https://www.ibm.com/think/topics/logistic-regression">What is logistic regression? (IBM)</a></p>'
+				: '<p>Fixture model Help.</p>'
+		);
+		entries.push({
+			...fixture,
+			id: fixture.path,
+			url,
+			docType: 'models' in fixture ? 'model' : 'model-family',
+			description: 'Fixture model Help.',
+			order: 1,
+			lang: 'en',
+			headings: []
+		});
+	}
+	let attempts = 0;
+	await page.route(
+		(url) => url.pathname === indexPath,
+		async (route) => {
+			if (scenario === 'index-retry-family' && ++attempts === 1)
+				await route.fulfill({ status: 503 });
+			else await route.fulfill({ json: { ...index, entries } });
+		}
+	);
+	await page.route(
+		(url) => fragments.has(url.pathname) || failedFragments.has(url.pathname),
+		async (route) => {
+			const path = new URL(route.request().url()).pathname;
+			if (failedFragments.has(path)) await route.fulfill({ status: 503 });
+			else
+				await route.fulfill({
+					contentType: 'text/html; charset=utf-8',
+					body: fragments.get(path)
+				});
+		}
+	);
+}
+
 const pages = {
 	about: {
 		title: 'Project notes for readers',

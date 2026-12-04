@@ -799,6 +799,9 @@ export class AppModelResults extends LitElement {
 	/** Heading level of the results panels within the surrounding workflow. */
 	@property({ attribute: false }) accessor headingLevel: 2 | 3 = 3;
 
+	/** Localised delivery error shown beside Model Description. Defaults to empty. */
+	@property({ attribute: false }) accessor modelDescriptionError = '';
+
 	private readonly appState = new StoreController(this, $appState);
 	private readonly resources = new StoreController(this, $modelResults);
 	private readonly format = new StoreController(this, $format);
@@ -1398,6 +1401,11 @@ export class AppModelResults extends LitElement {
 										${t.modelDescription}
 									</button></span
 								>`
+							: nothing}
+						${this.modelDescriptionError
+							? html`<p class="notification notification-alert" role="alert">
+									${this.modelDescriptionError}
+								</p>`
 							: nothing}
 					</dd>
 					<dt>${t.detailSourceRecords}</dt>

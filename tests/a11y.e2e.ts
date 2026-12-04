@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { DIST_URL } from '../scripts/ports';
 import { featureA11yFindings } from './a11y-feature-findings';
 import { loadSampleDataset } from './journeys/helpers';
+import { MODEL_HELP_PATHS, provideModelHelp } from './helpers/content-fixtures';
 import { controlTraining, openSetup } from './fixtures/training/browser';
 import { seedComparablePair, seedTrainedModel, type SeedName } from './helpers/seed-results';
 import { prepareSidebarFixture } from './visual-parity/fixtures';
@@ -513,16 +514,18 @@ test.describe('Accessibility Audits (WCAG 2.2 AA)', () => {
 		await assertNoUnexpectedViolations(page);
 	});
 
-	test('A11Y-E2E-15: Route /models/:num with model description dialog open', async ({ page }) => {
+	test('A11Y-E2E-15: chooser with model description Help open', async ({ page }) => {
 		const builder = await createDraftForAxe(page);
+		await provideModelHelp(page);
 		const descBtn = builder.locator(
 			'app-model-card[model-id="logistic-regression"] button:has-text("Model Description")'
 		);
 		await expect(descBtn).toBeVisible({ timeout: 10000 });
 		await descBtn.click();
 
-		const dialog = builder.locator('app-model-description-dialog dialog[open]');
-		await expect(dialog).toBeVisible({ timeout: 5000 });
+		const dialog = page.locator('app-content-modal dialog[open]');
+		await expect(page).toHaveURL(MODEL_HELP_PATHS.logistic);
+		await expect(dialog).toHaveAccessibleName('Logistic Regression');
 
 		await assertNoUnexpectedViolations(page);
 	});

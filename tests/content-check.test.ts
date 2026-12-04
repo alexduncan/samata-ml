@@ -106,6 +106,7 @@ beforeEach(() => {
 		'scripts/markdown.ts',
 		'src/router/help-routes.ts',
 		'src/common/content/fragment-policy.ts',
+		'src/common/content/help-model-families.ts',
 		LOCALES_SOURCE,
 		'src/features/models/classifier-ids.ts',
 		'src/features/models/model-catalogue.ts',

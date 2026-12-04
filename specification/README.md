@@ -67,7 +67,7 @@ Read [COMPONENTS.md](COMPONENTS.md) first; a component spec overrides it only wh
 | [training-setup.md](components/training-setup.md)               | implemented | Training strategy definitions, paired fold inputs and accessible fold matrix                 |
 | [metric-tile.md](components/metric-tile.md)                     | implemented | Shared Metric Tile style, live summaries and linked metric Help                              |
 | [tooltip.md](components/tooltip.md)                             | implemented | Presentational `ui-tooltip` with Help link and native table examples in Storybook            |
-| [model-results.md](components/model-results.md)                 | implemented | Numbered result, Training Details and shared result elements                                 |
+| [model-results.md](components/model-results.md)                 | implemented | Numbered result, Training Details and contextual Model Description Help                      |
 | [results-comparison.md](components/results-comparison.md)       | implemented | Connected comparison route and presentational comparison elements                            |
 | [results-comparison-t1.md](components/results-comparison-t1.md) | implemented | Presentational comparison elements, native interactions and Storybook cases                  |
 | [card.md](components/card.md)                                   | implemented | Presentational `app-dataset-card`, `app-model-card`                                          |

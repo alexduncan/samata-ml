@@ -2,7 +2,6 @@ import { html, nothing, render } from 'lit';
 import './features/models/app-model-card';
 import './features/data/app-data-view';
 import './features/models/app-model-builder-view';
-import './features/models/app-model-description-dialog';
 import './features/models/app-models-view';
 import './features/shell/app-content-modal';
 import './features/shell/app-sidebar';

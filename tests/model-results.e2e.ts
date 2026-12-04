@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DIST_URL } from '../scripts/ports';
 import type { PersistedAppState } from '../src/types/state';
 import { expectReservedModalClosed } from './helpers/e2e-settlement';
+import { MODEL_HELP_PATHS, provideModelHelp } from './helpers/content-fixtures';
 import {
 	breastCancerOneShot,
 	divergentBinaryCrossValidation,
@@ -251,17 +252,55 @@ test.describe('Section 6 shared results', () => {
 			await expect(sheetDialog.locator('.datasheet-article')).toContainText(/iris/i);
 			await page.keyboard.press('Escape');
 			await expect(datasheet).toBeFocused();
+			await page.reload();
+			await waitForResults(page);
+			await provideModelHelp(page);
+			await details.locator('summary').click();
 			await description.tap();
-			const modelDialog = page.locator('app-model-description-dialog dialog');
-			await expect(modelDialog).toBeVisible();
-			await expect(modelDialog).toContainText(/Logistic Regression/i);
+			const modelDialog = page.locator('app-content-modal dialog');
+			await expect(page).toHaveURL(MODEL_HELP_PATHS.logistic);
+			await expect(modelDialog).toHaveAccessibleName('Logistic Regression');
 			await page.keyboard.press('Escape');
+			await expectReservedModalClosed(page, modelDialog, '/models/1');
 			await expect(description).toBeFocused();
 			await preview.click();
 			await expect(page).toHaveURL('/data');
 			await page.goBack();
 			await expect(page).toHaveURL('/models/1');
 			await waitForResults(page);
+		});
+		test('HEP-MODEL-1: the saved model description shows a local delivery alert and can retry', async ({
+			page
+		}) => {
+			await seedTrainedModel(page, 'iris');
+			await page.reload();
+			await waitForResults(page);
+			await provideModelHelp(page, 'index-retry-family');
+			const details = results(page).locator('.training-summary');
+			await details.locator('summary').click();
+			const control = trainingValue(details, 'Model');
+			const description = control.getByRole('button', { name: 'Model Description' });
+			const alert = control.getByRole('alert');
+			const modal = page.locator('app-content-modal dialog');
+			const [deliveryFailure] = await Promise.all([
+				page.waitForResponse(
+					(response) => new URL(response.url()).pathname === '/content/en/help/index.json'
+				),
+				description.click()
+			]);
+			expect(deliveryFailure.status()).toBe(503);
+			await expect(alert).toContainText('The model description could not be loaded.');
+			await expect(description).toBeFocused();
+			await expect(page).toHaveURL('/models/1');
+			await expect(modal).toBeHidden();
+
+			await page.keyboard.press('Enter');
+			await expect(page).toHaveURL(MODEL_HELP_PATHS.linear);
+			await expect(modal).toHaveAccessibleName('Linear models');
+			await modal.getByRole('button', { name: 'Close' }).click();
+			await expectReservedModalClosed(page, modal, '/models/1');
+			await expect(description).toBeFocused();
+			await expect(alert).toHaveCount(0);
 		});
 		test('RF-TRAIN-1 and RF-LAYOUT-1: feature columns and numbered evidence reflow', async ({
 			page
@@ -349,12 +388,14 @@ test.describe('Section 6 shared results', () => {
 			await page.keyboard.press('Escape');
 			await expect(button).toBeFocused();
 		});
-		test('RF-TRAIN-3: a pending description cannot open on another result of the same classifier', async ({
+		test('HEP-MODEL-2 / RF-TRAIN-3: a pending description cannot open on another result of the same classifier', async ({
 			page
 		}) => {
 			await seedComparablePair(page);
 			await page.locator('app-sidebar a[href="/models/1"]').click();
+			await page.reload();
 			await waitForResults(page);
+			await provideModelHelp(page);
 			let release!: () => void;
 			const held = new Promise<void>((resolve) => {
 				release = resolve;
@@ -363,22 +404,38 @@ test.describe('Section 6 shared results', () => {
 			const started = new Promise<void>((resolve) => {
 				requested = resolve;
 			});
-			await page.route('**/content/en/models/**', async (route) => {
-				requested();
-				await held;
-				await route.continue().catch(() => {});
+			let replayed!: () => void;
+			const complete = new Promise<void>((resolve) => {
+				replayed = resolve;
 			});
+			await page.route(
+				(url) => url.pathname === '/content/en/help/index.json',
+				async (route) => {
+					requested();
+					await held;
+					await route.fallback().catch(() => {});
+					await route
+						.request()
+						.response()
+						.catch(() => null);
+					replayed();
+				},
+				{ times: 1 }
+			);
 			const details = results(page).locator('.training-summary');
 			await details.locator('summary').click();
 			await details.getByRole('button', { name: 'Model Description' }).click();
 			await started;
-			await page
-				.locator('app-sidebar a[href="/models/2"]')
-				.evaluate((link: HTMLAnchorElement) => link.click());
-			await expect(page).toHaveURL('/models/2');
-			release();
+			try {
+				await page.locator('app-sidebar a[href="/models/2"]').click();
+				await expect(page).toHaveURL('/models/2');
+			} finally {
+				release();
+			}
+			await complete;
 			await waitForResults(page);
-			await expect(page.locator('app-model-description-dialog dialog[open]')).toHaveCount(0);
+			await expect(page.locator('app-content-modal dialog[open]')).toHaveCount(0);
+			await expect(results(page).getByRole('alert')).toHaveCount(0);
 		});
 		test('RF-TRAIN-2: a superseded datasheet request cannot reopen on another result', async ({
 			page

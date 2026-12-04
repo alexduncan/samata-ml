@@ -5,17 +5,15 @@ import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { StoreController } from '@nanostores/lit';
 import { computed } from 'nanostores';
-import {
-	ContentLoadError,
-	loadContentEntry,
-	loadContentIndex
-} from '../../common/content/content-loader';
+import { loadContentIndex } from '../../common/content/content-loader';
+import { getHelpModelFamily } from '../../common/content/help-model-families';
 import {
 	$leaveConfirmation,
 	$route,
 	getEffectiveModelNum,
 	getEffectiveWorkflowRoute,
 	getWorkflowEntryId,
+	openReserved,
 	ownsWizardLeave,
 	provisionalResultIdentity,
 	provisionalRouteModel,
@@ -41,7 +39,7 @@ import type { Locale } from '../../config/locales';
 import '../../components/ui-tooltip';
 import { HELP_ROUTES, isHelpPath } from '../../router/help-routes';
 import { parseRoute } from '../../router/route-parser';
-import type { HelpPath } from '../../types/routes';
+import type { HelpPath, WorkflowPath } from '../../types/routes';
 import {
 	$datasetResources,
 	loadDatasetResources,
@@ -90,8 +88,6 @@ import {
 	type ClassifierId,
 	type ModelCatalogueEntry
 } from './model-catalogue';
-import type { ModelDescriptionStatus } from './app-model-description-dialog';
-import './app-model-description-dialog';
 import './app-model-card';
 import './app-model-configuration';
 import './app-training-setup';
@@ -140,8 +136,27 @@ const MODEL_ART: Readonly<Record<ClassifierId, string>> = {
 	'support-vector-classifier': '/assets/support-vector-classifier.svg'
 };
 
+interface DescriptionRequest {
+	readonly opener: HTMLElement;
+	readonly path: WorkflowPath;
+	readonly entryId: string | undefined;
+	readonly locale: Locale;
+	readonly modelId: ClassifierId;
+	readonly owner:
+		| { readonly kind: 'result'; readonly run: TrainingRunIdentity }
+		| {
+				readonly kind: 'chooser';
+				readonly number: number;
+				readonly createdAt: number;
+				readonly selection: ModelRecord['modelId'];
+		  };
+	readonly controller: AbortController;
+}
+
 const messages = i18n('app-model-builder-view', {
 	logisticCardTitle: 'Logistic Regression',
+	modelHelpUnavailable:
+		'The model description could not be loaded. Select Model Description to try again.',
 	logisticCardDescription:
 		'A classification tool used to predict a binary outcome by estimating the exact probability of an event happening. Highly reliable for clear-cut, two-option decisions.',
 	noModelHeading: 'No classification model available',
@@ -595,13 +610,8 @@ export class AppModelBuilderView extends LitElement {
 	/** A saved model opens its results directly on the corresponding numbered route. */
 	private numberedRoute = false;
 
-	// Description dialog state
-	@state() private accessor dialogOpen = false;
-	@state() private accessor dialogHeading = '';
-	@state() private accessor dialogContent: DocumentFragment | null = null;
-	@state() private accessor dialogFallback = '';
-	@state() private accessor dialogStatus: ModelDescriptionStatus = 'loading';
-	@state() private accessor activeDescribeModelId: string | null = null;
+	private descriptionRequest: DescriptionRequest | undefined;
+	@state() private accessor descriptionUnavailable = false;
 
 	// Reopening state
 	private pendingReopenSection: ModelSectionId | null = null;
@@ -628,8 +638,6 @@ export class AppModelBuilderView extends LitElement {
 
 	private loadPromise: Promise<void> | null = null;
 	private trainingSetupChild: { element: Element; key: string } | null = null;
-	private contentAbortController = new AbortController();
-	private descriptionOwner: TrainingRunIdentity | null = null;
 	private settingsHelpOwner:
 		| { readonly modelId: ClassifierId; readonly locale: Locale }
 		| undefined;
@@ -686,15 +694,8 @@ export class AppModelBuilderView extends LitElement {
 				? provisional.identity
 				: undefined;
 		this.numberedRoute = workflow.kind === 'workflow' && workflow.modelNum === this.modelNum;
-		if (this.descriptionOwner) {
-			const current = this.numberedRoute ? currentResultIdentity(this.modelNum) : null;
-			if (!current || !sameTrainingRun(current, this.descriptionOwner)) {
-				this.contentAbortController.abort();
-				this.descriptionOwner = null;
-				this.activeDescribeModelId = null;
-				this.dialogOpen = false;
-			}
-		}
+		if (this.descriptionRequest && !this.ownsDescriptionRequest(this.descriptionRequest))
+			this.clearDescriptionRequest();
 
 		const appState = this.appStateController.value;
 		const datasetId = appState.dataset?.id ?? null;
@@ -880,7 +881,7 @@ export class AppModelBuilderView extends LitElement {
 		this.restoreSubmitFocus = null;
 		this.clearStepMotion();
 		this.wizardAdvance = undefined;
-		this.contentAbortController.abort();
+		this.clearDescriptionRequest();
 		this.settingsHelpOwner = undefined;
 		this.settingsHelp = undefined;
 	}
@@ -925,76 +926,119 @@ export class AppModelBuilderView extends LitElement {
 	}
 
 	// ==========================================
-	// Description Dialog Handlers
+	// Model description Help
 	// ==========================================
 
-	private async openModelDescription(modelId: string, name: string): Promise<void> {
-		this.activeDescribeModelId = modelId;
-		this.dialogHeading = name;
-		this.dialogOpen = true;
-		this.dialogStatus = 'loading';
-		this.dialogContent = null;
+	private ownsDescriptionRequest(request: DescriptionRequest): boolean {
+		const route = this.routeController.value;
+		if (
+			this.descriptionRequest !== request ||
+			!this.isConnected ||
+			!request.opener.isConnected ||
+			route.kind !== 'workflow' ||
+			route.path !== request.path ||
+			getWorkflowEntryId() !== request.entryId ||
+			this.locale.value !== request.locale
+		)
+			return false;
+		const owner = request.owner;
+		if (owner.kind === 'result') {
+			const current = currentResultIdentity(owner.run.modelNum);
+			return Boolean(current && sameTrainingRun(current, owner.run));
+		}
+		const model = this.currentModel;
+		return (
+			model?.num === owner.number &&
+			model.createdAt === owner.createdAt &&
+			model.modelId === owner.selection &&
+			getActiveStep(model) === 1 &&
+			request.opener.getAttribute('model-id') === request.modelId
+		);
+	}
 
-		const entry = SUPERVISED_MODELS.find((e) => e.id === modelId);
-		this.dialogFallback = entry?.description ?? '';
+	private clearDescriptionRequest(): void {
+		this.descriptionRequest?.controller.abort();
+		this.descriptionRequest = undefined;
+		this.descriptionUnavailable = false;
+	}
 
-		this.contentAbortController.abort();
-		this.contentAbortController = new AbortController();
-		const controller = this.contentAbortController;
+	private async handleModelDescriptionOpen(
+		event: CustomEvent<{ modelId: string; name: string }>
+	): Promise<void> {
+		const opener = event.currentTarget;
+		const route = this.routeController.value;
+		const model = this.currentModel;
+		const modelId = event.detail.modelId;
+		if (
+			!(opener instanceof HTMLElement) ||
+			route.kind !== 'workflow' ||
+			!model ||
+			!isClassifierId(modelId)
+		)
+			return;
+		const family = getHelpModelFamily(modelId);
+		if (!family) return;
 
+		let owner: DescriptionRequest['owner'];
+		if (opener.localName === 'app-model-results') {
+			const run = currentResultIdentity(model.num);
+			if (!run || model.modelId !== modelId) return;
+			owner = { kind: 'result', run };
+		} else if (opener.localName === 'app-model-card') {
+			owner = {
+				kind: 'chooser',
+				number: model.num,
+				createdAt: model.createdAt,
+				selection: model.modelId
+			};
+		} else return;
+
+		this.clearDescriptionRequest();
+		const request = {
+			opener,
+			path: route.path,
+			entryId: getWorkflowEntryId(),
+			locale: this.locale.value,
+			modelId,
+			owner,
+			controller: new AbortController()
+		} satisfies DescriptionRequest;
+		this.descriptionRequest = request;
 		try {
-			const result = await loadContentEntry('models', modelId, {
-				signal: controller.signal
+			const { entries } = await loadContentIndex('help', {
+				locale: request.locale,
+				signal: request.controller.signal
 			});
-			if (!controller.signal.aborted && this.activeDescribeModelId === modelId) {
-				this.dialogContent = result.content;
-				this.dialogStatus = 'ready';
-			}
-		} catch (err) {
-			if (controller.signal.aborted) return;
-			if (this.activeDescribeModelId === modelId) {
-				if (err instanceof ContentLoadError && err.code === 'NOT_FOUND') {
-					this.dialogStatus = 'missing';
-				} else {
-					this.dialogStatus = 'error';
-				}
-			}
+			if (!this.ownsDescriptionRequest(request)) return;
+			const familyPath = `/help/models/${family}` as const;
+			const modelPath = `${familyPath}/${modelId}` as const;
+			const matchingModel = entries.find(
+				(entry) =>
+					entry.docType === 'model' &&
+					entry.path === modelPath &&
+					entry.id === modelPath &&
+					Array.isArray(entry.models) &&
+					entry.models.includes(modelId)
+			);
+			const listedFamily = entries.some(
+				(entry) =>
+					entry.docType === 'model-family' &&
+					entry.path === familyPath &&
+					entry.id === familyPath
+			);
+			this.descriptionRequest = undefined;
+			openReserved(!matchingModel && listedFamily ? familyPath : modelPath);
+		} catch {
+			if (this.ownsDescriptionRequest(request)) this.descriptionUnavailable = true;
 		}
 	}
 
-	private handleModelDescriptionOpen(e: CustomEvent<{ modelId: string; name: string }>): void {
-		if (this.numberedRoute) {
-			const identity = currentResultIdentity(this.modelNum);
-			if (!identity || this.currentModel?.modelId !== e.detail.modelId) return;
-			this.descriptionOwner = identity;
-		}
-		void this.openModelDescription(e.detail.modelId, e.detail.name);
-	}
-
-	private handleDescriptionClose(): void {
-		this.dialogOpen = false;
-		this.contentAbortController.abort();
-		this.descriptionOwner = null;
-		this.activeDescribeModelId = null;
-	}
-
-	private renderDescriptionDialog(): TemplateResult {
-		return html`<app-model-description-dialog
-			?open=${this.dialogOpen}
-			.heading=${this.dialogHeading}
-			.content=${this.dialogContent}
-			.fallback=${this.dialogFallback}
-			.status=${this.dialogStatus}
-			.labels=${{ close: 'Close', retry: 'Retry', status: 'Loading model description…' }}
-			@app-model-description-close=${this.handleDescriptionClose}
-			@app-model-description-retry=${this
-				.handleDescriptionRetry}></app-model-description-dialog>`;
-	}
-
-	private handleDescriptionRetry(): void {
-		if (this.activeDescribeModelId && this.dialogHeading) {
-			void this.openModelDescription(this.activeDescribeModelId, this.dialogHeading);
-		}
+	private renderDescriptionDeliveryError(): TemplateResult | typeof nothing {
+		return this.descriptionUnavailable
+			? html`<p class="notification notification-alert" role="alert">
+					${this.translations.value.modelHelpUnavailable}
+				</p>`
+			: nothing;
 	}
 
 	// ==========================================
@@ -1273,7 +1317,13 @@ export class AppModelBuilderView extends LitElement {
 			this.openLeaveToken = undefined;
 			dialog.close();
 		}
-		if (!intent || dialog.open || this.confirmDialogEl?.open || this.dialogOpen) return;
+		if (
+			!intent ||
+			dialog.open ||
+			this.confirmDialogEl?.open ||
+			this.routeController.value.kind === 'reserved'
+		)
+			return;
 		this.leaveFailure = undefined;
 		this.openLeaveToken = intent.token;
 		dialog.returnValue = '';
@@ -1438,7 +1488,7 @@ export class AppModelBuilderView extends LitElement {
 										Choose which machine learning model to train on your
 										dataset.
 									</p>
-
+									${this.renderDescriptionDeliveryError()}
 									${availableModels.length === 0
 										? html`
 												<div class="no-model-notice">
@@ -2854,10 +2904,12 @@ export class AppModelBuilderView extends LitElement {
 					<app-model-results
 						model-num=${model.num}
 						.headingLevel=${2}
+						.modelDescriptionError=${this.descriptionUnavailable
+							? this.translations.value.modelHelpUnavailable
+							: ''}
 						@app-model-description-open=${this
 							.handleModelDescriptionOpen}></app-model-results>
 				</article>
-				${this.renderDescriptionDialog()}
 			`;
 		}
 		if (this.provisionalBinding && model.status === 'trained' && this.resultReadFailed) {
@@ -2922,9 +2974,6 @@ export class AppModelBuilderView extends LitElement {
 					${this.renderResultsSection(wizard, activeStep)}
 				</ol>
 			</section>
-
-			<!-- Embedded Description Dialog -->
-			${this.renderDescriptionDialog()}
 
 			<!-- Reopen Confirmation Dialog -->
 			<dialog

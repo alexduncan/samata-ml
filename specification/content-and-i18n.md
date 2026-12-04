@@ -38,10 +38,8 @@ Run `bun run content:check` to validate authored Markdown and co-located Help fi
 - **Build output.** `scripts/build-content.ts` writes wrapper-free HTML fragments and one `{ version: 1, locale, domain, entries }` index per locale and domain under `{outDir}/content/{locale}/{domain}/`. Help preserves its nested source paths and emits optimised SVGs. Entry URLs carry a 12-digit hexadecimal version hash. Generated files stay in the output directory.
 - **Loading and rendering.** `src/common/content/content-loader.ts` provides `loadContentIndex(domain, opts?)`, `loadContentEntry(domain, id, opts?)` for flat domains, and `loadHelpEntry(path, opts?)` for Help. They default to `BASE_LOCALE`, accept an `AbortSignal` and cache indexes per locale and domain. Consumers sanitise fetched fragments into a `DocumentFragment` and render its nodes directly with `entry.lang` and `LOCALES[entry.lang].dir`.
 
-### Model Descriptions and Dialog Fallback
+### Model Description in Help
 
-The model description modal (`app-model-description-dialog`) retrieves articles using `loadContentEntry('models', modelId)`:
+The builder checks the locale-specific Help index for the exact classifier topic before routing Model Description. When that model is unlisted, it uses the listed family article. If neither destination is listed, the canonical classifier path displays the Help recovery state. A failed index request keeps the initiating screen visible with a localised alert. Activating Model Description again retries the lookup. A listed fragment that fails to load displays the shared dialog delivery error.
 
-- **Authored prose:** When an article exists (e.g. `content/en/models/logistic-regression.md`), the sanitized `DocumentFragment` renders with recorded `lang` and `dir` attributes.
-- **Missing prose fallback:** When prose is not yet authored for a model, `loadContentEntry` throws `ContentLoadError` with code `NOT_FOUND`. The dialog sets its status to `missing`, displaying the library JSON plain-text description alongside a clear notice (_"Detailed description is not yet available for this model."_). It does not block the workflow or claim unauthored prose exists.
-- **Network errors:** Transport failures set status to `error`, showing an alert message and an accessible "Retry" action. Closing or cancelling the dialog returns focus cleanly to the invoking element.
+The classifier family lookup in `src/common/content/help-model-families.ts` supplies the same permanent family slugs to the content build and the application. Logistic Regression's prior learning resources are part of its Help article.

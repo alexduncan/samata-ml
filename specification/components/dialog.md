@@ -50,7 +50,7 @@ The owner uses native `showModal()` and `close()`, and names the dialog through 
 
 The native `closedby="any"` policy allows Escape and a backdrop click. A click requires both the primary pointer press and release outside the dialog. Dialog padding and drags crossing the edge leave the dialog open. The beta welcome uses `closedby="none"` and prevents `cancel` until **Get Started** records acceptance. Route-driven dismissal still follows the welcome and reserved-content contracts.
 
-`observeDialogHeader` in `src/common/dom/dialog-header.ts` and `installBackdropDismiss` in `src/common/dom/dialog-backdrop.ts` serve `app-content-dialog`, `app-welcome-modal`, `app-datasheet-dialog`, `app-upload-dataset-dialog` and `app-model-description-dialog`. The backdrop helper attaches only when the browser lacks `HTMLDialogElement.closedBy`, including older Safari/WebKit. It checks the current dismissal policy and pairs pointer IDs. Open-session observation and temporary focus geometry are released on native close or teardown.
+`observeDialogHeader` in `src/common/dom/dialog-header.ts` and `installBackdropDismiss` in `src/common/dom/dialog-backdrop.ts` serve `app-content-dialog`, `app-welcome-modal`, `app-datasheet-dialog` and `app-upload-dataset-dialog`. Model Description uses the routed `app-content-dialog`. The backdrop helper attaches only when the browser lacks `HTMLDialogElement.closedBy`, including older Safari/WebKit. It checks the current dismissal policy and pairs pointer IDs. Open-session observation and temporary focus geometry are released on native close or teardown.
 
 ### Confirmations
 

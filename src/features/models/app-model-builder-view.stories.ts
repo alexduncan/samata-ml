@@ -300,6 +300,47 @@ export const ConfigureModel: Story = {
 		expect(form.shadowRoot!.querySelector('#solver-help a')).toBeNull();
 	}
 };
+/** The chooser keeps its description action after an index delivery failure. */
+export const ModelDescriptionUnavailable: Story = {
+	beforeEach: () => {
+		const route = $route.get();
+		seed('categorical', { completedSteps: [], modelId: null });
+		$route.set({ kind: 'workflow', path: '/models/1', section: 3, modelNum: 1 });
+		const originalFetch = window.fetch;
+		resetContentCache();
+		window.fetch = Object.assign(
+			(input: RequestInfo | URL, init?: RequestInit) =>
+				typeof input === 'string' && input.split('?')[0] === '/content/en/help/index.json'
+					? Promise.resolve(new Response(null, { status: 503 }))
+					: originalFetch(input, init),
+			{ preconnect: originalFetch.preconnect }
+		);
+		return () => {
+			window.fetch = originalFetch;
+			resetContentCache();
+			$route.set(route);
+		};
+	},
+	play: async ({ canvasElement }) => {
+		const builder = canvasElement.querySelector('app-model-builder-view')!;
+		await builder.updateComplete;
+		const card = builder.shadowRoot!.querySelector(
+			'app-model-card[model-id="logistic-regression"]'
+		)!;
+		const button = card.shadowRoot!.querySelector<HTMLButtonElement>('button.btn')!;
+		expect(button).toHaveAccessibleName('Model Description: Logistic Regression');
+		button.focus();
+		await userEvent.keyboard('{Enter}');
+		await waitFor(() =>
+			expect(builder.shadowRoot!.querySelector('[role="alert"]')).toHaveTextContent(
+				'Select Model Description to try again.'
+			)
+		);
+		expect(button).toBeEnabled();
+		expect(card.shadowRoot!.activeElement).toBe(button);
+	}
+};
+
 /** Sections 1 to 3 complete, so axe checks the Section 3 Edit button name. */
 export const ConfigureModelComplete: Story = {
 	beforeEach: () =>
