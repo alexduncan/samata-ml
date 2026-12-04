@@ -1,6 +1,6 @@
 # Help corpus for model families, classifiers and settings
 
-**Status:** ready | **Updated:** 2026-12-04T02:11:27Z
+**Status:** ready | **Updated:** 2026-12-04T02:21:43Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:41:18Z | **Verification:** approved
 **Verified hash:** sha256:580363fecd92a596bc7b8ac802af252776781dc947b1678c9df56745aa21b0af
@@ -161,11 +161,11 @@ Decision checklist. `bun run audit:docs --since main` checks changes to referenc
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `vendor/`
 - **Implementation:** Publish the family index, classifier and eight options. Use the installed facts for kernel-dependent choices and their guide text, and explain calibration and training trade-offs where they are applicable. Lock and obtain independent acceptance. Compile the production content, verify generated links to all six families, eight classifiers and 40 documented option pairs including Activation, and check impact since `main` and the final lock.
 - **Acceptance criteria:**
-  - [ ] CORPUS-MODEL-6. Ten new routes compile and generated lists reach the model and all eight settings. Examples follow the available controls and the installed model facts.
-  - [ ] CORPUS-LOCK-6. All ten routes have independent accepted current locks. The final lists of pending models and options are empty and the strict audit reports zero stale locks and zero unreviewed routes, even when other Help pages have landed since planning.
-  - [ ] CORPUS-NAV-1. The compiled Help index and generated child/settings links contain the five new family pages, eight classifiers and 39 option pages. The existing family and Activation routes remain intact. Check a representative browse flow from `/help/models` to a model and an option in the production Help modal.
+  - [x] CORPUS-MODEL-6. Ten new routes compile and generated lists reach the model and all eight settings. Examples follow the available controls and the installed model facts.
+  - [x] CORPUS-LOCK-6. All ten routes have independent accepted current locks. The final lists of pending models and options are empty and the strict audit reports zero stale locks and zero unreviewed routes, even when other Help pages have landed since planning.
+  - [x] CORPUS-NAV-1. The compiled Help index and generated child/settings links contain the five new family pages, eight classifiers and 39 option pages. The existing family and Activation routes remain intact. Check a representative browse flow from `/help/models` to a model and an option in the production Help modal.
 - **Verification:** `bun run content:check` / `bun run audit:docs --since main` / `bun run audit:docs --require-reviewed` / `bun run build` / `bun run check` / `bun run lint` / `bun run test:e2e tests/content.e2e.ts` / representative production browse check
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:21:43Z)
 
 ## Verification and definition of done
 
