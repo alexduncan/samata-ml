@@ -1,6 +1,6 @@
 # Help corpus for model families, classifiers and settings
 
-**Status:** ready | **Updated:** 2026-12-04T01:52:26Z
+**Status:** ready | **Updated:** 2026-12-04T01:59:51Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:41:18Z | **Verification:** approved
 **Verified hash:** sha256:580363fecd92a596bc7b8ac802af252776781dc947b1678c9df56745aa21b0af
@@ -109,10 +109,10 @@ Decision checklist. `bun run audit:docs --since main` checks changes to referenc
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `content/en/help/models/neural-networks/index.md`, `content/en/help/models/neural-networks/activation.md`, `content/en/help/models/neural-networks/*.svg`, `vendor/`
 - **Implementation:** Publish the classifier and six settings. Reuse the family overview and Activation function article through descriptive links. Explain useful comparisons and reproducibility with the current training controls. Use the installed facts for supported settings and the published Activation article for the established model example. Lock and obtain independent acceptance.
 - **Acceptance criteria:**
-  - [ ] CORPUS-MODEL-2. Seven new routes compile, the existing family browser lists the new classifier, and its generated Settings list links to the six additions and the existing Activation function article. The two existing sources and current acceptances are preserved.
-  - [ ] CORPUS-LOCK-2. All seven new routes have independent accepted current locks. The MLP classifier and its six remaining option pairs are removed from pending.
+  - [x] CORPUS-MODEL-2. Seven new routes compile, the existing family browser lists the new classifier, and its generated Settings list links to the six additions and the existing Activation function article. The two existing sources and current acceptances are preserved.
+  - [x] CORPUS-LOCK-2. All seven new routes have independent accepted current locks. The MLP classifier and its six remaining option pairs are removed from pending.
 - **Verification:** `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T01:59:51Z)
 
 ### T3 — Publish decision trees and their settings
 
