@@ -99,7 +99,7 @@ Open questions and missing specification found by reviewing every Markdown and H
 - **TODO-42** — §6 Ethical sample datasets (including Folktables and German Credit), and future additions to the catalogue. Follow [sample-datasets.md](sample-datasets.md) for dataset authoring and licensing. COMPAS is a remote sample because ProPublica declares no licence; it is fetched from its pinned source when loaded.
 - **TODO-43** — §8 Fairness auditing (group metrics) and the fairness prompts the workflow asks. The probability threshold slider and false-positive and false-negative rates are implemented in Section 6 (Phase 4).
 - **TODO-44** — §9 Which neural network model to offer, and how its opacity is contrasted with the inspectable models.
-- **TODO-45** — §12 Performance budget for a "commodity laptop" (bundle size, dataset size limits, memory). Also the service-worker caching and update strategy, which ARCHITECTURE requires but does not specify.
+- **TODO-45** — §12 Performance budget for a "commodity laptop" (bundle size, dataset size limits, memory).
 - **TODO-46** — _Narrowed:_ Base-locale `en` instance `$locale` and `$format` implemented in `src/i18n.ts`. Additional locales, switcher, and translation workflow remain target.
 
 ## 6. Inconsistencies between specs

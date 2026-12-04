@@ -100,7 +100,7 @@ Known conflicts between specs, and between specs and code, as of 2026-11-16. A p
 3. _Resolved._
 4. _Resolved._
 5. _Resolved._
-6. **Service worker specified but not installed.** ARCHITECTURE's offline-first service-worker caching remains target; no service worker is present. Worker tests exercise the application's own typed protocol, without Comlink.
+6. _Resolved._
 7. _Resolved._
 8. _Resolved._
 9. _Resolved._

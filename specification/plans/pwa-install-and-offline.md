@@ -1,6 +1,6 @@
 # Progressive Web App Installation and Offline Support
 
-**Status:** ready | **Updated:** 2026-12-04T09:46:46Z
+**Status:** ready | **Updated:** 2026-12-04T09:49:13Z
 **Authors:** Google Antigravity (Gemini 4 Neon High), Codex (GPT-6) | **Created:** 2026-12-03T13:34:00Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T07:06:30Z | **Verification:** approved
 **Verified hash:** sha256:1b9fcaf86f7e55485e514690f0efeb36fad9ce31eb104d1f8e131ec12024d84c
@@ -83,11 +83,11 @@
 
 ## Specification changes
 
-- [ ] `specification/ARCHITECTURE.md` §Delivery and Caching — record the production routing, cache integrity, update coordination, isolation and format. Keep partial status and its other outstanding targets.
-- [ ] `specification/README.md`, `specification/TODO.md`, `specification/HUMAN.md` — resolve Known gap 6, narrow TODO-45 and queue replacement artwork and review of the Offline draft.
-- [ ] `specification/sample-datasets.md` §§5–6, `specification/preview-dataset.md` §View-Switch & State Rules and `specification/visual-design.md` register and draft `specification/mockups/01-1_remote-sample-notice.html` — record shipped sample availability, closed component API changes, localised notices, existing focus rules and verified visual deviations.
-- [ ] `specification/testing.md` §End-to-End — list PWA fixtures and fault-injection boundaries.
-- [ ] Help impact — `content/en/help/index.md` and its lock entry. The baseline `bun run audit:docs --since main` reports existing warnings only. Add the installation section after the required initial hub H2. There is no new internal Help link; the existing hub route is supplied by HELP_ROUTES. Use `docs:lock` when writing and `docs:accept` in the independent closure.
+- [x] `specification/ARCHITECTURE.md` §Delivery and Caching — record the production routing, cache integrity, update coordination, isolation and format. Keep partial status and its other outstanding targets.
+- [x] `specification/README.md`, `specification/TODO.md`, `specification/HUMAN.md` — resolve Known gap 6, narrow TODO-45 and queue replacement artwork and review of the Offline draft.
+- [x] `specification/sample-datasets.md` §§5–6, `specification/preview-dataset.md` §View-Switch & State Rules and `specification/visual-design.md` register and draft `specification/mockups/01-1_remote-sample-notice.html` — record shipped sample availability, closed component API changes, localised notices, existing focus rules and verified visual deviations.
+- [x] `specification/testing.md` §End-to-End — list PWA fixtures and fault-injection boundaries.
+- [x] Help impact — `content/en/help/index.md` and its lock entry. The baseline `bun run audit:docs --since main` reports existing warnings only. Add the installation section after the required initial hub H2. There is no new internal Help link; the existing hub route is supplied by HELP_ROUTES. Use `docs:lock` when writing and `docs:accept` in the independent closure.
 
 ## Implementation tasks
 
@@ -169,19 +169,19 @@
 - **Must not touch:** `src/`, `css/`, `public/`, `scripts/`, `tests/`
 - **Implementation:** Synchronise the specification changes in present tense. Record the icon replacement, status alignment and actual execution observations, including any existing advisory findings and the fresh Help review outstanding for closure.
 - **Acceptance criteria:**
-  - [ ] PWA-SPEC-1 — Specifications and their index agree with shipped behaviour; remaining TODO-45 and icon work are accurately scoped.
-  - [ ] PWA-RELEASE-1 — App and production verification pass. Dedicated parity/accessibility output identifies any pre-existing advisory findings separately.
+  - [x] PWA-SPEC-1 — Specifications and their index agree with shipped behaviour; remaining TODO-45 and icon work are accurately scoped.
+  - [x] PWA-RELEASE-1 — App and production verification pass. Dedicated parity/accessibility output identifies any pre-existing advisory findings separately.
 - **Verification:** `bun run check`, `bun run lint`, `bun run content:check`, `bun run build`, `bun run deploy:dry-run`, `bun run test:stories`, `bun run test:e2e:blocking`, `bun run test:e2e:advisory`, `bun run plans:check specification/plans/pwa-install-and-offline.md`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T09:49:13Z)
 
 ## Verification and definition of done
 
-- [ ] Task acceptance criteria satisfied and recorded through the plan task gate.
-- [ ] Repository checks, new PWA E2E and dedicated advisory suites run, with existing advisory findings identified.
-- [ ] Positive and negative browser checks preserve isolation, required headers, readiness, local data and old/failed releases.
-- [ ] Keyboard and focus, announcement semantics, narrow/long RTL layout and actual visual states verified and recorded alongside axe/token/parity evidence.
-- [ ] Specification updates and latest Help lock are current. In closure, independently review the changed Help article and run `bun run docs:accept --reviewer '<actual reviewer>' content/en/help/index.md` before verifying the new lock. Review acceptance is a closure action rather than a prerequisite for the writer to finish implementation.
-- [ ] No changes outside task boundaries.
+- [x] Task acceptance criteria satisfied and recorded through the plan task gate.
+- [x] Repository checks, new PWA E2E and dedicated advisory suites run, with existing advisory findings identified.
+- [x] Positive and negative browser checks preserve isolation, required headers, readiness, local data and old/failed releases.
+- [x] Keyboard and focus, announcement semantics, narrow/long RTL layout and actual visual states verified and recorded alongside axe/token/parity evidence.
+- [x] Specification updates and latest Help lock are current. In closure, independently review the changed Help article and run `bun run docs:accept --reviewer '<actual reviewer>' content/en/help/index.md` before verifying the new lock. Review acceptance is a closure action rather than a prerequisite for the writer to finish implementation.
+- [x] No changes outside task boundaries.
 
 ## Risks and open questions
 
