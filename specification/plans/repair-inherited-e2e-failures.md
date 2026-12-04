@@ -1,9 +1,9 @@
 # Restore strict inherited visual parity
 
-**Status:** ready-for-review | **Updated:** 2026-12-04T08:37:11Z
+**Status:** ready | **Updated:** 2026-12-04T08:38:07Z
 **Authors:** Codex (GPT-6.2-sol), Codex (GPT-6) | **Created:** 2026-11-27T10:17:48Z
-**Verified by:** — | **Verified:** — | **Verification:** pending
-**Verified hash:** —
+**Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T08:38:07Z | **Verification:** approved
+**Verified hash:** sha256:874431163e7fd3dd61e4addd6488ea1627aa5c039e06d5bccc2286a116b79245
 **Implementation verified by:** — | **Implementation verified:** —
 
 **History:** [history/repair-inherited-e2e-failures.md](history/repair-inherited-e2e-failures.md)
