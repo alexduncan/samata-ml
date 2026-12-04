@@ -1,6 +1,6 @@
 # Help modal breadcrumbs, Back trail and in-article anchors
 
-**Status:** ready | **Updated:** 2026-12-04T02:09:54Z
+**Status:** implemented | **Updated:** 2026-12-04T02:10:08Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-20T07:59:44Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:43:07Z | **Verification:** approved
 **Verified hash:** sha256:b5c6905afcf8e17838ad1ab18f0b325d0e31faa87c619187c4e82fb52fd66f71
