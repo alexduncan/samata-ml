@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { parityMap, type ParityEntry } from './visual-parity/map';
 import {
 	createSidebarFixture,
@@ -93,6 +93,8 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 			await mockupPage.goto(`${MOCKUPS_URL}/${encodeURIComponent(entry.mockupPage)}?clean=1`);
 			if (entry.fixture)
 				await prepareSidebarReference(mockupPage, entry.fixture, MOCKUPS_URL);
+			if (entry.id === 'step-links')
+				await expect(mockupPage).toHaveURL(`${MOCKUPS_URL}/${entry.mockupPage}?clean=1`);
 			const mockupEl = mockupPage.locator(entry.mockupSelector).first();
 			await mockupEl.waitFor({ state: 'attached', timeout: 5000 });
 
@@ -358,6 +360,34 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 				);
 			const reference = await context.newPage();
 			await prepareSidebarReference(reference, fixture, MOCKUPS_URL);
+			const measureRows = (rows: Locator) =>
+				rows.evaluateAll((elements) => {
+					const box = (element: Element) => {
+						const { x, y, width, height } = element.getBoundingClientRect();
+						return { x, y, width, height };
+					};
+					return elements.map((row) => ({
+						row: box(row),
+						link: box(row.querySelector(':scope > .step-link')!)
+					}));
+				});
+			const [appRows, referenceRows] = await Promise.all([
+				measureRows(page.locator('app-sidebar .steps > .step')),
+				measureRows(reference.locator('.sidebar .steps > .step'))
+			]);
+			await testInfo.attach(`sidebar-${fixture}-boxes.json`, {
+				body: JSON.stringify({ app: appRows, reference: referenceRows }, null, 2),
+				contentType: 'application/json'
+			});
+			for (const rows of [appRows, referenceRows]) {
+				const plainRows = fixture === 'empty' ? rows : rows.slice(-1);
+				expect(plainRows.map(({ link }) => link.height)).toEqual(
+					fixture === 'empty' ? [48, 48, 48, 48] : [48]
+				);
+				expect(plainRows.map(({ row }) => row.height)).toEqual(
+					fixture === 'empty' ? [50, 50, 50, 50] : [50]
+				);
+			}
 			await reference.screenshot({
 				path: testInfo.outputPath(`sidebar-${fixture}-reference.png`)
 			});

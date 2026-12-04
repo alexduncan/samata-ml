@@ -341,7 +341,7 @@ export const parityMap: ParityEntry[] = [
 	},
 	{
 		id: 'step-links',
-		mockupPage: '00_first-load.html',
+		mockupPage: '01-1_select-data.html',
 		mockupSelector: '.step:nth-child(2) .step-link',
 		appRoute: '/data',
 		appSelector: 'app-sidebar li.step:nth-child(2) a',

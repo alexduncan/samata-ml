@@ -1,6 +1,6 @@
 # Restore strict inherited visual parity
 
-**Status:** ready | **Updated:** 2026-12-04T08:44:01Z
+**Status:** ready | **Updated:** 2026-12-04T08:52:10Z
 **Authors:** Codex (GPT-6.2-sol), Codex (GPT-6) | **Created:** 2026-11-27T10:17:48Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T08:38:07Z | **Verification:** approved
 **Verified hash:** sha256:874431163e7fd3dd61e4addd6488ea1627aa5c039e06d5bccc2286a116b79245
@@ -105,11 +105,11 @@
 - **Must not touch:** `src/`, `css/`, `specification/mockups/*.html`, `specification/mockups/mockups.css`, `tests/visual-parity.e2e.ts-snapshots/`, `tests/known-failures.ts`, `tests/a11y.e2e.ts`
 - **Implementation:** In the authorised reference sheet `specification/mockups/css/steps.css`, add `&:has(> .step-label) { grid-template-rows: auto 0; }` inside `.step-link`. The direct full-size label identifies both the plain anchor and the current-step div. It leaves no reserved space for their absent value. Keep the existing named grid areas, label ellipsis and 3rem line height. Keep `.step-label-small`, `.step-link-small`, `.step-value`, nested model links, joined borders, focus, cue and other styles intact. Align the step-links map with `01-1_select-data.html?clean=1` and assert the correct final reference URL. Capture paired reference/app boxes and screenshots for Empty and Models. The reference link boxes measure 48px (3rem) in the four Empty rows and populated Compare Results at 1440×900. The enclosing bordered rows are 50px before adjacent border overlap. The 163px populated Models row and the summary rows retain their existing layouts. Use the current Empty, DatasetLoaded, TargetSet, Models, LongLabel and RTL stories and keyboard/reflow checks. Keep every live app CSS declaration, stored screenshot, screenshot criterion and platform rule.
 - **Acceptance criteria:**
-  - [ ] `PARITY-sidebar-steps`, `PARITY-sidebar-step-first`, `PARITY-sidebar-step-adjacent`, `PARITY-sidebar-step-last`, `PARITY-sidebar-step-label` and `PARITY-step-links` all pass at the existing tolerance in the same fixture state.
-  - [ ] `SIDE-AC-11` passes before mutation, fails the intended geometry assertion after setting the temporary 4px gap and passes after restoration. `SIDE-AC-10` passes against the same stored Darwin screenshots at zero changed pixels.
-  - [ ] `SIDE-AC-3/7/9` retain keyboard focus, 320px and long-label RTL reflow, and forced-colours focus.
+  - [x] `PARITY-sidebar-steps`, `PARITY-sidebar-step-first`, `PARITY-sidebar-step-adjacent`, `PARITY-sidebar-step-last`, `PARITY-sidebar-step-label` and `PARITY-step-links` all pass at the existing tolerance in the same fixture state.
+  - [x] `SIDE-AC-11` passes before mutation, fails the intended geometry assertion after setting the temporary 4px gap and passes after restoration. `SIDE-AC-10` passes against the same stored Darwin screenshots at zero changed pixels.
+  - [x] `SIDE-AC-3/7/9` retain keyboard focus, 320px and long-label RTL reflow, and forced-colours focus.
 - **Verification:** `bun run test:e2e tests/visual-parity.e2e.ts --project chromium --workers 1 --grep 'PARITY-sidebar|PARITY-step-links$|SIDE-AC-1[01]:'`, `bun run test:e2e tests/sidebar-acceptance.e2e.ts`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T08:52:10Z)
 
 ### T3 — Align the Welcome reference with the full body
 

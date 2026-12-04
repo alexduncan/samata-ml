@@ -25,6 +25,10 @@
 				font-weight: 500;
 				text-decoration: none;
 
+				&:has(> .step-label) {
+					grid-template-rows: auto 0;
+				}
+
 				.step-num {
 					grid-area: num;
 					align-self: start;
