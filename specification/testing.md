@@ -34,6 +34,12 @@ All functionality must be created alongside a comprehensive test setup. Code sub
 - `tests/visual-parity.e2e.ts` compares clean reference/app styles and relative geometry at Chromium 1440×900, with reviewed Empty/Models sidebar screenshot baselines and a negative layout probe. Parity is intentionally Chromium-only; component acceptance remains three-browser. No mapped surface has a drift exemption.
 - Shell-scoped axe scans allow no rule exclusions. Broad app audits accept only the exact separately owned feature findings in `tests/a11y-feature-findings.ts`, including measured colours/type and canonical node identity; unlisted elements or rules fail. These existing findings do not constitute a whole-app WCAG pass.
 
+### Offline production and update tests
+
+- `tests/pwa-offline.e2e.ts` checks manifest and asset delivery on `DIST_URL` and no worker registration on `APP_URL`. Its lifecycle cases use an isolated HTTP loopback origin with equivalent headers, exact file serving and SPA fallback. The Bun fixture in `tests/fixtures/pwa/` builds two real production revisions into per-test directories. The test switches the served release explicitly and changes browser connectivity to check real cache and controller behaviour in Chromium, Firefox and WebKit.
+- The Chromium-only Wrangler smoke runs the locked CLI on a separate port with the actual configuration and validates exact emitted bytes, required headers, SPA delivery and first activation. The production Help and CSP/console audits use the generated distribution over a trustworthy loopback origin so Service Worker registration uses a browser-accepted transport.
+- Use browser-offline mode for the real remote sample rejection. The fixture controls waiting and failed installs at the origin, while the tests use an existing controlled training fixture to keep protected work busy. Use `serviceWorkers: 'block'` only on existing production route-interception groups that inject content or datasheet faults. Service Workers stay enabled for the production lifecycle and offline checks.
+
 ### Test servers and checkouts
 
 - Every checkout has its own ports from `scripts/ports.ts`. The primary checkout uses 3000 (app), 3001 (production build) and 3333 (mockups). A linked Git worktree derives a stable block of three ports from its real root path. `SAMATA_PORT_BASE` overrides the base for any checkout.

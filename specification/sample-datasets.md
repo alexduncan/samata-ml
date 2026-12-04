@@ -66,6 +66,8 @@ The build writes:
 
 `index.json` has `version: 1` and a deterministic `entries` array of `SampleDatasetSummary` values: identity and card copy, domain, difficulty, tags, available task types, licence, CSV origin, generated statistics and a versioned descriptor URL. Entries are ordered by difficulty and then name. `descriptor.json` contains the validated authored metadata, generated column counts and statistics, and versioned file URLs. Bundled CSV and compiled datasheet URLs carry a content-hash query. A remote descriptor's CSV URL is its pinned upstream URL and has `csvOrigin: 'remote'`; bundled entries use `csvOrigin: 'bundled'`.
 
+A completed production offline download includes the catalogue, all descriptors and compiled datasheets, and all eight bundled CSVs. A subsequent controlled launch can load any bundled sample for the first time, or ingest a local upload. Saved project rows and results are read from browser storage. See [Delivery and Caching](ARCHITECTURE.md#delivery-and-caching).
+
 ## 6. Sources, delivery and licensing
 
 The source contract admits exactly one of a local CSV, a build source or a direct remote source. Network sources require positive byte lengths, lowercase SHA-256 digests and the exact approved HTTPS URLs. Build sources also pin the prepared digest and length and choose `identity`, `adult-training`, `bank-full-zip`, `german-credit-quotes`, `strip-utf8-bom` or `titanic-inquiry-counts`. Downloads are bounded by their declared lengths, verified before use and atomically cached under `node_modules/.cache/samata-ml/remote-datasets/`; a corrupt cache is an error, not an offline fallback. The ZIP transform extracts only the verified `bank-full.csv` member at its pinned size. A failed acquisition does not publish a new index.
@@ -89,6 +91,8 @@ Eight build-fetched entries are served from Samata's origin. Adult trims fields 
 The inquiry's `LicenseRef-Public-Domain` identifies the underlying dated facts, not the mirror or R software. Its 711 survivors and 1,490 deaths are reconstructed counts, not recovered individual records. Its four categorical columns are class, sex, age group and survival; fare and individual attributes are absent. Repeated strata are a descriptive teaching example, not independent validation of novel profiles.
 
 Direct URLs are verified at build time and use `csvOrigin: 'remote'`; no CSV is emitted. The browser sends credential-free, referrer-free requests and checks the SHA-256 before parsing. The approved Hugging Face cache redirect is restricted to its pinned same-origin path. CSP permits the specific Palmer and Hugging Face paths alongside the existing COMPAS prefix; COOP, COEP and CORP remain enforced. Saved Pima Diabetes and old Seaborn Titanic projects retain local rows and static column/target guidance, including leakage rules. Neither retired ID accepts a new load; the new inquiry ID never substitutes for old Titanic metadata.
+
+A new browser-direct load needs an internet connection. Once the offline download finishes, the remote sample's datasheet and source citation remain available offline, and the datasheet explains the connection requirement. A remote network failure while offline returns to the dataset selection with guidance to reconnect, load a bundled sample or upload a file.
 
 ## 7. Non-normative notes
 
