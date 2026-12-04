@@ -1,6 +1,6 @@
 # Help corpus for model families, classifiers and settings
 
-**Status:** ready | **Updated:** 2026-12-04T02:21:43Z
+**Status:** implemented | **Updated:** 2026-12-04T02:22:13Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:41:18Z | **Verification:** approved
 **Verified hash:** sha256:580363fecd92a596bc7b8ac802af252776781dc947b1678c9df56745aa21b0af
@@ -82,7 +82,7 @@
 
 ## Specification changes
 
-- [ ] None — The Help standard already specifies the article routes, archetypes, generated facts and review policy. This content-only plan delivers coverage using those contracts. The lock records actual model coverage; maintain `specification/HUMAN.md` for any deferred model work or owner decisions discovered during execution.
+- [x] None — The Help standard already specifies the article routes, archetypes, generated facts and review policy. This content-only plan delivers coverage using those contracts. The lock records actual model coverage; maintain `specification/HUMAN.md` for any deferred model work or owner decisions discovered during execution.
 
 Decision checklist. `bun run audit:docs --since main` checks changes to referenced Help sources. This plan adds published Help content, with generated links resolved by the index and no new user controls or labels. Scope is confined to the articles, figures and lock paths below. The type/build, route, coverage and current review checks and the installed-release provenance above are the verification evidence.
 
@@ -169,10 +169,10 @@ Decision checklist. `bun run audit:docs --since main` checks changes to referenc
 
 ## Verification and definition of done
 
-- [ ] All task acceptance criteria are met. Eight newly documented classifiers and 39 newly documented option pairs leave both coverage lists empty.
-- [ ] All new articles have independent review evidence and acceptance, and the archived plan records any applicable figure and accessibility checks. `bun run audit:docs --require-reviewed` reports zero stale and unreviewed locks.
-- [ ] `bun run check`, `bun run lint`, `bun run content:check`, `bun run build` and `bun run test:e2e tests/content.e2e.ts` pass. Staged-file and landing gates enforce formatting.
-- [ ] Specifications and status index remain aligned. No unrelated content, code or existing accepted article is changed. The legacy Logistic Regression file stays available for the entry points plan.
+- [x] All task acceptance criteria are met. Eight newly documented classifiers and 39 newly documented option pairs leave both coverage lists empty.
+- [x] All new articles have independent review evidence and acceptance, and the archived plan records any applicable figure and accessibility checks. `bun run audit:docs --require-reviewed` reports zero stale and unreviewed locks.
+- [x] `bun run check`, `bun run lint`, `bun run content:check`, `bun run build` and `bun run test:e2e tests/content.e2e.ts` pass. Staged-file and landing gates enforce formatting.
+- [x] Specifications and status index remain aligned. No unrelated content, code or existing accepted article is changed. The legacy Logistic Regression file stays available for the entry points plan.
 
 ## Risks and open questions
 
