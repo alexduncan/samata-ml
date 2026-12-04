@@ -1,7 +1,7 @@
 # Progressive Web App Installation and Offline Support
 
-**Status:** draft | **Updated:** 2026-12-03T13:34:00Z
-**Authors:** Google Antigravity (Gemini 4 Neon High) | **Created:** 2026-12-03T13:34:00Z
+**Status:** ready-for-review | **Updated:** 2026-12-04T06:52:00Z
+**Authors:** Google Antigravity (Gemini 4 Neon High), Codex (GPT-6) | **Created:** 2026-12-03T13:34:00Z
 **Verified by:** — | **Verified:** — | **Verification:** pending
 **Verified hash:** —
 **Implementation verified by:** — | **Implementation verified:** —
@@ -10,332 +10,178 @@
 
 ## Goal
 
-**Current behaviour:** `samata-ml` is a client-side static application built into `dist/` with hashed `/bundles/` assets, a pinned `/web-ml/{version}-{graph-digest}/` runtime, compiled `/content/` fragments, and 8 bundled + 3 direct-remote `/datasets/` entries (`scripts/build-assets.ts`). However, `public/` contains no Web Application Manifest, favicons, app icons, or Service Worker (`index.html#L1-L13`), `scripts/static-server.ts` has no `.webmanifest` MIME mapping, `navigator.storage.persist()` is never requested, and the reload banner in `src/app.ts` only reacts to worker-failure probes of `/release.json` (`src/common/release/stale-release.ts`). This leaves [Known gap 6](../README.md#known-gaps) and the service-worker portion of `TODO-45` open.
+**Current behaviour:** The production build delivers an isolated static app, hashed bundles and workers, a versioned web-ml runtime, eight bundled sample CSVs and three browser-direct samples. There is no manifest or Service Worker. Worker failures can trigger a stale-build Reload banner.
 
-**Target behaviour:** After a single online visit over HTTPS, users can install `samata-ml` directly from supporting browsers via a valid Web Application Manifest (`/manifest.webmanifest` and icons under `/icons/`) and use the entire application offline via an offline-first Service Worker (`/sw.js`). All app shell assets, workers, the `web-ml` WASM runtime, compiled Help/content pages, dataset descriptors/datasheets, and all 8 bundled sample CSVs are precached atomically per build so learners can load bundled samples or upload local CSVs and train/compare models offline while preserving `crossOriginIsolated === true`. When a newer release installs in the background, the existing reload banner prompts the user only when no training run or protected save is active, and clicking **Reload** activates the waiting Service Worker cleanly. Remote-only datasets (`csvOrigin: 'remote'`) surface a clear offline notice in their datasheet and error state, and Help & Guide documents installation and offline limits.
+**Target behaviour:** After a single visit that completes the offline download, users can launch or reload samatā.ml offline in a supporting browser. The app can open each bundled sample, ingest a local upload, train and inspect or compare results, and read Help offline. Browser-native installation remains optional. A fully downloaded release can be applied by clicking Reload once the current tab is idle and other app windows are closed. Remote samples explain that a fresh download needs a connection.
 
-**Why:** Fulfils [VISION.md §1 (Zero-Install)](../VISION.md) and [§12 (Digital-divide responsiveness)](../VISION.md), closes [ARCHITECTURE.md](../ARCHITECTURE.md) Service Worker requirements ([Known gap 6](../README.md#known-gaps)) and the caching/update strategy half of [TODO-45](../TODO.md), and lets students and educators run `samata-ml` locally without internet access or OS packaging overhead.
+**Why:** Allow teaching and learning with unreliable connectivity while preserving browser-local work and the isolated training runtime. Close [Known gap 6](../README.md#known-gaps) and the Service Worker part of TODO-45.
 
 ## Scope
 
 **In scope**
 
-- Web Application Manifest (`public/manifest.webmanifest`), `<link rel="manifest">`, `<meta name="theme-color">`, and placeholder SVG + PNG app icons under `public/icons/` derived from `css/root.css` palette tokens.
-- `.webmanifest` MIME type (`application/manifest+json; charset=utf-8`) in `scripts/static-server.ts`.
-- Production-only offline-first Service Worker (`src/sw.ts` + pure helpers in `src/common/pwa/sw-logic.ts`), compiled by `scripts/build-assets.ts` into `dist/sw.js` with a build-generated atomic precache manifest covering the app shell, `/bundles/*`, `/web-ml/{version}-{graph-digest}/*`, `/assets/*`, `/icons/*`, `/manifest.webmanifest`, `/content/**`, and `/datasets/**` (including all 8 bundled `data.csv` files).
-- Preservation of `COOP`/`COEP`/`CORP` and CSP headers on cached and synthetic responses so `crossOriginIsolated` stays `true` offline.
-- Client-side PWA lifecycle controller (`src/common/pwa/pwa-controller.ts`) and online status store (`src/common/pwa/online-status.ts`): production-only SW registration, best-effort `navigator.storage.persist()`, visibility-triggered update checks, waiting-SW reload banner coordination deferred during active training or protected saves, and `SKIP_WAITING` + `controllerchange` hand-off.
-- Offline-aware notice on remote sample datasheets (`src/features/data/app-datasheet-dialog.ts`) and offline remote-dataset load error copy (`src/features/data/app-data-view.ts`).
-- Plain-English **Installing and using samatā.ml offline** section in `content/en/pages/help.md`.
-- Unit tests (`bun:test`) and Playwright E2E tests (`tests/pwa-offline.e2e.ts`) on `DIST_URL`, plus specification sync and queueing final icon artwork in `specification/HUMAN.md`.
+- Production manifest, placeholder icons, and origin-scoped Service Worker with a verified release cache.
+- Launch/reload, waiting-release hand-off, existing stale-release recovery, best-effort persistent storage, offline remote-dataset copy, and Help.
+- Local production-routing and browser tests and the specification updates below.
 
 **Out of scope**
 
-- Custom in-app install button (`beforeinstallprompt` chrome), persistent online/offline status badge in the sidebar, or dedicated install modal (browser-native install + Help prose only; preserves sidebar visual parity).
-- Standalone native desktop wrappers (Electron/Tauri) or compiled local-server executables.
-- Caching or redistributing the 3 direct-remote datasets (COMPAS Recidivism, Palmer Penguins, Credit Card Default); COMPAS carries `NOASSERTION` and must remain browser-direct remote.
-- Dynamic `import()` route code-splitting or broader memory/bundle performance budgets (remaining part of `TODO-45`).
-- Any changes to `../web-ml` or `vendor/web-ml/`.
+- Custom install controls or permanent network indicators, native wrappers, partial/on-demand bundled CSV downloads, analytics changes, redistributing browser-direct CSVs, model computation or web-ml changes, and broader performance work.
 
 **Constraints and invariants**
 
-- **Cross-origin isolation offline:** `window.crossOriginIsolated` MUST remain `true` when loaded from the Service Worker cache while offline. Every cached same-origin response retains its origin `COOP`/`COEP`/`CORP` headers; any synthetic error response emitted by `src/sw.ts` MUST explicitly attach `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, and `Cross-Origin-Resource-Policy: same-origin`.
-- **No CSP relaxation:** `public/_headers` already allows `worker-src 'self'`, `manifest-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, and `img-src 'self' data: blob:`. Do not loosen CSP directives or inline scripts/styles.
-- **No dev-server interference:** `dev` builds (`buildDevBundle` / `APP_URL`) MUST NOT emit or register `/sw.js` (`PWA_ENABLED === false`), preserving `/__hmr` live reload and existing dev E2E tests.
-- **Bypass control and external endpoints:** `src/sw.ts` MUST bypass (never intercept or cache) `/release.json`, `/__checkout`, `/__hmr`, non-GET requests, and all cross-origin requests (preserving Umami telemetry gating and direct-remote CSV CORS / SHA-256 verification).
-- **No regression on public SVG artwork tests:** Place icon SVGs under `public/icons/`, never `public/assets/`, so the 9-file classifier artwork assertions in `tests/public-svg-build.test.ts` and `tests/public-svg-assets.e2e.ts` remain unchanged.
-- **No `release.json` schema break:** Preserve the exact `{ version, build, workers: { storage, training, analysis } }` payload asserted by `tests/build-cache-invalidation.test.ts` (`REL-CACHE-1`).
-- **Baseline Widely Available & WCAG 2.2 AA:** Compile `src/sw.ts` as a classic Service Worker (`format: 'iife'`) for universal browser support; feature-detect `navigator.serviceWorker` and `navigator.storage?.persist`; keep all UI copy in British English via `@nanostores/i18n` with zero literal colours in CSS.
-- **Visual parity untouched:** Reuse existing `.notification.notification-alert` (update banner and load error) and `.notification.notification-info` (datasheet remote notice) without changing sidebar layout or tokens.
+- Preserve the exact existing release.json schema, CSP, COOP/COEP/CORP, credential-free remote fetch and verified CSV ingestion. All workers, WASM and local data must work with cross-origin isolation offline. Cache Storage contains only published build bytes. No runtime cache writes for user files, IndexedDB rows, telemetry, browser-direct samples or network fallbacks.
+- Only a production-built app registers /sw.js. Preserve dev live reload and current non-PWA stale-release behaviour. Preserve existing IndexedDB schema, worker protocols and model defaults.
+- Ship independent British English labels through existing i18n boundaries. Maintain WCAG 2.2 AA and existing focus paths, token styles and layout. Reuse the existing notification and dialog structures.
 
 ## Required reading
 
-- `specification/ARCHITECTURE.md` §Delivery and Caching — caching headers, isolation headers, SPA fallback, and Service Worker target contract.
-- `specification/sample-datasets.md` §5–§6 — bundled vs direct-remote dataset output paths, versioned query strings, and licensing boundary.
-- `specification/COMPONENTS.md` §1, §4, §6–§8 — Baseline Widely Available rule, Lit conventions, closed token vocabulary, and i18n rules.
-- `specification/content-and-i18n.md` §Static Content — Markdown validation rules for `content/en/pages/help.md`.
-- `specification/testing.md` §End-to-End (E2E) Testing — `DIST_URL`/`APP_URL` server rules, `/__checkout` guard, and three-browser E2E rules.
+- [ARCHITECTURE.md](../ARCHITECTURE.md) §Delivery and Caching and §Routing.
+- [sample-datasets.md](../sample-datasets.md) §§5–6 and [preview-dataset.md](../preview-dataset.md) §View-Switch & State Rules.
+- [COMPONENTS.md](../COMPONENTS.md) §§3–10, [visual-design.md](../visual-design.md) §§1 and 5–6 and [workflow-steps.md](../workflow-steps.md) §1.
+- [testing.md](../testing.md) §End-to-End (E2E) Testing and [help-documentation.md](../help-documentation.md) §§3, 9 and 11–12.
 
 ## Codebase context
 
-Facts verified by `codebase-scout`, so downstream agents need not re-sweep the tree.
-
-- **Relevant specifications:** `specification/ARCHITECTURE.md` (Delivery and Caching, Service Worker target), `specification/README.md` (Known gap 6), `specification/TODO.md` (`TODO-45`), `specification/sample-datasets.md` (§5–§6), `specification/testing.md`.
-- **Relevant implementation:**
-  - `index.html#L1-L13` — HTML template (no manifest, theme-color, or icon links yet).
-  - `public/_headers#L1-L17` — baseline headers (`manifest-src 'self'`, `worker-src 'self'`, COOP/COEP/CORP).
-  - `scripts/build-assets.ts#L163-L373` — `runBuild` emits `web-ml/`, `public/`, `content/`, `datasets/`, 3 workers, `BUILD_ID`, `app.js`/`style.css` bundles, `release.json`, `_headers`, `robots.txt`, and `index.html`.
-  - `scripts/build-public-assets.ts#L31-L54` — `copyOptimisedPublicFiles` validates `<svg xmlns="http://www.w3.org/2000/svg">` and runs SVGO on lowercase `.svg` files; copies non-SVG files byte-for-byte.
-  - `scripts/build-constants.ts#L4-L59` and `src/types/env.d.ts#L1-L34` — build-time `define` constants (`DEBUG`, `APP_VERSION`, `BUILD_ID`, worker URLs, index versions).
-  - `scripts/release-headers.ts#L69-L191` — injects `Cache-Control: public, max-age=0, must-revalidate` on `/*` and `immutable` on `/bundles/*` and `/web-ml/*`; enforces 2000-char line and 100-rule Cloudflare limits.
-  - `scripts/static-server.ts#L17-L83` — `contentTypeFromPath` (missing `.webmanifest`) and `serveStaticFile` with SPA fallback on extension-less 404s.
-  - `scripts/server.ts#L347-L400` — handles `/__checkout` and `/__hmr` before `serveStaticFile`.
-  - `src/common/release/stale-release.ts#L1-L77` — `$staleAssetDetected`, `checkForNewerRelease`, `installStaleReleaseDetection`.
-  - `src/app.ts#L82-L86,L331-L338,L632-L712` — renders reload banner on `$staleAssetDetected`, bootstraps shell and listeners.
-  - `src/stores/training.store.ts#L14-L35,L136-L138` — `$trainingSession` (`TrainingSessionStatus`, terminal statuses `'complete' | 'cancelled' | 'failed'`).
-  - `src/features/models/training/training-service.ts#L157-L172` — `$publicationPending`.
-  - `src/features/data/sample-datasets.ts#L9-L130` & `src/features/data/ingestion/fetch-source.ts#L104-L169` — fetches `/datasets/*` with `?v=...` query params and direct-remote CSVs with SHA-256 verification.
-  - `src/features/data/app-datasheet-dialog.ts#L10-L17,L133-L153,L233-L250` — renders `remoteSourceUrl` notice inside `.notification.notification-info`.
-  - `src/features/data/app-data-view.ts#L52-L59,L648-L651,L766-L788,L871-L893` — passes `remoteSourceUrl` and renders selection load errors from `INGESTION_ERROR_MESSAGES` (`src/features/data/ingestion/errors.ts#L4-L59`).
-  - `content/en/pages/help.md#L1-L37` — Help & Guide page compiled into `/content/en/pages/help.html`.
-- **Tests and commands:**
-  - `tests/build-cache-invalidation.test.ts#L133-L302` (`REL-CACHE-1`, `REL-CACHE-3`) — `bun test tests/build-cache-invalidation.test.ts`
-  - `tests/public-svg-build.test.ts#L9-L59` (`SVG-BUILD-1`) & `tests/public-svg-assets.e2e.ts` — checks exact 9 SVGs in `assets/`
-  - `tests/csp-and-console.e2e.ts`, `tests/training-runtime.e2e.ts`, `tests/app-shell.e2e.ts` (`REL-STALE-1..3`) — `bun run test:e2e:blocking`
-  - Verification commands from `AGENTS.md`: `bun run check`, `bun test <path>`, `bun run lint`, `bun run content:check`, `bun run build`, `bun run deploy:dry-run`, `bun run test:stories`, `bun run test:e2e <file>`, `bun run test:e2e:blocking`, `bun test tests/style-tokens.test.ts`, `bun run plans:check`.
-  - _(Baseline commands could not be executed in the planning session because the workspace PreToolUse shell hook failed with `Module not found "./.agents/scripts/whitelist-check.ts"`; implementer runs baseline checks before T1.)_
-- **Web guidance:** None — `modern-web-guidance` CLI could not run during planning due to the broken workspace shell hook (`whitelist-check.ts`); every API used (Web App Manifest, classic Service Worker, Cache Storage, `navigator.storage.persist()`, `navigator.onLine`) is Baseline Widely Available and feature-detected.
-- **Visual reference:** None — reuses existing `.notification.notification-alert` (reload banner / error alert) and `.notification.notification-info` (remote datasheet notice) unchanged; no new shell chrome or mockups required.
-- **Domain skills:** `lit-component-implementer` for `T4` (minor Lit property/i18n updates in `app-datasheet-dialog.ts` and `app-data-view.ts`).
-- **Assumptions requiring verification:** Self-signed localhost HTTPS certificate behaviour for Service Worker registration in Playwright Firefox and WebKit (`DIST_URL` uses `ignoreHTTPSErrors: true`); verify during T5 whether all three Playwright engines register `/sw.js` on `DIST_URL` or whether Firefox/WebKit require a specific Playwright context flag or Chromium-scoped SW test alongside cross-browser manifest checks.
+- **Relevant specifications:** Architecture already requires offline-first delivery. The dataset catalogue separates bundled CSVs from browser-direct sources and versions the delivered artifacts. The training orchestrator and storage specs already govern transaction ownership.
+- **Relevant implementation:** `scripts/build-assets.ts` emits the application and worker bundles, delivery headers, release.json, content and dataset indexes, and shell. `scripts/static-server.ts` serves the production output locally. `wrangler.jsonc` serves it as Workers Static Assets. `src/common/content/content-loader.ts` and `src/features/data/sample-datasets.ts` request versioned content and descriptors. `src/app.ts` owns the shell banner and boot. `src/stores/dataset.store.ts` owns the transient load and reset flow. `src/stores/persister.ts` runs protected state publication and ordinary snapshot persistence. `src/features/models/training/training-service.ts` owns training and publication recovery. `src/features/data/app-datasheet-dialog.ts` presents the native dialog for `app-data-view`. `content/en/help/index.md` is the published Help hub.
+- **Tests and commands:** With the CI frozen dependency install, baseline `bun run check` and `bun run build` passed. `bun run audit:docs --since main` passed with existing editorial warnings and zero stale/unreviewed locks. `tests/journeys/iris-classification.e2e.ts` exercises the existing Iris/class/Logistic Regression workflow. `tests/model-results.e2e.ts` has production network-fault cases. `tests/fixtures/training/browser.ts` can pause the dedicated worker for deterministic update tests. No new upstream ML contract is needed.
+- **Web guidance:** `deprioritize-background-fetches` supports low-priority precaching as progressive enhancement. Use bounded background downloads and begin registration after the shell can render. The [Service Worker activation algorithm](https://w3c.github.io/ServiceWorker/#activation-algorithm), [Web Locks API](https://w3c.github.io/web-locks/), [Fetch Standard](https://fetch.spec.whatwg.org/#concept-request-integrity-metadata) and [pinned Wrangler asset handler](https://github.com/cloudflare/workers-sdk/blob/wrangler@4.166.0/packages/workers-shared/asset-worker/src/handler.ts) supply the remaining platform contracts.
+- **Visual reference:** Keep the existing shell notification and the DATA-UI-10 datasheet/selection surfaces. The remote-sample notice has a draft at `specification/mockups/01-1_remote-sample-notice.html`; add a semantic Offline state there using existing styles. Retain `01-2_dataset-card.html` as the implemented layout reference. Document deviations in the visual register and exercise realised states in Playwright.
+- **Domain skills:** `lit-component-implementer` for T3 and T4. Follow Help authoring and independent acceptance for T4 and closure.
+- **Assumptions requiring verification:** Installed-browser UX outside Playwright and production storage retention depend on the platform. Verify the browser lifecycle on a trusted loopback origin, and verify real asset routing with pinned Wrangler in local mode.
 
 ## Technical decisions
 
-| Decision                                                               | Chosen approach and rationale                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Rejected alternative / trade-off                                                                                                                                                                                                                                                                     |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1 — Precache scope (user decision A1, 2026-12-03)                     | Precache all same-origin production runtime assets on Service Worker `install`, including all 8 bundled sample CSVs (~10 MB total), dataset descriptors/datasheets, compiled `/content/**`, `/web-ml/{version}-{graph-digest}/*`, `/bundles/*`, `/assets/*`, `/icons/*`, `/manifest.webmanifest`, and `/index.html`. Guarantees every bundled sample works offline immediately after a single visit.                                                                                                                                                                                                   | On-demand CSV caching — rejected by user because learners installing the app before going offline would be unable to open any sample dataset they had not previously clicked online.                                                                                                                 |
-| D2 — Atomic per-build cache & query-ignoring lookup                    | Name the Service Worker cache `samata-ml-<12-hex-precache-digest>` (derived from `BUILD_ID` + sorted precache URLs/content hashes) and embed `SW_CACHE_NAME` and `SW_PRECACHE_URLS` directly into `dist/sw.js` via `Bun.build` `define`. Match precached same-origin GET requests with `ignoreSearch: true` so runtime `?v=<hash>` requests for `/content/*` and `/datasets/*` hit their build-matched cached files offline. Delete all other `samata-ml-*` caches on `activate`.                                                                                                                      | Runtime manifest JSON fetch (`sw-precache.json`) or modifying `release.json` — rejected because modifying `release.json` breaks `REL-CACHE-1`, and embedding the list inside `sw.js` guarantees a byte-different `/sw.js` on every asset change so browser SW update checks always trigger reliably. |
-| D3 — Classic Service Worker format                                     | Bundle `src/sw.ts` with `Bun.build({ target: 'browser', format: 'iife', splitting: false, minify: true })` to `dist/sw.js` in production only (`PWA_ENABLED: true`).                                                                                                                                                                                                                                                                                                                                                                                                                                   | ES module Service Worker (`{ type: 'module' }`) — rejected because module Service Workers have narrower historical support than classic workers (`COMPONENTS.md §1` Baseline Widely Available).                                                                                                      |
-| D4 — Navigation fallback & redirect safety                             | Precache `/index.html` directly (never `/`, avoiding redirect responses) and serve cached `/index.html` for any same-origin `request.mode === 'navigate'` request whose pathname has no file extension (matching `static-server.ts` SPA fallback rules) and is not a bypass path (`/__checkout`, `/__hmr`).                                                                                                                                                                                                                                                                                            | Network-first navigation with cache fallback — rejected because [ARCHITECTURE.md](../ARCHITECTURE.md) specifies offline-first instant loads and serving the build-matched cached shell prevents HTML/bundle skew while a waiting SW is pending.                                                      |
-| D5 — Update activation & training guard (user decision A2, 2026-12-03) | Keep newly installed Service Workers in the `waiting` state (never call `skipWaiting()` automatically in `install`). Surface the existing `.notification.notification-alert` reload banner in `src/app.ts` when `$swUpdateWaiting` is true **and** no critical work is active (no non-terminal `$trainingSession`, no `$publicationPending`, and no in-progress dataset load). Clicking **Reload** posts `{ type: 'SKIP_WAITING' }` to the waiting worker and reloads once on `controllerchange` (with a 2000 ms fallback). Cold launch after closing all tabs activates the waiting SW automatically. | Silent next-launch-only activation (users might stay on an old version indefinitely if they keep the PWA open) or automatic reload when idle (risks interrupting reading or form edits).                                                                                                             |
-| D6 — Install & offline UI surface (user decision A3, 2026-12-03)       | Rely on browser-native install affordances (Chrome/Edge install icon, Safari Add to Dock / Add to Home Screen), add plain-English installation and offline guidance in `content/en/pages/help.md`, and add an offline sentence to the existing remote-dataset notice in `app-datasheet-dialog.ts` plus an offline-specific alert when loading a remote dataset offline in `app-data-view.ts`.                                                                                                                                                                                                          | Custom sidebar install button (`beforeinstallprompt`) or persistent offline status pill — rejected to avoid Chromium-only UI chrome, new draft mockups, and sidebar visual-parity churn.                                                                                                             |
-| D7 — Placeholder PWA icons (user decision A4, 2026-12-03)              | Commit clean geometric/monogram placeholder icons under `public/icons/` (`icon.svg`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) using `css/root.css` palette hex values (`--stone-900` `#332923`, `--stone-50` `#fcfbfa`, `--amber-500` `#f59e0b`). Queue final human brand artwork replacement in `specification/HUMAN.md`.                                                                                                                                                                                                                                     | Waiting on human-designed icons before implementation — rejected because browsers require valid `192×192` and `512×512` PNG icons for PWA installability verification.                                                                                                                               |
-| D8 — Remote datasets & storage persistence                             | Never intercept cross-origin requests in `src/sw.ts` so remote datasets (COMPAS, Palmer Penguins, Credit Card Default) keep their CORS / `credentials: 'omit'` / `referrerPolicy: 'no-referrer'` / SHA-256 verification and licensing boundaries. Call `navigator.storage?.persist?.()` best-effort once on app bootstrap to reduce browser eviction of IndexedDB projects and caches.                                                                                                                                                                                                                 | Caching third-party remote CSVs in the Service Worker — rejected due to COEP/CORP/CORS complexity, SHA-256 verification ownership in `fetch-source.ts`, and `NOASSERTION` licensing on COMPAS.                                                                                                       |
+| Decision              | Chosen approach and rationale                                                                                                                                                                                     | Rejected alternative / trade-off                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| D1 · Offline download | Precache the shell, all eight bundled CSVs, compiled content and descriptors, the pinned runtime and all production workers. Preserve A1.                                                                         | On-demand CSV caching leaves unvisited samples unavailable offline.                                |
+| D2 · Release identity | Build an integrity-pinned precache in an independent cache per production revision. Use exact request keys for versioned assets.                                                                                  | A cache name derived from build bytes alone cannot identify the bytes returned by a later deploy.  |
+| D3 · Delivery         | Set `assets.html_handling` to `none` in Wrangler. Keep the SPA navigation fallback. Fetch the canonical /index.html and exact compiled fragment paths without redirects. Use a classic worker.                    | Following canonicalisation redirects would make the installed result depend on deployment routing. |
+| D4 · Lifecycle        | First install becomes active normally. It does not claim an already open initial document. A subsequent launch or reload is the first controlled navigation and works offline once installation has finished.     | Claiming pre-existing tabs can switch the delivery path underneath an old shell.                   |
+| D5 · Update           | Preserve explicit Reload after download, with an exclusive origin-wide app-window lock and local work guard. Other live app windows prevent manual activation. Closing all app windows permits normal activation. | Activating from an idle tab while another is training can swap controllers and evict its assets.   |
+| D6 · UI               | Browser-native installation, existing banner and data notifications, and Help instructions.                                                                                                                       | No custom install affordance or persistent connectivity indicator.                                 |
+| D7 · Artwork          | Use placeholder artwork in public/icons with existing palette values. Queue final human artwork. Preserve A3/A4.                                                                                                  | Final artwork is a separate human dependency.                                                      |
+| D8 · Persistence      | Request persistent browser storage once per production document where supported and consume denial or failure. The request makes no guarantee about storage eviction.                                             | An app-specific storage prompt adds UI without browser guarantees.                                 |
 
 ### Interfaces and behaviour
 
-#### 1. Web Application Manifest (`public/manifest.webmanifest`)
-
-```json
-{
-	"id": "/",
-	"name": "samatā.ml",
-	"short_name": "samatā.ml",
-	"description": "Train and compare machine learning models locally in your browser for education.",
-	"start_url": "/",
-	"scope": "/",
-	"display": "standalone",
-	"background_color": "#fcfbfa",
-	"theme_color": "#f3f2ef",
-	"icons": [
-		{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-		{ "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-		{
-			"src": "/icons/icon-maskable-512.png",
-			"sizes": "512x512",
-			"type": "image/png",
-			"purpose": "maskable"
-		},
-		{ "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
-	]
-}
-```
-
-#### 2. Build constants and Service Worker build contract
-
-- `scripts/build-constants.ts` (`BuildConstants`) and `src/types/env.d.ts`: add `PWA_ENABLED: boolean` (`false` in `TEST_BUILD_CONSTANTS` and `development` builds; `true` in `production` builds).
-- `scripts/build-pwa.ts`:
-  - `export async function collectPrecacheManifest(outDir: string, buildId: string): Promise<{ cacheName: string; urls: string[] }>`
-  - Walks `outDir` recursively after `index.html` is transformed, collecting root-absolute POSIX paths starting with `/`, excluding:
-    - `/_headers`, `/robots.txt`, `/release.json`, `/sw.js`, `/runtime.worker.js`
-    - any `*.map` file
-  - Sorts URLs lexicographically, hashes `buildId` + each file's path and SHA-256 bytes into a 12-hex digest, and returns `cacheName: 'samata-ml-' + digest` and `urls`.
-  - `export async function buildServiceWorker(outDir: string, manifest: { cacheName: string; urls: string[] }): Promise<string>` — compiles `src/sw.ts` into `{outDir}/sw.js` with `format: 'iife'`, `target: 'browser'`, `splitting: false`, `minify: true`, defining `SW_CACHE_NAME` and `SW_PRECACHE_URLS`.
-
-#### 3. Service Worker routing rules (`src/common/pwa/sw-logic.ts` & `src/sw.ts`)
-
-- Constants:
-  - `export const SW_CACHE_PREFIX = 'samata-ml-';`
-  - `export const SW_SKIP_WAITING_MESSAGE = { type: 'SKIP_WAITING' } as const;`
-  - `export const ISOLATION_RESPONSE_HEADERS: Readonly<Record<string, string>>` (`Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Resource-Policy: same-origin`).
-- `export function shouldBypassRequest(url: URL, method: string, selfOrigin: string): boolean`
-  - Returns `true` when `method !== 'GET'`, `url.origin !== selfOrigin`, or `url.pathname` is `/release.json`, `/__checkout`, `/__hmr`, or `/sw.js`.
-- `export function isSpaNavigationPath(pathname: string): boolean`
-  - Returns `true` when the final path segment contains no `.` (matching `static-server.ts` extension-less SPA fallback) and is not a bypass path.
-- Lifecycle behaviour in `src/sw.ts`:
-  - `install`: opens `SW_CACHE_NAME` and fetches each URL in `SW_PRECACHE_URLS` with `new Request(url, { cache: 'reload' })` (avoiding stale HTTP-cache poisoning during install), verifies `response.ok && !response.redirected`, and calls `cache.put(url, response)`. Does **not** call `self.skipWaiting()`.
-  - `activate`: deletes all cache keys starting with `SW_CACHE_PREFIX` except `SW_CACHE_NAME`. Does **not** call `self.clients.claim()` when replacing an older controller (wait: calling `clients.claim()` on first install when no controller existed is optional; keeping activation clean avoids mid-session controller swaps).
-  - `message`: on `{ type: 'SKIP_WAITING' }`, calls `self.skipWaiting()`.
-  - `fetch`:
-    1. If `shouldBypassRequest(url, request.method, self.location.origin)`, return without calling `event.respondWith`.
-    2. If `request.mode === 'navigate'` and `isSpaNavigationPath(url.pathname)`: respond from `caches.open(SW_CACHE_NAME)` matching `'/index.html'` (falling back to network fetch if missing, then isolated `503` plain-text response if offline).
-    3. Otherwise (same-origin static asset/data/worker/WASM GET): match in `SW_CACHE_NAME` using `{ ignoreSearch: true }` (fallback to `fetch(request)`; on network failure while offline, return `new Response('Offline', { status: 503, headers: ISOLATION_RESPONSE_HEADERS })`).
-
-#### 4. Client PWA controller and online status (`src/common/pwa/`)
-
-- `src/common/pwa/online-status.ts`:
-  - `export const $isOnline: ReadableAtom<boolean>` (initialised from `typeof navigator !== 'undefined' ? navigator.onLine : true`).
-  - `export function initOnlineStatus(target?: Window): () => void` — listens to `'online'` / `'offline'` events, updates `$isOnline`, returns cleanup function.
-  - `export function resetOnlineStatusForTests(online = true): void`
-- `src/common/pwa/pwa-controller.ts`:
-  - `export const $swUpdateWaiting: ReadableAtom<boolean>`
-  - `export function isTrainingSessionActive(sessions: ReadonlyMap<string, TrainingSession>): boolean` — `true` if any session has status not in `['complete', 'cancelled', 'failed']`.
-  - `export function hasActiveCriticalWork(state?: { sessions?: ReadonlyMap<string, TrainingSession>; publicationPending?: PublicationPending | null; datasetLoading?: boolean }): boolean` — returns `true` when any training session is active, `$publicationPending` is non-null, or `$datasetLoad` is actively loading/ingesting.
-  - `export function initPwa(options?: PwaInitOptions): () => void` — when `PWA_ENABLED` is `true` and `serviceWorker` is available:
-    - Requests `storage.persist()` best-effort (never rejects/logs noise).
-    - Registers `/sw.js` (`{ scope: '/', updateViaCache: 'none' }`), tracks `registration.waiting` and `updatefound` → `installed` (only when `controller` already exists, so initial install never triggers an update banner).
-    - Checks `registration.update()` on `visibilitychange` (`visible`), ignoring offline rejections.
-  - `export function applyPendingUpdate(options?: { reload?: () => void; timeoutMs?: number }): void` — if a waiting worker exists, listens once for `controllerchange` to invoke `reload()`, posts `SW_SKIP_WAITING_MESSAGE` to the waiting worker, and sets a 2000 ms fallback timer guarded so `reload()` executes at most once; if no waiting worker exists, calls `reload()` immediately.
-  - `export function resetPwaControllerForTests(): void`
-
-#### 5. Shell banner & remote dataset offline UX
-
-- `src/app.ts`:
-  - Show the existing release reload banner when `$staleAssetDetected.get() || ($swUpdateWaiting.get() && !hasActiveCriticalWork())`.
-  - Subscribe to `$swUpdateWaiting`, `$trainingSession`, and `$datasetLoad` (alongside existing `$staleAssetDetected` and `$publicationPending`) so a deferred update banner appears automatically once training/saving/loading completes.
-  - Wire the banner's **Reload** button `@click` to `() => applyPendingUpdate()`.
-- `src/features/data/app-datasheet-dialog.ts` & `src/features/data/app-data-view.ts`:
-  - Add optional `@property({ type: Boolean }) accessor offline = false;` on `<app-datasheet-dialog>` and `remoteOfflineNote?: string` on `DatasheetDialogLabels` (default: `'You appear to be offline, so this dataset cannot be downloaded until you reconnect.'`). Render it inside the existing `.notification.notification-info` remote notice when `this.offline` is `true`.
-  - In `app-data-view.ts`, bind `.offline=${!this.onlineStore.value}` on `<app-datasheet-dialog>`. When a `csvOrigin === 'remote'` sample load fails with `NETWORK_ERROR` and `!$isOnline.get()`, display the i18n offline message: `'You are offline. This sample dataset requires an internet connection to download. You can still use the bundled sample datasets or upload a local CSV file.'`
+1. **Manifest and asset delivery.** Give the manifest id, start_url and scope `/`, name and short_name `samatā.ml`, display `standalone`, theme colour `#f3f2ef`, background colour `#fcfbfa`, and the education-focused description from the goal. Link the manifest, theme colour, SVG favicon and Apple touch icon in the shell. Supply 192px and 512px square PNG icons, a separate maskable 512px PNG with essential artwork inside the central 80% diameter, a monochrome-safe geometric SVG and a 180px Apple touch PNG. Use `--stone-900`, `--stone-50` and `--amber-500` source values for the artwork. Serve .webmanifest as application/manifest+json. Keep release.json, sw.js and shell revalidatable. Preserve MIME types and required policies for production and local serving.
+2. **Build.** Add `PWA_ENABLED` to build defines, false in development/tests and true in production. After final asset outputs, make a release token from sorted output paths and byte hashes, the effective generated headers, and the compiled classic worker template bytes before injecting release data. Exclude release.json and deployment/control metadata from precache. Insert the release token into a production-only `meta[name=samata-pwa-release]` before computing final shell integrity. Embed the token and sorted entries `{ path, integrity, aliases }` in /sw.js. Use the exact version query values already emitted by the content and dataset build, using the existing content and dataset index-version inputs. Content fragments/Help SVGs and dataset descriptors, CSVs and datasheets use their own existing output versions. Keep canonical unqueried keys too: the storage worker loads a dataset descriptor directly before fetching its versioned CSV. Other static assets have their exact unqueried key. Keep the same-origin physical file once per cache and map its approved aliases to that key. Production output includes bundles, isolated runtime, content, datasets, assets, icons, manifest and shell. Exclude /release.json, /sw.js, /_headers, /robots.txt, /runtime.worker.js, deploy control files and source maps.
+3. **Worker.** Use an install event lifetime promise, bounded concurrent GETs with reload cache mode, same-origin mode and redirect error mode, and SHA-256 integrity on each fetch. Reject failed/redirected/incomplete bytes and missing required isolation/CSP on HTML and worker responses. Preserve served response headers. A failed install removes only its incomplete cache and leaves the active release intact. Never modify a different generation during installation. A repeated installation of the same identity may reuse a complete cache only after checking its recorded completion and each expected cache entry. The cache is available to fetch handlers only after successful activation. Delete obsolete Samata generation caches during activation, when either normal activation has no existing controlled client or the manual hand-off below is exclusive. Never call clients.claim. Use the install/activate event lifetime for asynchronous cache work. For a same-origin GET navigation, use the app shell for extensionless pathnames under the same extension rule as the static server. Match assets using the manifest's exact request key, including any expected query. Pass non-GET, cross-origin, Range requests and /release.json, /__checkout, /__hmr and /sw.js to the browser. Unknown same-origin URLs go to the network. A rejected fetch can yield a plain-text 503 with isolation headers and a restrictive CSP. Keep robot, telemetry and CORS policy unchanged. No general URL rewriting, arbitrary search elision or runtime caching.
+4. **Activation and concurrency.** Put the coordination in a framework-free page module. A production document with Service Worker and Web Locks support takes a shared origin-wide `samata-ml-pwa-window` Web Lock before app hydration, dispatching protected work or rendering interactive shell. Hold it for the document lifetime and never release merely because a live tab is hidden. Close or discard releases the browser-owned lock. Resume of a cached document must revalidate the lock and controller release before enabling interaction. Control exchange uses exact `{type: 'GET_RELEASE'}` with MessagePort returning the token, and `{type: 'SKIP_WAITING', release: string}` to the exact waiting worker, accepted only from a same-origin app WindowClient and matching token. Return an explicit defer result over MessagePort if an existing app window besides the requesting client is present, including an uncontrolled opening page. Any opening page that races that enumeration is fenced by the shared lock. Before admitting work on boot, compare a present controller token to the document meta token. In the race where an older navigation entered during activation, wait until activation settles, then reload the stale document before enabling it. An uncontrolled first page may start normally.
+   - Production boot registers with scope `/` and `updateViaCache: 'none'`, observes the initial waiting/installing states and subsequent updates, and refreshes on visibility/online return where applicable. Registration failure leaves the online app functional. Storage persistence denial and update-check failures do not produce unhandled rejections.
+   - Derive local critical work from a non-terminal training session (including saving/stopping), unresolved publication, active dataset validation/ingestion, active dataset or project reset, and in-flight protected state transactions from prepare through acknowledged publication. Track reset from before its cancellation/drain preflight and guarded operations from before acquiring `withTrainingStateLock` through acknowledgement, with a transient reactive count released in finally. Include existing draft/delete/target mutations that await a lock before entering that funnel. Add an awaited drain around the existing snapshot flush so queued and in-flight writes settle before an accepted reload. Keep these guards out of persisted schemas. The data/training APIs keep their existing results and errors.
+   - With a waiting worker and local work idle, reuse the existing Reload announcement. In a click handler recheck local work and the exact waiting worker, fence new operations by making the workflow shell inert while retaining the banner, release the caller's shared lock and request exclusive ownership with `ifAvailable: true`. Under exclusive ownership recheck work, flush snapshots and recheck the waiting worker before sending the message. Competing tabs or a new operation defer the update. Reacquire the shared lock before restoring interaction and announce that other app tabs should be closed when they hold the lock. A new tab arriving after exclusive acquisition waits at bootstrap. Never force-reload another tab.
+   - After sending, hold the fence and exclusive lock until the expected controller is in the activated state. Reload once, keeping the lock until the old document exits. If the waiting worker declines the update, becomes redundant or disappears before activation, recover without navigating and restore the lease. A timeout may announce preparation taking longer, while a posted update is still unsettled; it must not trigger a speculative reload. Without coordination support, omit forced activation and explain that closing all app windows then reopening applies the download. For an uncontrolled/non-PWA stale build retain ordinary Reload with the local guard. A controlled stale-only notification offers an update check and recovery copy, with no navigation into the same cached shell until a replacement is ready. Test failed/no-update and retry paths.
+5. **Remote dataset UI.** The Tier 2 `app-datasheet-dialog` remains presentational. Add unreflected Boolean property `offline` default false and optional string `remoteOfflineNote` in `DatasheetDialogLabels`, with default “You appear to be offline. Reconnect to download this dataset.” No additional slots, events, exposed methods, parts or tokens. The connected Tier 3 `app-data-view` and `app-model-results` pass the existing localised labels plus the optional pretranslated string and an online-store value to their respective dialogs. Each connected element keeps its existing closed public API. Render the note only when the ready native dialog has a valid remote source, within its existing informational area. A remote attempt sets a transient failed-attempt discriminator `'remote-sample' | 'bundled-sample' | 'upload'` in the same store record as its error, cleared on new/cancelled/successful operations. For that remote attempt's `NETWORK_ERROR` while the browser reports offline, use the current alert and selection heading focus with “You are offline. Reconnect to download this sample. You can still load a bundled sample or upload a CSV file.” Online connection failures and other source/error combinations keep their existing behaviour. Use no new link or control in the notice. Native Escape returns focus to the invoker. Announce the initial update notice politely without moving focus. The action retains its accessible name and focus when a blocked update becomes available again.
 
 ## Specification changes
 
-- [ ] `specification/ARCHITECTURE.md` §Delivery and Caching — document `/manifest.webmanifest`, `/icons/*`, `.webmanifest` MIME type, production-only `/sw.js` atomic precaching (including the 8 bundled sample CSVs), bypass rules, COOP/COEP preservation offline, and training-deferred waiting-SW updates; update `**Status:**` header to remove service-worker caching from the remaining target list (leaving dynamic imports and broader per-model options).
-- [ ] `specification/README.md` §Known gaps — replace Known gap 6 text with `_Resolved._` while keeping its number.
-- [ ] `specification/TODO.md` §5 (`TODO-45`) — narrow `TODO-45` to record that service-worker caching and update policy are resolved, leaving only the broader commodity-laptop memory/bundle performance budget open.
-- [ ] `specification/sample-datasets.md` §6 — state that the 8 bundled same-origin sample datasets are precached by the production Service Worker for immediate offline use, while the 3 browser-direct remote datasets require an internet connection when loaded fresh and display an offline notice when offline.
-- [ ] `specification/content-and-i18n.md` §Static Content — note that `content/en/pages/help.md` includes installation and offline usage guidance.
-- [ ] `specification/testing.md` §End-to-End (E2E) Testing — document `tests/pwa-offline.e2e.ts` covering manifest, Service Worker activation, offline reload with `crossOriginIsolated`, offline bundled training, offline remote-dataset notice, and deferred update activation on `DIST_URL`.
-- [ ] `specification/HUMAN.md` §7 & §8 — remove the resolved `Remaining Known gap 6` bullet, narrow the `TODO-45` bullet, and add an action item under §6 or §8 to replace the placeholder PWA icons in `public/icons/` with final brand artwork.
+- [ ] `specification/ARCHITECTURE.md` §Delivery and Caching — record the production routing, cache integrity, update coordination, isolation and format. Keep partial status and its other outstanding targets.
+- [ ] `specification/README.md`, `specification/TODO.md`, `specification/HUMAN.md` — resolve Known gap 6, narrow TODO-45 and queue replacement artwork and review of the Offline draft.
+- [ ] `specification/sample-datasets.md` §§5–6, `specification/preview-dataset.md` §View-Switch & State Rules and `specification/visual-design.md` register and draft `specification/mockups/01-1_remote-sample-notice.html` — record shipped sample availability, closed component API changes, localized notices, existing focus rules and verified visual deviations.
+- [ ] `specification/testing.md` §End-to-End — list PWA fixtures and fault-injection boundaries.
+- [ ] Help impact — `content/en/help/index.md` and its lock entry. The baseline `bun run audit:docs --since main` reports existing warnings only. Add the installation section after the required initial hub H2. There is no new internal Help link; the existing hub route is supplied by HELP_ROUTES. Use `docs:lock` when writing and `docs:accept` in the independent closure.
 
 ## Implementation tasks
 
-### T1 — Add Web Application Manifest, placeholder icons, and `.webmanifest` MIME support
+### T1 — Ship the manifest, icons and compatible production routing
 
 - **Depends on:** None
 - **Risk:** routine
-- **Likely files:** `public/manifest.webmanifest`, `public/icons/icon.svg`, `public/icons/icon-192.png`, `public/icons/icon-512.png`, `public/icons/icon-maskable-512.png`, `public/icons/apple-touch-icon.png`, `index.html`, `scripts/static-server.ts`, `tests/build-cache-invalidation.test.ts`
-- **Must not touch:** `public/assets/`, `public/_headers`, `vendor/web-ml/`, `specification/mockups/` — `public/assets/` is asserted to contain exactly the 9 classifier SVGs; `public/_headers` already includes `manifest-src 'self'`.
-- **Implementation:**
-  - Create `public/manifest.webmanifest` matching §Interfaces and behaviour #1.
-  - Create clean geometric/monogram placeholder icon `public/icons/icon.svg` (`xmlns="http://www.w3.org/2000/svg"`, valid XML without DTD, using `--stone-900` `#332923`, `--stone-50` `#fcfbfa`, and `--amber-500` `#f59e0b` from `css/root.css`), and rasterise/commit crisp PNG variants `public/icons/icon-192.png` (192×192), `public/icons/icon-512.png` (512×512), `public/icons/icon-maskable-512.png` (512×512 with ≥10% safe-zone padding), and `public/icons/apple-touch-icon.png` (180×180).
-  - Update `index.html` `<head>` to include `<link rel="manifest" href="/manifest.webmanifest" />`, `<meta name="theme-color" content="#f3f2ef" />`, `<link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />`, and `<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />`.
-  - Update `contentTypeFromPath` in `scripts/static-server.ts` to map `.webmanifest` to `'application/manifest+json; charset=utf-8'`.
-  - Extend `tests/build-cache-invalidation.test.ts` to assert `/manifest.webmanifest` and `/icons/icon.svg` / `/icons/icon-192.png` are emitted into `dist/`, receive `public, max-age=0, must-revalidate` + COOP/COEP/CORP from `_headers`, and `contentTypeFromPath('/manifest.webmanifest')` returns `'application/manifest+json; charset=utf-8'`.
+- **Likely files:** `index.html`, `public/manifest.webmanifest`, `public/icons/`, `scripts/static-server.ts`, `wrangler.jsonc`, `tests/build-cache-invalidation.test.ts`
+- **Must not touch:** `public/assets/`, `public/_headers`, `vendor/web-ml/`, `specification/mockups/`
+- **Implementation:** Implement interface §1 and D3. Preserve the current SPA routes with Cloudflare asset canonicalisation disabled. Assert the exact new links, manifest fields, icon dimensions and local MIME type. Keep a real Wrangler-serving check in T5.
 - **Acceptance criteria:**
-  - [ ] `public/manifest.webmanifest` parses as valid JSON with `id`, `name`, `short_name`, `start_url`, `scope`, `display: "standalone"`, `background_color`, `theme_color`, and `icons` (192, 512, maskable 512, SVG).
-  - [ ] All five icon files exist in `public/icons/` with exact pixel dimensions for each PNG and valid SVG markup optimised cleanly by `copyOptimisedPublicFiles`.
-  - [ ] `index.html` links `/manifest.webmanifest`, `/icons/icon.svg`, `/icons/apple-touch-icon.png`, and declares `<meta name="theme-color">`.
-  - [ ] `contentTypeFromPath('manifest.webmanifest')` returns `'application/manifest+json; charset=utf-8'`, and `tests/public-svg-build.test.ts` still passes untouched.
-- **Verification:** `bun test tests/build-cache-invalidation.test.ts`, `bun test tests/public-svg-build.test.ts`, `bun run build`, `bun run check`, `bun run lint`
+  - [ ] PWA-MANIFEST-1 — The production output includes the declared valid files and pixel dimensions and lends itself to native standalone install.
+  - [ ] PWA-MANIFEST-2 — The local production server maps manifest MIME correctly, existing SVG asset counts and exact release.json shape remain, and the Wrangler configuration keeps SPA fallback.
+- **Verification:** `bun test tests/build-cache-invalidation.test.ts`, `bun test tests/public-svg-build.test.ts`, `bun run check`, `bun run lint`, `bun run deploy:dry-run`
 - **Progress:** [ ] Not started
 
-### T2 — Implement Service Worker logic and production precache build pipeline
+### T2 — Build and activate an integrity-pinned production cache
 
 - **Depends on:** T1
-- **Risk:** needs care — atomic precache discovery, `?v=` query matching, COOP/COEP preservation, and ensuring dev builds never register a Service Worker
-- **Likely files:** `src/types/env.d.ts`, `scripts/build-constants.ts`, `scripts/build-pwa.ts`, `scripts/build-assets.ts`, `src/common/pwa/sw-logic.ts`, `src/sw.ts`, `tests/sw-logic.test.ts`, `tests/pwa-build.test.ts`, `tests/build-cache-invalidation.test.ts`
-- **Must not touch:** `src/features/`, `public/_headers`, `vendor/web-ml/`, `specification/mockups/` — keep `release.json` payload keys unchanged and avoid loosening CSP/isolation headers.
-- **Implementation:**
-  - Add `PWA_ENABLED: boolean` to `src/types/env.d.ts` and `scripts/build-constants.ts` (`false` in `TEST_BUILD_CONSTANTS` and dev builds; `true` in production builds).
-  - Create `src/common/pwa/sw-logic.ts` (framework-free, exported with TSDoc) implementing `SW_CACHE_PREFIX`, `SW_SKIP_WAITING_MESSAGE`, `ISOLATION_RESPONSE_HEADERS`, `shouldBypassRequest`, `isSpaNavigationPath`, `createOfflineErrorResponse`, and pure fetch/activate handler helpers testable without a real ServiceWorkerGlobalScope.
-  - Create `src/sw.ts` wiring `install` (precaching `SW_PRECACHE_URLS` into `SW_CACHE_NAME` via `cache: 'reload'`, rejecting non-ok or redirected responses, no automatic `skipWaiting()`), `activate` (deleting obsolete `samata-ml-*` caches), `message` (`SKIP_WAITING` → `self.skipWaiting()`), and `fetch` (bypassing control/cross-origin/non-GET requests, serving cached `/index.html` for extension-less navigations, and matching cached same-origin GETs with `{ ignoreSearch: true }` before falling back to network or isolated 503).
-  - Create `scripts/build-pwa.ts` (`collectPrecacheManifest` and `buildServiceWorker`) and invoke it at the end of production `runBuild` in `scripts/build-assets.ts` (after `transformIndexHtml`, never in dev mode). Confirm all 8 bundled `datasets/*/data.csv` files, descriptors, datasheets, `/content/**`, `/web-ml/**`, `/bundles/**`, `/assets/**`, `/icons/**`, `/manifest.webmanifest`, and `/index.html` are included, and `_headers`, `robots.txt`, `release.json`, `sw.js`, `*.map`, and `runtime.worker.js` are excluded.
-  - Extend `tests/build-cache-invalidation.test.ts` (`REL-CACHE-3`) to verify `/sw.js` resolves `Cache-Control: public, max-age=0, must-revalidate` + COOP/COEP/CORP.
-  - Add `tests/sw-logic.test.ts` and `tests/pwa-build.test.ts` covering positive, negative, and boundary cases (including query-string matching, redirect rejection, bypass paths, isolated 503 headers, cache eviction on activate, deterministic precache digest, and dev-mode exclusion).
+- **Risk:** needs care — release overlap, file identity, isolation and exact request keys
+- **Likely files:** `scripts/build-assets.ts`, `scripts/build-pwa.ts`, `scripts/build-constants.ts`, `src/types/env.d.ts`, `src/common/pwa/`, `src/sw.ts`, `tests/sw-logic.test.ts`, `tests/pwa-build.test.ts`, `tests/build-cache-invalidation.test.ts`
+- **Must not touch:** `src/features/`, `public/_headers`, `vendor/web-ml/`
+- **Implementation:** Implement interface §§2–3 and worker message shapes in §4. Use the existing build's output directory and content/dataset version inputs. Unit-test deterministic ordering, policy/byte rejection, worker-only revisions, exact query aliases, generation completion/cleanup, route/method/bypass behaviour and missing-cache recovery. Keep dev clean when a previous build exists.
 - **Acceptance criteria:**
-  - [ ] Production build emits `dist/sw.js` (classic IIFE bundle) embedding `SW_CACHE_NAME` and every required precache URL including all 8 bundled `data.csv` files; `dev` build emits no `sw.js`.
-  - [ ] `release.json` schema and `REL-CACHE-1` assertions remain unchanged and passing.
-  - [ ] `shouldBypassRequest` bypasses `/release.json`, `/__checkout`, `/__hmr`, `/sw.js`, non-GET requests, and cross-origin URLs (GitHub, Hugging Face, Umami).
-  - [ ] Precached files match versioned `?v=<hash>` requests via `ignoreSearch: true`, extension-less navigation routes resolve `/index.html`, and synthetic offline error responses include `COOP`/`COEP`/`CORP` headers.
+  - [ ] PWA-CACHE-1 — The production SW embeds all required assets, including eight bundled CSVs, workers and exact versioned content; reloads and hashed queries resolve without losing isolation. A development build emits no worker.
+  - [ ] PWA-CACHE-2 — A successful response from a different release, redirect, missing isolation header or rejected download fails installation and preserves the prior usable cache.
+  - [ ] PWA-CACHE-3 — Exact approved keys hit; unrelated query, cross-origin, non-GET, range and control cases reach the browser or network unchanged. Offline 503s have the planned headers.
 - **Verification:** `bun test tests/sw-logic.test.ts`, `bun test tests/pwa-build.test.ts`, `bun test tests/build-cache-invalidation.test.ts`, `bun run build`, `bun run check`, `bun run lint`
 - **Progress:** [ ] Not started
 
-### T3 — Implement PWA controller, persistent storage request, and training-safe update coordination
+### T3 — Apply waiting releases without interrupting training or saves
 
 - **Depends on:** T2
-- **Risk:** needs care — update banner timing must never interrupt active training, protected saves, or dataset ingestion, and must avoid double-reloads or console noise in unsupported browsers
-- **Likely files:** `src/common/pwa/online-status.ts`, `src/common/pwa/pwa-controller.ts`, `src/app.ts`, `tests/pwa-controller.test.ts`
-- **Must not touch:** `src/features/shell/app-sidebar.ts`, `src/common/release/stale-release.ts`, `src/stores/persister.ts`, `specification/mockups/` — preserve existing `/release.json` stale detection and sidebar parity untouched.
-- **Implementation:**
-  - Create `src/common/pwa/online-status.ts` exposing `$isOnline`, `initOnlineStatus`, and `resetOnlineStatusForTests`.
-  - Create `src/common/pwa/pwa-controller.ts` exposing `$swUpdateWaiting`, `isTrainingSessionActive`, `hasActiveCriticalWork`, `initPwa`, `applyPendingUpdate`, and `resetPwaControllerForTests` per §Interfaces and behaviour #4.
-  - Ensure `initPwa()` is a clean no-op when `!PWA_ENABLED` or `'serviceWorker' in navigator === false`, swallows registration/update/storage-persist rejections silently (no unhandled rejections or console errors in restricted contexts), sets `$swUpdateWaiting` only when an existing controller is being replaced (`registration.waiting` or `updatefound` → `installed` with `navigator.serviceWorker.controller`), and triggers `registration.update()` on `visibilitychange` (`visible`).
-  - Update `src/app.ts` (`bootstrapApp` and `renderAppShell`) to initialise `initOnlineStatus()` and `initPwa()`, subscribe to `$swUpdateWaiting`, `$trainingSession`, and `$datasetLoad`, render the existing release reload banner when `$staleAssetDetected.get() || ($swUpdateWaiting.get() && !hasActiveCriticalWork())`, and call `applyPendingUpdate()` from the banner's **Reload** button.
-  - Add `tests/pwa-controller.test.ts` covering: initial install does not set `$swUpdateWaiting`; waiting SW sets `$swUpdateWaiting`; `hasActiveCriticalWork` defers banner during `'running'`, `'saving'`, `'cancelling'`, `'publication-pending'`, `'stopped-pending'`, `$publicationPending`, or dataset loading and releases it on `'complete'`/`'cancelled'`/`'failed'`; `applyPendingUpdate` posts `SKIP_WAITING` and reloads once on `controllerchange` or fallback timeout; unsupported/rejected `serviceWorker` and `storage.persist` fail silently.
+- **Risk:** needs care — activation across windows, stale recovery and operation admission
+- **Likely files:** `src/common/pwa/`, `src/app.ts`, `src/stores/dataset.store.ts`, `src/stores/persister.ts`, `src/features/models/training/training-service.ts`, `tests/pwa-controller.test.ts`, `tests/app-shell.e2e.ts`, `tests/persister.test.ts`, `tests/dataset-resources.test.ts`
+- **Must not touch:** `src/common/release/stale-release.ts`, `src/features/shell/app-sidebar.ts`, `vendor/web-ml/`, `specification/mockups/`
+- **Implementation:** Implement interface §4 and transient network store initialization for T4. Integrate with bootstrap and the existing banner. Exercise the origin-wide lease, check-at-click, activation and failed/redundant/late outcomes with controllable fakes. This is a light-DOM shell template, with no new Lit element or public component API. Apply existing shell labels and notification markup.
 - **Acceptance criteria:**
-  - [ ] Production bootstrap registers `/sw.js` (`updateViaCache: 'none'`) and calls `navigator.storage?.persist?.()` best-effort; dev bootstrap (`PWA_ENABLED === false`) does not register a Service Worker.
-  - [ ] Waiting SW update does not display the reload banner while training, protected publication, or dataset loading is active, and displays the existing banner automatically as soon as work becomes idle.
-  - [ ] Clicking **Reload** posts `SKIP_WAITING` to the waiting SW and reloads cleanly once, while existing `/release.json` (`$staleAssetDetected`) reload behaviour continues working identically.
-  - [ ] Missing or rejected `serviceWorker` / `storage.persist` APIs produce zero unhandled rejections or console errors.
-- **Verification:** `bun test tests/pwa-controller.test.ts`, `bun test tests/stale-release.test.ts`, `bun run check`, `bun run lint`
+  - [ ] PWA-UPDATE-1 — Initial install never prompts; subsequent ready versions respect active work and supported/unsupported coordination state. Rejected or unavailable browser APIs leave online operation usable.
+  - [ ] PWA-UPDATE-2 — Another tab or protected operation blocks forced activation, acquisition failures restore interaction, and a late acknowledgement reloads at most once after activation. Starting a new tab during hand-off cannot use an old document with a new controller.
+  - [ ] PWA-UPDATE-3 — A controlled stale-only shell offers recovery without same-version reload; the legacy no-worker Reload works when safe. Banner and action are perceivable and operable without stealing focus.
+- **Verification:** `bun test tests/pwa-controller.test.ts`, `bun test tests/stale-release.test.ts`, `bun run test:e2e tests/app-shell.e2e.ts`, `bun run check`, `bun run lint`
 - **Progress:** [ ] Not started
 
-### T4 — Add offline-aware remote dataset notice and Help & Guide installation/offline docs
+### T4 — Show offline dataset guidance and document installation
 
 - **Depends on:** T3
 - **Risk:** routine
-- **Likely files:** `src/features/data/app-datasheet-dialog.ts`, `src/features/data/app-data-view.ts`, `content/en/pages/help.md`, `tests/app-data-view.test.ts`
-- **Must not touch:** `src/features/shell/app-sidebar.ts`, `css/root.css`, `specification/mockups/` — apply `lit-component-implementer` rules; reuse existing `.notification` styles and tokens only; no literal colours or string literals outside i18n/labels.
-- **Implementation:**
-  - Follow `lit-component-implementer` conventions (`COMPONENTS.md` §4, §8):
-    - In `src/features/data/app-datasheet-dialog.ts`, add optional `@property({ type: Boolean }) accessor offline = false;` and optional `remoteOfflineNote?: string` on `DatasheetDialogLabels` (defaulting to `'You appear to be offline, so this dataset cannot be downloaded until you reconnect.'`). When `remoteSourceUrl` is valid and `this.offline` is `true`, render the offline note inside the existing `<div class="notification notification-info" role="note">` block (no new CSS or layout primitives).
-    - In `src/features/data/app-data-view.ts`, subscribe to `$isOnline` via `StoreController`, pass `.offline=${!this.onlineController.value}` and the i18n `remoteOfflineNote` label to `<app-datasheet-dialog>`, and when a `csvOrigin === 'remote'` sample load fails with `NETWORK_ERROR` while `!this.onlineController.value`, render an i18n offline-specific alert message in the existing `.notification.notification-alert` region explaining that remote samples require an internet connection while bundled datasets and local CSV uploads work offline.
-  - Update `content/en/pages/help.md` with a new `## Installing and using samatā.ml offline` section in British English explaining browser installation (Chrome/Edge address bar, Safari Share → Add to Dock / Add to Home Screen, Firefox offline use in a browser tab), what works offline (all 8 bundled sample datasets, local CSV uploads, model training, results comparison, and Help pages), what requires an internet connection (the 3 external datasets when loaded fresh), local browser storage, and deferred updates during training. Validate against `content-and-i18n.md` Markdown rules.
+- **Likely files:** `src/features/data/app-datasheet-dialog.ts`, `src/features/data/app-datasheet-dialog.stories.ts`, `src/features/data/app-data-view.ts`, `src/features/data/app-data-view.stories.ts`, `src/stores/dataset.store.ts`, `src/features/results/app-model-results.ts`, `src/features/results/app-model-results.stories.ts`, `tests/dataset-resources.test.ts`, `tests/data-selection.e2e.ts`, `tests/model-results.e2e.ts`, `specification/mockups/01-1_remote-sample-notice.html`, `content/en/help/index.md`, `content/help-docs.lock.json`, `specification/preview-dataset.md`
+- **Must not touch:** `css/root.css`, `src/features/shell/app-sidebar.ts`, `specification/mockups/01-2_dataset-card.html`, `specification/mockups/mockups.css`
+- **Implementation:** Implement interface §5 and the semantic draft state, using the existing draft meta and the visual-design state comment convention. Extend the co-located stories using actual tiles/notifications and native dialog on the verified component boundaries, with online and offline remote states, bundled state, long label, RTL, and Docs usage guidance. Use existing tooling/fixture patterns without live network or storage. Describe browser-native installation, the completed first download followed by reopen/reload, remote-only samples, local storage, and the single-window update condition in the Help hub. Lock the article as its writer. Keep the independent docs review for closure.
 - **Acceptance criteria:**
-  - [ ] Remote sample datasheet shows the offline download note inside `.notification.notification-info` when offline and omits it when online; bundled sample datasheets are unaffected.
-  - [ ] Loading a remote sample while offline displays the offline-specific alert in `.notification.notification-alert` without crashing or altering bundled/upload error behaviour.
-  - [ ] `content/en/pages/help.md` compiles cleanly under `bun run content:check` with valid headings and British English prose.
-  - [ ] Token guard (`tests/style-tokens.test.ts`) and Storybook stories (`bun run test:stories`) pass with zero new findings.
-- **Verification:** `bun run content:check`, `bun test tests/style-tokens.test.ts`, `bun run test:stories`, `bun run check`, `bun run lint`
+  - [ ] PWA-DATA-1 — Ready offline remote datasheets launched from Data or Results show the note, with omission in online and bundled cases. Native Escape and invoker focus work; the notice and alert reflow with long labels and RTL.
+  - [ ] PWA-DATA-2 — New remote network failures while offline announce the existing alert and restore heading focus. Online, bundled and upload failures keep their existing messages. A later load clears the failed-attempt discriminator.
+  - [ ] PWA-HELP-1 — The real Help hub compiles with installation guidance and a current lock.
+- **Verification:** `bun test tests/dataset-resources.test.ts`, `bun test tests/style-tokens.test.ts`, `bun run test:e2e tests/data-selection.e2e.ts`, `bun run test:e2e tests/model-results.e2e.ts`, `bun run test:stories`, `bun run content:check`, `bun run audit:docs --since main`, `bun run docs:lock --agent '<actual writer>' content/en/help/index.md`, `bun run check`, `bun run lint`
 - **Progress:** [ ] Not started
 
-### T5 — Add Playwright E2E coverage for PWA manifest, offline workflow, and update deferral
+### T5 — Verify delivery, offline training and two-release update in browsers
 
 - **Depends on:** T4
-- **Risk:** needs care — real Service Worker lifecycle, offline context emulation, and `crossOriginIsolated` verification across `DIST_URL`
-- **Likely files:** `tests/pwa-offline.e2e.ts`
-- **Must not touch:** `playwright.config.ts`, `scripts/ports.ts`, `tests/global-setup.ts`, `tests/visual-parity.e2e.ts` — derive all URLs from `scripts/ports.ts` (`DIST_URL`, `APP_URL`) per `tests/test-server-urls.test.ts`.
-- **Implementation:**
-  - Create `tests/pwa-offline.e2e.ts` using `DIST_URL` and `APP_URL` from `scripts/ports.ts` with tests named by acceptance ID:
-    - `PWA-AC-1`: Verify `<link rel="manifest">` on `DIST_URL`, fetch `/manifest.webmanifest` (`200`, `application/manifest+json`), assert required fields, and verify every icon URL returns `200` with expected `Content-Type` and isolation headers.
-    - `PWA-AC-2`: Verify `/sw.js` registers and activates on `DIST_URL` with zero console errors or `securitypolicyviolation` events, and verify `APP_URL` (dev mode) has zero registered Service Workers.
-    - `PWA-AC-3`: After waiting for `navigator.serviceWorker.ready` and controller takeover on `DIST_URL`, switch `context.setOffline(true)`, reload `/data`, navigate/reload `/target`, `/models`, and `/help`, assert the Help offline section renders and `window.crossOriginIsolated === true` while offline.
-    - `PWA-AC-4`: While offline (never having opened Iris while online), load the bundled Iris dataset from `/data`, set target `class`, train a Logistic Regression classifier via the real WASM worker, and confirm trained results render offline.
-    - `PWA-AC-5`: While offline, open the Palmer Penguins datasheet and confirm the offline remote-download note is visible; click **Load Dataset** and confirm the offline remote-dataset alert renders cleanly.
-    - `PWA-AC-6`: Exercise update deferral and reload activation by verifying a waiting Service Worker does not show the reload banner while training is active, displays the banner once idle, and activates + reloads on clicking **Reload**.
-  - Check all three Playwright browsers on `DIST_URL`. If Firefox or WebKit blocks Service Worker registration specifically because of the local self-signed HTTPS certificate (`ignoreHTTPSErrors: true`), document the exact observed engine behaviour in the history log, keep manifest/icon/offline-notice checks running in all three browsers, and scope SW-offline execution to the engines supporting self-signed localhost SW registration (escalating if Chromium fails).
+- **Risk:** needs care — trusted loopback origins, shared harness isolation and actual browser controllers
+- **Likely files:** `tests/pwa-offline.e2e.ts`, `tests/fixtures/pwa/`, `tests/model-results.e2e.ts`, `tests/a11y.e2e.ts`, `tests/visual-parity.e2e.ts`
+- **Must not touch:** `scripts/ports.ts`, `playwright.config.ts`, `tests/global-setup.ts`, `vendor/web-ml/`
+- **Implementation:** Use `DIST_URL` and `APP_URL` for ordinary production/dev assertions. For lifecycle, serve separate, real A/B production outputs on a test-owned ephemeral HTTP loopback origin with equivalent headers, exact file serving and SPA fallback; switch the output root at an explicit fixture action. Never rewrite shared dist or route Service Worker update-script requests through Playwright. Use the existing controlled training fixture to hold attempted updates at a known busy state, and the real training worker for offline Iris. A separate local Wrangler test uses the locked CLI and generated dist with the actual configuration, an isolated loopback port and teardown. Check direct HTML/manifest responses and browser navigation fallback, then drive first install to activation against Wrangler. Use test fixture paths and per-process cleanup without altering global settings. If the default self-signed dist host rejects SW registration, use the same test-owned trustworthy HTTP origin with the built app for lifecycle coverage. Keep the three browser-native journey runs and only run the duplicate Wrangler serving smoke in Chromium. Scope `serviceWorkers: 'block'` to existing production fault-injection groups relying on Playwright route interception. Prove real SW use independently by an offline reload on the PWA origin.
 - **Acceptance criteria:**
-  - [ ] `PWA-AC-1` through `PWA-AC-6` pass in `bun run test:e2e tests/pwa-offline.e2e.ts`.
-  - [ ] `bun test tests/test-server-urls.test.ts` passes (no hard-coded localhost ports).
-  - [ ] Existing blocking E2E suites (`tests/csp-and-console.e2e.ts`, `tests/training-runtime.e2e.ts`, `tests/app-shell.e2e.ts`, and full `bun run test:e2e:blocking`) pass with zero regressions.
-- **Verification:** `bun run test:e2e tests/pwa-offline.e2e.ts`, `bun test tests/test-server-urls.test.ts`, `bun run test:e2e:blocking`
+  - [ ] PWA-E2E-1 — Production serves manifest, declared icons, headers and SPA routes. Wrangler returns exact emitted HTML and its policies without redirect and the worker finishes installing. Dev has no active or registered SW.
+  - [ ] PWA-E2E-2 — On a fresh browser context wait for the activated registration without waiting for initial control, go offline, then refresh into a controlled page; /data, /target, /models and /help render, including the Help section. Iris can be loaded for the first time and trained using the real isolated worker.
+  - [ ] PWA-E2E-3 — Two genuine releases are distinguishable by token; a locally busy tab suppresses its Reload and another app window prevents activation. Close the other window after work finishes and apply with one explicit Reload. The expected new shell is served, and a deliberately failed subsequent install keeps that release usable. Test same-origin offline remote note and error, including close-before-load.
+  - [ ] PWA-E2E-4 — The targeted existing fault-injection cases still execute their injected network path; visual parity and accessibility checks cover the altered notifications without waiving existing assertions.
+- **Verification:** `bun run test:e2e tests/pwa-offline.e2e.ts`, `bun run test:e2e tests/model-results.e2e.ts`, `bun run test:e2e:advisory`, `bun test tests/test-server-urls.test.ts`, `bun run test:e2e:blocking`, `bun run check`
 - **Progress:** [ ] Not started
 
-### T6 — Sync specifications, human queue, and run final release verification
+### T6 — Synchronise specifications and verify the release
 
 - **Depends on:** T5
 - **Risk:** routine
-- **Likely files:** `specification/ARCHITECTURE.md`, `specification/README.md`, `specification/TODO.md`, `specification/sample-datasets.md`, `specification/content-and-i18n.md`, `specification/testing.md`, `specification/HUMAN.md`
-- **Must not touch:** `src/`, `css/`, `public/`, `scripts/`, `tests/` — documentation and verification only.
-- **Implementation:**
-  - Update each document listed under `## Specification changes` in present tense with no history prose, keeping status lines aligned with `specification/README.md`.
-  - In `specification/HUMAN.md`, remove the resolved `Remaining Known gap 6` bullet, narrow `TODO-45`, and add a non-blocking item to replace the placeholder PWA icons in `public/icons/` with final brand artwork.
-  - Run full verification commands including `bun run deploy:dry-run` and `bun run plans:check`.
+- **Likely files:** `specification/ARCHITECTURE.md`, `specification/README.md`, `specification/TODO.md`, `specification/HUMAN.md`, `specification/sample-datasets.md`, `specification/preview-dataset.md`, `specification/visual-design.md`, `specification/testing.md`
+- **Must not touch:** `src/`, `css/`, `public/`, `scripts/`, `tests/`
+- **Implementation:** Synchronise the specification changes in present tense. Record the icon replacement, status alignment and actual execution observations, including any existing advisory findings and the fresh Help review outstanding for closure.
 - **Acceptance criteria:**
-  - [ ] Every item under `## Specification changes` is completed and ticked.
-  - [ ] `specification/README.md` status table matches every modified spec's `**Status:**` header (`bun run plans:check` passes).
-  - [ ] Production build and Cloudflare Workers dry-run bundle validate cleanly with zero errors.
-- **Verification:** `bun run check`, `bun run lint`, `bun run content:check`, `bun run build`, `bun run deploy:dry-run`, `bun run test:stories`, `bun run test:e2e:blocking`, `bun run plans:check`
+  - [ ] PWA-SPEC-1 — Specifications and their index agree with shipped behaviour; remaining TODO-45 and icon work are accurately scoped.
+  - [ ] PWA-RELEASE-1 — App and production verification pass. Dedicated parity/accessibility output identifies any pre-existing advisory findings separately.
+- **Verification:** `bun run check`, `bun run lint`, `bun run content:check`, `bun run build`, `bun run deploy:dry-run`, `bun run test:stories`, `bun run test:e2e:blocking`, `bun run test:e2e:advisory`, `bun run plans:check specification/plans/pwa-install-and-offline.md`
 - **Progress:** [ ] Not started
 
 ## Verification and definition of done
 
-- [ ] All task acceptance criteria met.
-- [ ] Relevant verification commands from `AGENTS.md` pass with no new failures (`bun run check`, `bun run lint`, `bun run content:check`, `bun run build`, `bun run deploy:dry-run`, `bun run test:stories`, `bun run test:e2e:blocking`, `bun test tests/style-tokens.test.ts`).
-- [ ] Type-check, lint, and build checks pass; the staged-file hook and landing gate enforce formatting.
-- [ ] Accessibility (WCAG 2.2 AA), privacy/security (`COOP`/`COEP`/`CORP`, CSP, zero unintended telemetry/remote caching), and contract-compatibility checks completed.
-- [ ] Every item under _Specification changes_ is ticked, and specifications match the implemented code.
-- [ ] No unintended changes outside the tasks' likely files.
+- [ ] Task acceptance criteria satisfied and recorded through the plan task gate.
+- [ ] Repository checks, new PWA E2E and dedicated advisory suites run, with existing advisory findings identified.
+- [ ] Positive and negative browser checks preserve isolation, required headers, readiness, local data and old/failed releases.
+- [ ] Keyboard and focus, announcement semantics, narrow/long RTL layout and actual visual states verified and recorded alongside axe/token/parity evidence.
+- [ ] Specification updates and latest Help lock are current. In closure, independently review the changed Help article and run `bun run docs:accept --reviewer '<actual reviewer>' content/en/help/index.md` before verifying the new lock. Review acceptance is a closure action rather than a prerequisite for the writer to finish implementation.
+- [ ] No changes outside task boundaries.
 
 ## Risks and open questions
 
-- **Blocking:** None.
-- **Non-blocking:**
-  - **Initial install bandwidth (~10 MB for 8 bundled CSVs):** Precaching all 8 bundled CSVs on install (Decision D1) trades ~10 MB of one-time download for guaranteed immediate offline access to every bundled sample. Mitigation: assets are precached once per build digest and reused across visits; if real-world mobile/low-bandwidth feedback flags install weight, a follow-up plan can split larger CSVs into an optional offline download cache. Owner: maintainer.
-  - **Self-signed localhost HTTPS Service Worker registration in Firefox/WebKit Playwright:** Local `DIST_URL` uses a self-signed certificate with Playwright `ignoreHTTPSErrors: true`. Chromium supports Service Workers under this flag; Firefox/WebKit may reject SW registration on self-signed certificates even though production Cloudflare HTTPS certificates are CA-signed. Mitigation: verify all three engines in T5 and record any local-cert engine limitation without weakening production behaviour; confirm live Safari/Firefox install and offline behaviour on `beta.samata.ml` post-deploy. Owner: implementer (T5) / maintainer (beta smoke check).
-  - **Placeholder PWA icons:** Generated geometric/monogram icons in `public/icons/` satisfy installability and branding tokens until replaced by human-designed artwork queued in `specification/HUMAN.md` (Decision D7). Owner: human.
-  - **Safari cache eviction after prolonged inactivity:** WebKit may evict Script-Writable Storage (Cache Storage and IndexedDB) if an installed web app is unused for extended periods. Mitigation: best-effort `navigator.storage.persist()` (T3) and plain-English storage note in Help & Guide (T4). Owner: accepted platform limit.
+- **Blocking:** None
+- **Non-blocking:** First installation and each changed release download all offline assets. Storage availability and native install affordances depend on the browser. Users can continue online when SW, coordination or persistence is unavailable. Human icon replacement remains queued. Maintainer owns native install smoke on deployed browser/OS combinations.
 
 ## Escalations
 
