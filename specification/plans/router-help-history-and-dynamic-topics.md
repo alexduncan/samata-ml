@@ -1,6 +1,6 @@
 # Help modal breadcrumbs, Back trail and in-article anchors
 
-**Status:** ready | **Updated:** 2026-12-04T01:48:58Z
+**Status:** ready | **Updated:** 2026-12-04T01:51:42Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-20T07:59:44Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:43:07Z | **Verification:** approved
 **Verified hash:** sha256:b5c6905afcf8e17838ad1ab18f0b325d0e31faa87c619187c4e82fb52fd66f71
@@ -112,10 +112,10 @@
 - **Must not touch:** `src/features/`, `src/types/routes.ts`, `content/`, `specification/mockups/`
 - **Implementation:** Add the router API, scope requests, canonicalise Help hashes and cover the no-write same-topic case. Preserve other reserved and workspace routing behaviour. Keep parent rendering to T3.
 - **Acceptance criteria:**
-  - [ ] HNAV-3. Cross-topic activation creates one request for the correct route and overlay and writes a canonical history URL; same-topic activation creates a new request with unchanged history length/current entry. Plain path, closed overlay and departure guard do not retain a stale request.
-  - [ ] HNAV-4. Initial and accepted history traversal capture only canonical Help hashes, strip them from the URL and preserve underlay metadata. An unrelated same-overlay route republication cannot erase a pending request. Test modifiers, invalid hash and unchanged About/Privacy/wizard paths.
+  - [x] HNAV-3. Cross-topic activation creates one request for the correct route and overlay and writes a canonical history URL; same-topic activation creates a new request with unchanged history length/current entry. Plain path, closed overlay and departure guard do not retain a stale request.
+  - [x] HNAV-4. Initial and accepted history traversal capture only canonical Help hashes, strip them from the URL and preserve underlay metadata. An unrelated same-overlay route republication cannot erase a pending request. Test modifiers, invalid hash and unchanged About/Privacy/wizard paths.
 - **Verification:** `bun test tests/router-and-navigation.test.ts` / `bun run check` / `bun run lint`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T01:51:42Z)
 
 ### T3 — Render breadcrumbs, topic Back and anchored focus
 
