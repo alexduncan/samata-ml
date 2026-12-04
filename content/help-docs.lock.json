@@ -81,6 +81,15 @@
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-04"
 		},
+		"/help/concepts/data-leakage": {
+			"contentHash": "sha256:ddc94087ce30a51a27e40103fe7d486ee063289e9f04d25e42282f1d0712b3b6",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
 		"/help/concepts/distance-metrics": {
 			"contentHash": "sha256:bab632d41e4c37b96a29187d63d9237bac1364df48fca09866a2004a5ccb869b",
 			"factsHash": "none",
@@ -108,6 +117,15 @@
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-04"
 		},
+		"/help/concepts/multiclass-strategies": {
+			"contentHash": "sha256:15cd98d4c60c21e80bd1cfedffb51e2ec384f40a0595766c0511fff41dcc5725",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
 		"/help/concepts/overfitting-and-underfitting": {
 			"contentHash": "sha256:086544a21aa2b293e8e264b204c3635185a09eb9e0eb105350be89b74129a66c",
 			"factsHash": "none",
@@ -119,6 +137,15 @@
 		},
 		"/help/concepts/prior-probability": {
 			"contentHash": "sha256:d0528f9ee1aa19151064c2e891fd4d68c6348b5089e057271a187f855d4b22e1",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/probability-calibration": {
+			"contentHash": "sha256:ad501821fd23ec15073d3aadae1a9e33c8443ed3347c8f4b12378cd881352758",
 			"factsHash": "none",
 			"status": "reviewed",
 			"lockedBy": "Codex (GPT-6)",
@@ -173,6 +200,15 @@
 		},
 		"/help/concepts/stopping-tolerance": {
 			"contentHash": "sha256:09ee4a002866ecff7cf53f170a48bbe47462142c74bcc05c499a88511e1d2f8b",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/stratified-splitting": {
+			"contentHash": "sha256:c2bed61a956e8530659610d4b4f960c34cd568da2177b289c2ae91ada09002ab",
 			"factsHash": "none",
 			"status": "reviewed",
 			"lockedBy": "Codex (GPT-6)",

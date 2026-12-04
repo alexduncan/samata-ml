@@ -1,6 +1,6 @@
 # Help corpus for the workflow, results and shared concepts
 
-**Status:** ready | **Updated:** 2026-12-04T02:00:55Z
+**Status:** ready | **Updated:** 2026-12-04T02:03:24Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:36:10Z | **Verification:** approved
 **Verified hash:** sha256:981c6697834105f292329b6186e836cad98fba3ef818af350915124cde293a00
@@ -143,10 +143,10 @@
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `content/en/help/concepts/sigmoid.md`
 - **Implementation:** Write the four concept articles using the same acceptance process as T4. Verify the three workflow routes, two guide URLs and fifteen concepts in the production index. Review Help impact before closure. Keep earlier Help acceptances current.
 - **Acceptance criteria:**
-  - [ ] CORE-CONCEPTS-3. All four named concepts appear under Concepts with required sections, accessible links, reproducible examples and independently accepted current locks.
-  - [ ] CORE-CLOSE-1. The production build contains all twenty new topics, existing topics remain available, and the strict audit has zero stale or unreviewed articles.
+  - [x] CORE-CONCEPTS-3. All four named concepts appear under Concepts with required sections, accessible links, reproducible examples and independently accepted current locks.
+  - [x] CORE-CLOSE-1. The production build contains all twenty new topics, existing topics remain available, and the strict audit has zero stale or unreviewed articles.
 - **Verification:** `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run audit:docs --since main` / `bun run build` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:03:24Z)
 
 ## Verification and definition of done
 
