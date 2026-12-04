@@ -331,6 +331,89 @@ function readHelpIndex(outDir: string, locale: string): ContentIndex<'help'> {
 }
 
 describe('Hierarchical Help compiler', () => {
+	it('HNAV-1: checks Unicode heading targets at every level in effective Help locales', async () => {
+		const contentDir = helpFixture();
+		const outDir = makeTempDir();
+		writeHelpArticle(
+			contentDir,
+			'metrics/index',
+			'section',
+			{},
+			'[Read the second result](/help/metrics/balanced-accuracy#r%C3%A9sultat-2).'
+		);
+		writeHelpArticle(
+			contentDir,
+			'metrics/balanced-accuracy',
+			'metric',
+			{},
+			'[Jump](#résultat-2).\n\n## Résultat\n\n### Read more\n\n#### Résultat'
+		);
+		writeHelpArticle(contentDir, 'index', 'hub', {}, '[Overlook](/help/metrics)', 'fr');
+		await buildContent(outDir, { contentDir, locales: ['en', 'fr'] });
+		const inherited = readHelpIndex(outDir, 'fr').entries.find(
+			(entry) => entry.path === '/help/metrics/balanced-accuracy'
+		);
+		expect(inherited?.lang).toBe('en');
+		expect(inherited?.headings.map(({ id }) => id)).toEqual(['résultat', 'read-more']);
+		const relative = inherited!.url.slice(1).split('?')[0]!;
+		const html = readFileSync(path.join(outDir, relative), 'utf8');
+		expect(html).toContain('href="#résultat-2"');
+		expect(html).toContain('<h4 id="résultat-2">');
+
+		writeHelpArticle(
+			contentDir,
+			'metrics/balanced-accuracy',
+			'metric',
+			{},
+			'## Autre titre',
+			'fr'
+		);
+		expect((await helpDiagnostics(contentDir, ['en', 'fr'])).join('\n')).toMatch(
+			/HELP-LINK-1: .*en\/help\/metrics\/index\.md: missing heading "résultat-2".*locale fr/
+		);
+	});
+
+	it('HNAV-1: reports invalid and missing heading targets before emitting files', async () => {
+		const contentDir = helpFixture();
+		const outDir = makeTempDir();
+		const invalid = [
+			'#',
+			'#missing',
+			'#%E9',
+			'#main%0A',
+			'#section%2Fchild',
+			'/help/metrics?query#intro',
+			'/about#intro',
+			'/target#intro',
+			'/help/missing#intro',
+			'/help/metrics#missing'
+		];
+		writeHelpArticle(
+			contentDir,
+			'index',
+			'hub',
+			{},
+			`## Main\n\n${invalid.map((href) => `[Broken](${href})`).join(' ')}`
+		);
+		const errors = await helpDiagnostics(contentDir);
+		for (const href of invalid) {
+			expect(
+				errors.some(
+					(error) => error.startsWith('HELP-LINK-1:') && error.includes(`"${href}"`)
+				)
+			).toBe(true);
+		}
+		const consoleError = spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			await expect(buildContent(outDir, { contentDir })).rejects.toBeInstanceOf(
+				ContentValidationError
+			);
+		} finally {
+			consoleError.mockRestore();
+		}
+		expect(existsSync(path.join(outDir, 'content'))).toBe(false);
+	});
+
 	it('DOC-PIPE-1: compiles all eight archetypes with deterministic fragments, metadata and localised fallback', async () => {
 		const contentDir = helpFixture();
 		writeFileSync(path.join(contentDir, 'help-docs.lock.json'), '{}');

@@ -1,6 +1,6 @@
 # Help modal breadcrumbs, Back trail and in-article anchors
 
-**Status:** ready | **Updated:** 2026-12-04T01:43:07Z
+**Status:** ready | **Updated:** 2026-12-04T01:48:58Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-20T07:59:44Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:43:07Z | **Verification:** approved
 **Verified hash:** sha256:b5c6905afcf8e17838ad1ab18f0b325d0e31faa87c619187c4e82fb52fd66f71
@@ -99,10 +99,10 @@
 - **Must not touch:** `src/router/`, `src/features/`, `content/en/help/`, `content/help-docs.lock.json`
 - **Implementation:** Implement the Help anchor parser, context-scoped policy, build-only metadata and effective-locale target validation. Update existing rejection cases that intentionally change and the content specifications above. Fixture new behaviour without introducing authored article anchors in this task.
 - **Acceptance criteria:**
-  - [ ] HNAV-1. Local and cross-topic links to actual compiled H2–H6 IDs pass in required locale/fallback cases. Cite a Unicode or duplicate-suffix heading fixture. Missing heading, missing destination, malformed percent encoding, query, slash or empty fragments fail with `HELP-LINK-1`. Include a rendered fallback source whose translated destination omits its heading and a successful inherited-target case.
-  - [ ] HNAV-2. The runtime Help fragment keeps an allowed canonical link; outside the Help context the new cross-topic fragment form is rejected. Existing internal, external and flat-domain local-link cases and all current published locks still pass.
+  - [x] HNAV-1. Local and cross-topic links to actual compiled H2–H6 IDs pass in required locale/fallback cases. Cite a Unicode or duplicate-suffix heading fixture. Missing heading, missing destination, malformed percent encoding, query, slash or empty fragments fail with `HELP-LINK-1`. Include a rendered fallback source whose translated destination omits its heading and a successful inherited-target case.
+  - [x] HNAV-2. The runtime Help fragment keeps an allowed canonical link; outside the Help context the new cross-topic fragment form is rejected. Existing internal, external and flat-domain local-link cases and all current published locks still pass.
 - **Verification:** `bun run check` / `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run lint`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T01:48:58Z)
 
 ### T2 — Route one-shot Help anchor requests
 
