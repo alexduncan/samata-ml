@@ -10,6 +10,7 @@ import {
 import { customElement, property, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { repeat } from 'lit/directives/repeat.js';
+import '../../components/ui-tooltip';
 import {
 	fromSliderPosition,
 	parseNumberText,
@@ -18,9 +19,11 @@ import {
 	type ScaleConfig
 } from '../../common/parameter-scale';
 import { buttonStyles } from '../../styles/button.styles';
+import { helpLinkStyles } from '../../styles/help-link.styles';
 import { hyperparametersStyles } from '../../styles/hyperparameters.styles';
 import { trainModelStyles } from '../../styles/train-model.styles';
 import type { ModelDocument, ModelOptionDocument } from '../../types/model-document';
+import type { HelpPath } from '../../types/routes';
 import type {
 	HyperparameterConfig,
 	HyperparameterValue,
@@ -77,6 +80,10 @@ export interface ConfigurationLabels {
 	layerSize: (layer: number) => string;
 	/** Label of the exact-value input beside a slider. */
 	exactValue: (name: string) => string;
+	/** Visible label shared by the contextual Help links. */
+	helpLinkText: string;
+	/** Accessible name that identifies the setting and includes the visible link label. */
+	helpLinkName: (name: string) => string;
 	/** Error texts keyed by message key, including `invalid-number`. */
 	errors: Readonly<Record<string, string>>;
 	/** Read-only notes for the multiclass strategy. */
@@ -98,6 +105,8 @@ export const DEFAULT_CONFIGURATION_LABELS: ConfigurationLabels = {
 	removeLayer: (layer) => `Remove layer ${layer}`,
 	layerSize: (layer) => `Layer ${layer} size`,
 	exactValue: (name) => `${name} (exact value)`,
+	helpLinkText: 'Learn more',
+	helpLinkName: (name) => `Learn more about ${name}`,
 	errors: { 'invalid-number': 'Enter a valid number.' },
 	multiclassNotes: {
 		native: 'This model handles more than two classes directly.',
@@ -134,6 +143,18 @@ const COMPOUND_CHOICES: Readonly<Record<string, readonly string[]>> = {
 const LAYER_DOMAIN: NumberDomain = { integer: true, min: 1, messageKey: 'layer-sizes' };
 const DEFAULT_LAYERS = [100];
 
+type SettingHelp = Readonly<
+	Partial<
+		Record<
+			string,
+			{
+				readonly href: HelpPath;
+				readonly description: string;
+			}
+		>
+	>
+>;
+
 /**
  * Manual model configuration form generated from a `web-ml` model document.
  * Presentational: edits leave through events and all text arrives through `labels`.
@@ -147,6 +168,7 @@ const DEFAULT_LAYERS = [100];
 export class AppModelConfiguration extends LitElement {
 	static override readonly styles = [
 		buttonStyles,
+		helpLinkStyles,
 		trainModelStyles,
 		hyperparametersStyles,
 		css`
@@ -232,6 +254,12 @@ export class AppModelConfiguration extends LitElement {
 	/** Pre-translated copy. */
 	@property({ attribute: false }) accessor labels: ConfigurationLabels =
 		DEFAULT_CONFIGURATION_LABELS;
+
+	/** Published Help links keyed by the exact catalogue option name. */
+	@property({ attribute: false }) accessor optionHelp: SettingHelp = {};
+
+	/** Published contextual Help links keyed by fixed option name. */
+	@property({ attribute: false }) accessor fixedOptionHelp: SettingHelp = {};
 
 	@state() private accessor working: Record<string, HyperparameterValue> = {};
 	@state() private accessor edits: Readonly<Record<string, EditState>> = {};
@@ -612,8 +640,30 @@ export class AppModelConfiguration extends LitElement {
 							: nothing
 					)}
 				</div>
+				${this.renderOptionHelp(name, this.optionHelp[name])}
 			</div>
 		`;
+	}
+
+	private renderOptionHelp(
+		name: string,
+		topic: SettingHelp[string],
+		label = this.optionLabels(name).name
+	): TemplateResult | typeof nothing {
+		if (!topic) return nothing;
+		const tipId = `setting-${name}-help-tip`;
+		return html`<ui-tooltip>
+			<a
+				class="help-link"
+				href=${topic.href}
+				aria-label=${this.labels.helpLinkName(label)}
+				aria-describedby=${tipId}
+				>${this.labels.helpLinkText}</a
+			>
+			<span class="help-tooltip" slot="tooltip" id=${tipId} role="tooltip"
+				>${topic.description}</span
+			>
+		</ui-tooltip>`;
 	}
 
 	private describedBy(name: string): string {
@@ -990,7 +1040,9 @@ export class AppModelConfiguration extends LitElement {
 			const policy = this.policyOf(option.name);
 			if (policy?.kind !== 'fixed') return [];
 			const copy = this.optionLabels(option.name);
-			return (policy.notes ?? []).map((note) => copy.notes[note.key]).filter(Boolean);
+			return (policy.notes ?? []).flatMap(({ key }) =>
+				copy.notes[key] ? [{ name: option.name, key, text: copy.notes[key] }] : []
+			);
 		});
 		const multiclassNote =
 			this.context.classCount > 2 && this.multiclass
@@ -1020,7 +1072,18 @@ export class AppModelConfiguration extends LitElement {
 							${multiclassNote
 								? html`<p class="form-note">${multiclassNote}</p>`
 								: nothing}
-							${fixedNotes.map((note) => html`<p class="form-note">${note}</p>`)}
+							${repeat(
+								fixedNotes,
+								(note) => `${note.name}-${note.key}`,
+								(note) =>
+									html`<p class="form-note">
+										${note.text}${this.renderOptionHelp(
+											note.name,
+											this.fixedOptionHelp[note.name],
+											note.text
+										)}
+									</p>`
+							)}
 						</div>`
 					: nothing}
 				<div class="visually-hidden" aria-live="polite">${this.announcement}</div>

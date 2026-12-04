@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { HELP_ROUTES } from '../src/router/help-routes';
+import type { ContentIndex } from '../src/types/content';
 import type { PersistedAppState } from '../src/types/state';
 import { featureA11yFindings } from './a11y-feature-findings';
 import { runAdvisoryAxe } from './helpers/advisory-a11y';
@@ -110,6 +112,120 @@ async function useModel(page: Page, modelId: string): Promise<void> {
 async function values(page: Page): Promise<Record<string, unknown>> {
 	return page.evaluate(() => window.__appState!.get().models[0]!.hyperparameters.values);
 }
+
+test.describe('Indexed option Help', () => {
+	test.use({ hasTouch: true });
+
+	test('HEP-SETTINGS-1: the published setting link preserves invalid input and returns focus', async ({
+		page
+	}) => {
+		const form = await openConfigure(page);
+		await useModel(page, 'mlp-classifier');
+		const control = form.getByLabel('Activation function', { exact: true });
+		const help = form.getByRole('link', { name: 'Learn more about Activation function' });
+		await expect(help).toHaveAttribute('href', '/help/models/neural-networks/activation');
+		await expect(help).toHaveText('Learn more');
+		await expect(control).toHaveAccessibleDescription(
+			'How each unit transforms its input. The activation function shapes the patterns the network can learn.'
+		);
+		await expect(form.locator('#activation-help a')).toHaveCount(0);
+		const seed = form.locator('input[name="randomState"]');
+		await seed.fill('-1');
+		await seed.blur();
+		await expect(seed).toHaveAttribute('aria-invalid', 'true');
+		const before = await values(page);
+		const path = new URL(page.url()).pathname;
+		await help.tap();
+		const modal = page.locator('app-content-modal dialog');
+		await expect(modal).toHaveAccessibleName('Activation function');
+		await modal.getByRole('button', { name: 'Close' }).click();
+		await expectReservedModalClosed(page, modal, path);
+		await expect(help).toBeFocused();
+		await expect(seed).toHaveValue('-1');
+		expect(await values(page)).toEqual(before);
+	});
+
+	test('HEP-SETTINGS-1: a delayed option index adds links only to the current classifier', async ({
+		page
+	}) => {
+		let release!: () => void;
+		let requested!: () => void;
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const started = new Promise<void>((resolve) => {
+			requested = resolve;
+		});
+		await page.route(
+			(url) => url.pathname === '/content/en/help/index.json',
+			async (route) => {
+				requested();
+				await held;
+				await route.continue();
+			}
+		);
+		const form = await openConfigure(page);
+		await started;
+		await useModel(page, 'mlp-classifier');
+		await expect(form.getByLabel('Activation function', { exact: true })).toBeVisible();
+		await expect(form.getByRole('link', { name: /^Learn more about / })).toHaveCount(0);
+		release();
+		await expect(
+			form.getByRole('link', { name: 'Learn more about Activation function' })
+		).toBeVisible();
+		await expect(form.locator(`a[href="${HELP_ROUTES.understandingResults}"]`)).toHaveCount(0);
+	});
+
+	test('HEP-SETTINGS-2: a valid fixed destination opens Help and an unlisted one leaves its note', async ({
+		page
+	}) => {
+		await page.route(
+			(url) => url.pathname === '/content/en/help/index.json',
+			async (route) => {
+				const response = await route.fetch();
+				const index = (await response.json()) as ContentIndex<'help'>;
+				await route.fulfill({
+					response,
+					json: {
+						...index,
+						entries: index.entries.filter(
+							(entry) => entry.path !== HELP_ROUTES.priorProbability
+						)
+					}
+				});
+			}
+		);
+		const form = await openConfigure(page);
+		const link = form.locator(`.form-note a[href="${HELP_ROUTES.understandingResults}"]`);
+		await expect(link).toBeVisible();
+		const path = new URL(page.url()).pathname;
+		await link.focus();
+		await page.keyboard.press('Enter');
+		const modal = page.locator('app-content-modal dialog');
+		await expect(modal).toHaveAccessibleName('Understanding results');
+		await page.keyboard.press('Escape');
+		await expectReservedModalClosed(page, modal, path);
+		await expect(link).toBeFocused();
+		await useModel(page, 'gaussian-nb');
+		await expect(
+			form.locator('.form-note').filter({ hasText: 'Class priors: learned from the data' })
+		).toBeVisible();
+		await expect(form.locator(`a[href="${HELP_ROUTES.priorProbability}"]`)).toHaveCount(0);
+	});
+
+	test('HEP-SETTINGS-1: a failed index leaves the original option copy and controls', async ({
+		page
+	}) => {
+		await page.route(
+			(url) => url.pathname === '/content/en/help/index.json',
+			(route) => route.fulfill({ status: 503 })
+		);
+		const form = await openConfigure(page);
+		await useModel(page, 'mlp-classifier');
+		await expect(form.getByLabel('Activation function', { exact: true })).toBeEnabled();
+		await expect(form.getByRole('link', { name: /^Learn more about / })).toHaveCount(0);
+	});
+});
 
 const CLASSIFIERS: ReadonlyArray<{ id: string; setup?: [string, string] }> = [
 	{ id: 'logistic-regression', setup: ['penalty', 'l2'] },

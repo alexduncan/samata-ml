@@ -22,7 +22,8 @@ function labelsFor(id: ClassifierId) {
 			reset: ({ name }) => `Reset ${name}`,
 			removeLayer: ({ layer }) => `Remove layer ${layer}`,
 			layerSize: ({ layer }) => `Layer ${layer} size`,
-			exactValue: ({ name }) => `${name} (exact value)`
+			exactValue: ({ name }) => `${name} (exact value)`,
+			helpLinkName: ({ name }) => `Learn more about ${name}`
 		},
 		getModelDocument(id)
 	);
@@ -35,9 +36,20 @@ interface Setup {
 	disabled?: boolean;
 	multiclass?: 'one-vs-rest' | 'one-vs-one' | 'native' | null;
 	style?: string;
+	optionHelp?: AppModelConfiguration['optionHelp'];
+	fixedOptionHelp?: AppModelConfiguration['fixedOptionHelp'];
 }
 
-function form({ id, values = {}, context, disabled = false, multiclass = null, style }: Setup) {
+function form({
+	id,
+	values = {},
+	context,
+	disabled = false,
+	multiclass = null,
+	style,
+	optionHelp = {},
+	fixedOptionHelp = {}
+}: Setup) {
 	return html`<app-model-configuration
 		style=${style ?? ''}
 		.document=${getModelDocument(id)}
@@ -45,6 +57,8 @@ function form({ id, values = {}, context, disabled = false, multiclass = null, s
 		.context=${context ?? { rowCount: 150, classCount: 3 }}
 		.multiclass=${multiclass}
 		.disabled=${disabled}
+		.optionHelp=${optionHelp}
+		.fixedOptionHelp=${fixedOptionHelp}
 		.labels=${labelsFor(id)}></app-model-configuration>`;
 }
 
@@ -81,6 +95,53 @@ export const Logistic: Story = {
 /** The MLP layer editor with two layers. */
 export const MlpLayers: Story = {
 	render: () => form({ id: 'mlp-classifier', values: { hiddenLayerSizes: [64, 32] } })
+};
+
+/** Published contextual Help stays separate from the control description in RTL. */
+export const SettingHelpRTL: Story = {
+	render: () =>
+		html`<div dir="rtl">
+			${form({
+				id: 'mlp-classifier',
+				optionHelp: {
+					activation: {
+						href: '/help/models/neural-networks/activation',
+						description:
+							'Learn how units in hidden layers transform their inputs before passing the result to the next layer.'
+					}
+				}
+			})}
+		</div>`,
+	play: async ({ canvasElement }) => {
+		const component = canvasElement.querySelector('app-model-configuration')!;
+		await component.updateComplete;
+		const root = component.shadowRoot!;
+		expect(root.querySelector('#activation-help a')).toBeNull();
+		const help = root.querySelector('a[href="/help/models/neural-networks/activation"]');
+		expect(help).toHaveAccessibleName('Learn more about Activation function');
+	}
+};
+
+/** Fixed notes retain their copy while offering a guide near the relevant note. */
+export const FixedSettingHelp: Story = {
+	render: () =>
+		form({
+			id: 'gaussian-nb',
+			fixedOptionHelp: {
+				priors: {
+					href: '/help/concepts/prior-probability',
+					description: 'Learn how starting class probabilities affect a model.'
+				}
+			}
+		}),
+	play: async ({ canvasElement }) => {
+		const component = canvasElement.querySelector('app-model-configuration')!;
+		await component.updateComplete;
+		const note = component.shadowRoot!.querySelector(
+			'a[href="/help/concepts/prior-probability"]'
+		)!;
+		expect(note.closest('.form-note')).toHaveTextContent('Class priors: learned from the data');
+	}
 };
 /** SVC gamma value mode and balanced class weights. */
 export const SvcGamma: Story = {

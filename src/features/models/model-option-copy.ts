@@ -177,6 +177,7 @@ export const CONFIGURE_MODEL_MESSAGES = {
 	manual: 'Manual',
 	randomSearch: 'Random Search (advanced)',
 	saveContinue: 'Save & Continue',
+	helpLinkText: 'Learn more',
 	addLayer: 'Add layer',
 	multiclassNative: 'This model handles more than two classes directly.',
 	multiclassOneVsRest: 'More than two classes are handled by fitting one model per class.',
@@ -189,7 +190,8 @@ export const CONFIGURE_MODEL_TEMPLATES = {
 	reset: 'Reset {name}',
 	removeLayer: 'Remove layer {layer}',
 	layerSize: 'Layer {layer} size',
-	exactValue: '{name} (exact value)'
+	exactValue: '{name} (exact value)',
+	helpLinkName: 'Learn more about {name}'
 } as const;
 
 /** Flat key-value copy for every option, note and error, namespaced for the builder's messages. */
@@ -220,6 +222,8 @@ export interface ConfigureModelTranslations {
 	readonly layerSize: (params: { layer: number }) => string;
 	/** Exact-value template. */
 	readonly exactValue: (params: { name: string }) => string;
+	/** Accessible name for a setting's Help link. */
+	readonly helpLinkName: (params: { name: string }) => string;
 }
 
 /**
@@ -267,6 +271,8 @@ export function buildConfigurationLabels(
 		removeLayer: (layer) => t.removeLayer({ layer }),
 		layerSize: (layer) => t.layerSize({ layer }),
 		exactValue: (name) => t.exactValue({ name }),
+		helpLinkText: text('helpLinkText'),
+		helpLinkName: (name) => t.helpLinkName({ name }),
 		errors: Object.fromEntries(Object.keys(ERRORS).map((key) => [key, text(`error.${key}`)])),
 		multiclassNotes: {
 			native: text('multiclassNative'),

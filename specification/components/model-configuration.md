@@ -23,6 +23,8 @@ Tag `app-model-configuration`, class `AppModelConfiguration`. Properties (all `a
 | `disabled`   | `boolean`                    | `false`                          | Disables every control and `Save & Continue`, and suppresses both events (trained or otherwise locked models).                                                           |
 | `labels`     | `ConfigurationLabels`        | `DEFAULT_CONFIGURATION_LABELS`   | Form chrome, error messages and per-option `name`, `description` and `notes`, plus optional `choices` and `valueLabel`. The connected builder passes its `i18n` strings. |
 
+`optionHelp` and `fixedOptionHelp` are property-only `Readonly<Partial<Record<string, { readonly href: HelpPath; readonly description: string }>>>` maps with empty defaults. The connected builder populates them from the validated Help index for the current model and locale. `labels.helpLinkText` supplies the visible text and `labels.helpLinkName(optionLabel)` supplies its accessible name.
+
 Events (`bubbles: false`, `composed: false`; the owner binds on the element):
 
 - `app-model-configuration-change` — `detail: { config: HyperparameterConfig }`, after every edit that leaves the edited control valid.
@@ -39,7 +41,8 @@ There are no slots, parts, methods or custom properties. Styles come from `butto
 - **`validity.badInput`:** the number input checks `badInput` before the value (browsers sanitise `1e` or `-` to `''`). Malformed or empty drafts are kept as edit state, fire no change event, leave the canonical value alone and are bound with `noChange`/`live()` so the user's text is never erased or reformatted. Errors appear on `blur` and on a failed submit.
 - **Submit:** `<form novalidate>`. `Save & Continue` is never disabled for validation errors; a failed submit renders every error and focuses the first invalid control. Issues on defaults (for example KNN neighbours above the row count) are reported on that field's number input.
 - **Save:** The builder checkpoints eligible overrides and step completion together. Only an acknowledged save advances to Training Setup. A pending or failed save retains the form and its edit state for recovery.
-- **Multiclass and fixed options** appear as `.form-note` text at the end of the form (see visual-design `MODELS-UI-04`).
+- **Multiclass and fixed options** appear as `.form-note` text at the end of the form (see visual-design `MODELS-UI-04`). The fixed cutoff links to Understanding results and the fixed Bayes priors link to Prior probability when the index lists the destination. Multiclass stays plain text.
+- **Setting Help** appears after the existing hint for an active option when the index lists an exact match for the classifier and option. An unavailable index or missing article leaves the hint readable. The tooltip is light and the link opens the routed modal over the same form.
 
 ## 5. Visual specification
 
@@ -48,7 +51,7 @@ Mapped from `specification/mockups/03-4_train-models-3-configure-model.html` and
 ## 6. Accessibility
 
 - Every control has an accessible name equal to its visible label; number inputs add a visually hidden `{name} (exact value)` label; layer inputs are `Layer {n} size`.
-- `aria-invalid` is `"true"` or `"false"` on every control. `aria-describedby` lists the error, when shown, before the full field hint. Each hint is a complete plain-text sentence. The Section 3 heading link opens Configure Model Help for technical definitions.
+- `aria-invalid` is `"true"` or `"false"` on every control. `aria-describedby` lists the error, when shown, before the full field hint. Each hint is a complete plain-text sentence. The Section 3 heading link opens Configure Model Help for technical definitions. Inline Help links have their own accessible descriptions and include the setting name in their accessible name. The link sits outside the field's accessible description. Dismissing Help returns focus to the invoker and preserves local invalid text and persisted edits.
 - One polite live region announces errors revealed on blur; it is suppressed on a failed submit, where focus moves to the first invalid control.
 - Log-scale ranges expose `aria-valuetext` with the real value.
 - Focus outlines are `2px` (`A11Y-08`); layout survives 320 px, 200% zoom, RTL, long labels and forced colours.

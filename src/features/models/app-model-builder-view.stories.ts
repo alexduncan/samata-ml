@@ -2,6 +2,8 @@ import { html } from 'lit';
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import { $route, initRouter, navigate, stopRouter } from '../../router/router';
+import { resetContentCache } from '../../common/content/content-loader';
+import { HELP_ROUTES } from '../../router/help-routes';
 import { $appState, reduceWizardStep } from '../../stores/app.store';
 import { $modelResults, currentResultIdentity } from '../../stores/model-results.store';
 import { irisCrossValidation } from '../../../tests/fixtures/results/evaluations';
@@ -23,6 +25,7 @@ import {
 } from '../../types/state';
 import { toDatasetSummary, type ColumnStats, type DatasetMetadata } from '../../types/dataset';
 import type { TrainingRunIdentity } from '../../types/model-result';
+import type { ContentIndex } from '../../types/content';
 import { featureA11yFindings } from '../../../tests/a11y-feature-findings';
 import {
 	$publicationPending,
@@ -239,7 +242,47 @@ export const IdentifierFeatures: Story = {
 };
 /** Section 3 active with the Logistic Regression form and its inline Help link. */
 export const ConfigureModel: Story = {
-	beforeEach: () => seed('categorical'),
+	beforeEach: () => {
+		seed('categorical');
+		const originalFetch = window.fetch;
+		resetContentCache();
+		window.fetch = Object.assign(
+			(input: RequestInfo | URL, init?: RequestInit) => {
+				if (
+					typeof input !== 'string' ||
+					input.split('?')[0] !== '/content/en/help/index.json'
+				)
+					return originalFetch(input, init);
+				return Promise.resolve(
+					Response.json({
+						version: 1,
+						domain: 'help',
+						locale: 'en',
+						entries: [
+							{
+								id: HELP_ROUTES.understandingResults,
+								path: HELP_ROUTES.understandingResults,
+								title: 'Understanding results',
+								description:
+									'Learn how the classification cutoff affects predictions.',
+								docType: 'workflow',
+								lang: 'en',
+								order: 1,
+								url: '/content/en/help/metrics/understanding-results.html',
+								parentPath: '/help/metrics',
+								headings: []
+							}
+						]
+					} satisfies ContentIndex<'help'>)
+				);
+			},
+			{ preconnect: originalFetch.preconnect }
+		);
+		return () => {
+			window.fetch = originalFetch;
+			resetContentCache();
+		};
+	},
 	play: async ({ canvasElement }) => {
 		const builder = canvasElement.querySelector('app-model-builder-view')!;
 		await builder.updateComplete;
@@ -247,6 +290,14 @@ export const ConfigureModel: Story = {
 		expect(link).toHaveTextContent('What do these settings mean?');
 		expect(link).toHaveAttribute('href', '/help/configure-model');
 		expect(link).toHaveAccessibleDescription('Find out what the model settings control.');
+		const form = builder.shadowRoot!.querySelector('app-model-configuration')!;
+		await waitFor(() => {
+			const note = form.shadowRoot!.querySelector(
+				'a[href="/help/metrics/understanding-results"]'
+			);
+			expect(note).toHaveAccessibleName('Learn more about Decision threshold: 0.5');
+		});
+		expect(form.shadowRoot!.querySelector('#solver-help a')).toBeNull();
 	}
 };
 /** Sections 1 to 3 complete, so axe checks the Section 3 Edit button name. */

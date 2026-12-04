@@ -1,6 +1,6 @@
 # Contextual Help across the workflow
 
-**Status:** ready | **Updated:** 2026-12-04T02:25:48Z
+**Status:** ready | **Updated:** 2026-12-04T02:35:40Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:54:17Z | **Verification:** approved
 **Verified hash:** sha256:889c2b5729f43721dfbcb10297bafb0f7a0685baad6a895a2ea64573ee2afebb
@@ -100,10 +100,10 @@
 - **Must not touch:** `content/`, `scripts/help/`, `src/features/models/model-presentation-policy.ts`, `src/features/models/app-model-description-dialog.ts`
 - **Implementation:** Implement the typed maps and exact lookup, preserving all option controls and notes. Cover a published `activation` link, any absent/pending option, fixed notes, stale responses, invalid form edits, activation by keyboard/touch and escape focus return. Sync form spec. Re-lock an affected existing article only if its actual bytes or fact bundle changed; this task preserves them.
 - **Acceptance criteria:**
-  - [ ] HEP-SETTINGS-1. The visible native Learn more link includes the field label in its name and never becomes part of the field's accessible description. Valid index data selects the exact model and option; absent, stale, unavailable and hidden cases render no misleading link.
-  - [ ] HEP-SETTINGS-2. Fixed notes lead to their explanations only when the index lists them. A missing fixed destination leaves the original note. The recently selected model, saved options and open section survive Help and closing restores keyboard focus.
+  - [x] HEP-SETTINGS-1. The visible native Learn more link includes the field label in its name and never becomes part of the field's accessible description. Valid index data selects the exact model and option; absent, stale, unavailable and hidden cases render no misleading link.
+  - [x] HEP-SETTINGS-2. Fixed notes lead to their explanations only when the index lists them. A missing fixed destination leaves the original note. The recently selected model, saved options and open section survive Help and closing restores keyboard focus.
 - **Verification:** `bun run check` / `bun run audit:docs --since main` / `bun run audit:docs --require-reviewed` / `bun test tests/style-tokens.test.ts` / `bun run test:stories` for changed form and builder stories / `bun run test:e2e tests/model-configuration.e2e.ts`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:35:40Z)
 
 ### T3 — Migrate Model Description and close the Help entry points
 

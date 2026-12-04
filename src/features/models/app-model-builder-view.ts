@@ -5,7 +5,11 @@ import { ref } from 'lit/directives/ref.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { StoreController } from '@nanostores/lit';
 import { computed } from 'nanostores';
-import { ContentLoadError, loadContentEntry } from '../../common/content/content-loader';
+import {
+	ContentLoadError,
+	loadContentEntry,
+	loadContentIndex
+} from '../../common/content/content-loader';
 import {
 	$leaveConfirmation,
 	$route,
@@ -32,9 +36,11 @@ import {
 	type WizardStepSubmission
 } from '../../stores/app.store';
 import { params } from '@nanostores/i18n';
-import { $format, i18n } from '../../i18n';
+import { $format, $locale, i18n } from '../../i18n';
+import type { Locale } from '../../config/locales';
 import '../../components/ui-tooltip';
-import { HELP_ROUTES } from '../../router/help-routes';
+import { HELP_ROUTES, isHelpPath } from '../../router/help-routes';
+import { parseRoute } from '../../router/route-parser';
 import type { HelpPath } from '../../types/routes';
 import {
 	$datasetResources,
@@ -94,6 +100,7 @@ import '../results/app-model-results';
 import type { AppModelResults } from '../results/app-model-results';
 import type { AppTrainingSetup, TrainingSetupLabels } from './app-training-setup';
 import type {
+	AppModelConfiguration,
 	ConfigurationLabels,
 	ModelConfigurationChangeDetail,
 	ModelConfigurationContinueDetail
@@ -106,7 +113,7 @@ import {
 	CONFIGURE_MODEL_TEMPLATES,
 	flatOptionMessages
 } from './model-option-copy';
-import { MULTICLASS_STRATEGY } from './model-presentation-policy';
+import { getOptionPolicy, MULTICLASS_STRATEGY } from './model-presentation-policy';
 import {
 	computeTrainingSetupBounds,
 	createCrossValidationSetup,
@@ -275,7 +282,8 @@ const messages = i18n('app-model-builder-view', {
 	reset: params<{ name: string }>(CONFIGURE_MODEL_TEMPLATES.reset),
 	removeLayer: params<{ layer: number }>(CONFIGURE_MODEL_TEMPLATES.removeLayer),
 	layerSize: params<{ layer: number }>(CONFIGURE_MODEL_TEMPLATES.layerSize),
-	exactValue: params<{ name: string }>(CONFIGURE_MODEL_TEMPLATES.exactValue)
+	exactValue: params<{ name: string }>(CONFIGURE_MODEL_TEMPLATES.exactValue),
+	helpLinkName: params<{ name: string }>(CONFIGURE_MODEL_TEMPLATES.helpLinkName)
 });
 
 type TrainingSetupResource =
@@ -575,6 +583,7 @@ export class AppModelBuilderView extends LitElement {
 	private readonly departure = new StoreController(this, $leaveConfirmation);
 	private readonly routeController = new StoreController(this, $route);
 	private readonly translations = new StoreController(this, messages);
+	private readonly locale = new StoreController(this, $locale);
 	private readonly formatter = new StoreController(this, $format);
 
 	/** Monotonically allocated sequential model number (e.g. 1 for /models/1). */
@@ -621,6 +630,15 @@ export class AppModelBuilderView extends LitElement {
 	private trainingSetupChild: { element: Element; key: string } | null = null;
 	private contentAbortController = new AbortController();
 	private descriptionOwner: TrainingRunIdentity | null = null;
+	private settingsHelpOwner:
+		| { readonly modelId: ClassifierId; readonly locale: Locale }
+		| undefined;
+	@state() private accessor settingsHelp:
+		| {
+				readonly optionHelp: AppModelConfiguration['optionHelp'];
+				readonly fixedOptionHelp: AppModelConfiguration['fixedOptionHelp'];
+		  }
+		| undefined;
 	private checkedResultKey: string | null = null;
 	private logWatermark: { runId: string; id: number } | null = null;
 	private announcement = '';
@@ -689,6 +707,7 @@ export class AppModelBuilderView extends LitElement {
 		}
 
 		const model = this.currentModel;
+		this.updateSettingsHelp(model);
 		const session = model && displaySession(this.trainingSessions.value, appState, model);
 		const key = model && this.trainingNoticeKey(model);
 		const showingTraining = model?.status === 'training';
@@ -862,6 +881,8 @@ export class AppModelBuilderView extends LitElement {
 		this.clearStepMotion();
 		this.wizardAdvance = undefined;
 		this.contentAbortController.abort();
+		this.settingsHelpOwner = undefined;
+		this.settingsHelp = undefined;
 	}
 
 	/**
@@ -1739,12 +1760,72 @@ export class AppModelBuilderView extends LitElement {
 				reset: translations.reset,
 				removeLayer: translations.removeLayer,
 				layerSize: translations.layerSize,
-				exactValue: translations.exactValue
+				exactValue: translations.exactValue,
+				helpLinkName: translations.helpLinkName
 			},
 			document
 		);
 		this.labelsCache = { translations, modelId: document.id, labels };
 		return labels;
+	}
+
+	private updateSettingsHelp(model: ModelRecord | undefined): void {
+		const modelId = model && getActiveStep(model) === 3 ? model.modelId : undefined;
+		const locale = this.locale.value;
+		if (
+			this.settingsHelpOwner?.modelId === modelId &&
+			this.settingsHelpOwner?.locale === locale
+		)
+			return;
+		this.settingsHelp = undefined;
+		this.settingsHelpOwner = undefined;
+		if (!modelId || !isClassifierId(modelId)) return;
+		const selection = { modelId, locale };
+		this.settingsHelpOwner = selection;
+		void loadContentIndex('help', { locale }).then(
+			({ entries }) => {
+				if (
+					this.settingsHelpOwner !== selection ||
+					!this.isConnected ||
+					this.currentModel?.modelId !== modelId ||
+					this.locale.value !== locale
+				)
+					return;
+				const topics = entries.filter(
+					(entry) =>
+						typeof entry.path === 'string' &&
+						entry.id === entry.path &&
+						isHelpPath(entry.path) &&
+						parseRoute(entry.path).kind === 'reserved' &&
+						typeof entry.description === 'string'
+				);
+				const optionHelp = Object.fromEntries(
+					topics.flatMap((entry) =>
+						entry.docType === 'hyperparameter' &&
+						typeof entry.option === 'string' &&
+						Array.isArray(entry.models) &&
+						entry.models.includes(modelId)
+							? [[entry.option, { href: entry.path, description: entry.description }]]
+							: []
+					)
+				);
+				const fixedRoutes = {
+					threshold: HELP_ROUTES.understandingResults,
+					priors: HELP_ROUTES.priorProbability,
+					classPrior: HELP_ROUTES.priorProbability
+				};
+				const fixedOptionHelp = Object.fromEntries(
+					Object.entries(fixedRoutes).flatMap(([key, href]) => {
+						const entry = topics.find((candidate) => candidate.path === href);
+						return entry && getOptionPolicy(modelId, key)?.kind === 'fixed'
+							? [[key, { href, description: entry.description }]]
+							: [];
+					})
+				);
+				this.settingsHelp = { optionHelp, fixedOptionHelp };
+			},
+			() => {}
+		);
 	}
 
 	/** Number of target classes: distinct categories, or 2 for a boolean target. */
@@ -1847,6 +1928,8 @@ export class AppModelBuilderView extends LitElement {
 										: null}
 									.disabled=${model.status !== 'draft'}
 									.labels=${this.configurationLabels(document)}
+									.optionHelp=${this.settingsHelp?.optionHelp ?? {}}
+									.fixedOptionHelp=${this.settingsHelp?.fixedOptionHelp ?? {}}
 									@app-model-configuration-change=${this
 										.handleConfigurationChange}
 									@app-model-configuration-continue=${this
