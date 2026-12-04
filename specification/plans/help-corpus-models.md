@@ -1,6 +1,6 @@
 # Help corpus for model families, classifiers and settings
 
-**Status:** ready | **Updated:** 2026-12-04T02:07:27Z
+**Status:** ready | **Updated:** 2026-12-04T02:11:27Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:41:18Z | **Verification:** approved
 **Verified hash:** sha256:580363fecd92a596bc7b8ac802af252776781dc947b1678c9df56745aa21b0af
@@ -148,10 +148,10 @@ Decision checklist. `bun run audit:docs --since main` checks changes to referenc
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `vendor/`
 - **Implementation:** Publish the family index, three classifier articles and eight model-level option articles. Explain continuous measurements, binary indicators and count-like inputs separately. Choose examples from the bundled datasets and check the inputs and configuration against the installed facts. An illustrative example can compare how one would use the actual sample columns without implying all three models suit them. Preserve each model’s actual facts for priors and smoothing and use the exact model identifiers listed in the map. Lock and obtain independent acceptance.
 - **Acceptance criteria:**
-  - [ ] CORPUS-MODEL-5. Twelve new routes compile, the family lists the three classifiers, and each Settings list reaches precisely its applicable model-level option pages in the route map.
-  - [ ] CORPUS-LOCK-5. All twelve routes have independent accepted current locks. The three Bayes classifiers and their eight option pairs are removed from pending.
+  - [x] CORPUS-MODEL-5. Twelve new routes compile, the family lists the three classifiers, and each Settings list reaches precisely its applicable model-level option pages in the route map.
+  - [x] CORPUS-LOCK-5. All twelve routes have independent accepted current locks. The three Bayes classifiers and their eight option pairs are removed from pending.
 - **Verification:** `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:11:27Z)
 
 ### T6 — Publish support vector machines and verify full model coverage
 

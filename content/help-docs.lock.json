@@ -1,16 +1,8 @@
 {
 	"version": 1,
 	"pending": {
-		"models": ["bernoulli-nb", "gaussian-nb", "multinomial-nb", "support-vector-classifier"],
+		"models": ["support-vector-classifier"],
 		"options": [
-			"bernoulli-nb.alpha",
-			"bernoulli-nb.binarize",
-			"bernoulli-nb.fitPrior",
-			"bernoulli-nb.forceAlpha",
-			"gaussian-nb.varSmoothing",
-			"multinomial-nb.alpha",
-			"multinomial-nb.fitPrior",
-			"multinomial-nb.forceAlpha",
 			"support-vector-classifier.C",
 			"support-vector-classifier.classWeight",
 			"support-vector-classifier.coef0",
@@ -259,6 +251,114 @@
 		"/help/models/linear-models/penalty": {
 			"contentHash": "sha256:497b8699775f78c47ff67db136345e0d6b9916c81a75891b94122b5ae536c737",
 			"factsHash": "sha256:4f67dc9c3bef663b1237c70d57c14dd024b8e686ab9ea324619f489db95491f5",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes": {
+			"contentHash": "sha256:1dd134756c98a69f2442da0b143be1c74d44820058d5d1d30695b5cfda72f9ed",
+			"factsHash": "sha256:e6540b5575b4218d649d5d3d1fd42c83e3fe80bdfebf5ca4716a574a5b81aa16",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/bernoulli-nb": {
+			"contentHash": "sha256:40a61c85d3c3f3341c5635e1b2b4dea8582bf2436e83072585432452637c3528",
+			"factsHash": "sha256:bf091d20195645ca9a22a57ca6483dc8f2b6a62905764ff3f8f6ecafbecb7718",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/bernoulli-nb/alpha": {
+			"contentHash": "sha256:494e1ca9144a61c573a1744055344c157d4ebf578fe7a2af52df758fa1c0916d",
+			"factsHash": "sha256:2a72821e678e65a392f53403df3cab4cef96ec2788f090d62170423921bd0c5f",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/bernoulli-nb/binarize": {
+			"contentHash": "sha256:99c54ddae3a5c34f95d9657ab92fb3a9449454ff736c9f8414d9495311054bf9",
+			"factsHash": "sha256:99a85e7f93adbfbb868c56ea20964acac59e1ebabfb1738659c19b65cd735237",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/bernoulli-nb/fit-prior": {
+			"contentHash": "sha256:7865d26dfa17d021c3e7c59c0d879fbfd906014a339c3327287d268a80e4eb58",
+			"factsHash": "sha256:8abed58acb4b779fd3f7095dd08c18a1badb60f6126f77526313ac5f0c9d4e27",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/bernoulli-nb/force-alpha": {
+			"contentHash": "sha256:d3826deb13f8f9395d0ae772ea3e8a08ba2f709d72e232ec4a66545dc7196826",
+			"factsHash": "sha256:893ae1543c1695ef924a1a91fabe1b2e05fa72d79153c06961026bc15f43b455",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/gaussian-nb": {
+			"contentHash": "sha256:47b404ce83f055ed80aedeff3142d41fa960de79b104c7d89a8e741aaa7bb5ed",
+			"factsHash": "sha256:825d799fc3fb20a0805d3bed62fb10723769b044fbf4b52f9d9933e5c55ee3a2",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/gaussian-nb/var-smoothing": {
+			"contentHash": "sha256:afb5907592d3c0ae258dd80a8945ea164e58049f24433fa3994a2212a2fa5e7e",
+			"factsHash": "sha256:d4ae4a5ad86cef54d4e172dc552e0271f3dfadb8243f7c75fade17c6c5b654af",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/multinomial-nb": {
+			"contentHash": "sha256:dc062540884375659fd7313e89ec3e84ad95559dbe37d91d43decd8163f57cfe",
+			"factsHash": "sha256:6faf89285a27925f36ad4f7625bfde347cee5634d099f0dd8c216552dbe382dd",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/multinomial-nb/alpha": {
+			"contentHash": "sha256:cfecff2a1608e31dd13dcfca199bcf457acd95ed27fedcb8db5fbc965060fd93",
+			"factsHash": "sha256:0a20c3b6797ff30e5c110d8c463dfb29373b6a1bb5d366c3f490830fba42c18a",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/multinomial-nb/fit-prior": {
+			"contentHash": "sha256:8a029124bd87434e2eb7901257226ce130f92fe4f6705b1ffaec2dc0b128680c",
+			"factsHash": "sha256:fb2ac80cb5d0b99422adcc7048071da624348f7fc31e34c1e806d141677f14e4",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/models/naive-bayes/multinomial-nb/force-alpha": {
+			"contentHash": "sha256:b46104037b8b89564f63c98ad4f8c836e44fe94615a241160158fd4af12d393e",
+			"factsHash": "sha256:03a00331df210d65f02b1bc3ca082cec016e0055af32f78812f1123e8e88dace",
 			"status": "reviewed",
 			"lockedBy": "Codex (GPT-6)",
 			"locked": "2026-12-04",
