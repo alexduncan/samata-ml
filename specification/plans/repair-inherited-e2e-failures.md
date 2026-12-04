@@ -1,6 +1,6 @@
 # Restore strict inherited visual parity
 
-**Status:** ready | **Updated:** 2026-12-04T08:38:07Z
+**Status:** ready | **Updated:** 2026-12-04T08:44:01Z
 **Authors:** Codex (GPT-6.2-sol), Codex (GPT-6) | **Created:** 2026-11-27T10:17:48Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T08:38:07Z | **Verification:** approved
 **Verified hash:** sha256:874431163e7fd3dd61e4addd6488ea1627aa5c039e06d5bccc2286a116b79245
@@ -93,9 +93,9 @@
 - **Must not touch:** `src/`, `css/`, `tests/`, `specification/mockups/`, `.github/`
 - **Implementation:** Run the strict dedicated Chromium command on the synced unmodified plan baseline. Create the ignored directory with `mkdir -p out/advisory` before the run. Retain the report at `out/advisory/before.json`, outside Playwright's cleaned test output directory, and log the exact revision, host, pinned browser, three checkout server ports, command and observed pass/fail/skip/unrun counts. Compare the failures against the 13 signatures above. A new reviewable product failure requires its own owner or scope decision. Record browser-launch, server and harness failures separately.
 - **Acceptance criteria:**
-  - [ ] ADV-BASE-1 — The by-case disposition records the 13 inherited visual failures and the passing Chromium accessibility cases, with any baseline differences accounted for by evidence.
+  - [x] ADV-BASE-1 — The by-case disposition records the 13 inherited visual failures and the passing Chromium accessibility cases, with any baseline differences accounted for by evidence.
 - **Verification:** `SAMATA_ADVISORY_CHECKS=error PLAYWRIGHT_JSON_OUTPUT_FILE=out/advisory/before.json bun run test:e2e:advisory --workers 1 --retries 0 --reporter line,json`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T08:44:01Z)
 
 ### T2 — Correct the sidebar reference spacing
 
