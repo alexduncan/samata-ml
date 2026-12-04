@@ -1,6 +1,6 @@
 # Help corpus for model families, classifiers and settings
 
-**Status:** ready | **Updated:** 2026-12-04T01:59:51Z
+**Status:** ready | **Updated:** 2026-12-04T02:04:36Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:41:18Z | **Verification:** approved
 **Verified hash:** sha256:580363fecd92a596bc7b8ac802af252776781dc947b1678c9df56745aa21b0af
@@ -122,10 +122,10 @@ Decision checklist. `bun run audit:docs --since main` checks changes to referenc
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `vendor/`
 - **Implementation:** Publish the family index, classifier and five options. Use the named sample with an accessible example of how splits make groups easier to distinguish and how a very deep tree can fit quirks. The `criterion` article belongs to the classifier, while the other four settings belong to the family. Lock and obtain independent acceptance.
 - **Acceptance criteria:**
-  - [ ] CORPUS-MODEL-3. Seven new routes compile and generated lists reach the model and all five settings under their specified canonical paths.
-  - [ ] CORPUS-LOCK-3. All seven routes have independent accepted current locks. The decision tree classifier and its five option pairs are removed from pending.
+  - [x] CORPUS-MODEL-3. Seven new routes compile and generated lists reach the model and all five settings under their specified canonical paths.
+  - [x] CORPUS-LOCK-3. All seven routes have independent accepted current locks. The decision tree classifier and its five option pairs are removed from pending.
 - **Verification:** `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:04:36Z)
 
 ### T4 — Publish nearest neighbours and their settings
 
