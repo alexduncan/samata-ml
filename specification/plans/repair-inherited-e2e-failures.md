@@ -1,8 +1,8 @@
 # Restore strict inherited visual parity
 
-**Status:** ready-for-review | **Updated:** 2026-12-04T08:22:04Z
+**Status:** draft | **Updated:** 2026-12-04T08:25:41Z
 **Authors:** Codex (GPT-6.2-sol), Codex (GPT-6) | **Created:** 2026-11-27T10:17:48Z
-**Verified by:** — | **Verified:** — | **Verification:** pending
+**Verified by:** — | **Verified:** — | **Verification:** changes-requested
 **Verified hash:** —
 **Implementation verified by:** — | **Implementation verified:** —
 
