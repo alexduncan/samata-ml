@@ -13,7 +13,7 @@ async function setWelcomeComparisonCopy(mockupPage: Page, appPage: Page): Promis
 	await Promise.all([
 		setWelcomeParityCopy(
 			mockupPage.locator('dialog.modal > h2'),
-			mockupPage.locator('dialog.modal > p')
+			mockupPage.locator('dialog.modal > .body')
 		),
 		setWelcomeParityCopy(
 			appPage.locator('app-welcome-modal p.lead'),
@@ -43,6 +43,7 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 		const appDialog = page.locator('app-welcome-modal dialog');
 		const mockupDialog = mockupPage.locator('dialog.modal');
 		const nestedCopy = appDialog.locator('.body > p:last-child a');
+		const mockupNestedCopy = mockupDialog.locator('.body > p:last-child a');
 		const measure = () =>
 			Promise.all(
 				[appDialog, mockupDialog].map((dialog) =>
@@ -55,7 +56,7 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 
 		await setWelcomeComparisonCopy(mockupPage, page);
 		const before = await measure();
-		for (const copy of [nestedCopy, mockupDialog.locator(':scope > p').first()]) {
+		for (const copy of [nestedCopy, mockupNestedCopy]) {
 			await copy.evaluate((element) => {
 				element.firstChild!.textContent = 'Edited copy adds enough words to wrap. '.repeat(
 					40
@@ -267,10 +268,9 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 			}
 			const appEl = page.locator(entry.appSelector).first();
 			await appEl.waitFor({ state: 'attached', timeout: 5000 });
-			if (['modal-dialog', 'welcome-lead', 'welcome-body'].includes(entry.id)) {
-				await setWelcomeComparisonCopy(mockupPage, page);
-			}
 			if (entry.id === 'modal-dialog') {
+				const body = appEl.locator('.body');
+				await expect(mockupEl.locator(':scope > .body')).toHaveText(await body.innerText());
 				await expect(appEl).toHaveCSS('padding-block-start', '0px');
 			}
 

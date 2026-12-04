@@ -80,7 +80,7 @@ test('WEL-AC-3: native welcome is named, fits and keeps its action keyboard reac
 	const heading = dialog.getByRole('heading', { level: 2 });
 	const lead = dialog.locator('p.lead');
 	const body = dialog.locator('.body');
-	const action = dialog.getByRole('button', { name: /\S/ });
+	const action = dialog.getByRole('button', { name: 'Get Started', exact: true });
 	await expect(dialog).toBeVisible();
 	await expect(heading).toHaveText(/\S/);
 	await expect(heading).toHaveAttribute('id', 'welcome-title');
@@ -93,6 +93,7 @@ test('WEL-AC-3: native welcome is named, fits and keeps its action keyboard reac
 	await expect(body).toBeVisible();
 	await expect(body).toHaveText(/\S/);
 	await expect(action).toBeVisible();
+	await expect(action).toBeFocused();
 	await expect(action).toHaveClass(/\bbtn-primary\b/);
 	await expect(dialog).not.toHaveAttribute('role');
 	await expect(dialog).not.toHaveAttribute('aria-modal');
@@ -115,11 +116,20 @@ test('WEL-AC-3: native welcome is named, fits and keeps its action keyboard reac
 	]) {
 		await page.setViewportSize(viewport);
 		await expect(dialog).toBeInViewport({ ratio: 0.98 });
+		const bounds = (await dialog.boundingBox())!;
+		expect(bounds.x).toBeGreaterThanOrEqual(0);
+		expect(bounds.y).toBeGreaterThanOrEqual(0);
+		expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+		expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
+		await expect(body.getByRole('heading', { level: 3 })).toBeVisible();
+		await expect(body.getByRole('listitem')).toHaveCount(2);
+		await expect(body.locator(':scope > p')).toHaveCount(3);
 		const dimensions = await dialog.evaluate((node) => ({
 			inlineOverflow: node.scrollWidth - node.clientWidth,
 			blockOverflow: node.scrollHeight - node.clientHeight
 		}));
 		expect(dimensions.inlineOverflow).toBeLessThanOrEqual(1);
+		if (viewport.width === 320) expect(dimensions.blockOverflow).toBeGreaterThan(0);
 		if (dimensions.blockOverflow > 0) {
 			await dialog.evaluate((node) => (node.scrollTop = 0));
 			await expect(lead).toBeInViewport();

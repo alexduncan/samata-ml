@@ -1,6 +1,6 @@
 # Restore strict inherited visual parity
 
-**Status:** ready | **Updated:** 2026-12-04T08:52:10Z
+**Status:** ready | **Updated:** 2026-12-04T08:55:29Z
 **Authors:** Codex (GPT-6.2-sol), Codex (GPT-6) | **Created:** 2026-11-27T10:17:48Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T08:38:07Z | **Verification:** approved
 **Verified hash:** sha256:874431163e7fd3dd61e4addd6488ea1627aa5c039e06d5bccc2286a116b79245
@@ -119,11 +119,11 @@
 - **Must not touch:** `src/styles/dialog.styles.ts`, `src/common/dom/`, `src/stores/`, `content/`, `specification/mockups/css/`, `specification/mockups/mockups.css`, `specification/mockups/00-1_beta-welcome.html`, `tests/telemetry-acceptance.e2e.ts`, `tests/a11y.e2e.ts`
 - **Implementation:** Scope the lead rule to `.modal-content > .lead` so it receives the reference `normal` line height and retains its approved margins. Apply the specified 2rem line height and 1rem end margin to the Welcome body paragraphs in the owner. In the authorised `00_first-load.html` only, replace the single body paragraph with the existing non-beta English Welcome body in its rendered order and semantic hierarchy. Include the heading, list, paragraphs, inline emphasis and links. Preserve the existing reference dialog, header, lead, action and implemented status. Keep beta analytics and `/privacy` consent in the separate beta mockup and the unchanged live conditional. Apply only body-local styles in the same mockup file under `#initial > .body` where existing global mockup defaults differ from the live body. Mirror the live heading, list and final-paragraph margins so analogous prose wraps and sizes alike. Leave the existing lead, dialog, header and action styles and shared mockup styles intact. Map the reference `dialog.modal > .body > p` and live `.body > p` as before for the first body paragraph. Compare the three affected mapped cases with both full, matching English bodies and the existing lead and dialog selectors. Keep matched prose in the height comparison so wrapping contributes to the measured box. Move repeated-copy normalisation to the existing `PARITY-welcome-copy` probe only. Point its reference selector at the new body wrapper and preserve the nested-link growth, restoration and width mutation assertions. Add a focused full-content assertion in the existing Welcome browser coverage for the native bounds, scrollability when constrained, and keyboard reachability of Get Started. Keep the existing Open, BetaNotice, RTL and LongNotice stories and full beta interaction/consent checks.
 - **Acceptance criteria:**
-  - [ ] `PARITY-modal-dialog`, `PARITY-welcome-lead` and `PARITY-welcome-body` pass with all existing properties and tolerances. The non-beta dialog uses full equivalent content with real line wrapping, and the original nested-copy probe still compares dimensions.
-  - [ ] `WEL-AC-3` keeps strict scoped axe, naming, and real full-body coverage. In a narrow/short viewport the real heading/list/body and Get Started remain present, the dialog remains within its viewport bounds, and the action is reachable by keyboard. The full body can grow and scroll within the native dialog.
-  - [ ] Existing Welcome dismissal, reserved-route restoration and beta disclosure/acceptance tests pass unchanged in each configured engine. The body remains readable, initial focus stays on its action and telemetry waits for the existing consent action.
+  - [x] `PARITY-modal-dialog`, `PARITY-welcome-lead` and `PARITY-welcome-body` pass with all existing properties and tolerances. The non-beta dialog uses full equivalent content with real line wrapping, and the original nested-copy probe still compares dimensions.
+  - [x] `WEL-AC-3` keeps strict scoped axe, naming, and real full-body coverage. In a narrow/short viewport the real heading/list/body and Get Started remain present, the dialog remains within its viewport bounds, and the action is reachable by keyboard. The full body can grow and scroll within the native dialog.
+  - [x] Existing Welcome dismissal, reserved-route restoration and beta disclosure/acceptance tests pass unchanged in each configured engine. The body remains readable, initial focus stays on its action and telemetry waits for the existing consent action.
 - **Verification:** `bun run test:e2e tests/visual-parity.e2e.ts --project chromium --workers 1 --grep 'PARITY-modal-dialog|PARITY-welcome'`, `bun run test:e2e tests/welcome-acceptance.e2e.ts`, `bun run test:e2e tests/telemetry-acceptance.e2e.ts`, `bun run test:stories`, `bun test tests/style-tokens.test.ts`.
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T08:55:29Z)
 
 ### T4 — Align native table paint and local feature width
 

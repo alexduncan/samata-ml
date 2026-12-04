@@ -57,7 +57,7 @@ export class AppWelcomeModal extends LitElement {
 			.beta {
 				vertical-align: middle;
 			}
-			.lead {
+			.modal-content > .lead {
 				margin-inline: 0;
 				margin-block: 0.83em;
 				color: var(--stone-800);
@@ -84,7 +84,8 @@ export class AppWelcomeModal extends LitElement {
 				margin-block: 0.5rem 0.75rem;
 			}
 			.body p {
-				margin-block: 0 0.75rem;
+				margin-block: 0 1rem;
+				line-height: 2rem;
 			}
 			.body p:last-child {
 				margin-block-end: 0;

@@ -536,7 +536,7 @@ export const parityMap: ParityEntry[] = [
 			],
 			[
 				'body',
-				'dialog.modal > p',
+				'dialog.modal > .body > p',
 				'.body > p',
 				['margin-top', 'margin-bottom', 'font-size', 'font-weight', 'line-height', 'color']
 			],
