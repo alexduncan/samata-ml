@@ -1,8 +1,8 @@
 # Contextual Help across the workflow
 
-**Status:** ready-for-review | **Updated:** 2026-12-04T01:39:12Z
+**Status:** draft | **Updated:** 2026-12-04T01:45:35Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
-**Verified by:** — | **Verified:** — | **Verification:** pending
+**Verified by:** — | **Verified:** — | **Verification:** changes-requested
 **Verified hash:** —
 **Implementation verified by:** — | **Implementation verified:** —
 
