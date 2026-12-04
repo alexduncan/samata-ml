@@ -1,6 +1,6 @@
 # Help corpus for model families, classifiers and settings
 
-**Status:** ready | **Updated:** 2026-12-04T02:04:36Z
+**Status:** ready | **Updated:** 2026-12-04T02:07:27Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:41:18Z | **Verification:** approved
 **Verified hash:** sha256:580363fecd92a596bc7b8ac802af252776781dc947b1678c9df56745aa21b0af
@@ -135,10 +135,10 @@ Decision checklist. `bun run audit:docs --since main` checks changes to referenc
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `vendor/`
 - **Implementation:** Publish the family index, classifier and four options. Use the generated fact rows for the neighbours input and describe the role of actual fitting rows in the example. Samata’s UI row-count domain and the installed library’s fitting-row restriction are distinct. If a reader could hit that distinction in the example, use safe values and explain the context without copying a limit table. Guide learners to check how scaling, voting and choice of distance affect interpretation using source-backed prose. Lock and obtain independent acceptance.
 - **Acceptance criteria:**
-  - [ ] CORPUS-MODEL-4. Six new routes compile and generated lists reach the model and all four settings. Examples use supported controls and do not imply that excluded test rows take part in voting.
-  - [ ] CORPUS-LOCK-4. All six routes have independent accepted current locks. The nearest neighbours classifier and its four option pairs are removed from pending.
+  - [x] CORPUS-MODEL-4. Six new routes compile and generated lists reach the model and all four settings. Examples use supported controls and do not imply that excluded test rows take part in voting.
+  - [x] CORPUS-LOCK-4. All six routes have independent accepted current locks. The nearest neighbours classifier and its four option pairs are removed from pending.
 - **Verification:** `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:07:27Z)
 
 ### T5 — Publish Naive Bayes classifiers and their settings
 
