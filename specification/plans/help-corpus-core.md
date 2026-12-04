@@ -1,6 +1,6 @@
 # Help corpus for the workflow, results and shared concepts
 
-**Status:** ready | **Updated:** 2026-12-04T01:58:31Z
+**Status:** ready | **Updated:** 2026-12-04T02:00:55Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:36:10Z | **Verification:** approved
 **Verified hash:** sha256:981c6697834105f292329b6186e836cad98fba3ef818af350915124cde293a00
@@ -131,9 +131,9 @@
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `content/en/help/concepts/sigmoid.md`
 - **Implementation:** Write the six concept articles using the same acceptance process as T4. Clearly distinguish family behaviour from Samata policy and keep choices, ranges and defaults in generated facts articles.
 - **Acceptance criteria:**
-  - [ ] CORE-CONCEPTS-2. All six named concepts appear under Concepts with required sections, accessible links, reproducible examples and independently accepted current locks.
+  - [x] CORE-CONCEPTS-2. All six named concepts appear under Concepts with required sections, accessible links, reproducible examples and independently accepted current locks.
 - **Verification:** `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:00:55Z)
 
 ### T6 — Publish data and evaluation concepts
 

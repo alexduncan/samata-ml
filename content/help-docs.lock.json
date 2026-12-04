@@ -72,8 +72,53 @@
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
 		},
+		"/help/concepts/class-weights-and-imbalance": {
+			"contentHash": "sha256:4e63bc0dfa9c6f6f38233ca45518237bf9b1a1342fba53fea095cf2876b446bb",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/distance-metrics": {
+			"contentHash": "sha256:bab632d41e4c37b96a29187d63d9237bac1364df48fca09866a2004a5ccb869b",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/impurity": {
+			"contentHash": "sha256:e08697fb689f081f7c7882ea68e9f9ac4625a94011dc54ebf9ad3706df8d4b18",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/kernels": {
+			"contentHash": "sha256:afb47944a32216da25bb957873d639a24d5450b829f4f4b6c863d40bfe41a2ac",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
 		"/help/concepts/overfitting-and-underfitting": {
 			"contentHash": "sha256:086544a21aa2b293e8e264b204c3635185a09eb9e0eb105350be89b74129a66c",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/prior-probability": {
+			"contentHash": "sha256:d0528f9ee1aa19151064c2e891fd4d68c6348b5089e057271a187f855d4b22e1",
 			"factsHash": "none",
 			"status": "reviewed",
 			"lockedBy": "Codex (GPT-6)",
@@ -107,6 +152,15 @@
 			"locked": "2026-12-03",
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
+		},
+		"/help/concepts/smoothing": {
+			"contentHash": "sha256:f4620f42987d3434cfcf5e78f49af5ae6d8482cdfda6ce26f905e6eca2ba9b82",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
 		},
 		"/help/concepts/solvers-and-gradient-descent": {
 			"contentHash": "sha256:4c8d1f73fd2376e002f00f8ba93acaaa685c89d3a0d1b1410c1f5b07c5ce6db8",
