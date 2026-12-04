@@ -38,7 +38,7 @@ The first-load height comparison uses the full non-beta body in `00_first-load.h
 
 ## 7. Internationalisation
 
-The connected dictionary owns brand “samatā.ml”, “beta”, “train machine learning models inside your browser.”, “The samatā.ml platform allows anyone to learn key Artificial Intelligence concepts through hands-on experimentation.”, the beta analytics disclosure notice with its `/privacy` link text, and “Get Started”. No consumer label/property API is introduced. RTL is a layout fixture; additional locales remain outside scope.
+The connected dictionary supplies the brand, beta badge, lead, analytics disclosure with its `/privacy` link text, and **Get Started** action. The component template supplies the English narrative body. RTL is a layout fixture, and additional locales remain outside scope.
 
 ## 8. Acceptance criteria
 
