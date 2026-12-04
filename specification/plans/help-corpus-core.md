@@ -1,6 +1,6 @@
 # Help corpus for the workflow, results and shared concepts
 
-**Status:** ready | **Updated:** 2026-12-04T01:53:52Z
+**Status:** ready | **Updated:** 2026-12-04T01:58:31Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:36:10Z | **Verification:** approved
 **Verified hash:** sha256:981c6697834105f292329b6186e836cad98fba3ef818af350915124cde293a00
@@ -119,9 +119,9 @@
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `content/en/help/concepts/sigmoid.md`
 - **Implementation:** Write the five concept articles using the concept template, appropriately grounded source links and named bundled sample examples. Each explains the idea, a practical consequence, and a likely misconception; link to existing guidance. Lock and obtain independent acceptance.
 - **Acceptance criteria:**
-  - [ ] CORE-CONCEPTS-1. All five named concepts appear under Concepts with required sections, accessible links, reproducible examples and independently accepted current locks.
+  - [x] CORE-CONCEPTS-1. All five named concepts appear under Concepts with required sections, accessible links, reproducible examples and independently accepted current locks.
 - **Verification:** `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T01:58:31Z)
 
 ### T5 — Publish model-building concepts
 

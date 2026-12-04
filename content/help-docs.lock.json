@@ -72,6 +72,33 @@
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
 		},
+		"/help/concepts/overfitting-and-underfitting": {
+			"contentHash": "sha256:086544a21aa2b293e8e264b204c3635185a09eb9e0eb105350be89b74129a66c",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/random-seed": {
+			"contentHash": "sha256:23209205b5880a6abe792ab4703420aa81d53028515eaaa988ec7e1a82aa558b",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/regularisation": {
+			"contentHash": "sha256:6abeab4d9ec4330024501134464cbfe113f5b4036abc136bc89e2ff2d83ec13e",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
 		"/help/concepts/sigmoid": {
 			"contentHash": "sha256:011a3fc82e61794a98c67f8eae695cbfc1c4c99b6c019199ba539c52acd084a0",
 			"factsHash": "none",
@@ -80,6 +107,24 @@
 			"locked": "2026-12-03",
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
+		},
+		"/help/concepts/solvers-and-gradient-descent": {
+			"contentHash": "sha256:4c8d1f73fd2376e002f00f8ba93acaaa685c89d3a0d1b1410c1f5b07c5ce6db8",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/stopping-tolerance": {
+			"contentHash": "sha256:09ee4a002866ecff7cf53f170a48bbe47462142c74bcc05c499a88511e1d2f8b",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
 		},
 		"/help/configure-model": {
 			"contentHash": "sha256:2bcaedc39761d7bc44a2766a5eda4fa1d0da38cf644cf9d4f8a6eaac6f97b6e2",
