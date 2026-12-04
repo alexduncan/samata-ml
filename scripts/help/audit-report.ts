@@ -13,6 +13,7 @@ import {
 	HELP_FACT_SOURCES,
 	renderOptionFactRows
 } from './option-facts';
+import { HELP_RESULT_TERM_SOURCE, helpResultTermsSurface } from './result-terms';
 import { checkHelpUiLabels } from './ui-labels';
 
 /** Versioned report for the Help maintenance command. */
@@ -126,6 +127,7 @@ export function helpImpact(
 	files: readonly string[]
 ): HelpPath[] {
 	const changed = new Set(files);
+	const termsChanged = changed.has(HELP_RESULT_TERM_SOURCE);
 	const factsChanged = files.some(
 		(file) => FACT_SOURCES.has(file) || file.startsWith('vendor/web-ml/')
 	);
@@ -138,6 +140,7 @@ export function helpImpact(
 				entry.docType === 'hyperparameter';
 			return (
 				(factsChanged && usesFacts) ||
+				(termsChanged && helpResultTermsSurface(entry.path) !== undefined) ||
 				(Array.isArray(surfaces) && surfaces.some((surface) => changed.has(surface)))
 			);
 		})

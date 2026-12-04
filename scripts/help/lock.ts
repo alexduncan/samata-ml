@@ -21,7 +21,9 @@ import { helpFigureReferences } from '../markdown';
 import { collectHelpArticleSources, type HelpArticleSource } from './article-sources';
 import { auditHelpArticles } from './audit';
 import { getDocumentedHelpKeys, getExposedHelpKeys, type HelpKeys } from './coverage';
+import { parseHelpArticleTokens } from './markdown-directives';
 import { articleFactsBundle, type HelpFactSources } from './option-facts';
+import { helpResultTerms, helpResultTermsSurface, type HelpResultTermCopy } from './result-terms';
 import { checkHelpUiLabels } from './ui-labels';
 
 /** Formatter version shared by the Help review commands and the CI format check. */
@@ -137,7 +139,8 @@ function digest(value: string): string {
 /** Hashes the article and referenced SVG source bytes and the canonical facts bundle. */
 export async function computeHelpArticleHashes(
 	article: HelpArticleSource,
-	sources?: HelpFactSources
+	sources?: HelpFactSources,
+	resultTermCopy?: HelpResultTermCopy
 ): Promise<HelpArticleHashes> {
 	const source = createHash('sha256');
 	const articleDirectory = path.dirname(article.filePath);
@@ -148,7 +151,15 @@ export async function computeHelpArticleHashes(
 			(await readFile(path.join(articleDirectory, name), 'utf8')).replaceAll('\r\n', '\n')
 		);
 	}
-	const facts = articleFactsBundle(article, sources);
+	const termsSurface = helpResultTermsSurface(article.entry.path);
+	const terms =
+		termsSurface &&
+		parseHelpArticleTokens(article, new Map()).some(
+			(token) => token.type === 'helpBlock' && token.termsSurface === termsSurface
+		);
+	const facts = terms
+		? helpResultTerms(termsSurface, resultTermCopy)
+		: articleFactsBundle(article, sources);
 	return {
 		contentHash: `sha256:${source.digest('hex')}`,
 		factsHash: facts === undefined ? 'none' : digest(JSON.stringify(canonicalise(facts)))
@@ -159,7 +170,8 @@ export async function computeHelpArticleHashes(
 export async function checkHelpFacts(
 	articles: ReadonlyMap<HelpPath, HelpArticleSource>,
 	lock: HelpDocsLock,
-	sources?: HelpFactSources
+	sources?: HelpFactSources,
+	resultTermCopy?: HelpResultTermCopy
 ): Promise<string[]> {
 	const errors: string[] = [];
 	for (const [topic, article] of articles) {
@@ -168,7 +180,7 @@ export async function checkHelpFacts(
 			errors.push(`HELP-FACT-1: '${topic}' has no lock entry`);
 			continue;
 		}
-		const hashes = await computeHelpArticleHashes(article, sources);
+		const hashes = await computeHelpArticleHashes(article, sources, resultTermCopy);
 		if (hashes.contentHash !== locked.contentHash)
 			errors.push(`HELP-FACT-1: '${topic}' content changed`);
 		if (hashes.factsHash !== locked.factsHash)

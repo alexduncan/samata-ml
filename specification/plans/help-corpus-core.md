@@ -1,6 +1,6 @@
 # Help corpus for the workflow, results and shared concepts
 
-**Status:** ready | **Updated:** 2026-12-04T01:36:10Z
+**Status:** ready | **Updated:** 2026-12-04T01:44:36Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:36:10Z | **Verification:** approved
 **Verified hash:** sha256:981c6697834105f292329b6186e836cad98fba3ef818af350915124cde293a00
@@ -67,9 +67,9 @@
 
 ## Specification changes
 
-- [ ] `specification/help-documentation.md` §§4, 6, 8, 9 and 11 — document the exact path exceptions, directive, rule `HELP-TERMS-1`, source hashes and maintenance trigger. Keep the standard partial pending model corpus closure.
-- [ ] `specification/content-and-i18n.md` §Static Content — document generated results terminology in the two guides, with the Metrics hub and existing tile topics preserved.
-- [ ] Decision checklist — `HELP_ROUTES` stays stable. Published Help paths come from the index. `bun run audit:docs --since main` identifies touched generated facts and UI surfaces. This plan adds no app controls or labels and changes no worker, persistence or upstream API.
+- [x] `specification/help-documentation.md` §§4, 6, 8, 9 and 11 — document the exact path exceptions, directive, rule `HELP-TERMS-1`, source hashes and maintenance trigger. Keep the standard partial pending model corpus closure.
+- [x] `specification/content-and-i18n.md` §Static Content — document generated results terminology in the two guides, with the Metrics hub and existing tile topics preserved.
+- [x] Decision checklist — `HELP_ROUTES` stays stable. Published Help paths come from the index. `bun run audit:docs --since main` identifies touched generated facts and UI surfaces. This plan adds no app controls or labels and changes no worker, persistence or upstream API.
 
 ## Implementation tasks
 
@@ -81,10 +81,10 @@
 - **Must not touch:** `src/features/results/`, `src/router/`, `content/en/help/metrics/`, `content/help-docs.lock.json`
 - **Implementation:** Implement the path exceptions, directive, generated-term rendering, rule parity, impact and hash contracts above. Sync the specification changes in this task. Use test-owned article fixtures until T3.
 - **Acceptance criteria:**
-  - [ ] CORE-TERMS-1. The respective term inventory, ordered labels, expansions and definitions render as escaped glossary lists. Malformed, duplicate, wrong-surface or misplaced directives fail, and the audit rejects a results guide with no matching directive.
-  - [ ] CORE-TERMS-2. A change to a selected definition stales its guide; a term used by only the other view leaves the guide's digest stable. Existing published locks and route requirements pass untouched. Impact reports terms-dependent guides when copy changes.
+  - [x] CORE-TERMS-1. The respective term inventory, ordered labels, expansions and definitions render as escaped glossary lists. Malformed, duplicate, wrong-surface or misplaced directives fail, and the audit rejects a results guide with no matching directive.
+  - [x] CORE-TERMS-2. A change to a selected definition stales its guide; a term used by only the other view leaves the guide's digest stable. Existing published locks and route requirements pass untouched. Impact reports terms-dependent guides when copy changes.
 - **Verification:** `bun run check` / `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run lint`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T01:44:36Z)
 
 ### T2 — Publish guides for the remaining workflow steps
 

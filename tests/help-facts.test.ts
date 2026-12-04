@@ -18,6 +18,7 @@ import {
 	type LockedHelpArticle
 } from '../scripts/help/lock';
 import type { HelpFactSources } from '../scripts/help/option-facts';
+import type { HelpResultTermCopy } from '../scripts/help/result-terms';
 import { MODEL_DOCUMENTS } from '../src/features/models/model-catalogue';
 import { flatOptionMessages } from '../src/features/models/model-option-copy';
 import { MODEL_OPTION_POLICY } from '../src/features/models/model-presentation-policy';
@@ -167,6 +168,78 @@ test('HELP-FACT-1: the real Help corpus matches its recorded source and facts ha
 	const articles = await articlesAt(CONTENT_DIR);
 	expect(articles.size).toBeGreaterThanOrEqual(4);
 	expect(await checkHelpFacts(articles, await readHelpDocsLock())).toEqual([]);
+});
+
+test('CORE-TERMS-2: only changes to visible glossary facts stale a guide', async () => {
+	const single = '/help/metrics/understanding-results';
+	const comparison = '/help/metrics/comparing-models';
+	const guides = [
+		[single, 'single', 'Understanding results'],
+		[comparison, 'comparison', 'Comparing models']
+	] as const;
+	for (const [route, surface, title] of guides) {
+		await writeArticle(
+			`${route.slice('/help/'.length)}.md`,
+			`---
+docType: workflow
+title: ${title}
+description: Help with results.
+surfaces: [src/features/results/result-term-copy.ts]
+---
+
+::terms[${surface}]
+`
+		);
+	}
+	const articles = await articlesAt();
+	const selected = new Map([
+		[single, articles.get(single)!],
+		[comparison, articles.get(comparison)!]
+	] as const);
+	const copy = {
+		both: { term: 'Shared', definition: 'Visible in both views.', surface: 'both' },
+		threshold: {
+			term: 'Threshold',
+			definition: 'A cutoff for a single model.',
+			surface: 'binary'
+		},
+		pooled: { term: 'Pooled result', definition: 'A combined result.', surface: 'comparison' }
+	} as const satisfies HelpResultTermCopy;
+	const lockArticle = async (
+		route: typeof single | typeof comparison
+	): Promise<LockedHelpArticle> => ({
+		...(await computeHelpArticleHashes(selected.get(route)!, undefined, copy)),
+		status: 'unreviewed',
+		lockedBy: writer,
+		locked: '2026-11-27'
+	});
+	const lock: HelpDocsLock = {
+		version: 1,
+		pending: { models: [], options: [] },
+		articles: {
+			[single]: await lockArticle(single),
+			[comparison]: await lockArticle(comparison)
+		}
+	};
+	expect(await checkHelpFacts(selected, lock, undefined, copy)).toEqual([]);
+	expect(
+		await checkHelpFacts(selected, lock, undefined, {
+			...copy,
+			threshold: { ...copy.threshold, definition: 'A changed single model cutoff.' }
+		})
+	).toEqual([`HELP-FACT-1: '${single}' facts changed`]);
+	expect(
+		await checkHelpFacts(selected, lock, undefined, {
+			...copy,
+			pooled: { ...copy.pooled, definition: 'A changed pooled result definition.' }
+		})
+	).toEqual([`HELP-FACT-1: '${comparison}' facts changed`]);
+	expect(
+		await checkHelpFacts(selected, lock, undefined, {
+			...copy,
+			both: { ...copy.both, expansion: 'Shared' }
+		})
+	).toEqual([]);
 });
 
 test('DOC-SYNC-2: a one-byte article or figure edit changes the hash and CRLF normalises to LF', async () => {

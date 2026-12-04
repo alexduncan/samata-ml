@@ -4,6 +4,7 @@ import { escapeHtml } from '../markdown';
 import { HELP_DOC_TYPES, type HelpArticleSource } from './article-sources';
 import { helpGeneratedText } from './generated-text';
 import { renderModelSettings, renderOptionFacts, type HelpFactSources } from './option-facts';
+import { helpResultTerms, helpResultTermsSurface } from './result-terms';
 
 const BLOCK_DIRECTIVE = /^:{2,3}[a-z]|^:::[ \t]*$/;
 const PREFIX = /^(?:[ \t]+|>[ \t]*|(?:[-*+]|\d{1,9}[.)])[ \t]+)/;
@@ -192,6 +193,27 @@ export function createHelpDirectives(context: HelpDirectiveContext): MarkedExten
 					if (concept) return blockToken(first[0], renderConcept(concept[1]!));
 					const children = /^::children(?:\[([^\]]*)\])?$/.exec(line);
 					if (children) return blockToken(first[0], renderChildren(children[1]?.trim()));
+					const terms = /^::terms\[(single|comparison)\]$/.exec(line)?.[1];
+					if (terms !== undefined) {
+						const surface = helpResultTermsSurface(path);
+						if (docType !== 'workflow' || surface === undefined || terms !== surface) {
+							report(`${line} is not allowed in '${path}'`);
+							return blockToken(first[0]);
+						}
+						if (rendered.has('::terms')) {
+							report('::terms is allowed only once per article');
+							return blockToken(first[0]);
+						}
+						rendered.add('::terms');
+						const items = helpResultTerms(surface).map(
+							({ label, definition }) =>
+								`<li><strong>${escape(label)}</strong> — ${escape(definition)}</li>`
+						);
+						return {
+							...blockToken(first[0], `<ul>${items.join('')}</ul>\n`),
+							termsSurface: surface
+						};
+					}
 					if (line === '::option-facts' || line === '::model-settings') {
 						return blockToken(first[0], renderGenerated(line));
 					}
