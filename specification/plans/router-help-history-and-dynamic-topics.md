@@ -1,6 +1,6 @@
 # Help modal breadcrumbs, Back trail and in-article anchors
 
-**Status:** ready | **Updated:** 2026-12-04T01:51:42Z
+**Status:** ready | **Updated:** 2026-12-04T02:00:25Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-20T07:59:44Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:43:07Z | **Verification:** approved
 **Verified hash:** sha256:b5c6905afcf8e17838ad1ab18f0b325d0e31faa87c619187c4e82fb52fd66f71
@@ -125,11 +125,11 @@
 - **Must not touch:** `src/router/`, `src/stores/`, `content/`, `specification/mockups/`
 - **Implementation:** Add connected trail, index breadcrumb projection, Help i18n and dialog API/behaviour as specified. Existing controls, matched mockup shell behaviour and body clone semantics remain. Add stories for navigation populated and empty, loading/error Back, anchor ready, long labels and RTL. Existing close and standalone stories remain valid; no slots. Rely on CEM for props/events and document direct-consumer usage with safe fragments.
 - **Acceptance criteria:**
-  - [ ] HNAV-5. A nested ready article shows the true ancestry with native links and a non-link current crumb. Hub, invalid chain and non-Help omit breadcrumbs. Back follows visited order even after backward then forward topic choices, reuses the overlay/history entry, puts focus on the new article title and clears on reload/close. Browser Back closes the overlay and focus returns to the invoker.
-  - [ ] HNAV-6. Local and cross-topic anchor clicks and a direct URL target a visible heading below the sticky header in its dialog, leave the underlay scroll untouched and preserve canonical history. A repeated same-topic request does not re-fetch nor reapply after unrelated updates. A superseded or failed fragment never moves focus to the wrong heading; a missing target uses the ordinary state and heading focus. Verify narrow/RTL and zoom/reflow, keyboard and supported browsers.
-  - [ ] HNAV-7. CEM publishes eleven fields and two events. New and retained states pass stated story, token, presence/absence semantics and scoped axe checks. Browser regressions preserve current reserved route and history behaviours.
+  - [x] HNAV-5. A nested ready article shows the true ancestry with native links and a non-link current crumb. Hub, invalid chain and non-Help omit breadcrumbs. Back follows visited order even after backward then forward topic choices, reuses the overlay/history entry, puts focus on the new article title and clears on reload/close. Browser Back closes the overlay and focus returns to the invoker.
+  - [x] HNAV-6. Local and cross-topic anchor clicks and a direct URL target a visible heading below the sticky header in its dialog, leave the underlay scroll untouched and preserve canonical history. A repeated same-topic request does not re-fetch nor reapply after unrelated updates. A superseded or failed fragment never moves focus to the wrong heading; a missing target uses the ordinary state and heading focus. Verify narrow/RTL and zoom/reflow, keyboard and supported browsers.
+  - [x] HNAV-7. CEM publishes eleven fields and two events. New and retained states pass stated story, token, presence/absence semantics and scoped axe checks. Browser regressions preserve current reserved route and history behaviours.
 - **Verification:** `bun test tests/custom-elements-manifest.test.ts` / `bun test tests/style-tokens.test.ts` / `bun run test:stories src/features/shell/app-content-dialog.stories.ts` / `bun run test:e2e tests/content-dialog.e2e.ts` / `bun run check` / `bun run lint`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:00:25Z)
 
 ### T4 — Sync specifications and verify the Help overlay
 
