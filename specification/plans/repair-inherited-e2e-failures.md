@@ -1,6 +1,6 @@
 # Restore strict inherited visual parity
 
-**Status:** ready | **Updated:** 2026-12-04T08:55:29Z
+**Status:** ready | **Updated:** 2026-12-04T09:02:32Z
 **Authors:** Codex (GPT-6.2-sol), Codex (GPT-6) | **Created:** 2026-11-27T10:17:48Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T08:38:07Z | **Verification:** approved
 **Verified hash:** sha256:874431163e7fd3dd61e4addd6488ea1627aa5c039e06d5bccc2286a116b79245
@@ -166,7 +166,7 @@
 
 ## Escalations
 
-None.
+- [ ] **E1 (T4):** At 320 CSS px in RTL, the Select Features wizard grid takes its intrinsic minimum from the native table. Both the approved cap alone and a private fieldset minimum reset leave zero local overflow. The wrapper and scroll width measured 413px and the document widened to 479px. ADV-TABLE-1 requires local overflow and an off-screen Notes column reachable by keyboard. Two substantive product attempts failed the same condition. **Decision needed:** Should a fresh implementation phase apply the browser-proven inline-size containment on the existing private Select Features overflow wrapper and replay T4 and T5? **Evidence:** Strict focused ADV-TABLE-1 Playwright runs (--workers 2 --reporter line,json) each passed the Target case in all three engines and failed the Select Features local-overflow assertion in all three. Logs out/advisory/tables-keyboard.json and tables-keyboard-after.json. Default bun run test:stories --maxWorkers=2 passed 1242 and failed only the three narrow Select Features Help variants on the same condition. bun run check passed typecheck and 947 units. bun test tests/style-tokens.test.ts passed 12. A read-only Playwright page injection of contain: inline-size on the existing wrapper with original fieldset minimum restored passed 3/3 in Chromium 159.0.8154.6, Firefox 159.0 and WebKit 27.2. At 320px the document shrank from 479px to 320px, the wrapper clipped 413px content to 222px, native ArrowLeft revealed Notes while focus stayed on Include petal width, and app and reference widths matched at 926px at 1440x900. The diagnostic used no production edit and is retained at out/advisory/table-containment-playwright.json. The five source/test edits are preserved in out/advisory/t4-in-progress.patch and have not landed.
 
 ## Review fixes
 
