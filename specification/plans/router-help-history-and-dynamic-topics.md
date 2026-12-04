@@ -1,6 +1,6 @@
 # Help modal breadcrumbs, Back trail and in-article anchors
 
-**Status:** ready | **Updated:** 2026-12-04T02:00:25Z
+**Status:** ready | **Updated:** 2026-12-04T02:09:54Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-20T07:59:44Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:43:07Z | **Verification:** approved
 **Verified hash:** sha256:b5c6905afcf8e17838ad1ab18f0b325d0e31faa87c619187c4e82fb52fd66f71
@@ -84,10 +84,10 @@
 
 ## Specification changes
 
-- [ ] `specification/help-documentation.md` §6 and `specification/content-and-i18n.md` §Static Content — define the exact anchor grammar, compiled heading validation and effective locale fallback. Keep `HELP-LINK-1` at the build layer.
-- [ ] `specification/app-state-and-navigation.md` §§5.1–5.6 and `specification/components/content-modal.md` §§3–11 — document native/history separation, Back stack, anchor requests, closed public API, focus, i18n and acceptance evidence. Update the component row in `specification/README.md` if its description needs the new behaviour; preserve statuses.
-- [ ] `specification/mockups/00-2_content-modal.html` and `specification/HUMAN.md` §6 — add the unstyled Help navigation states to the existing draft and queue styling. Preserve the existing shared visual contract.
-- [ ] Decision checklist — run `bun run audit:docs --since main` for Help impact. Breadcrumb links come from the Help index, existing fixed links from `HELP_ROUTES`. API changes are limited to the named router and dialog contracts. No upstream or model computation changes.
+- [x] `specification/help-documentation.md` §6 and `specification/content-and-i18n.md` §Static Content — define the exact anchor grammar, compiled heading validation and effective locale fallback. Keep `HELP-LINK-1` at the build layer.
+- [x] `specification/app-state-and-navigation.md` §§5.1–5.6 and `specification/components/content-modal.md` §§3–11 — document native/history separation, Back stack, anchor requests, closed public API, focus, i18n and acceptance evidence. Update the component row in `specification/README.md` if its description needs the new behaviour; preserve statuses.
+- [x] `specification/mockups/00-2_content-modal.html` and `specification/HUMAN.md` §6 — add the unstyled Help navigation states to the existing draft and queue styling. Preserve the existing shared visual contract.
+- [x] Decision checklist — run `bun run audit:docs --since main` for Help impact. Breadcrumb links come from the Help index, existing fixed links from `HELP_ROUTES`. API changes are limited to the named router and dialog contracts. No upstream or model computation changes.
 
 ## Implementation tasks
 
@@ -139,17 +139,17 @@
 - **Must not touch:** `src/`, `scripts/`, `tests/`, `content/`, `specification/mockups/mockups.css`
 - **Implementation:** Finish remaining specification changes. Add structural states to existing `status="draft"` mockup with draft metadata and §1.1 state comments. Queue human styling in HUMAN.md. Verify the approved behaviour and original envelope against the checkout's build and test servers.
 - **Acceptance criteria:**
-  - [ ] HNAV-8. Living specs reflect the implemented route, two added properties/event, modal, scope and focus contracts. Draft accurately shows Back/breadcrumb states and the human queue retains styling work. Baseline scope and all fourteen accepted articles stay current.
-  - [ ] HNAV-9. Fresh production build and report cover affected content, browser, storybook, axe and token tests with no new failures. Document any existing advisory findings according to AGENTS.md.
+  - [x] HNAV-8. Living specs reflect the implemented route, two added properties/event, modal, scope and focus contracts. Draft accurately shows Back/breadcrumb states and the human queue retains styling work. Baseline scope and all fourteen accepted articles stay current.
+  - [x] HNAV-9. Fresh production build and report cover affected content, browser, storybook, axe and token tests with no new failures. Document any existing advisory findings according to AGENTS.md.
 - **Verification:** `bun run plans:check specification/plans/router-help-history-and-dynamic-topics.md` / `bun run build` / `bun run content:check` / `bun run audit:docs --since main` / `bun run audit:docs --require-reviewed` / `bun run test:e2e tests/content-dialog.e2e.ts tests/app-shell.e2e.ts tests/a11y.e2e.ts` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T02:09:54Z)
 
 ## Verification and definition of done
 
-- [ ] HNAV-1 through HNAV-9 and the existing content/navigation acceptance cases pass.
-- [ ] `bun run check`, `bun run lint`, `bun run build`, `bun run content:check`, strict Help audit, changed Storybook checks and applicable browser tests pass with no new failures.
-- [ ] `bun test tests/style-tokens.test.ts` passes. Report observed advisory parity and WCAG evidence under the current beta severity where applicable. Record manual checks still left for a maintainer in HUMAN.md.
-- [ ] Every specification change is synced, the draft remains draft, and there are no unrelated changes or modified accepted Help locks.
+- [x] HNAV-1 through HNAV-9 and the existing content/navigation acceptance cases pass.
+- [x] `bun run check`, `bun run lint`, `bun run build`, `bun run content:check`, strict Help audit, changed Storybook checks and applicable browser tests pass with no new failures.
+- [x] `bun test tests/style-tokens.test.ts` passes. Report observed advisory parity and WCAG evidence under the current beta severity where applicable. Record manual checks still left for a maintainer in HUMAN.md.
+- [x] Every specification change is synced, the draft remains draft, and there are no unrelated changes or modified accepted Help locks.
 
 ## Risks and open questions
 
