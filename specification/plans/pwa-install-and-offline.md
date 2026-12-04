@@ -1,6 +1,6 @@
 # Progressive Web App Installation and Offline Support
 
-**Status:** ready | **Updated:** 2026-12-04T07:06:30Z
+**Status:** ready | **Updated:** 2026-12-04T07:10:46Z
 **Authors:** Google Antigravity (Gemini 4 Neon High), Codex (GPT-6) | **Created:** 2026-12-03T13:34:00Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T07:06:30Z | **Verification:** approved
 **Verified hash:** sha256:1b9fcaf86f7e55485e514690f0efeb36fad9ce31eb104d1f8e131ec12024d84c
@@ -99,10 +99,10 @@
 - **Must not touch:** `public/assets/`, `public/_headers`, `vendor/web-ml/`, `specification/mockups/`
 - **Implementation:** Implement interface §1 and D3. Preserve the current SPA routes with Cloudflare asset canonicalisation disabled. Assert the exact new links, manifest fields, icon dimensions and local MIME type. Keep a real Wrangler-serving check in T5.
 - **Acceptance criteria:**
-  - [ ] PWA-MANIFEST-1 — The production output includes the declared valid files and pixel dimensions and lends itself to native standalone install.
-  - [ ] PWA-MANIFEST-2 — The local production server maps manifest MIME correctly, existing SVG asset counts and exact release.json shape remain, and the Wrangler configuration keeps SPA fallback.
+  - [x] PWA-MANIFEST-1 — The production output includes the declared valid files and pixel dimensions and lends itself to native standalone install.
+  - [x] PWA-MANIFEST-2 — The local production server maps manifest MIME correctly, existing SVG asset counts and exact release.json shape remain, and the Wrangler configuration keeps SPA fallback.
 - **Verification:** `bun test tests/build-cache-invalidation.test.ts`, `bun test tests/public-svg-build.test.ts`, `bun run check`, `bun run lint`, `bun run deploy:dry-run`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T07:10:46Z)
 
 ### T2 — Build and activate an integrity-pinned production cache
 

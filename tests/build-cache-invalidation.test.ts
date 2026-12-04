@@ -12,6 +12,7 @@ import {
 import { CONTENT_DOMAINS } from '../scripts/build-content';
 import { ROOT_DIR } from '../scripts/config';
 import { parseHeadersFile, resolveHeaders } from '../scripts/headers-file';
+import { serveStaticFile } from '../scripts/static-server';
 import { LOCALES } from '../src/config/locales';
 
 const TEMP_ROOT = path.join(
@@ -184,6 +185,82 @@ describe('hashed build, headers and crawler policy', () => {
 		expect(html).toContain(`<link rel="stylesheet" href="${defaultProd.cssFile}" />`);
 		expect(html).toContain(`<script type="module" src="${defaultProd.jsFile}"></script>`);
 		expect(html).toContain(`<meta name="app-version" content="${defaultProd.appVersion}" />`);
+	});
+
+	test('PWA-MANIFEST-1: the production shell links native installation metadata and icons', async () => {
+		const html = await readFile(path.join(DEFAULT_PROD_DIR, 'index.html'), 'utf8');
+		expect(html).toContain('<meta name="theme-color" content="#f3f2ef" />');
+		expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />');
+		expect(html).toContain(
+			'<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />'
+		);
+		expect(html).toContain(
+			'<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />'
+		);
+
+		const manifest: unknown = JSON.parse(
+			await readFile(path.join(DEFAULT_PROD_DIR, 'manifest.webmanifest'), 'utf8')
+		);
+		expect(manifest).toEqual({
+			id: '/',
+			start_url: '/',
+			scope: '/',
+			name: 'samatā.ml',
+			short_name: 'samatā.ml',
+			description:
+				'Learn machine learning by training models on sample data or your own CSV files in your browser.',
+			display: 'standalone',
+			theme_color: '#f3f2ef',
+			background_color: '#fcfbfa',
+			icons: [
+				{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+				{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+				{
+					src: '/icons/icon-maskable-512.png',
+					sizes: '512x512',
+					type: 'image/png',
+					purpose: 'maskable'
+				}
+			]
+		});
+
+		for (const [file, size] of [
+			['icon-192.png', 192],
+			['icon-512.png', 512],
+			['icon-maskable-512.png', 512],
+			['apple-touch-icon.png', 180]
+		] as const) {
+			const png = await readFile(path.join(DEFAULT_PROD_DIR, 'icons', file));
+			expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+			expect(png.toString('ascii', 12, 16)).toBe('IHDR');
+			expect(png.readUInt32BE(16), file).toBe(size);
+			expect(png.readUInt32BE(20), file).toBe(size);
+		}
+		const favicon = await readFile(path.join(DEFAULT_PROD_DIR, 'icons/favicon.svg'), 'utf8');
+		expect(favicon).toMatch(/^<svg\b/);
+		expect(favicon).toContain('viewBox="0 0 64 64"');
+	});
+
+	test('PWA-MANIFEST-2: static servers retain SPA fallback and serve the manifest MIME type', async () => {
+		const headerRules = parseHeadersFile(
+			await readFile(path.join(DEFAULT_PROD_DIR, '_headers'), 'utf8')
+		);
+		const get = (requestPath: string) =>
+			serveStaticFile({ requestPath, rootDir: DEFAULT_PROD_DIR, headerRules });
+		const manifest = await get('/manifest.webmanifest');
+		expect(manifest.status).toBe(200);
+		expect(manifest.headers.get('content-type')).toBe('application/manifest+json');
+		expect(await manifest.text()).toBe(
+			await readFile(path.join(DEFAULT_PROD_DIR, 'manifest.webmanifest'), 'utf8')
+		);
+		const shell = await get('/models/3');
+		expect(shell.status).toBe(200);
+		expect(await shell.text()).toBe(await (await get('/index.html')).text());
+		expect((await get('/missing.webmanifest')).status).toBe(404);
+
+		const config = await readFile(path.join(ROOT_DIR, 'wrangler.jsonc'), 'utf8');
+		expect(config).toMatch(/"html_handling"\s*:\s*"none"/);
+		expect(config).toMatch(/"not_found_handling"\s*:\s*"single-page-application"/);
 	});
 
 	test('REL-CACHE-1: app bundle embeds hashed worker URLs and manifest versions; worker change rotates hash and BUILD_ID', async () => {

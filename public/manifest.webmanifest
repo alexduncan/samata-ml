@@ -1,0 +1,21 @@
+{
+	"id": "/",
+	"start_url": "/",
+	"scope": "/",
+	"name": "samatā.ml",
+	"short_name": "samatā.ml",
+	"description": "Learn machine learning by training models on sample data or your own CSV files in your browser.",
+	"display": "standalone",
+	"theme_color": "#f3f2ef",
+	"background_color": "#fcfbfa",
+	"icons": [
+		{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{
+			"src": "/icons/icon-maskable-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		}
+	]
+}
