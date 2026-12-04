@@ -150,10 +150,10 @@
 
 ## Verification and definition of done
 
-- [ ] All task acceptance criteria are met and the scope matches the accepted plan.
-- [ ] `bun run check`, `bun run lint`, `bun run content:check`, `bun run build`, `bun run audit:docs --require-reviewed` and the relevant browser checks pass with no new failures.
-- [ ] The compiled guides and concepts follow existing accessible Help semantics, fragment and CSP rules; independent editorial evidence records the scores and stronger manual checks for any added plots.
-- [ ] Every item under _Specification changes_ is ticked and the existing fourteen acceptances remain current.
+- [x] All task acceptance criteria are met and the scope matches the accepted plan.
+- [x] `bun run check`, `bun run lint`, `bun run content:check`, `bun run build`, `bun run audit:docs --require-reviewed` and the relevant browser checks pass with no new failures.
+- [x] The compiled guides and concepts follow existing accessible Help semantics, fragment and CSP rules; independent editorial evidence records the scores and stronger manual checks for any added plots.
+- [x] Every item under _Specification changes_ is ticked and the existing fourteen acceptances remain current.
 
 ## Risks and open questions
 
