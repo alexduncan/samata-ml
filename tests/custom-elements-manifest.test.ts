@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-test('CEM-AC-1: generated content-dialog properties and event match the closed API without private members', () => {
+test('HNAV-7 CEM-AC-1: content-dialog fields and events match the closed API without private members', () => {
 	execFileSync('bun', ['run', 'storybook:manifest'], { stdio: 'pipe' });
 	const manifest = JSON.parse(readFileSync('custom-elements.json', 'utf8'));
 	const declarations = manifest.modules.flatMap(
@@ -13,10 +13,12 @@ test('CEM-AC-1: generated content-dialog properties and event match the closed A
 	);
 	expect(dialog).toBeDefined();
 	expect(dialog.members.map((member: { name: string }) => member.name).sort()).toEqual([
+		'anchorRequest',
 		'content',
 		'contentDir',
 		'contentLang',
 		'heading',
+		'helpNavigation',
 		'labels',
 		'notFoundHref',
 		'open',
@@ -46,6 +48,11 @@ test('CEM-AC-1: generated content-dialog properties and event match the closed A
 	});
 	expect(dialog.events).toEqual([
 		{
+			name: 'app-content-dialog-back',
+			type: { text: 'CustomEvent<ContentDialogBackDetail>' },
+			description: 'The user requested the previous Help topic.'
+		},
+		{
 			name: 'app-content-dialog-close',
 			type: { text: 'CustomEvent<ContentDialogCloseDetail>' },
 			description: 'The user dismissed the dialog.'
@@ -57,6 +64,8 @@ test('CEM-AC-1: generated content-dialog properties and event match the closed A
 	expect(fields.open.default).toBe('false');
 	expect(fields.heading.default).toBe("''");
 	expect(fields.content.default).toBe('null');
+	expect(fields.anchorRequest.default).toBe('null');
+	expect(fields.helpNavigation.default).toBe('null');
 	expect(fields.status.default).toBe("'loading'");
 	expect(fields.notFoundHref.default).toBe("''");
 	expect(fields.topic.default).toBe("''");

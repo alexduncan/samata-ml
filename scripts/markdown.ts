@@ -7,8 +7,10 @@ import {
 	isAllowedAttribute,
 	isAllowedHref,
 	isAllowedImageSrc,
-	isExternalHref
+	isExternalHref,
+	parseHelpArticleAnchorHref
 } from '../src/common/content/fragment-policy';
+import type { HelpPath } from '../src/types/routes';
 
 const MAX_DESCRIPTION_CODE_POINTS = 160;
 const LANGUAGE_CLASS_TOKEN_PATTERN = /^[a-z0-9-]+$/;
@@ -53,6 +55,8 @@ export interface CompiledFragment {
 	firstParagraph?: string;
 	/** Headings (`h2`–`h6`) in document order with their generated slug identifiers. */
 	headings: { id: string; text: string; level: number }[];
+	/** Cross-article anchor targets originating in a Help fragment. */
+	helpAnchors?: { href: string; path: HelpPath; id: string }[];
 	/** Compilation errors collected for this file, each prefixed with `sourcePath`. */
 	errors: string[];
 }
@@ -198,7 +202,12 @@ async function fileExistsUnderOutDir(outDir: string, src: string): Promise<boole
 	}
 }
 
-function validateRenderedHtml(html: string, sourcePath: string, errors: string[]): void {
+function validateRenderedHtml(
+	html: string,
+	sourcePath: string,
+	errors: string[],
+	helpAnchors: boolean
+): void {
 	if (/<!doctype\b/i.test(html)) {
 		errors.push(`${sourcePath}: output must not contain a doctype`);
 	}
@@ -216,7 +225,7 @@ function validateRenderedHtml(html: string, sourcePath: string, errors: string[]
 					return;
 				}
 				for (const [name, value] of el.attributes) {
-					if (!isAllowedAttribute(tag, name, value)) {
+					if (!isAllowedAttribute(tag, name, value, helpAnchors)) {
 						errors.push(
 							`${sourcePath}: disallowed attribute ${name}="${value}" on <${tag}>`
 						);
@@ -325,7 +334,7 @@ export async function compileMarkdownFragment(
 			},
 			link({ href, title, text, tokens, autolink }): string {
 				const inner = autolink ? escapeHtml(text) : this.parser.parseInline(tokens);
-				if (!isAllowedHref(href)) {
+				if (!isAllowedHref(href, Boolean(help))) {
 					return inner;
 				}
 				const trimmedHref = href.trim();
@@ -451,20 +460,30 @@ export async function compileMarkdownFragment(
 		}
 	});
 
+	const helpAnchors: NonNullable<CompiledFragment['helpAnchors']> = [];
 	for (const href of linksToCheck) {
 		const trimmed = href.trim();
-		if (
-			help &&
-			(trimmed.startsWith('#') ||
-				!isAllowedHref(href) ||
+		if (help) {
+			const anchor = parseHelpArticleAnchorHref(href);
+			if (anchor?.path) {
+				helpAnchors.push({ href, path: anchor.path, id: anchor.id });
+			} else if (anchor) {
+				if (!headingIdSet.has(anchor.id)) {
+					errors.push(
+						`HELP-LINK-1: ${sourcePath}: missing heading for Help link "${href}" (locale ${locale})`
+					);
+				}
+			} else if (
+				!isAllowedHref(href, true) ||
 				(trimmed.startsWith('/') &&
 					trimmed !== '/about' &&
 					trimmed !== '/privacy' &&
-					!help.articlePaths.has(trimmed)))
-		) {
-			errors.push(
-				`HELP-LINK-1: ${sourcePath}: disallowed or missing Help link target "${href}"`
-			);
+					!help.articlePaths.has(trimmed))
+			) {
+				errors.push(
+					`HELP-LINK-1: ${sourcePath}: disallowed or missing Help link target "${href}" (locale ${locale})`
+				);
+			}
 			continue;
 		}
 		if (!isAllowedHref(trimmed)) {
@@ -504,7 +523,7 @@ export async function compileMarkdownFragment(
 	}
 
 	const html = instance.parser(tokens);
-	validateRenderedHtml(html, sourcePath, errors);
+	validateRenderedHtml(html, sourcePath, errors, Boolean(help));
 
 	return {
 		html,
@@ -512,6 +531,7 @@ export async function compileMarkdownFragment(
 		...(leadingTitle !== undefined ? { leadingTitle } : {}),
 		...(firstParagraph !== undefined ? { firstParagraph } : {}),
 		headings,
+		...(help ? { helpAnchors } : {}),
 		errors
 	};
 }

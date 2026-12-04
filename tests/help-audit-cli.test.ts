@@ -75,6 +75,22 @@ test('DOC-AUD-4: impact includes changed UI surfaces and catalogue fact sources'
 	).toEqual([configuration.entry.path, model.entry.path]);
 });
 
+test('CORE-TERMS-2: the results inventory change affects only the two glossary guides', async () => {
+	const articles = await collectAuthoredHelp();
+	const workflow = articles.get('/help/configure-model')!;
+	const routes = [
+		'/help/metrics/comparing-models',
+		'/help/metrics/understanding-results'
+	] as const;
+	const guides = routes.map((path) => ({ ...workflow, entry: { ...workflow.entry, path } }));
+	expect(
+		helpImpact(
+			[...guides, workflow, articles.get('/help/metrics')!],
+			['src/features/results/result-term-copy.ts']
+		)
+	).toEqual([...routes]);
+});
+
 test('DOC-AUD-6: locking and acceptance reject writing errors and permit warnings', async () => {
 	const scratch = await mkdtemp(path.join(tmpdir(), 'samata-help-audit-lock-'));
 	const contentDir = path.join(scratch, 'content');

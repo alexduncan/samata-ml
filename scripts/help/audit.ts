@@ -9,6 +9,7 @@ import type { HelpArticleSource } from './article-sources';
 import { auditHelpSvg } from './audit-svg';
 import { parseHelpArticleTokens } from './markdown-directives';
 import { proseWords, readingGrade } from './readability';
+import { helpResultTermsSurface } from './result-terms';
 import { US_SPELLINGS } from './us-spellings';
 
 /** One result from the Help audit. */
@@ -318,6 +319,19 @@ export async function auditHelpArticles(
 			findings.push({ rule, level, path: articlePath, message });
 		};
 		const tokens = parseHelpArticleTokens(article, articles);
+		const termsSurface = helpResultTermsSurface(articlePath);
+		if (
+			termsSurface &&
+			!tokens.some(
+				(token) => token.type === 'helpBlock' && token.termsSurface === termsSurface
+			)
+		) {
+			report(
+				'HELP-TERMS-1',
+				'error',
+				`include ::terms[${termsSurface}] in the results guide`
+			);
+		}
 		const targets = new Set<string>();
 		const passages = prosePassages(tokens, targets);
 		const searchable = passages.flatMap((passage) =>

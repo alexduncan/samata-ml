@@ -154,6 +154,7 @@ async function fetchAndValidateIndex<D extends ContentDomain>(
 
 async function fetchAndSanitiseFragment(
 	url: string,
+	helpAnchors: boolean,
 	signal?: AbortSignal
 ): Promise<DocumentFragment> {
 	if (!isSameOriginPath(url)) {
@@ -211,7 +212,7 @@ async function fetchAndSanitiseFragment(
 	}
 
 	try {
-		return sanitiseFragment(html);
+		return sanitiseFragment(html, helpAnchors);
 	} catch (error) {
 		throw new ContentLoadError(
 			'INVALID_FRAGMENT',
@@ -292,7 +293,7 @@ export async function loadContentEntry<D extends Exclude<ContentDomain, 'help'>>
 			`Content entry '${id}' not found in ${index.locale}/${domain}`
 		);
 	}
-	return { entry, content: await loadEntryFragment(entry.url, init?.signal) };
+	return { entry, content: await loadEntryFragment(entry.url, false, init?.signal) };
 }
 
 /**
@@ -317,24 +318,29 @@ export async function loadHelpEntry(
 			`Help article '${path}' is not listed in ${index.locale}`
 		);
 	}
-	return { entry, content: await loadEntryFragment(entry.url, init?.signal) };
+	return { entry, content: await loadEntryFragment(entry.url, true, init?.signal) };
 }
 
-async function loadEntryFragment(url: string, signal?: AbortSignal): Promise<DocumentFragment> {
-	let pendingFragment = fragmentCache.get(url);
+async function loadEntryFragment(
+	url: string,
+	helpAnchors: boolean,
+	signal?: AbortSignal
+): Promise<DocumentFragment> {
+	const cacheKey = `${helpAnchors ? 'help' : 'flat'}:${url}`;
+	let pendingFragment = fragmentCache.get(cacheKey);
 	if (!pendingFragment) {
-		const created = fetchAndSanitiseFragment(url, signal).catch((error) => {
-			if (fragmentCache.get(url) === created) {
-				fragmentCache.delete(url);
+		const created = fetchAndSanitiseFragment(url, helpAnchors, signal).catch((error) => {
+			if (fragmentCache.get(cacheKey) === created) {
+				fragmentCache.delete(cacheKey);
 			}
 			throw error;
 		});
 		pendingFragment = created;
-		fragmentCache.set(url, created);
+		fragmentCache.set(cacheKey, created);
 		if (signal) {
 			const onAbort = () => {
-				if (fragmentCache.get(url) === created) {
-					fragmentCache.delete(url);
+				if (fragmentCache.get(cacheKey) === created) {
+					fragmentCache.delete(cacheKey);
 				}
 			};
 			signal.addEventListener('abort', onAbort, { once: true });

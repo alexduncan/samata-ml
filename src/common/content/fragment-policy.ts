@@ -1,3 +1,5 @@
+import type { HelpPath } from '../../types/routes';
+
 /**
  * Shared element and attribute allow-list policy for compiled Markdown fragments.
  * Enforced both at build time over rendered HTML and at runtime by the fragment sanitiser.
@@ -12,6 +14,7 @@ export interface FragmentPolicy {
 const HEADING_ATTRS: ReadonlySet<string> = new Set(['id']);
 const CODE_CLASS_PATTERN = /^language-[a-z0-9-]+$/;
 const HELP_PATH_PATTERN = /^\/help(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){0,4}$/;
+const INVALID_HEADING_ID_CHARACTER = /[^\p{L}\p{M}\p{N}-]/u;
 const HELP_CLASSES: Readonly<Record<string, string>> = {
 	aside: 'concept-callout',
 	details: 'help-details',
@@ -96,14 +99,40 @@ export function isExternalHref(href: string): boolean {
 	}
 }
 
+/** Checks the exact canonical spelling and depth of a Help pathname. */
+export function isCanonicalHelpPath(path: string): path is HelpPath {
+	return path === path.trim() && HELP_PATH_PATTERN.test(path);
+}
+
+/**
+ * Parses a local or root-relative Help anchor. The ID is decoded once and must
+ * match a compiler-generated heading ID exactly when resolving the target.
+ */
+export function parseHelpArticleAnchorHref(
+	href: string
+): { readonly path: HelpPath | null; readonly id: string } | null {
+	const separator = href.indexOf('#');
+	if (separator < 0) return null;
+	const path = href.slice(0, separator);
+	if (path !== '' && !isCanonicalHelpPath(path)) return null;
+
+	try {
+		const id = decodeURIComponent(href.slice(separator + 1));
+		return id && !INVALID_HEADING_ID_CHARACTER.test(id) ? { path: path || null, id } : null;
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Checks whether an `href` value is permitted in content fragments.
  * Permits HTTP(S), email, same-fragment anchors and the reserved About, Privacy and Help paths.
  *
  * @param href - Candidate hyperlink target.
+ * @param helpAnchors - Allow Help article anchors and apply the heading ID grammar.
  * @returns True if the scheme or anchor format is allowed.
  */
-export function isAllowedHref(href: string): boolean {
+export function isAllowedHref(href: string, helpAnchors = false): boolean {
 	const trimmed = href.trim();
 	if (!trimmed) {
 		return false;
@@ -111,14 +140,17 @@ export function isAllowedHref(href: string): boolean {
 	if (trimmed.startsWith('/')) {
 		return (
 			href === trimmed &&
-			(trimmed === '/about' || trimmed === '/privacy' || HELP_PATH_PATTERN.test(trimmed))
+			(trimmed === '/about' ||
+				trimmed === '/privacy' ||
+				isCanonicalHelpPath(trimmed) ||
+				(helpAnchors && parseHelpArticleAnchorHref(trimmed) !== null))
 		);
 	}
 	if (isExternalHref(trimmed)) {
 		return true;
 	}
-	if (/^#[^\s]+$/.test(trimmed)) {
-		return true;
+	if (trimmed.startsWith('#')) {
+		return helpAnchors ? parseHelpArticleAnchorHref(href) !== null : /^#[^\s]+$/.test(trimmed);
 	}
 	try {
 		const url = new URL(trimmed);
@@ -151,9 +183,15 @@ export function isAllowedImageSrc(src: string): boolean {
  * @param element - Tag name (case-insensitive).
  * @param name - Attribute name (case-insensitive).
  * @param value - Attribute string value.
+ * @param helpAnchors - Allow the Help article anchor syntax.
  * @returns True if both the element and attribute (including value constraints) are allowed.
  */
-export function isAllowedAttribute(element: string, name: string, value: string): boolean {
+export function isAllowedAttribute(
+	element: string,
+	name: string,
+	value: string,
+	helpAnchors = false
+): boolean {
 	const tag = element.toLowerCase();
 	const attr = name.toLowerCase();
 
@@ -176,7 +214,7 @@ export function isAllowedAttribute(element: string, name: string, value: string)
 		return /^[0-9]+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
 	}
 	if (tag === 'a' && attr === 'href') {
-		return isAllowedHref(value);
+		return isAllowedHref(value, helpAnchors);
 	}
 	if (tag === 'a' && attr === 'target') {
 		return value === '_blank';

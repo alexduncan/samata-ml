@@ -20,6 +20,105 @@
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
 		},
+		"/help/concepts/class-weights-and-imbalance": {
+			"contentHash": "sha256:4e63bc0dfa9c6f6f38233ca45518237bf9b1a1342fba53fea095cf2876b446bb",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/data-leakage": {
+			"contentHash": "sha256:ddc94087ce30a51a27e40103fe7d486ee063289e9f04d25e42282f1d0712b3b6",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/distance-metrics": {
+			"contentHash": "sha256:bab632d41e4c37b96a29187d63d9237bac1364df48fca09866a2004a5ccb869b",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/impurity": {
+			"contentHash": "sha256:e08697fb689f081f7c7882ea68e9f9ac4625a94011dc54ebf9ad3706df8d4b18",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/kernels": {
+			"contentHash": "sha256:afb47944a32216da25bb957873d639a24d5450b829f4f4b6c863d40bfe41a2ac",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/multiclass-strategies": {
+			"contentHash": "sha256:15cd98d4c60c21e80bd1cfedffb51e2ec384f40a0595766c0511fff41dcc5725",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/overfitting-and-underfitting": {
+			"contentHash": "sha256:086544a21aa2b293e8e264b204c3635185a09eb9e0eb105350be89b74129a66c",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/prior-probability": {
+			"contentHash": "sha256:d0528f9ee1aa19151064c2e891fd4d68c6348b5089e057271a187f855d4b22e1",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/probability-calibration": {
+			"contentHash": "sha256:ad501821fd23ec15073d3aadae1a9e33c8443ed3347c8f4b12378cd881352758",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/random-seed": {
+			"contentHash": "sha256:23209205b5880a6abe792ab4703420aa81d53028515eaaa988ec7e1a82aa558b",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/regularisation": {
+			"contentHash": "sha256:6abeab4d9ec4330024501134464cbfe113f5b4036abc136bc89e2ff2d83ec13e",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
 		"/help/concepts/sigmoid": {
 			"contentHash": "sha256:011a3fc82e61794a98c67f8eae695cbfc1c4c99b6c019199ba539c52acd084a0",
 			"factsHash": "none",
@@ -29,6 +128,42 @@
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
 		},
+		"/help/concepts/smoothing": {
+			"contentHash": "sha256:f4620f42987d3434cfcf5e78f49af5ae6d8482cdfda6ce26f905e6eca2ba9b82",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/solvers-and-gradient-descent": {
+			"contentHash": "sha256:4c8d1f73fd2376e002f00f8ba93acaaa685c89d3a0d1b1410c1f5b07c5ce6db8",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/stopping-tolerance": {
+			"contentHash": "sha256:09ee4a002866ecff7cf53f170a48bbe47462142c74bcc05c499a88511e1d2f8b",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/concepts/stratified-splitting": {
+			"contentHash": "sha256:c2bed61a956e8530659610d4b4f960c34cd568da2177b289c2ae91ada09002ab",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
 		"/help/configure-model": {
 			"contentHash": "sha256:2bcaedc39761d7bc44a2766a5eda4fa1d0da38cf644cf9d4f8a6eaac6f97b6e2",
 			"factsHash": "none",
@@ -37,6 +172,15 @@
 			"locked": "2026-12-03",
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
+		},
+		"/help/inspect-data": {
+			"contentHash": "sha256:c61156a87539885d0e2e34a3055b84ede4d2fba35d88baa11f00eea06aab50c9",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
 		},
 		"/help/metrics": {
 			"contentHash": "sha256:dd4064c2daf1889a204f87909b6d216e5bcc29ad8f554f908e0c465728f55d03",
@@ -55,6 +199,15 @@
 			"locked": "2026-12-03",
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
+		},
+		"/help/metrics/comparing-models": {
+			"contentHash": "sha256:a3bac5073a184972e44c33382feb54edaf8ec2e071d49734a34b72ff9bcbf121",
+			"factsHash": "sha256:5095c6928b8713eee5b618f31635cf708b4cb5f7982bf14f60444567fa217493",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
 		},
 		"/help/metrics/expected-calibration-error": {
 			"contentHash": "sha256:a76459da2d9e1acc914bcc04640864a303081902eb7a55842ed2953715c9391c",
@@ -82,6 +235,15 @@
 			"locked": "2026-12-03",
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
+		},
+		"/help/metrics/understanding-results": {
+			"contentHash": "sha256:cc99232b5ac24d9564f05455a3668ccb9207b5e27de26cf73c8a3821833d41de",
+			"factsHash": "sha256:23f3d0d2dedf505b57fcbcdbeb61589e75a212a8b1d0d5212a3fb80ca93c2fec",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
 		},
 		"/help/models": {
 			"contentHash": "sha256:fdb8ac65cefc1e4709ed675bf6c1750417526905285e47381d01390de6251f42",
@@ -586,6 +748,24 @@
 			"locked": "2026-12-03",
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
+		},
+		"/help/set-target": {
+			"contentHash": "sha256:e0704df6af4232cac8d6a6a33882f95845deddb02b7d2f693c1be07981a92686",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
+		"/help/training-progress": {
+			"contentHash": "sha256:4ee370c1e5123c2c54b2b3943ca781523152d652e9562911a153a783e41547f2",
+			"factsHash": "none",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
 		},
 		"/help/training-setup": {
 			"contentHash": "sha256:3b197f4a29aaaa2007dbc90e51ecdd3dd85d4791212700ff7f765ee59ea2dc6b",

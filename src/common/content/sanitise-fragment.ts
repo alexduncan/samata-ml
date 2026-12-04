@@ -6,7 +6,7 @@ import {
 	isExternalHref
 } from './fragment-policy';
 
-function sanitiseElement(el: Element): void {
+function sanitiseElement(el: Element, helpAnchors: boolean): void {
 	const tag = el.tagName.toLowerCase();
 	if (!FRAGMENT_POLICY.elements.has(tag)) {
 		el.remove();
@@ -15,7 +15,7 @@ function sanitiseElement(el: Element): void {
 
 	if (tag === 'a') {
 		const href = el.getAttribute('href');
-		if (!href || !isAllowedHref(href)) {
+		if (!href || !isAllowedHref(href, helpAnchors)) {
 			el.remove();
 			return;
 		}
@@ -36,18 +36,18 @@ function sanitiseElement(el: Element): void {
 	}
 
 	for (const attr of [...el.attributes]) {
-		if (!isAllowedAttribute(tag, attr.name, attr.value)) {
+		if (!isAllowedAttribute(tag, attr.name, attr.value, helpAnchors)) {
 			el.removeAttribute(attr.name);
 		}
 	}
 
-	sanitiseChildren(el);
+	sanitiseChildren(el, helpAnchors);
 }
 
-function sanitiseChildren(parent: Node): void {
+function sanitiseChildren(parent: Node, helpAnchors: boolean): void {
 	for (const child of [...parent.childNodes]) {
 		if (child.nodeType === Node.ELEMENT_NODE) {
-			sanitiseElement(child as Element);
+			sanitiseElement(child as Element, helpAnchors);
 		} else if (child.nodeType !== Node.TEXT_NODE) {
 			child.parentNode?.removeChild(child);
 		}
@@ -59,12 +59,13 @@ function sanitiseChildren(parent: Node): void {
  * and moves the surviving nodes into a fresh `DocumentFragment` without re-serialising.
  *
  * @param html - Untrusted or compiled HTML fragment string.
+ * @param helpAnchors - Allow Help article anchors for Help fragments.
  * @returns A sanitised `DocumentFragment` safe to append into a component template.
  */
-export function sanitiseFragment(html: string): DocumentFragment {
+export function sanitiseFragment(html: string, helpAnchors = false): DocumentFragment {
 	const parser = new DOMParser();
 	const doc = parser.parseFromString(html, 'text/html');
-	sanitiseChildren(doc.body);
+	sanitiseChildren(doc.body, helpAnchors);
 
 	const fragment = document.createDocumentFragment();
 	fragment.append(...doc.body.childNodes);

@@ -36,5 +36,6 @@ export const HELP_RULES: Readonly<Record<string, HelpRule>> = {
 	'HELP-LINT-5': error,
 	'HELP-LINT-6': warning,
 	'HELP-LINT-7': warning,
-	'HELP-LINT-8': warning
+	'HELP-LINT-8': warning,
+	'HELP-TERMS-1': error
 };

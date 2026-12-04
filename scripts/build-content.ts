@@ -23,7 +23,12 @@ import {
 import { createHelpDirectives, validateHelpLayout } from './help/markdown-directives';
 import type { HelpFactSources } from './help/option-facts';
 import { processHelpFigure } from './help/svg-figures';
-import { compileMarkdownFragment, escapeHtml, type MarkdownHelpFigure } from './markdown';
+import {
+	compileMarkdownFragment,
+	escapeHtml,
+	type CompiledFragment,
+	type MarkdownHelpFigure
+} from './markdown';
 
 /** Domains that build a versioned per-locale content index. */
 export const CONTENT_DOMAINS: readonly ContentDomain[] = ['pages', 'models', 'glossary', 'help'];
@@ -77,6 +82,12 @@ export class ContentValidationError extends Error {
 	constructor(readonly diagnostics: readonly string[]) {
 		super(`Content build failed: ${diagnostics.length} error(s)`);
 	}
+}
+
+interface HelpAnchorMetadata {
+	sourcePath: string;
+	headingIds: ReadonlySet<string>;
+	links: NonNullable<CompiledFragment['helpAnchors']>;
 }
 
 interface PendingFragment {
@@ -468,7 +479,7 @@ async function compileHelpEntries(params: {
 	outDir: string;
 	pendingFragments: PendingFragment[];
 	errors: string[];
-}): Promise<void> {
+}): Promise<Map<HelpPath, HelpAnchorMetadata>> {
 	const {
 		sources,
 		available,
@@ -482,6 +493,7 @@ async function compileHelpEntries(params: {
 		errors
 	} = params;
 	const helpDir = path.join(contentDir, locale, 'help');
+	const anchorMetadata = new Map<HelpPath, HelpAnchorMetadata>();
 	const figureCache = new Map<string, MarkdownHelpFigure | undefined>();
 	async function resolveFigure(
 		article: HelpArticleSource,
@@ -545,6 +557,11 @@ async function compileHelpEntries(params: {
 		for (const message of compiled.errors) {
 			errors.push(/^HELP-(?:LINK|FIG)-1:/.test(message) ? message : `HELP-MD-1: ${message}`);
 		}
+		anchorMetadata.set(entry.path, {
+			sourcePath,
+			headingIds: new Set(compiled.headings.map(({ id }) => id)),
+			links: compiled.helpAnchors ?? []
+		});
 		const fragment = `content/${locale}/help/${fragmentPath}.html`;
 		pendingFragments.push({ outPath: path.join(outDir, fragment), html: compiled.html });
 		target.set(entry.path, {
@@ -558,6 +575,25 @@ async function compileHelpEntries(params: {
 			errors.push(
 				`HELP-FIG-3: ${path.relative(contentDir, figure)}: SVG figure has no referring Help article`
 			);
+		}
+	}
+	return anchorMetadata;
+}
+
+function validateHelpAnchors(
+	articles: ReadonlyMap<HelpPath, HelpAnchorMetadata>,
+	locale: string,
+	errors: string[]
+): void {
+	for (const { sourcePath, links } of articles.values()) {
+		for (const { href, path, id } of links) {
+			const target = articles.get(path);
+			if (!target?.headingIds.has(id)) {
+				const missing = target ? `heading "${id}"` : `topic "${path}"`;
+				errors.push(
+					`HELP-LINK-1: ${sourcePath}: missing ${missing} for Help link "${href}" (locale ${locale})`
+				);
+			}
 		}
 	}
 }
@@ -609,7 +645,7 @@ export async function buildContent(
 		});
 	}
 	const baseHelp = await collectHelpArticleSources(contentDir, baseLocale, errors);
-	await compileHelpEntries({
+	const baseHelpAnchors = await compileHelpEntries({
 		sources: baseHelp,
 		available: baseHelp.articles,
 		factsSources: options?.helpFactSources,
@@ -621,6 +657,7 @@ export async function buildContent(
 		pendingFragments,
 		errors
 	});
+	validateHelpAnchors(baseHelpAnchors, baseLocale, errors);
 
 	for (const entry of baseMaps.glossary.values()) {
 		const sourcePath = path.join(baseLocale, 'glossary', `${entry.id}.md`);
@@ -686,7 +723,7 @@ export async function buildContent(
 			errors,
 			baseHelp.articles
 		);
-		await compileHelpEntries({
+		const translatedHelpAnchors = await compileHelpEntries({
 			sources: translatedHelp,
 			available: new Map([...baseHelp.articles, ...translatedHelp.articles]),
 			factsSources: options?.helpFactSources,
@@ -698,6 +735,11 @@ export async function buildContent(
 			pendingFragments,
 			errors
 		});
+		validateHelpAnchors(
+			new Map([...baseHelpAnchors, ...translatedHelpAnchors]),
+			locale,
+			errors
+		);
 
 		localeEntryMaps[locale] = translatedMaps;
 	}

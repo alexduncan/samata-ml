@@ -331,6 +331,89 @@ function readHelpIndex(outDir: string, locale: string): ContentIndex<'help'> {
 }
 
 describe('Hierarchical Help compiler', () => {
+	it('HNAV-1: checks Unicode heading targets at every level in effective Help locales', async () => {
+		const contentDir = helpFixture();
+		const outDir = makeTempDir();
+		writeHelpArticle(
+			contentDir,
+			'metrics/index',
+			'section',
+			{},
+			'[Read the second result](/help/metrics/balanced-accuracy#r%C3%A9sultat-2).'
+		);
+		writeHelpArticle(
+			contentDir,
+			'metrics/balanced-accuracy',
+			'metric',
+			{},
+			'[Jump](#résultat-2).\n\n## Résultat\n\n### Read more\n\n#### Résultat'
+		);
+		writeHelpArticle(contentDir, 'index', 'hub', {}, '[Overlook](/help/metrics)', 'fr');
+		await buildContent(outDir, { contentDir, locales: ['en', 'fr'] });
+		const inherited = readHelpIndex(outDir, 'fr').entries.find(
+			(entry) => entry.path === '/help/metrics/balanced-accuracy'
+		);
+		expect(inherited?.lang).toBe('en');
+		expect(inherited?.headings.map(({ id }) => id)).toEqual(['résultat', 'read-more']);
+		const relative = inherited!.url.slice(1).split('?')[0]!;
+		const html = readFileSync(path.join(outDir, relative), 'utf8');
+		expect(html).toContain('href="#résultat-2"');
+		expect(html).toContain('<h4 id="résultat-2">');
+
+		writeHelpArticle(
+			contentDir,
+			'metrics/balanced-accuracy',
+			'metric',
+			{},
+			'## Autre titre',
+			'fr'
+		);
+		expect((await helpDiagnostics(contentDir, ['en', 'fr'])).join('\n')).toMatch(
+			/HELP-LINK-1: .*en\/help\/metrics\/index\.md: missing heading "résultat-2".*locale fr/
+		);
+	});
+
+	it('HNAV-1: reports invalid and missing heading targets before emitting files', async () => {
+		const contentDir = helpFixture();
+		const outDir = makeTempDir();
+		const invalid = [
+			'#',
+			'#missing',
+			'#%E9',
+			'#main%0A',
+			'#section%2Fchild',
+			'/help/metrics?query#intro',
+			'/about#intro',
+			'/target#intro',
+			'/help/missing#intro',
+			'/help/metrics#missing'
+		];
+		writeHelpArticle(
+			contentDir,
+			'index',
+			'hub',
+			{},
+			`## Main\n\n${invalid.map((href) => `[Broken](${href})`).join(' ')}`
+		);
+		const errors = await helpDiagnostics(contentDir);
+		for (const href of invalid) {
+			expect(
+				errors.some(
+					(error) => error.startsWith('HELP-LINK-1:') && error.includes(`"${href}"`)
+				)
+			).toBe(true);
+		}
+		const consoleError = spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			await expect(buildContent(outDir, { contentDir })).rejects.toBeInstanceOf(
+				ContentValidationError
+			);
+		} finally {
+			consoleError.mockRestore();
+		}
+		expect(existsSync(path.join(outDir, 'content'))).toBe(false);
+	});
+
 	it('DOC-PIPE-1: compiles all eight archetypes with deterministic fragments, metadata and localised fallback', async () => {
 		const contentDir = helpFixture();
 		writeFileSync(path.join(contentDir, 'help-docs.lock.json'), '{}');
@@ -584,6 +667,80 @@ describe('Hierarchical Help compiler', () => {
 			)
 		).toBe(true);
 	});
+
+	it('CORE-TERMS-1: compiles separate glossaries for single and comparison results', async () => {
+		const contentDir = helpFixture();
+		const outDir = makeTempDir();
+		const fields = { surfaces: ['src/features/results/result-term-copy.ts'] };
+		writeHelpArticle(
+			contentDir,
+			'metrics/understanding-results',
+			'workflow',
+			fields,
+			'::terms[single]'
+		);
+		writeHelpArticle(
+			contentDir,
+			'metrics/comparing-models',
+			'workflow',
+			fields,
+			'::terms[comparison]'
+		);
+		await buildContent(outDir, { contentDir });
+		const single = readFileSync(
+			path.join(outDir, 'content/en/help/metrics/understanding-results.html'),
+			'utf8'
+		);
+		const comparison = readFileSync(
+			path.join(outDir, 'content/en/help/metrics/comparing-models.html'),
+			'utf8'
+		);
+		for (const html of [single, comparison]) {
+			expect(html).toStartWith('<ul><li><strong>Held-out rows</strong>');
+			expect(html).toContain(
+				'<strong>Matthews correlation coefficient (MCC)</strong> — A score for'
+			);
+			expect(html.indexOf('<strong>Balanced accuracy</strong>')).toBeLessThan(
+				html.indexOf('<strong>Accuracy</strong>')
+			);
+		}
+		expect(single).toContain('<strong>Mean across folds</strong>');
+		expect(single).toContain('<strong>Probability threshold</strong>');
+		expect(single).not.toContain('<strong>Practical equivalence</strong>');
+		expect(comparison).toContain('<strong>Pooled held-out score</strong>');
+		expect(comparison).toContain('<strong>Practical equivalence</strong>');
+		expect(comparison).not.toContain('<strong>Mean across folds</strong>');
+		expect(comparison).not.toContain('<strong>Probability threshold</strong>');
+	});
+
+	it.each([
+		['metrics/understanding-results', '::terms[bad]', /unknown or malformed block directive/],
+		['metrics/understanding-results', '::terms[comparison]', /is not allowed/],
+		['metrics/comparing-models', '::terms[single]', /is not allowed/],
+		[
+			'metrics/comparing-models',
+			'::terms[comparison]\n\n::terms[comparison]',
+			/allowed only once/
+		],
+		['example', '::terms[single]', /is not allowed/]
+	] as const)(
+		'CORE-TERMS-1: rejects invalid terms blocks at %s',
+		async (file, markdown, diagnostic) => {
+			const contentDir = helpFixture();
+			writeHelpArticle(
+				contentDir,
+				file,
+				'workflow',
+				{ surfaces: ['src/features/results/result-term-copy.ts'] },
+				markdown
+			);
+			expect(
+				(await helpDiagnostics(contentDir)).some(
+					(message) => message.startsWith('HELP-MD-1:') && diagnostic.test(message)
+				)
+			).toBe(true);
+		}
+	);
 
 	it('DOC-PIPE-2: ignores directive-like lines inside a fence opened on a list-marker line', async () => {
 		const contentDir = helpFixture();

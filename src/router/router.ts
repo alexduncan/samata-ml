@@ -1,4 +1,5 @@
-import { atom } from 'nanostores';
+import { atom, type ReadableAtom } from 'nanostores';
+import { isCanonicalHelpPath, parseHelpArticleAnchorHref } from '../common/content/fragment-policy';
 import { sameTrainingRun } from '../features/models/training/result-validation';
 import { getTrainingService } from '../features/models/training/training-service';
 import type { TrainingCommandResult } from '../features/models/training/training-service';
@@ -7,6 +8,7 @@ import { currentResultIdentity } from '../stores/model-results.store';
 import { flushNow } from '../stores/persister';
 import type { TrainingRunIdentity } from '../types/model-result';
 import type {
+	HelpPath,
 	HistoryEntryState,
 	ParsedRoute,
 	ProvisionalEntry,
@@ -29,12 +31,30 @@ export const $route = atom<ParsedRoute>(
 	typeof window !== 'undefined' ? parseRoute(window.location.pathname) : { kind: 'root' }
 );
 
+/** A document-local request to focus one heading in the active Help overlay. */
+export interface HelpAnchorRequest {
+	/** Canonical Help route of the heading. */
+	readonly path: HelpPath;
+	/** Exact decoded heading identifier. */
+	readonly id: string;
+	/** Monotonically increasing identifier for this activation. */
+	readonly sequence: number;
+	/** Overlay owning the activation. */
+	readonly overlaySequence: number;
+}
+
+const helpAnchor = atom<HelpAnchorRequest | null>(null);
+
+/** Publishes a transient Help heading activation after the matching route is active. */
+export const $helpAnchorRequest: ReadableAtom<HelpAnchorRequest | null> = helpAnchor;
+
 let isSyncingFromHistory = false;
 let routerInitialized = false;
 let cleanupListeners: (() => void) | undefined;
 let pendingFocusRequest = false;
 let activeEntry: HistoryEntryState | undefined;
 let reservedOverlaySequence = 0;
+let helpAnchorSequence = 0;
 let documentId: string | undefined;
 let stackId: string | undefined;
 const allocations = new Map<string, object>();
@@ -401,10 +421,53 @@ function publishRoute(route: ParsedRoute, entry: HistoryEntryState): void {
 		}
 	}
 	activeEntry = entry;
+	const request = helpAnchor.get();
+	if (
+		request &&
+		(resolved.kind !== 'reserved' ||
+			resolved.path !== request.path ||
+			reservedOverlaySequence !== request.overlaySequence)
+	) {
+		helpAnchor.set(null);
+	}
 	if (resolved.kind === 'workflow' && resolved.path !== $appState.get().resumePath)
 		setResumePath(resolved.path);
 	$route.set(resolved);
 	updateTitle(resolved);
+}
+
+function publishHelpAnchor(path: ReservedPath, id?: string): void {
+	const active = $route.get();
+	if (
+		id &&
+		active.kind === 'reserved' &&
+		active.path === path &&
+		isCanonicalHelpPath(path) &&
+		parseHelpArticleAnchorHref(`${path}#${id}`)?.id === id
+	) {
+		helpAnchor.set({
+			path,
+			id,
+			sequence: ++helpAnchorSequence,
+			overlaySequence: reservedOverlaySequence
+		});
+	}
+}
+
+function helpLocationAnchor(route: ParsedRoute): {
+	hadFragment: boolean;
+	anchorId?: string;
+} {
+	const { location } = window;
+	const separator = location.href.indexOf('#');
+	if (route.kind !== 'reserved' || !isCanonicalHelpPath(route.path) || separator < 0)
+		return { hadFragment: false };
+	if (location.pathname !== route.path) return { hadFragment: true };
+	const beforeFragment = location.href.slice(0, separator);
+	const anchor = beforeFragment.includes('?')
+		? null
+		: parseHelpArticleAnchorHref(location.pathname + location.hash);
+	return { hadFragment: true, anchorId: anchor?.id };
 }
 
 function prepareEntry(
@@ -734,8 +797,9 @@ function internalNavigate(
  * Opens an About, Privacy or Help route over the current workflow.
  *
  * @param path - The reserved route path.
+ * @param anchorId - Optional decoded Help heading ID to focus after rendering.
  */
-export function openReserved(path: ReservedPath): void {
+export function openReserved(path: ReservedPath, anchorId?: string): void {
 	if (typeof window === 'undefined') {
 		const currentRoute = $route.get();
 		const underlayPath =
@@ -748,7 +812,12 @@ export function openReserved(path: ReservedPath): void {
 		return;
 	}
 
-	if (window.location.pathname === path || departureIntent) return;
+	if (departureIntent) return;
+	if (window.location.pathname === path) {
+		if (!anchorId) helpAnchor.set(null);
+		publishHelpAnchor(path, anchorId);
+		return;
+	}
 	const currentRoute = $route.get();
 	const prior = readEntry();
 	const workflow = getEffectiveWorkflowRoute(currentRoute);
@@ -766,6 +835,7 @@ export function openReserved(path: ReservedPath): void {
 	if (reserved) window.history.replaceState(entry, '', path);
 	else window.history.pushState(entry, '', path);
 	publishRoute(route, entry);
+	publishHelpAnchor(path, anchorId);
 }
 
 /**
@@ -838,7 +908,13 @@ function handleClick(event: MouseEvent): void {
 	event.preventDefault();
 	const parsed = parseRoute(anchor.pathname);
 	if (parsed.kind === 'reserved') {
-		openReserved(parsed.path);
+		const rawAbsolute = /^[a-z][a-z0-9+.-]*:/i.test(href);
+		const canonicalHref =
+			rawAbsolute && !href.split('#', 1)[0]!.includes('?')
+				? anchor.pathname + anchor.hash
+				: href;
+		const target = parseHelpArticleAnchorHref(canonicalHref);
+		openReserved(parsed.path, target?.path === parsed.path ? target.id : undefined);
 	} else {
 		const num = anchor.dataset.provisionalNum;
 		const createdAt = anchor.dataset.provisionalCreatedAt;
@@ -871,6 +947,8 @@ function handlePopState(): void {
 				? departureIntent.destination.destination
 				: undefined;
 		if (interceptTraversal(entry, route)) return;
+		const { hadFragment, anchorId } = helpLocationAnchor(route);
+		helpAnchor.set(null);
 		pendingFocusRequest =
 			route.kind === 'workflow' &&
 			$route.get().kind === 'workflow' &&
@@ -880,10 +958,11 @@ function handlePopState(): void {
 			window.history.replaceState(
 				entry,
 				'',
-				route.path === window.location.pathname ? undefined : route.path
+				!hadFragment && route.path === window.location.pathname ? undefined : route.path
 			);
 		}
 		publishRoute(route, entry);
+		if (route.kind === 'reserved') publishHelpAnchor(route.path, anchorId);
 	} finally {
 		isSyncingFromHistory = false;
 	}
@@ -939,6 +1018,7 @@ export function initRouter(): () => void {
 		allocations.clear();
 		provisionalLedger.clear();
 		clearDeparture();
+		helpAnchor.set(null);
 		activeEntry = undefined;
 		documentId = undefined;
 		stackId = undefined;
@@ -952,18 +1032,20 @@ export function initRouter(): () => void {
 	entry.stackId = stackId;
 	entry.index = 0;
 	const { route, start } = prepareEntry(requested, entry, !prior);
+	const { hadFragment, anchorId } = helpLocationAnchor(route);
 	pendingFocusRequest = false;
 	if (route.kind === 'workflow' || route.kind === 'reserved') {
 		flushNow();
 		window.history.replaceState(
 			entry,
 			'',
-			route.path === window.location.pathname ? undefined : route.path
+			!hadFragment && route.path === window.location.pathname ? undefined : route.path
 		);
 	}
 	if (start && entry.provisional?.kind === 'pending')
 		void allocateProvisional(entry, entry.provisional, true);
 	else publishRoute(route, entry);
+	if (route.kind === 'reserved') publishHelpAnchor(route.path, anchorId);
 
 	return cleanupListeners;
 }
