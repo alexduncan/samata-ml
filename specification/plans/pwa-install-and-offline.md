@@ -1,6 +1,6 @@
 # Progressive Web App Installation and Offline Support
 
-**Status:** ready | **Updated:** 2026-12-04T07:10:46Z
+**Status:** ready | **Updated:** 2026-12-04T07:20:33Z
 **Authors:** Google Antigravity (Gemini 4 Neon High), Codex (GPT-6) | **Created:** 2026-12-03T13:34:00Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T07:06:30Z | **Verification:** approved
 **Verified hash:** sha256:1b9fcaf86f7e55485e514690f0efeb36fad9ce31eb104d1f8e131ec12024d84c
@@ -112,11 +112,11 @@
 - **Must not touch:** `src/features/`, `public/_headers`, `vendor/web-ml/`
 - **Implementation:** Implement interface §§2–3 and worker message shapes in §4. Use the existing build's output directory and content/dataset version inputs. Unit-test deterministic ordering, policy/byte rejection, worker-only revisions, exact query aliases, generation completion/cleanup (including waiting C while B activates with A predecessor and a candidate rollback to a previously activated token), route/method/bypass behaviour and verified same-release cache repair, successor rejection and predecessor boot-bundle fallback. Keep dev clean when a previous build exists.
 - **Acceptance criteria:**
-  - [ ] PWA-CACHE-1 — The production SW embeds all required assets, including eight bundled CSVs, workers and exact versioned content; reloads and hashed queries resolve without losing isolation. A development build emits no worker.
-  - [ ] PWA-CACHE-2 — A successful response from a different release, redirect, missing isolation header or rejected download fails installation and preserves the prior usable cache. While B activates, C may finish installing without its candidate being pruned.
-  - [ ] PWA-CACHE-3 — Exact approved keys hit; unrelated query, cross-origin, non-GET, range and control cases reach the browser or network unchanged. Active-cache misses repair only integrity-matching bytes. Offline and unrecoverable misses return the isolated error; an online successor can install while the active shell is unavailable.
+  - [x] PWA-CACHE-1 — The production SW embeds all required assets, including eight bundled CSVs, workers and exact versioned content; reloads and hashed queries resolve without losing isolation. A development build emits no worker.
+  - [x] PWA-CACHE-2 — A successful response from a different release, redirect, missing isolation header or rejected download fails installation and preserves the prior usable cache. While B activates, C may finish installing without its candidate being pruned.
+  - [x] PWA-CACHE-3 — Exact approved keys hit; unrelated query, cross-origin, non-GET, range and control cases reach the browser or network unchanged. Active-cache misses repair only integrity-matching bytes. Offline and unrecoverable misses return the isolated error; an online successor can install while the active shell is unavailable.
 - **Verification:** `bun test tests/sw-logic.test.ts`, `bun test tests/pwa-build.test.ts`, `bun test tests/build-cache-invalidation.test.ts`, `bun run build`, `bun run check`, `bun run lint`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T07:20:33Z)
 
 ### T3 — Apply waiting releases without interrupting training or saves
 

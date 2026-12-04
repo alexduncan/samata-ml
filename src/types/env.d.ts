@@ -12,6 +12,9 @@ declare const BUILD_ID: string;
 /** Whether beta telemetry is compiled into this production bundle. */
 declare const BETA_TELEMETRY_ENABLED: boolean;
 
+/** Whether this production bundle can register its release Service Worker. */
+declare const PWA_ENABLED: boolean;
+
 /** Root-absolute URL for the storage Web Worker script. */
 declare const STORAGE_WORKER_URL: string;
 

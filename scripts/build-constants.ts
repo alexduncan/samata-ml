@@ -10,6 +10,8 @@ export interface BuildConstants {
 	BUILD_ID: string;
 	/** Enables beta telemetry in production builds when true. */
 	BETA_TELEMETRY_ENABLED: boolean;
+	/** Enables the production app to register its release Service Worker. */
+	PWA_ENABLED: boolean;
 	/** Root-absolute URL for the storage Web Worker. */
 	STORAGE_WORKER_URL: string;
 	/** Root-absolute URL for the training Web Worker. */
@@ -30,6 +32,7 @@ export const TEST_BUILD_CONSTANTS: BuildConstants = {
 	APP_VERSION: '0.0.0-test',
 	BUILD_ID: 'test',
 	BETA_TELEMETRY_ENABLED: false,
+	PWA_ENABLED: false,
 	STORAGE_WORKER_URL: '/storage.worker.js',
 	TRAINING_WORKER_URL: '/training.worker.js',
 	ANALYSIS_WORKER_URL: '/analysis.worker.js',
@@ -50,6 +53,7 @@ export function toDefine(constants: BuildConstants): Record<string, string> {
 		APP_VERSION: JSON.stringify(constants.APP_VERSION),
 		BUILD_ID: JSON.stringify(constants.BUILD_ID),
 		BETA_TELEMETRY_ENABLED: JSON.stringify(constants.BETA_TELEMETRY_ENABLED),
+		PWA_ENABLED: JSON.stringify(constants.PWA_ENABLED),
 		STORAGE_WORKER_URL: JSON.stringify(constants.STORAGE_WORKER_URL),
 		TRAINING_WORKER_URL: JSON.stringify(constants.TRAINING_WORKER_URL),
 		ANALYSIS_WORKER_URL: JSON.stringify(constants.ANALYSIS_WORKER_URL),

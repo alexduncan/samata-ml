@@ -5,6 +5,7 @@ import { LOCALES } from '../src/config/locales';
 import { toDefine, type BuildConstants } from './build-constants';
 import { buildContent, CONTENT_DOMAINS, type ContentBuildReport } from './build-content';
 import { buildModelAssets, WEB_ML_REVISION } from './build-model-assets';
+import { buildPwa } from './build-pwa';
 import { copyOptimisedPublicFiles } from './build-public-assets';
 import { CSS_DIR, DEV_DIR, DIST_DIR, PUBLIC_DIR, ROOT_DIR, SRC_DIR } from './config';
 import { copyDirContents, resetDir, writeRevvedFile } from './filesystem';
@@ -285,6 +286,7 @@ async function runBuild(options: {
 		APP_VERSION: appVersion,
 		BUILD_ID: buildId,
 		BETA_TELEMETRY_ENABLED: betaTelemetryEnabled,
+		PWA_ENABLED: isProd,
 		STORAGE_WORKER_URL: storageWorkerUrl,
 		TRAINING_WORKER_URL: trainingWorkerUrl,
 		ANALYSIS_WORKER_URL: analysisWorkerUrl,
@@ -358,6 +360,17 @@ async function runBuild(options: {
 		jsSrc: jsUrl,
 		appVersion: isProd ? appVersion : undefined
 	});
+
+	if (isProd) {
+		await buildPwa({
+			outDir,
+			renderedHeaders,
+			contentIndexVersion,
+			datasetsIndexVersion,
+			jsUrl,
+			cssUrl
+		});
+	}
 
 	return {
 		jsFile: jsUrl,
