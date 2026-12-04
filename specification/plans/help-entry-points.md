@@ -1,9 +1,9 @@
 # Contextual Help across the workflow
 
-**Status:** ready-for-review | **Updated:** 2026-12-04T01:53:33Z
+**Status:** ready | **Updated:** 2026-12-04T01:54:17Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
-**Verified by:** — | **Verified:** — | **Verification:** pending
-**Verified hash:** —
+**Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:54:17Z | **Verification:** approved
+**Verified hash:** sha256:889c2b5729f43721dfbcb10297bafb0f7a0685baad6a895a2ea64573ee2afebb
 **Implementation verified by:** — | **Implementation verified:** —
 
 **History:** [history/help-entry-points.md](history/help-entry-points.md)
