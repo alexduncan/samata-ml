@@ -133,6 +133,10 @@ export class AppTargetView extends LitElement {
 				position: relative;
 				inline-size: 100%;
 				overflow-x: auto;
+
+				thead th {
+					background-color: transparent;
+				}
 			}
 
 			caption {

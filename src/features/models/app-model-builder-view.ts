@@ -556,9 +556,16 @@ export class AppModelBuilderView extends LitElement {
 			/* Features selection in Section 2 */
 			.features-table-container {
 				position: relative;
+				/* Keep the table’s minimum width out of the wizard grid sizing. */
+				contain: inline-size;
 				margin-block-start: 1rem;
 				inline-size: 100%;
+				max-inline-size: calc(60rem - 2rem - 2px);
 				overflow-x: auto;
+
+				thead th {
+					background-color: transparent;
+				}
 			}
 
 			.table-checkbox-col {

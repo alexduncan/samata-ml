@@ -251,9 +251,10 @@ test.describe('Target Selection & Confirmation (TARG-E2E-1 .. TARG-E2E-3)', () =
 		]);
 	});
 
-	test('TARG-E2E-1: blocked/loading/failure/ready views and Retry; no action enabled before correct metadata', async ({
-		page
-	}) => {
+	test('TARG-E2E-1 / ADV-TABLE-1: ready table has native headers and keyboard-reachable actions after Retry', async ({
+		page,
+		browserName
+	}, testInfo) => {
 		// 1. Blocked view when no dataset is loaded
 		await page.goto('/target');
 		const targetView = page.locator('app-target-view');
@@ -286,18 +287,22 @@ test.describe('Target Selection & Confirmation (TARG-E2E-1 .. TARG-E2E-3)', () =
 		const readySection = targetView.locator('[data-testid="target-ready"]');
 		await expect(readySection).toBeVisible({ timeout: 10000 });
 
-		const table = readySection.locator('table.table');
+		const table = readySection.getByRole('table', {
+			name: 'Iris Flower Species target candidates'
+		});
 		await expect(table).toBeVisible();
 		await expect(table.locator('caption')).toContainText(
 			'Iris Flower Species target candidates'
 		);
 
 		// Verify table header columns
-		const headers = table.locator('thead th');
-		await expect(headers.nth(0)).toHaveText('Column Name');
-		await expect(headers.nth(1)).toHaveText('Type');
-		await expect(headers.nth(2)).toHaveText('Notes');
-		await expect(headers.nth(3)).toHaveText('Action');
+		const headers = table.getByRole('columnheader');
+		await expect(headers).toHaveText(['Column Name', 'Type', 'Notes', 'Action']);
+		await expect(table.locator('thead')).toHaveCSS('background-color', 'rgb(238, 235, 233)');
+		for (const header of await headers.all()) {
+			await expect(header).toHaveAttribute('scope', 'col');
+			await expect(header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		}
 
 		// 4. Test Error & Retry state
 		await page.evaluate(() => {
@@ -324,6 +329,39 @@ test.describe('Target Selection & Confirmation (TARG-E2E-1 .. TARG-E2E-3)', () =
 		// Succeeded retry restores ready state
 		await expect(readySection).toBeVisible({ timeout: 10000 });
 		await expect(targetView.locator('table.table')).toBeVisible();
+
+		await page.setViewportSize({ width: 320, height: 540 });
+		await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+		const scrollport = readySection.locator('.table-scroll-container');
+		const action = table.getByRole('button', { name: 'Set as Target: class', exact: true });
+		await expect(action).toBeEnabled();
+		await expect(scrollport).toHaveCSS('direction', 'rtl');
+		expect(
+			await scrollport.evaluate((node) => node.scrollWidth - node.clientWidth)
+		).toBeGreaterThan(0);
+		const visible = (await scrollport.boundingBox())!;
+		const before = (await action.boundingBox())!;
+		expect(before.x).toBeLessThan(visible.x);
+		await targetView.getByRole('heading', { level: 1 }).focus();
+		const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+		for (let attempt = 0; attempt < 20; attempt++) {
+			await page.keyboard.press(tab);
+			if (await action.evaluate((node) => node.matches(':focus'))) break;
+		}
+		await expect(action).toBeFocused();
+		await expect
+			.poll(async () => {
+				const after = (await action.boundingBox())!;
+				return after.x >= visible.x && after.x + after.width <= visible.x + visible.width;
+			})
+			.toBe(true);
+		await testInfo.attach('target-horizontal-bounds.json', {
+			body: JSON.stringify({ visible, before, after: await action.boundingBox() }, null, 2),
+			contentType: 'application/json'
+		});
+		expect(
+			await page.locator('html').evaluate((node) => node.scrollWidth - node.clientWidth)
+		).toBeLessThanOrEqual(1);
 	});
 
 	test('TARG-E2E-2: selecting eligible target persists, current selection is a no-op; ineligible disabled with exact notes', async ({

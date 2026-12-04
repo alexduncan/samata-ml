@@ -8,6 +8,101 @@ import {
 } from './visual-parity/fixtures';
 import { MOCKUPS_URL } from '../scripts/ports';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
+import { loadSampleDataset } from './journeys/helpers';
+
+async function openSelectFeatures(page: Page): Promise<void> {
+	await page.goto('/data');
+	await loadSampleDataset(page, 'iris');
+	await page.locator('app-sidebar a[href="/target"]').click();
+	const target = page.locator('app-target-view');
+	await target.getByRole('button', { name: 'Set as Target: class', exact: true }).click();
+	await target.locator('header a[href="/models"]').click();
+	await page.locator('app-models-view').getByRole('link', { name: 'Train New Model' }).click();
+	await expect(page).toHaveURL(/\/models\/new$/);
+	await page
+		.locator('app-model-builder-view app-model-card[model-id="logistic-regression"]')
+		.getByRole('button', { name: 'Select Model' })
+		.click();
+	await expect(page.locator('app-model-builder-view table.table')).toBeVisible();
+}
+
+test('ADV-TABLE-1: the focused Select Features checkbox can scroll to Notes in narrow RTL', async ({
+	page,
+	browserName
+}, testInfo) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await openSelectFeatures(page);
+	await page.setViewportSize({ width: 320, height: 540 });
+	await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+	const builder = page.locator('app-model-builder-view');
+	const scrollport = builder.locator('.features-table-container');
+	const table = scrollport.getByRole('table', { name: 'Features for Iris Flower Species' });
+	const notesHeader = table.getByRole('columnheader', { name: 'Notes', exact: true });
+	await expect(notesHeader).toHaveAttribute('scope', 'col');
+	await expect(notesHeader).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+	await expect(table.locator('thead')).toHaveCSS('background-color', 'rgb(238, 235, 233)');
+	const checkboxName = { name: 'Include petal width', exact: true };
+	const checkbox = table.getByRole('checkbox', checkboxName);
+	await expect(checkbox).toBeEnabled();
+	const targetRow = table.getByRole('row').filter({
+		has: page.getByRole('rowheader', { name: 'class', exact: true })
+	});
+	const notes = targetRow.getByRole('cell', { name: 'Target variable', exact: true });
+	await expect(scrollport).toHaveCSS('direction', 'rtl');
+	const { clientWidth, scrollWidth } = await scrollport.evaluate((node) => ({
+		clientWidth: node.clientWidth,
+		scrollWidth: node.scrollWidth
+	}));
+	expect(scrollWidth, 'the Select Features table overflows its local wrapper').toBeGreaterThan(
+		clientWidth
+	);
+	const visible = (await scrollport.boundingBox())!;
+	const before = (await notes.boundingBox())!;
+	expect(before.x + before.width).toBeLessThanOrEqual(visible.x);
+	const heading = builder.locator('#step-2-title');
+	await heading.focus();
+	await expect(heading).toBeFocused();
+	const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+	for (let attempt = 0; attempt < 20; attempt++) {
+		await page.keyboard.press(tab);
+		if (await checkbox.evaluate((node) => node.matches(':focus'))) break;
+	}
+	await expect(checkbox).toBeFocused();
+	const readOffset = () => scrollport.evaluate((node) => node.scrollLeft);
+	const offset = await readOffset();
+	const beforeArrows = (await notes.boundingBox())!;
+	await expect
+		.poll(async () => {
+			await page.keyboard.press('ArrowLeft');
+			const after = (await notes.boundingBox())!;
+			return (
+				(await readOffset()) !== offset &&
+				after.x > beforeArrows.x &&
+				after.x < visible.x + visible.width &&
+				after.x + after.width > visible.x
+			);
+		})
+		.toBe(true);
+	await expect(checkbox).toBeFocused();
+	expect(
+		await page.locator('html').evaluate((node) => node.scrollWidth - node.clientWidth)
+	).toBeLessThanOrEqual(1);
+	await testInfo.attach('select-features-horizontal-bounds.json', {
+		body: JSON.stringify(
+			{
+				visible,
+				before,
+				beforeArrows,
+				after: await notes.boundingBox(),
+				offset,
+				finalOffset: await readOffset()
+			},
+			null,
+			2
+		),
+		contentType: 'application/json'
+	});
+});
 
 async function setWelcomeComparisonCopy(mockupPage: Page, appPage: Page): Promise<void> {
 	await Promise.all([
@@ -234,36 +329,7 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 						)
 						.waitFor({ state: 'attached', timeout: 5000 });
 				} else if (entry.mockupPage === '03-3_train-models-2-select-features.html') {
-					await page.goto('/data');
-					const getStartedBtn = page.locator('app-welcome-modal button.btn-primary');
-					try {
-						await getStartedBtn.waitFor({ state: 'visible', timeout: 2000 });
-						await getStartedBtn.click();
-					} catch {}
-					const irisCard = page.locator('app-dataset-card[dataset-id="iris"]');
-					await irisCard.waitFor({ state: 'visible', timeout: 5000 });
-					await irisCard.locator('button.btn-primary').click();
-					await waitForPublishedPreview(page);
-					await page.goto('/target');
-					await page
-						.locator('app-target-view [data-testid="target-ready"]')
-						.waitFor({ state: 'visible', timeout: 5000 });
-					await page.locator('tbody tr:has(th:has-text("class")) button').click();
-					await page.locator('app-target-view header a[href="/models"]').click();
-					await page
-						.locator('app-models-view')
-						.getByRole('link', { name: 'Train New Model' })
-						.click();
-					await expect(page).toHaveURL(/\/models\/new$/);
-					await page
-						.locator(
-							'app-model-builder-view app-model-card[model-id="logistic-regression"]'
-						)
-						.getByRole('button', { name: 'Select Model' })
-						.click();
-					await page
-						.locator('app-model-builder-view table.table')
-						.waitFor({ state: 'visible', timeout: 5000 });
+					await openSelectFeatures(page);
 				}
 			}
 			const appEl = page.locator(entry.appSelector).first();

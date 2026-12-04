@@ -65,13 +65,14 @@ function model(overrides: Partial<ModelRecord>): ModelRecord {
 
 function seed(
 	targetType: 'categorical' | 'numeric' | 'boolean',
-	overrides: Partial<ModelRecord> = {}
+	overrides: Partial<ModelRecord> = {},
+	featureName = 'petal width'
 ) {
 	const target = targetType === 'numeric' ? 'sepal length' : 'class';
 	const columns = [
 		{ name: 'sepal length', type: 'numeric', missingCount: 0 },
 		{ name: 'petal length', type: 'numeric', missingCount: 0 },
-		{ name: 'petal width', type: 'numeric', missingCount: 0 },
+		{ name: featureName, type: 'numeric', missingCount: 0 },
 		{
 			name: 'class',
 			type: targetType === 'boolean' ? 'boolean' : 'categorical',
@@ -183,9 +184,24 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Section 2 has an inline link to the feature selection article. */
+const longFeatureName = 'العرض المقاس لكل بتلة من الزهرة في مجموعة البيانات التجريبية';
+
+/** Section 2 keeps its contextual Help and long feature labels readable in narrow RTL. */
 export const SelectFeaturesHelp: Story = {
-	beforeEach: () => seed('categorical', { completedSteps: ['choose-model'] }),
+	beforeEach: () =>
+		seed(
+			'categorical',
+			{
+				completedSteps: ['choose-model'],
+				features: [longFeatureName]
+			},
+			longFeatureName
+		),
+	render: () => html`
+		<div dir="rtl" style="inline-size: min(100%, 20rem)">
+			<app-model-builder-view model-num="1"></app-model-builder-view>
+		</div>
+	`,
 	play: async ({ canvasElement }) => {
 		const builder = canvasElement.querySelector('app-model-builder-view')!;
 		await builder.updateComplete;
@@ -195,6 +211,12 @@ export const SelectFeaturesHelp: Story = {
 		expect(link).toHaveAccessibleDescription(
 			'Learn which columns to use to help your model make predictions.'
 		);
+		const table = within(builder.shadowRoot!.querySelector('table')!);
+		expect(table.getByRole('checkbox', { name: `Include ${longFeatureName}` })).toBeEnabled();
+		expect(table.getByRole('columnheader', { name: 'Notes' })).toBeVisible();
+		const scrollport = builder.shadowRoot!.querySelector('.features-table-container')!;
+		expect(getComputedStyle(scrollport).direction).toBe('rtl');
+		expect(scrollport.scrollWidth).toBeGreaterThan(scrollport.clientWidth);
 	}
 };
 
