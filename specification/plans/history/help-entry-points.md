@@ -20,3 +20,4 @@
 | -------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 2026-12-04T01:39:00Z | Expanded stub        | Maintainer authorised the recorded inspector deviation and family fallback. Scouts verified the results-fixes consumers and contextual Help contracts. |
 | 2026-12-04T01:38:59Z | Invalidated approval | Keep task dependency fields limited to task IDs; retain landed corpus prerequisites in plan scope.                                                     |
+| 2026-12-04T01:53:33Z | Invalidated approval | Record the inspector Escape guards, actual parity case, model selection ownership and fixed-note index checks found by the delegated scout.            |
