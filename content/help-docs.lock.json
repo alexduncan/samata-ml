@@ -117,6 +117,15 @@
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
 		},
+		"/help/metrics/comparing-models": {
+			"contentHash": "sha256:a3bac5073a184972e44c33382feb54edaf8ec2e071d49734a34b72ff9bcbf121",
+			"factsHash": "sha256:5095c6928b8713eee5b618f31635cf708b4cb5f7982bf14f60444567fa217493",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
+		},
 		"/help/metrics/expected-calibration-error": {
 			"contentHash": "sha256:a76459da2d9e1acc914bcc04640864a303081902eb7a55842ed2953715c9391c",
 			"factsHash": "none",
@@ -143,6 +152,15 @@
 			"locked": "2026-12-03",
 			"reviewedBy": "Codex (GPT-6)",
 			"reviewed": "2026-12-03"
+		},
+		"/help/metrics/understanding-results": {
+			"contentHash": "sha256:cc99232b5ac24d9564f05455a3668ccb9207b5e27de26cf73c8a3821833d41de",
+			"factsHash": "sha256:23f3d0d2dedf505b57fcbcdbeb61589e75a212a8b1d0d5212a3fb80ca93c2fec",
+			"status": "reviewed",
+			"lockedBy": "Codex (GPT-6)",
+			"locked": "2026-12-04",
+			"reviewedBy": "Codex (GPT-6)",
+			"reviewed": "2026-12-04"
 		},
 		"/help/models": {
 			"contentHash": "sha256:fdb8ac65cefc1e4709ed675bf6c1750417526905285e47381d01390de6251f42",

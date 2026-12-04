@@ -1,6 +1,6 @@
 # Help corpus for the workflow, results and shared concepts
 
-**Status:** ready | **Updated:** 2026-12-04T01:51:03Z
+**Status:** ready | **Updated:** 2026-12-04T01:53:52Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:36:10Z | **Verification:** approved
 **Verified hash:** sha256:981c6697834105f292329b6186e836cad98fba3ef818af350915124cde293a00
@@ -106,10 +106,10 @@
 - **Must not touch:** `src/features/results/`, `src/router/`, `content/en/help/metrics/index.md`, `content/en/help/metrics/balanced-accuracy.md`, `content/en/help/metrics/macro-f1.md`, `content/en/help/metrics/expected-calibration-error.md`, `content/en/help/metrics/instance-agreement.md`
 - **Implementation:** Explain what held-out and refitted results mean, interpreting the actual saved metric tiles and detail views, when evaluation strategies support a comparison, and practical equivalence. Name a bundled dataset and a reproducible action for each guide. In each, add the matching generated terms list and contextual links to the existing Metrics topics or the training setup guide. Extend the production Help test for these routes, preserving the existing results Help assertions. Lock and obtain independent acceptance.
 - **Acceptance criteria:**
-  - [ ] CORE-RESULTS-1. Both guides are generated children of Metrics. They render the matching app terms and descriptive Help links in the production Help dialog. Existing Metrics Help destinations and their accepted hashes remain current.
-  - [ ] CORE-RESULTS-2. Results descriptions match the released views, including scope of held-out rather than refit scores, mixed protocol limits and practical equivalence. Both current review locks pass the strict audit.
+  - [x] CORE-RESULTS-1. Both guides are generated children of Metrics. They render the matching app terms and descriptive Help links in the production Help dialog. Existing Metrics Help destinations and their accepted hashes remain current.
+  - [x] CORE-RESULTS-2. Results descriptions match the released views, including scope of held-out rather than refit scores, mixed protocol limits and practical equivalence. Both current review locks pass the strict audit.
 - **Verification:** `bun run content:check` / `bun run audit:docs --require-reviewed` / `bun run test:e2e tests/content.e2e.ts` / `bun run check`
-- **Progress:** [ ] Not started
+- **Progress:** [x] Completed (2026-12-04T01:53:52Z)
 
 ### T4 — Publish training and generalisation concepts
 

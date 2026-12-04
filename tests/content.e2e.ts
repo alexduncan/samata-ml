@@ -38,6 +38,44 @@ test.describe('Production Help articles', () => {
 		}
 	});
 
+	test('CORE-RESULTS-1: Metrics links to the two Results guides and their view-specific terms', async ({
+		page
+	}) => {
+		const guides = [
+			{
+				path: '/help/metrics/understanding-results',
+				title: 'Understanding results',
+				term: 'Probability threshold',
+				otherTerm: 'Pooled held-out score',
+				topic: HELP_ROUTES.balancedAccuracy,
+				link: 'balanced accuracy'
+			},
+			{
+				path: '/help/metrics/comparing-models',
+				title: 'Comparing models',
+				term: 'Pooled held-out score',
+				otherTerm: 'Probability threshold',
+				topic: HELP_ROUTES.instanceAgreement,
+				link: 'Instance agreement'
+			}
+		];
+		const dialog = page.locator('app-content-modal dialog');
+		for (const { path, title, term, otherTerm, topic, link } of guides) {
+			await page.goto('/help/metrics');
+			await dialog.locator(`ul.help-children a[href="${path}"]`).click();
+			await expect(page).toHaveURL(path);
+			await expect(dialog).toHaveAccessibleName(title);
+			const glossary = dialog.getByRole('list').filter({ hasText: 'Held-out rows' });
+			await expect(glossary).toContainText('Matthews correlation coefficient (MCC)');
+			await expect(glossary).toContainText(term);
+			await expect(glossary).not.toContainText(otherTerm);
+			const destination = dialog.getByRole('link', { name: link, exact: true });
+			await expect(destination).toHaveAttribute('href', topic);
+			await destination.click();
+			await expect(page).toHaveURL(topic);
+		}
+	});
+
 	test('DOC-EX-2 / DOC-EX-4: generated navigation reaches the illustrated activation and Sigmoid articles', async ({
 		page
 	}) => {
