@@ -1,6 +1,6 @@
 # Contextual Help across the workflow
 
-**Status:** ready | **Updated:** 2026-12-04T02:51:34Z
+**Status:** implemented | **Updated:** 2026-12-04T02:52:05Z
 **Authors:** Claude Code (claude-opus-5-5), Codex (GPT-6) | **Created:** 2026-11-26T18:45:17Z
 **Verified by:** Codex (GPT-6) | **Verified:** 2026-12-04T01:54:17Z | **Verification:** approved
 **Verified hash:** sha256:889c2b5729f43721dfbcb10297bafb0f7a0685baad6a895a2ea64573ee2afebb
@@ -71,10 +71,10 @@
 
 ## Specification changes
 
-- [ ] `specification/components/sidepanel.md`, `specification/visual-design.md`, and `specification/workflow-steps.md` — guide placement and approved inspector deviation, preserving 01-5 and existing dismissal/preview behaviour.
-- [ ] `specification/components/model-configuration.md`, `specification/components/model-results.md`, and `specification/components/results-comparison.md` — property/labels contracts, link scope and guide placement.
-- [ ] `specification/components/content-modal.md`, `specification/components/model-results.md`, `specification/components/dialog.md`, `specification/content-and-i18n.md`, `specification/app-state-and-navigation.md`, and `specification/README.md` — model descriptions use the Help overlay and precise fallback rules. Synchronise component ownership and live references to the retired dialog. Preserve native modal semantics.
-- [ ] Decision checklist — all link destinations use the Help registry or index; `bun run audit:docs --since main` identifies affected UI sources. No new upstream API or worker/store changes. Record any draft mockup in `specification/HUMAN.md`.
+- [x] `specification/components/sidepanel.md`, `specification/visual-design.md`, and `specification/workflow-steps.md` — guide placement and approved inspector deviation, preserving 01-5 and existing dismissal/preview behaviour.
+- [x] `specification/components/model-configuration.md`, `specification/components/model-results.md`, and `specification/components/results-comparison.md` — property/labels contracts, link scope and guide placement.
+- [x] `specification/components/content-modal.md`, `specification/components/model-results.md`, `specification/components/dialog.md`, `specification/content-and-i18n.md`, `specification/app-state-and-navigation.md`, and `specification/README.md` — model descriptions use the Help overlay and precise fallback rules. Synchronise component ownership and live references to the retired dialog. Preserve native modal semantics.
+- [x] Decision checklist — all link destinations use the Help registry or index; `bun run audit:docs --since main` identifies affected UI sources. No new upstream API or worker/store changes. Record any draft mockup in `specification/HUMAN.md`.
 
 ## Implementation tasks
 
@@ -121,10 +121,10 @@
 
 ## Verification and definition of done
 
-- [ ] All task acceptance criteria are met and the scope matches the accepted plan.
-- [ ] Type-check, unit tests, lint, build, authored content checks, strict Help audit, token, changed-story, browser and applicable parity checks pass with no new failures.
-- [ ] Verify keyboard, touch, accessible names/descriptions, focus return, RTL and 320 CSS px reflow using the applicable browser checks. Inspect the approved inspector delta and both numbered/model-card modal routes. Preserve CSP and Help sanitiser policy.
-- [ ] Every specification change is ticked and the authored Help lock remains current.
+- [x] All task acceptance criteria are met and the scope matches the accepted plan.
+- [x] Type-check, unit tests, lint, build, authored content checks, strict Help audit, token, changed-story, browser and applicable parity checks pass with no new failures.
+- [x] Verify keyboard, touch, accessible names/descriptions, focus return, RTL and 320 CSS px reflow using the applicable browser checks. Inspect the approved inspector delta and both numbered/model-card modal routes. Preserve CSP and Help sanitiser policy.
+- [x] Every specification change is ticked and the authored Help lock remains current.
 
 ## Risks and open questions
 
