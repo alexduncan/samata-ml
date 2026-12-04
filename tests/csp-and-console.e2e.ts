@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
-import { DIST_URL } from '../scripts/ports';
+import { expect } from '@playwright/test';
 import type { AppConfusionFlowchart } from '../src/features/results/app-confusion-flowchart';
 import type { AppModelResults } from '../src/features/results/app-model-results';
+import { trustedProductionTest as test } from './fixtures/pwa/release-origin';
 import { configureOpenDraft, openSidebarDraft } from './fixtures/training/browser';
 import { loadSampleDataset, viewNumberedTrainingResult } from './journeys/helpers';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
@@ -9,8 +9,6 @@ import { waitForPublishedPreview } from './helpers/dataset-ready';
 interface CspProbeWindow extends Window {
 	reportCspViolation(directive: string, blocked: string): Promise<void>;
 }
-
-test.use({ baseURL: DIST_URL });
 
 test('BETA-ERR-5: production data, training, results and dialogs stay clean under CSP', async ({
 	page

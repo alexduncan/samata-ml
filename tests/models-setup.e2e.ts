@@ -85,7 +85,7 @@ test('ROLE-UI-3: selectable numeric IDs start unchecked and blocked text IDs kee
 });
 
 test.describe('Contextual wizard Help', () => {
-	test.use({ hasTouch: true, baseURL: DIST_URL });
+	test.use({ hasTouch: true, baseURL: DIST_URL, serviceWorkers: 'block' });
 
 	test('MW-HELP-2 / MW-HELP-1: each Help link opens its article and preserves the current step', async ({
 		page
@@ -714,23 +714,29 @@ test.describe('Model Builder Setup (MOD-SETUP-1 .. MOD-SETUP-4)', () => {
 			name: 'Select Model: Bernoulli Naive Bayes',
 			exact: true
 		});
-		const descDialog = builder.getByRole('dialog', { name: 'Bernoulli Naive Bayes' });
+		const articlePath = '/help/models/naive-bayes/bernoulli-nb';
+		const descDialog = page.locator('app-content-modal').getByRole('dialog', {
+			name: 'Bernoulli Naive Bayes',
+			exact: true
+		});
 		await bnbDesc.focus();
 		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(articlePath);
 		await expect(descDialog).toBeVisible();
-		await expect(descDialog.locator('.missing-notice')).toContainText(
-			'A detailed description is not available'
+		await expect(descDialog.locator('.modal-content')).toContainText(
+			'Bernoulli Naive Bayes learns to classify rows from two-state inputs.'
 		);
-		await expect(descDialog.locator('.fallback-text')).toContainText('Bernoulli Naive Bayes');
+		await expect(descDialog.getByRole('heading', { name: 'What it does' })).toBeVisible();
 		await page.keyboard.press('Escape');
-		await expect(descDialog).not.toBeVisible();
+		await expectReservedModalClosed(page, descDialog, '/models/new');
 		await expect(bnbDesc).toBeFocused();
 
 		await bnbSelect.focus();
 		await bnbDesc.click();
+		await expect(page).toHaveURL(articlePath);
 		await expect(descDialog).toBeVisible();
-		await descDialog.locator('button.btn-icon').click();
-		await expect(descDialog).not.toBeVisible();
+		await descDialog.getByRole('button', { name: 'Close', exact: true }).click();
+		await expectReservedModalClosed(page, descDialog, '/models/new');
 		await expect(bnbDesc).toBeFocused();
 
 		await bnbSelect.click();

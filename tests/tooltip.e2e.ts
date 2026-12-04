@@ -112,7 +112,7 @@ test('TIP-06: the light Help surface retains a border and readable text in force
 });
 
 test.describe('Routed contextual Help', () => {
-	test.use({ baseURL: DIST_URL, hasTouch: true });
+	test.use({ baseURL: DIST_URL, hasTouch: true, serviceWorkers: 'block' });
 
 	test('DOC-NAV-6: keyboard and touch activate the article and preserve a draft', async ({
 		page,

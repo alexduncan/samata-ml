@@ -143,9 +143,13 @@ export async function acknowledgeDurableTraining(
 		}, modelNum);
 	const before = await savedResult();
 	await page.reload();
-	await expect(page.locator('.train-step[aria-current="step"] h2')).toHaveText(
-		'5. Training Complete'
-	);
+	await expect(
+		page.locator('.train-step[aria-current="step"]').getByRole('heading', {
+			level: 2,
+			name: '5. Training Complete',
+			exact: true
+		})
+	).toBeVisible();
 	await expect(viewResults).toBeEnabled();
 	await expect(training.locator('details')).toHaveAttribute('open', '');
 	await expect(training.locator('ol li').last()).toHaveText('Training complete');

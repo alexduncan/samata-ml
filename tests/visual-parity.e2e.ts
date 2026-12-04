@@ -8,6 +8,7 @@ import {
 } from './visual-parity/fixtures';
 import { MOCKUPS_URL } from '../scripts/ports';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
+import { dismissWelcomeModal } from './journeys/helpers';
 
 async function setWelcomeComparisonCopy(mockupPage: Page, appPage: Page): Promise<void> {
 	await Promise.all([
@@ -31,6 +32,45 @@ test.describe('Visual Parity Suite (Chromium 1440x900)', () => {
 
 	test('PARITY-contract: mapped surfaces have no drift exemptions', () => {
 		expect(parityMap.filter((entry) => entry.knownDrift)).toEqual([]);
+	});
+
+	test('PWA-E2E-4: offline guidance preserves the established notification appearance and reflows', async ({
+		page
+	}) => {
+		await page.goto('/data');
+		await dismissWelcomeModal(page);
+		const card = page.locator('app-dataset-card[dataset-id="palmer-penguins"]');
+		await card.getByRole('button', { name: 'Datasheet', exact: true }).click();
+		const note = page.locator('app-datasheet-dialog dialog').getByRole('note');
+		await expect(note).toBeVisible();
+		const appearance = () =>
+			note.evaluate((element) => {
+				const style = getComputedStyle(element);
+				return {
+					color: style.color,
+					backgroundColor: style.backgroundColor,
+					borderColor: style.borderBlockStartColor,
+					borderWidth: style.borderBlockStartWidth,
+					fontSize: style.fontSize,
+					fontWeight: style.fontWeight,
+					padding: style.paddingInlineStart
+				};
+			});
+		const onlineStyles = await appearance();
+		await page.evaluate(() => {
+			Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+			window.dispatchEvent(new Event('offline'));
+		});
+		await expect(note).toContainText('You appear to be offline.');
+		expect(await appearance()).toEqual(onlineStyles);
+
+		await page.setViewportSize({ width: 320, height: 800 });
+		await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+		await expect(note).toBeVisible();
+		expect(await appearance()).toEqual(onlineStyles);
+		expect(
+			await note.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)
+		).toBe(true);
 	});
 
 	test('PARITY-welcome-copy: editing nested body copy preserves measured dimensions', async ({

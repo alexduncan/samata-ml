@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { DIST_URL } from '../scripts/ports';
 import { featureA11yFindings } from './a11y-feature-findings';
-import { loadSampleDataset } from './journeys/helpers';
+import { dismissWelcomeModal, loadSampleDataset } from './journeys/helpers';
 import { MODEL_HELP_PATHS, provideModelHelp } from './helpers/content-fixtures';
 import { controlTraining, openSetup } from './fixtures/training/browser';
 import { seedComparablePair, seedTrainedModel, type SeedName } from './helpers/seed-results';
@@ -10,6 +10,61 @@ import { prepareSidebarFixture } from './visual-parity/fixtures';
 import { waitForPublishedPreview } from './helpers/dataset-ready';
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+test('PWA-E2E-4: the offline datasheet and selection alert retain accessible focus and pass axe', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	await page.goto('/data');
+	await dismissWelcomeModal(page);
+	await page.evaluate(() => {
+		document.documentElement.dir = 'rtl';
+		Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+		window.dispatchEvent(new Event('offline'));
+	});
+
+	const card = page.locator('app-dataset-card[dataset-id="palmer-penguins"]');
+	const opener = card.getByRole('button', { name: 'Datasheet', exact: true });
+	await opener.press('Enter');
+	const note = page.locator('app-datasheet-dialog dialog').getByRole('note');
+	await expect(note).toContainText('You appear to be offline.');
+	expect(
+		(
+			await new AxeBuilder({ page })
+				.include({
+					fromShadowDom: ['app-data-view', 'app-datasheet-dialog', '[role="note"]']
+				})
+				.withTags(AXE_TAGS)
+				.analyze()
+		).violations
+	).toEqual([]);
+	await page.keyboard.press('Escape');
+	await expect(opener).toBeFocused();
+
+	let requests = 0;
+	await page
+		.context()
+		.route(
+			'https://raw.githubusercontent.com/allisonhorst/palmerpenguins/**/penguins.csv',
+			(route) => {
+				requests++;
+				return route.abort();
+			}
+		);
+	await card.getByRole('button', { name: 'Load Dataset', exact: true }).press('Enter');
+	const alert = page.locator('app-data-view .notification-alert[role="alert"]');
+	await expect(alert).toContainText('You are offline. Reconnect to download this sample.');
+	await expect(page.getByRole('heading', { name: 'Select Data', exact: true })).toBeFocused();
+	expect(requests).toBeGreaterThan(0);
+	expect(
+		(
+			await new AxeBuilder({ page })
+				.include({ fromShadowDom: ['app-data-view', '.notification-alert[role="alert"]'] })
+				.withTags(AXE_TAGS)
+				.analyze()
+		).violations
+	).toEqual([]);
+});
 
 test.describe('Authored Help accessibility', () => {
 	test.use({ baseURL: DIST_URL });

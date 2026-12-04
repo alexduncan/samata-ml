@@ -8,7 +8,12 @@ import { seedTrainedModel } from './helpers/seed-results';
  * Makes the document taller than the viewport. The view host is stretched too, because a sticky
  * header only sticks within its view's block (real routes get this from their content).
  */
-const TALL_CONTENT = '#content, #content > * { min-block-size: 300vh !important; }';
+const TALL_CONTENT = `
+	#content,
+	#content > :is(app-data-view, app-target-view, app-models-view, app-model-builder-view, app-results-view) {
+		min-block-size: 300vh !important;
+	}
+`;
 /** WebKit only tabs to links and some controls with Alt held, as in the shell suites. */
 const tabKey = (browserName: string, shift = false): string =>
 	`${browserName === 'webkit' ? 'Alt+' : ''}${shift ? 'Shift+' : ''}Tab`;
