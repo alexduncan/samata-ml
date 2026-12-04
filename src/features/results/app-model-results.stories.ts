@@ -218,13 +218,13 @@ export const BooleanTarget: Story = {
 	}
 };
 
-/** A cached result with an unverifiable target type uses saved class labels. */
+/** A cached result with an unverifiable target type uses saved class labels and named outcomes. */
 export const UnknownTargetType: Story = {
 	beforeEach: () => seed('ready', breastCancerOneShot(), 'text'),
 	play: async ({ canvasElement }) => {
 		const element = await settled(canvasElement);
 		const matrix = element.shadowRoot!.querySelector('app-confusion-matrix')!;
-		await waitFor(() => expect(matrix.shadowRoot!.textContent).toContain('Correct prediction'));
+		await waitFor(() => expect(matrix.shadowRoot!.textContent).toContain('True Positive'));
 		expect(matrix.shadowRoot!.textContent).not.toContain('Positive (');
 	}
 };

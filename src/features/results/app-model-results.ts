@@ -112,8 +112,6 @@ const messages = i18n('app-model-results', {
 	datasheetRemoteAfter: '.',
 	datasheetOfflineNote: 'You appear to be offline. Reconnect to download this dataset.',
 	closeModal: 'Close modal',
-	matrixCorrect: 'Correct prediction',
-	matrixIncorrect: 'Incorrect prediction',
 	importanceHeading: 'Feature Importance',
 	importanceDescription: 'See how shuffling each feature changes held-out performance.',
 	importanceCaption: 'How much shuffling each feature changed held-out balanced accuracy',
@@ -559,14 +557,12 @@ function buildLabels(
 				predictedClass: t.matrixPredictedClass,
 				positive: (label) => (booleanTarget ? t.matrixPositive({ label }) : label),
 				negative: (label) => (booleanTarget ? t.matrixNegative({ label }) : label),
-				outcomes: booleanTarget
-					? [
-							t.matrixTruePositive,
-							t.matrixFalseNegative,
-							t.matrixFalsePositive,
-							t.matrixTrueNegative
-						]
-					: [t.matrixCorrect, t.matrixIncorrect, t.matrixIncorrect, t.matrixCorrect],
+				outcomes: [
+					t.matrixTruePositive,
+					t.matrixFalseNegative,
+					t.matrixFalsePositive,
+					t.matrixTrueNegative
+				],
 				prediction: (actual, predicted, correct) =>
 					correct
 						? t.matrixCorrectPrediction({ actual, predicted })

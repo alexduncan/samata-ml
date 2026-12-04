@@ -797,7 +797,7 @@ test.describe('Section 6 shared results', () => {
 
 	test.describe('Production binary matrix', () => {
 		test.use({ baseURL: DIST_URL });
-		test('RF-MATRIX-1 / SMR-04: categorical binary matrix preserves class order and exact counts', async ({
+		test('RF-MATRIX-1 / SMR-04: categorical binary matrix names outcomes in saved class order', async ({
 			page
 		}) => {
 			await seedTrainedModel(page, 'breast-cancer');
@@ -818,17 +818,17 @@ test.describe('Section 6 shared results', () => {
 			);
 			const cells = table.locator('tbody td');
 			await expect(cells.locator('.confusion-label')).toHaveText([
-				'Correct prediction',
-				'Incorrect prediction',
-				'Incorrect prediction',
-				'Correct prediction'
+				'True Positive',
+				'False Negative',
+				'False Positive',
+				'True Negative'
 			]);
 			await expect(cells.locator('.confusion-value')).toHaveText(['39', '4', '3', '68']);
 			for (const [actual, predicted, name, count] of [
-				[1, 1, 'Correct prediction.*Malignant.*Malignant', 39],
-				[1, 0, 'Incorrect prediction.*Malignant.*Benign', 4],
-				[0, 1, 'Incorrect prediction.*Benign.*Malignant', 3],
-				[0, 0, 'Correct prediction.*Benign.*Benign', 68]
+				[1, 1, 'True Positive.*Malignant.*Malignant', 39],
+				[1, 0, 'False Negative.*Malignant.*Benign', 4],
+				[0, 1, 'False Positive.*Benign.*Malignant', 3],
+				[0, 0, 'True Negative.*Benign.*Benign', 68]
 			] as const) {
 				const headers = `actual-group actual-${actual} predicted-group predicted-${predicted}`;
 				const cell = table.locator(`td[headers="${headers}"]`);
@@ -1437,7 +1437,7 @@ test.describe('Section 6 shared results', () => {
 		const matrixValues = matrix.locator('tbody td .confusion-value');
 		await matrixValues.first().focus();
 		await expect(matrixValues.first()).toHaveAccessibleDescription(
-			/Correct prediction.*Malignant.*Malignant.*39.*rows/i
+			/True Positive.*Malignant.*Malignant.*39.*rows/i
 		);
 		await page.keyboard.press('ArrowLeft');
 		await expect(matrixValues.nth(1)).toBeFocused();
